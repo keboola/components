@@ -82,7 +82,7 @@ Label every claim by how you know it, and word it to match:
 | Tier | Backed by | Phrase |
 |---|---|---|
 | Direct | A source states it (PR body, commit message, comment, doc) or you saw it | "Exists because X [cite]." |
-| Supported | Several indirect pieces agree (PR title, tests in the same commit, doc) | "Evidence points to X: [a], [b]." |
+| Supported | Several indirect pieces agree (PR title, tests, doc) | "Evidence points to X: [a], [b]." |
 | Inferred | A reasonable reading nothing states | "Appears to / likely X, given A and B." |
 | Speculative | Plausible, other explanations fit too | "One possibility is X; no evidence." |
 | Unknown | You searched, found nothing | "Searched A, B for terms ...; nothing found." |
