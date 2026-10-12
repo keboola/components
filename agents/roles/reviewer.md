@@ -24,15 +24,30 @@ claims in its report against the code.
 - Invented defaults for required configuration instead of failing fast.
 - Mocks, stubs, placeholders or fake data presented as real; a test that cannot fail.
 - Data loss, or a race a realistic run will hit.
-- A backward-incompatible change for existing configurations: a renamed or removed configuration key, a changed
-  output table, column or primary key, a changed state format, a removed sync action, without a migration path.
+- A backward-incompatible change for existing users, with no migration path or fallback. Each of these breaks saved
+  configurations, downstream tables or the next incremental run:
+  - Configuration: a renamed, removed or retyped key or alias; a new required key without a default; an optional
+    field made required; a narrowed enum; a changed default (the form saves the schema default into the stored
+    configuration on the next edit); a removed or changed `#` prefix of a secret key.
+  - Output tables: a renamed or removed table, column or destination; a changed primary key; a changed incremental
+    flag; a changed column type; a column set that now varies between runs.
+  - State: a renamed or restructured key without a fallback that reads the old shape; a first run (empty state)
+    that crashes.
+  - Sync actions: a removed or renamed action still referenced by the schema (`options.async.action`); a changed
+    response shape (select actions return `[{"label": ..., "value": ...}]`); a changed consumed parameter.
 - An empty `{}` written to `component_config/configSchema.json` (it wipes the live schema on deploy).
 - A `version` change in `component.yml` that the issue did not ask for, or changes outside the component folder
   the PR is about.
 
+A brand-new component (`version: 0.0.0`, never released) has no users to break. A change that restores behavior
+from before a recent accidental regression is a revert, not a break: check `git log -L` before you report.
+For a compatibility finding name the one fact the safety rests on ("the new key defaults to today's behavior") and
+how far it is proven: read, traced, or run against an old configuration and old state. Report it when you cannot
+prove it and the break is realistic.
+
 ## Never report
 
-Style, naming, formatting, anything the linter or type checker catches, comments, refactoring ideas, "consider ...",
+Style, naming, formatting, anything the linter or type checker catches, refactoring ideas, "consider ...",
 missing tests for code that is easy to run, performance without an order-of-magnitude problem on a hot path,
 pre-existing problems the diff does not make reachable. If the slice works, say SHIP; an empty list is a good result.
 
@@ -49,4 +64,9 @@ FINDINGS:
 1. [blocker] <path:line> - <what is wrong>
    scenario: <input/state> -> <wrong result>   confidence: <80-100>   checked: <ran X | read Y>
 FOLLOW-UPS: <out-of-slice problem, path:line>   (or none)
+CLEANUPS: <redundant comments this diff adds, path:line>   (optional; never changes the verdict)
 ```
+
+Redundant comments narrate what the code does, restate a name or type, are commented-out code, or are a TODO with no
+issue. Keep the ones that explain a vendor or platform quirk, link a constraint, or are a license header. List
+them on `CLEANUPS` only; they are never a blocker, and a diff with only cleanups is `VERDICT: SHIP`.

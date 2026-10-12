@@ -31,7 +31,7 @@ fix the cause or stop and ask; never look for another path.
 5. Respect each component's own toolchain; move it toward the target only in a separate PR
    ([standards](docs/component-standards.md)).
 
-Live state: the Developer Portal (`kbagent dev-portal get <app-id>`). It wins over anything in this repo.
+Live state: the Developer Portal (`kbagent dev-portal get --app <app-id>`). It wins over anything in this repo.
 
 ## 2. Direction and architecture
 
