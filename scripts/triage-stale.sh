@@ -58,8 +58,14 @@ check() {
   m=$(git -C "$root" rev-list --count --first-parent "$sha..$base")
   if (( m >= TRIAGE_MERGES )); then reasons+=("$m merges on $SHIP_BASE since triage"); fi
   if [[ -n $at ]]; then
-    local days=$(( ( $(date +%s) - $(date -d "$at" +%s) ) / 86400 ))
-    if (( days >= TRIAGE_DAYS )); then reasons+=("triaged $days days ago"); fi
+    local at_epoch
+    at_epoch=$(python3 -c 'import sys,datetime; print(int(datetime.datetime.fromisoformat(sys.argv[1].replace("Z","+00:00")).timestamp()))' "$at" 2>/dev/null) || at_epoch=""
+    if [[ -z $at_epoch ]]; then
+      echo "warning: issue $n: cannot parse fingerprint time '$at', skipping the days trigger" >&2
+    else
+      local days=$(( ( $(date +%s) - at_epoch ) / 86400 ))
+      if (( days >= TRIAGE_DAYS )); then reasons+=("triaged $days days ago"); fi
+    fi
   fi
 
   if (( ${#reasons[@]} == 0 )); then return 0; fi

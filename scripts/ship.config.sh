@@ -23,7 +23,7 @@ SHIP_FULL_RE=''
 # Staleness of approved issues (scripts/triage-stale.sh). Counted since the triage fingerprint in the issue body.
 TRIAGE_PATH_COMMITS=3    # commits on origin/<base> touching the issue's paths
 TRIAGE_MERGES=50         # first-parent commits (merges) on origin/<base>; safety net scaled by team speed
-TRIAGE_DAYS=30           # calendar days; safety net for quiet repos
+TRIAGE_DAYS=${TRIAGE_DAYS:-30}  # calendar days; safety net for quiet repos
 
 # A repository that includes this kit as a submodule (kit in public/) overrides any of
 # the settings above in ship.local.sh at its root, e.g. SHIP_SETUP to init the submodule in a fresh worktree.
