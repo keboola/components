@@ -62,6 +62,7 @@ tools/component info <folder>       # stack profile and the exact commands for t
 tools/component verify <folder>     # the component's own lint + tests, in its own container (or --changed)
 tools/component format --changed    # autofix where the stack has one (ruff on uv components)
 tools/component audit <folder>      # score against the target standard
+tools/component cassettes <folder>  # check VCR recordings for secrets and personal data (the gate runs it)
 tools/component test-tag            # image tag to test this branch in the platform (runtime.tag)
 scripts/ship-gate.sh <worktree> '<verify command>'   # gate before a PR
 ```
@@ -77,8 +78,9 @@ Find a component by its app ID: `grep -l "<app-id>" components/*/component.yml`;
 
 ## 6. Conventions
 
-- Python components: the `component-developer` plugin skills (`component-develop`, `component-test`,
-  `component-review-pr`, `component-defaults`) define how we build and test; follow them for Python work.
+- Python components: [developing Python](docs/developing-python.md) and [platform basics](docs/platform-basics.md)
+  define how we build; [testing](docs/testing.md) how we test.
+  Review: the `component-developer:component-review-pr` skill.
 - Configuration: typed, fail fast on missing required values; user-fixable problems raise `UserException`.
 - Developer Portal: change properties in `component_config/`, not in the portal; diff the repo against the portal
   before you claim a component has no schema; the portal may hold a newer one.
@@ -88,7 +90,9 @@ Find a component by its app ID: `grep -l "<app-id>" components/*/component.yml`;
 
 ## 7. Extending
 
-- **New component:** `component-developer:component-get-started` scaffolds it at the target standard in
-  `components/<prefix>-<slug>/` (naming: [migration](docs/migration.md)); add `component.yml` with `version: 0.0.0`.
-- **Upgrade a component** (uv, ruff, Python 3.13, phpstan, tests): one PR per component, audit score must rise.
+- **New component:** `tools/component new <folder> --app <vendor>.<app-id> --type <type>` copies
+  `templates/python-component/` to the target standard (naming: [migration](docs/migration.md)), `version: 0.0.0`.
+- **Upgrade a component** (uv, ruff, Python 3.13, tests): `tools/component upgrade <folder>` (`--dry-run` first);
+  one PR per component, audit score must rise.
+- **Tests with recorded HTTP:** `agents/playbooks/vcr-tests.md`.
 - **Wrong verify command detected:** set `commands.verify` in that folder's `component.yml`.
