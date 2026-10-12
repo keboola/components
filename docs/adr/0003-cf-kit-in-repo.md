@@ -1,6 +1,6 @@
 # ADR-0003: The CF kit moves into this repo: inventory, target map and public/internal split
 
-- **Status:** Proposed
+- **Status:** Accepted (by the repo owner in chat, 2026-10-12: "ship all the new issues")
 - **Date:** 2026-10-12
 - **Issue / PR:** #9 (epic #3)
 - **Supersedes:** none
