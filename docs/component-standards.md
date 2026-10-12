@@ -80,4 +80,4 @@ After it runs: `tools/component verify <folder>`, check the audit score rose, th
   `ruff-up` (ruff selects `UP`).
 
 Points that do not apply to a stack or to a folder without the file count as met. The checks are code in
-`tools/audit_checks.py`; judgment items stay with the reviewer. The score is a direction, not a gate for old code.
+`tools/audit_checks.py`; `--reasons` (or `reasons` in `--json`) says why a check failed; judgment items stay with the reviewer. The score is a direction, not a gate for old code.

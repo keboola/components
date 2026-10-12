@@ -10,7 +10,7 @@ each component's *own* checks the way its old CI did, inside its own container, 
     tools/component format <folder>... | --changed autofix where the stack has one (ruff on uv components)
     tools/component build <folder>... | --changed  docker build only
     tools/component test-tag                       image tag for platform testing: <branch>-<short sha>
-    tools/component audit <folder>... | --all      score against docs/component-standards.md
+    tools/component audit <folder>... | --all [--reasons]  score against docs/component-standards.md
     tools/component new <folder> --app <vendor>.<app-id> --type extractor|writer|application
                                                    scaffold a Python component from templates/python-component
     tools/component api-versions <folder>... [--json]  is the vendor API version we call still supported?
@@ -280,19 +280,26 @@ def facts(path):
     }
 
 
-def audit(folders, as_json):
+def audit(folders, as_json, show_reasons=False):
     rows = []
     for folder in folders:
         path = COMPONENTS / folder
         t = facts(path)
-        results = {key: bool(fn(path, t)) for key, _, fn in CHECKS}
-        rows.append({"folder": folder, "score": sum(results.values()), "max": len(CHECKS), "checks": results})
+        results, reasons = {}, {}
+        for key, _, fn in CHECKS:
+            audit_checks.REASONS.clear()
+            results[key] = bool(fn(path, t))
+            if audit_checks.REASONS:
+                reasons[key] = "; ".join(audit_checks.REASONS)
+        rows.append({"folder": folder, "score": sum(results.values()), "max": len(CHECKS), "checks": results, "reasons": reasons})
     if as_json:
         print(json.dumps(rows, indent=1))
         return 0
     for r in rows:
         missing = [k for k, ok in r["checks"].items() if not ok]
         print(f"{r['folder']}: {r['score']}/{r['max']}" + (f"  missing: {', '.join(missing)}" if missing else ""))
+        for key, why in (r["reasons"].items() if show_reasons else ()):
+            print(f"    {key}: {why}")
     if len(rows) > 1:
         avg = sum(r["score"] for r in rows) / len(rows)
         print(f"-- {len(rows)} folders, average {avg:.1f}/{len(CHECKS)}")
@@ -977,6 +984,7 @@ def main():
     p.add_argument("--changed", action="store_true")
     p.add_argument("--base", default="origin/main")
     p.add_argument("--json", action="store_true")
+    p.add_argument("--reasons", action="store_true", help="print why each failing schema/metadata check fails")
     p = sub.add_parser("new")
     p.add_argument("folder")
     p.add_argument("--app", required=True, help="<vendor>.<app-id>, e.g. keboola.ex-name")
@@ -1005,7 +1013,7 @@ def main():
     if args.cmd == "test-tag":
         return test_tag()
     if args.cmd == "audit":
-        return audit(resolve(args), args.json)
+        return audit(resolve(args), args.json, args.reasons)
     if args.cmd == "new":
         return new_component(args.folder, args.app, args.kind)
     if args.cmd == "cassettes":

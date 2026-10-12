@@ -42,6 +42,15 @@ OLD_TYPING = {
     "Iterator", "Generator", "Iterable", "Callable", "Sequence", "Mapping",
 }  # fmt: skip
 
+REASONS = []  # why the check that just ran failed; `tools/component audit` clears it before each check
+
+
+def fail(reason):
+    """Record the reason and return False, so a check can `return fail("...")`."""
+    REASONS.append(reason)
+    return False
+
+
 SKIP_DIRS = {"component_config", "tests", "test", "docs", "vendor", "node_modules", ".git", ".venv", "venv"}
 SKIP_SUFFIXES = {".md", ".lock", ".json", ".txt", ".csv", ".yaml", ".yml", ".neon"}
 MAX_SOURCE_BYTES = 1_000_000
@@ -97,7 +106,12 @@ def every_node(path):
 
 
 def schema_valid(path, t):
-    return all(isinstance(s, dict) and s.get("type") == "object" and isinstance(s.get("properties"), dict) for _, s in schemas(path))
+    for name, s in schemas(path):
+        if s == "invalid":
+            return fail(f"{name}: not valid JSON")
+        if not (isinstance(s, dict) and s.get("type") == "object" and isinstance(s.get("properties"), dict)):
+            return fail(f"{name}: root must be `type: object` with `properties`")
+    return True
 
 
 def schema_required(path, t):
@@ -106,7 +120,7 @@ def schema_required(path, t):
         if req is None:
             continue
         if not isinstance(req, list) or not all(isinstance(k, str) and k in props_of(n) for k in req):
-            return False  # a key missing from properties, or the `"required": true` shorthand
+            return fail(f"`required` must list keys of `properties`, not {req!r}")
     return True
 
 
@@ -114,21 +128,27 @@ def schema_secrets(path, t):
     for n in every_node(path):
         for key, child in props_of(n).items():
             if key.startswith("#") and not (isinstance(child, dict) and child.get("format") == "password"):
-                return False
+                return fail(f"`{key}` needs `format: password`")
     return True
 
 
 def schema_conditions(path, t):
-    return not any(k in n for n in every_node(path) for k in ("dependencies", "oneOf", "allOf"))
+    for n in every_node(path):
+        for k in ("dependencies", "oneOf", "allOf"):
+            if k in n:
+                return fail(f"`{k}` used; use `options.dependencies`")
+    return True
 
 
 def schema_enums(path, t):
     for n in every_node(path):
         if "enumNames" in n:
-            return False
+            return fail("`enumNames` is ignored; use `options.enum_titles`")
         titles = option(n, "enum_titles")
-        if titles is not None and (not isinstance(n.get("enum"), list) or not isinstance(titles, list) or len(titles) != len(n["enum"])):
-            return False
+        items = n.get("items") if isinstance(n.get("items"), dict) else {}
+        values = n["enum"] if isinstance(n.get("enum"), list) else items.get("enum")
+        if titles is not None and isinstance(values, list) and (not isinstance(titles, list) or len(titles) != len(values)):
+            return fail("`enum_titles` must be a list as long as `enum`")
     return True
 
 
@@ -143,12 +163,12 @@ def schema_selects(path, t):
         if a is None:
             continue
         if "autoload" in a and not isinstance(a["autoload"], list):
-            return False
+            return fail("`autoload` must be an array")
         if n.get("type") == "button":
             continue
         items = n.get("items") if isinstance(n.get("items"), dict) else {}
         if n.get("format") != "select" or not (isinstance(n.get("enum"), list) or isinstance(items.get("enum"), list)):
-            return False
+            return fail(f"async select `{a.get('action')}` needs `format: select` and an `enum`")
     return True
 
 
@@ -156,7 +176,8 @@ def schema_row_keys(path, t):
     root, row = load_schema(str(path), SCHEMAS[0]), load_schema(str(path), SCHEMAS[1])
     if not (isinstance(root, dict) and isinstance(row, dict)):
         return True
-    return not set(props_of(root)) & set(props_of(row))
+    shared = sorted(set(props_of(root)) & set(props_of(row)))
+    return not shared or fail(f"keys in both schemas: {', '.join(shared)}")
 
 
 TAG = re.compile(r"<[A-Za-z/!][^>]*>")
@@ -168,7 +189,7 @@ def schema_tooltips(path, t):
         if isinstance(tip, str):
             bare = re.sub(r"`[^`]*`", "", re.sub(r"```.*?```", "", tip, flags=re.S))
             if TAG.search(bare):
-                return False
+                return fail(f"bare placeholder in tooltip: {TAG.search(bare).group(0)}")
     return True
 
 
@@ -186,7 +207,8 @@ def schema_actions(path, t):
     if not actions:
         return True
     text = source_text(path)
-    return all(re.search(rf"(?<![\w]){re.escape(a)}(?![\w])", text) for a in actions)
+    missing = sorted(a for a in actions if not re.search(rf"(?<![\w]){re.escape(a)}(?![\w])", text))
+    return not missing or fail(f"action not in source: {', '.join(missing)}")
 
 
 # ---------------------------------------------------------------- component_config/ metadata
@@ -204,26 +226,28 @@ def config_descriptions(path, t):
     for name, stub in STUBS.items():
         text = read(path, f"component_config/{name}")
         if (name != "configuration_description.md" and not text) or text == stub or "{{" in text:
-            return False
+            return fail(f"{name}: empty, scaffold text or `{{{{` token")
     return True
 
 
 def config_urls(path, t):
     if not (Path(path) / "component_config").is_dir():
         return True
-    return all(read(path, f"component_config/{n}") for n in ("documentationUrl.md", "licenseUrl.md"))
+    empty = [n for n in ("documentationUrl.md", "licenseUrl.md") if not read(path, f"component_config/{n}")]
+    return not empty or fail(f"empty: {', '.join(empty)}")
 
 
 def config_files(path, t):
     cfg = Path(path) / "component_config"
-    return not cfg.is_dir() or all(f.name in STANDARD_FILES or f.name.startswith(".") for f in cfg.iterdir())
+    extra = sorted(f.name for f in cfg.iterdir() if f.name not in STANDARD_FILES and not f.name.startswith(".")) if cfg.is_dir() else []
+    return not extra or fail(f"not synced: {', '.join(extra)}")
 
 
 # ---------------------------------------------------------------- image, tests and source
 
 
 def docker_no_secrets(path, t):
-    return not re.search(r"^\s*(COPY|ADD)\b.*(\.env\b|secrets\.json)", read(path, "Dockerfile"), re.M | re.I)
+    return not re.search(r"^\s*(COPY|ADD)\b.*(\.env\b|secrets\.json)", read(path, "Dockerfile"), re.M | re.I) or fail("Dockerfile copies .env or secrets.json")
 
 
 def python_consistent(path, t):
@@ -233,14 +257,22 @@ def python_consistent(path, t):
     if not (spec and img):
         return True
     op, want, have = spec.group(1) or "==", (int(spec.group(2)), int(spec.group(3))), (int(img.group(1)), int(img.group(2)))
-    if op in ("~=", "=="):
-        return have == want
-    return have >= want if op in (">=", ">") else True
+    ok = have == want if op in ("~=", "==") else have >= want if op in (">=", ">") else True
+    return ok or fail(f"Dockerfile python {have[0]}.{have[1]} vs requires-python {req.group(1)}")
 
 
 def fixtures_tracked(path, t):
-    gi = read(path, ".gitignore")
-    return not re.search(r"cassette", gi, re.I)
+    """Replay the .gitignore lines in order: a pattern that names cassettes or all YAML hides them, `!` shows them."""
+    hidden = None
+    for line in read(path, ".gitignore").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        neg = line.startswith("!")
+        pat = line.lstrip("!").lower()
+        if "cassette" in pat or re.search(r"\*\.ya?ml$", pat):
+            hidden = None if neg else line
+    return hidden is None or fail(f".gitignore hides cassettes: {hidden}")
 
 
 def source_trees(path):
@@ -257,7 +289,7 @@ def no_legacy_typing(path, t):
     for tree in source_trees(path):
         for n in ast.walk(tree):
             if isinstance(n, ast.ImportFrom) and n.module == "typing" and any(a.name in OLD_TYPING for a in n.names):
-                return False
+                return fail(f"from typing import {', '.join(a.name for a in n.names if a.name in OLD_TYPING)}")
     return True
 
 
@@ -265,14 +297,14 @@ def no_print(path, t):
     for tree in source_trees(path):
         for n in ast.walk(tree):
             if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "print":
-                return False
+                return fail("print() call in src/")
     return True
 
 
 def ruff_up(path, t):
     if "ruff" not in t["pyproject"]:
         return True  # the `ruff` check already says so
-    return re.search(r"""["']UP["']""", t["pyproject"]) is not None
+    return re.search(r"""["']UP["']""", t["pyproject"]) is not None or fail("pyproject.toml: ruff does not select UP")
 
 
 CHECKS = [
