@@ -1,0 +1,6 @@
+# Accepted exceptions for tools/public-check, one per line: <path-glob> <category>
+# Decided by a human. Never put pattern text here.
+# These are a component's own public marketing data, or a public e-shop domain in sample data.
+components/ex-meta/tests/** customer
+components/ex-linkedin-ads/tests/** customer
+components/app-dateio-tapix/component_config/** customer

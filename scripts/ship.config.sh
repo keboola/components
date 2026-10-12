@@ -11,7 +11,7 @@ SHIP_MERGE_WAIT_MIN=60                           # minutes merge-pr.sh waits for
 
 SHIP_SETUP=""                                    # nothing to install: each component builds in its own container
 SHIP_FORMAT="tools/component format --changed"   # autofix where a stack has one (ruff on uv components)
-SHIP_CHECKS=("bash scripts/agents-md-check.sh AGENTS.md" "tools/component verify --changed")
+SHIP_CHECKS=("bash scripts/agents-md-check.sh AGENTS.md" "tools/public-check" "tools/component verify --changed")
 
 SHIP_TEST_FULL=""                                # tests run inside `tools/component verify` per component
 SHIP_TEST_RELATED=""
