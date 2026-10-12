@@ -24,7 +24,8 @@ Small, local, easy-to-change choices do not need one; the PR description is enou
   (cost, time, a hard rule, evidence). An ADR with only the chosen option is incomplete.
 - **Superseding:** an ADR that overturns an earlier one lists it under `Supersedes`. In the same PR, set the
   old ADR's status to `Superseded by ADR-NNNN` and leave the rest of the old file unchanged. Never delete or
-  rewrite an accepted ADR; history is the point.
+  rewrite an accepted ADR; history is the point. One exception: redacting an internal name without
+  changing the decision is allowed.
 - **Status follows the team rule on decisions:** an agent writes `Proposed`. It becomes `Accepted` only when
   the human confirms the team agreed (the same moment the issue gets the `decision` label). The architect agent triages issues against Accepted ADRs only.
 - Link evidence: the product spec (quote it), issues, PRs, measurements. Mark estimates as estimates.

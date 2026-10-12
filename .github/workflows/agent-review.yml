@@ -8,7 +8,7 @@ name: agent-review
 on:
   pull_request:
     types: [opened, synchronize, ready_for_review]
-  # keboola/components-private calls this workflow; it has the kit as a submodule in public/
+  # The private sibling repo calls this workflow; it has the kit as a submodule in public/
   workflow_call:
     inputs:
       kit_path:

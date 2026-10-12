@@ -7,7 +7,7 @@ on:
   schedule:
     - cron: "0 6 * * 1-5"   # weekdays 06:00 UTC; raise when the backlog moves faster
   workflow_dispatch: {}
-  # keboola/components-private calls this workflow; it has the kit as a submodule in public/
+  # The private sibling repo calls this workflow; it has the kit as a submodule in public/
   workflow_call:
     inputs:
       kit_path:
