@@ -35,8 +35,8 @@ jobs:
       - name: Engine configured?
         id: engine
         env:
-          OPENAI_KEY: ${{ secrets.OPENAI_API_KEY }}
-          ANTHROPIC_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_KEY: ${{ secrets.AI_CR_OPENAI_API_KEY }}
+          ANTHROPIC_KEY: ${{ secrets.AI_CR_ANTHROPIC_API_KEY }}
           ENGINE: ${{ vars.TRIAGE_ENGINE }}
         run: |
           if [[ $ENGINE == codex ]]; then key=$OPENAI_KEY; else key=$ANTHROPIC_KEY; fi
@@ -57,7 +57,7 @@ jobs:
         if: steps.engine.outputs.ok == 'true' && steps.queue.outputs.count != '0' && vars.TRIAGE_ENGINE != 'codex'
         uses: anthropics/claude-code-action@v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          anthropic_api_key: ${{ secrets.AI_CR_ANTHROPIC_API_KEY }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           claude_args: --allowedTools "Read,Grep,Glob,Bash(git log:*),Bash(git show:*),Bash(git diff:*),Write(triage-actions.json)"
           prompt: >-
@@ -68,7 +68,7 @@ jobs:
         if: steps.engine.outputs.ok == 'true' && steps.queue.outputs.count != '0' && vars.TRIAGE_ENGINE == 'codex'
         uses: openai/codex-action@v1
         with:
-          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          openai-api-key: ${{ secrets.AI_CR_OPENAI_API_KEY }}
           sandbox: workspace-write
           prompt: >-
             You are the architect in CI mode (${{ env.KIT }}/agents/roles/architect.md). The issues to triage are in queue/*.json,

@@ -35,12 +35,12 @@ jobs:
       - name: Engine configured?
         id: engine
         env:
-          OPENAI_KEY: ${{ secrets.OPENAI_API_KEY }}
-          ANTHROPIC_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_KEY: ${{ secrets.AI_CR_OPENAI_API_KEY }}
+          ANTHROPIC_KEY: ${{ secrets.AI_CR_ANTHROPIC_API_KEY }}
           REQUIRED: ${{ vars.REVIEW_REQUIRED }}
           ENGINE: ${{ vars.REVIEW_ENGINE }}
         run: |
-          if [[ $ENGINE == claude ]]; then key=$ANTHROPIC_KEY; name=ANTHROPIC_API_KEY; else key=$OPENAI_KEY; name=OPENAI_API_KEY; fi
+          if [[ $ENGINE == claude ]]; then key=$ANTHROPIC_KEY; name=AI_CR_ANTHROPIC_API_KEY; else key=$OPENAI_KEY; name=AI_CR_OPENAI_API_KEY; fi
           if [[ -n $key ]]; then echo "ok=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           echo "ok=false" >> "$GITHUB_OUTPUT"
           if [[ $REQUIRED == true ]]; then echo "::error::review bot required but secret $name is not set"; exit 1; fi
@@ -71,7 +71,7 @@ jobs:
         if: steps.engine.outputs.ok == 'true' && vars.REVIEW_ENGINE != 'claude'
         uses: openai/codex-action@v1
         with:
-          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          openai-api-key: ${{ secrets.AI_CR_OPENAI_API_KEY }}
           prompt-file: review-prompt.md
           sandbox: workspace-write
           safety-strategy: drop-sudo
@@ -79,7 +79,7 @@ jobs:
         if: steps.engine.outputs.ok == 'true' && vars.REVIEW_ENGINE == 'claude'
         uses: anthropics/claude-code-action@v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          anthropic_api_key: ${{ secrets.AI_CR_ANTHROPIC_API_KEY }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           claude_args: --allowedTools "Read,Grep,Glob,Bash(git log:*),Bash(git show:*),Write(review.md)"
           prompt: "Follow the instructions in review-prompt.md."
