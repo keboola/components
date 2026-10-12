@@ -428,7 +428,9 @@ def main():
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import cassette_check
 
-        return cassette_check.run(resolve(args), ROOT, args.summary)
+        if args.changed:
+            return cassette_check.run(ROOT, files=cassette_check.changed_targets(ROOT, args.base), summary=args.summary)
+        return cassette_check.run(ROOT, resolve(args), summary=args.summary)
     if not (args.folders or args.changed):
         parser.error(f"{args.cmd}: give folder names or --changed")
     return run_verb(args.cmd, resolve(args), args.base)

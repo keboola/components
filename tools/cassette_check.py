@@ -1,6 +1,6 @@
 """Scan VCR cassettes and expected outputs for unredacted secrets and personal data (AGENTS.md hard rule 4).
 
-Used by `tools/component cassettes`. Files scanned in a component folder: everything under a `cassettes/` directory
+Used by `tools/component cassettes`. `--changed` scans only the changed files; otherwise a folder's files: everything under a `cassettes/` directory
 inside `tests/`, and `tests/functional/*/expected/**`.
 
 Categories (output is `<path>:<line>: <category>`, the matched text is never printed):
@@ -21,6 +21,7 @@ import bisect
 import fnmatch
 import json
 import re
+import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
@@ -28,17 +29,19 @@ from pathlib import Path
 CATEGORIES = ("auth-header", "secret-key", "private-key", "jwt", "email", "local-secret")
 
 PLACEHOLDER = re.compile(
-    r"^(?:[*xX#._\-\s]*|.*redact.*|.*<[^>]*>.*|.*\{\{.*\}\}.*|\$\{.*\}|%\w+%"
-    r"|.*(?:dummy|fake|placeholder|changeme).*|your[_ -].*|(?:token|secret|password|string|test|example|null|none|true|false))$",
+    r"^(?:[*xX#._\-\s]*|.*redact.*|<[^>]*>|\{\{.*\}\}|\$\{.*\}|%\w+%|your[_ -].*"
+    r"|dummy|fake|placeholder|changeme|token|secret|password|string|test|example|null|none|true|false)$",
     re.I,
 )
 SCHEME = re.compile(r"^(?:bearer|basic|token|apikey|digest|oauth|sso-key)\s+", re.I)
 COOKIE_ATTRS = {"path", "domain", "expires", "max-age", "samesite", "secure", "httponly", "version", "priority"}
 
-HEADER_NAMES = r"authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token|x-access-token|api-key"
+HEADER_NAMES = r"authorization|proxy-authorization|cookie|set-cookie|[\w-]*-(?:token|api-key|secret)|api-key"
 KEY_NAMES = (
-    r"(?:(?<![a-z])id|access|refresh)[_-]?token|[a-z_]*secret|password|passwd|api[_-]?key|x-amz-signature|signature"
+    r"(?:(?<![a-z])id|access|refresh|auth|session)[_-]?token|(?<![\w-])token|[a-z_]*secret|password|passwd"
+    r"|api[_-]?key|private[_-]?key|x-amz-signature|signature"
 )
+HASH_KEY = r"\#[\w.-]*"  # any `#` key is a Keboola secret by convention
 
 # header, JSON (`"Authorization": ["v"]`, also escaped inside a string) or YAML (`authorization:\n  - v`)
 HEADER_RX = re.compile(
@@ -48,7 +51,10 @@ HEADER_RX = re.compile(
 )
 STRING_RX = re.compile(r'"((?:[^"\\]|\\.)*)"')
 # key: "value" in JSON (also escaped), key=value in a query string or form body
-KEY_JSON_RX = re.compile(rf'(?P<k>{KEY_NAMES})\\*["\']\s*:\s*\\*"(?P<v>[^"\\]*)', re.I)
+KEY_JSON_RX = re.compile(rf'(?P<k>{KEY_NAMES}|{HASH_KEY})\\*["\']\s*:\s*\\*"(?P<v>[^"\\]*)', re.I)
+KEY_YAML_RX = re.compile(
+    rf"^[ \t-]*[\"']?(?P<k>{KEY_NAMES}|{HASH_KEY})[\"']?[ \t]*:[ \t]*[\"']?(?P<v>[^\"'\s#\[{{][^\"'\n]*)", re.I | re.M
+)
 KEY_QUERY_RX = re.compile(rf"(?<![\w-])(?P<k>{KEY_NAMES})=(?P<v>[^&\"'\s\\;]*)", re.I)
 PEM_RX = re.compile(r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----")
 JWT_RX = re.compile(r"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*")
@@ -84,7 +90,7 @@ def email_is_example(domain):
 
 def local_secrets(folder_path):
     """Literal values of `#` keys in the folder's data/config.json and secrets.json. Held in memory, never printed."""
-    found = set()
+    found, errors = set(), []
 
     def walk(node, secret_ctx):
         if isinstance(node, dict):
@@ -101,15 +107,15 @@ def local_secrets(folder_path):
         if path.is_file():
             try:
                 walk(json.loads(path.read_text()), False)
-            except (OSError, ValueError):
-                pass
-    return found
+            except (OSError, ValueError):  # fail closed: a broken file must not silently disable the comparison
+                errors.append(path)
+    return found, errors
 
 
 def scan_text(text, secrets=()):
     """Yield (offset, category) for every finding. Cheap substring checks first: cassettes can be megabytes."""
     low = text.lower()
-    if any(h in low for h in ("authorization", "cookie", "api-key", "x-auth-token", "x-access-token")):
+    if any(h in low for h in ("authorization", "cookie", "api-key", "-token", "-secret")):
         for m in HEADER_RX.finditer(text):
             if m["list"] is not None:
                 values = STRING_RX.findall(m["list"]) or [m["list"]]
@@ -119,8 +125,8 @@ def scan_text(text, secrets=()):
                 values = [m["one"].strip().strip('"')]
             if any(header_is_leak(m["name"], v) and v.strip() for v in values):
                 yield m.start("name"), "auth-header"
-    if any(k in low for k in ("token", "secret", "password", "passwd", "key", "signature")):
-        for rx in (KEY_JSON_RX, KEY_QUERY_RX):
+    if any(k in low for k in ("token", "secret", "password", "passwd", "key", "signature", "#")):
+        for rx in (KEY_JSON_RX, KEY_QUERY_RX, KEY_YAML_RX):
             for m in rx.finditer(text):
                 if m["v"] and not is_redacted(m["v"]):
                     yield m.start("v"), "secret-key"
@@ -142,20 +148,44 @@ def scan_text(text, secrets=()):
                 start = text.find(variant, start + len(variant))
 
 
+def is_target(parts):
+    """parts = path below a component's tests/ directory: a cassette or an expected output."""
+    return "cassettes" in parts[:-1] or (len(parts) > 3 and parts[0] == "functional" and parts[2] == "expected")
+
+
 def folder_files(folder_path):
     """Cassette and expected-output files of one component folder."""
     tests = folder_path / "tests"
     if not tests.is_dir():
         return []
-    out = []
-    for path in sorted(tests.rglob("*")):
-        if not path.is_file():
+    return [p for p in sorted(tests.rglob("*")) if p.is_file() and is_target(p.relative_to(tests).parts)]
+
+
+def changed_targets(root, base):
+    """Changed cassette and expected-output files as {folder: [Path]}. Exits 2 when git fails (never an empty result)."""
+
+    def git(*args):
+        res = subprocess.run(["git", "-c", "core.quotepath=off", *args], cwd=root, capture_output=True, text=True)
+        if res.returncode:
+            sys.stderr.write(res.stderr)
+            print(f"cassettes: git {args[0]} failed", file=sys.stderr)
+            sys.exit(2)
+        return [item for item in res.stdout.split("\0") if item]
+
+    names = git("diff", "--name-only", "-z", f"{base}...HEAD")
+    skip_next = False
+    for item in git("status", "--porcelain", "-z", "--untracked-files=all"):
+        if skip_next:  # a rename or copy lists its old path as a separate entry
+            skip_next = False
             continue
-        parts = path.relative_to(tests).parts
-        in_cassettes = "cassettes" in parts[:-1]
-        in_expected = len(parts) > 3 and parts[0] == "functional" and parts[2] == "expected"
-        if in_cassettes or in_expected:
-            out.append(path)
+        names.append(item[3:])
+        skip_next = item[0] in "RC" or item[1] in "RC"
+    out = {}
+    for name in sorted(set(names)):
+        parts = name.split("/")
+        if len(parts) > 4 and parts[0] == "components" and parts[2] == "tests" and is_target(parts[3:]):
+            if (root / name).is_file():
+                out.setdefault(parts[1], []).append(root / name)
     return out
 
 
@@ -175,24 +205,30 @@ def is_allowed(rel, category, allowed):
     return any(fnmatch.fnmatch(rel, g) and c in ("*", category) for g, c in allowed)
 
 
-def run(folders, root, summary=False):
-    """Scan the folders. Exit 0 clean, 1 findings."""
+def run(root, folders=(), files=None, summary=False):
+    """Scan whole folders, or only `files` ({folder: [Path]}, for --changed). Exit 0 clean, 1 findings, 2 error."""
     allowed = load_allowlist(root)
     counts = Counter()  # (folder, category) -> number of findings
-    scanned = 0
-    for folder in folders:
-        folder_path = root / "components" / folder
-        secrets = local_secrets(folder_path)
-        for path in folder_files(folder_path):
+    scanned, errors = 0, 0
+    targets = files if files is not None else {f: folder_files(root / "components" / f) for f in folders}
+    for folder, paths in targets.items():
+        secrets, bad = local_secrets(root / "components" / folder)
+        for path in bad:
+            print(f"{path.relative_to(root).as_posix()}: unreadable-config")
+            errors += 1
+        for path in paths:
+            rel = path.relative_to(root).as_posix()
             try:
                 data = path.read_bytes()
-                if b"\0" in data:
-                    continue
-                text = data.decode("utf-8")
-            except (OSError, UnicodeDecodeError):
+            except OSError:
+                print(f"{rel}: unreadable")
+                errors += 1
                 continue
+            try:
+                text = data.decode("utf-8")
+            except UnicodeDecodeError:  # fail closed: still scan what is there
+                text = data.decode("latin-1")
             scanned += 1
-            rel = path.relative_to(root).as_posix()
             newlines = None
             seen = set()
             for offset, category in scan_text(text, secrets):
@@ -211,6 +247,9 @@ def run(folders, root, summary=False):
     if summary:
         for (folder, category), n in sorted(counts.items()):
             print(f"{folder} {category} {n}")
+    if errors:
+        print(f"cassettes ERROR: {errors} unreadable file(s); a file that cannot be scanned is not a pass", file=sys.stderr)
+        return 2
     if total:
         print(
             f"cassettes FAILED: {total} finding(s) in {len({f for f, _ in counts})} folder(s), {scanned} file(s) scanned. "
@@ -218,5 +257,5 @@ def run(folders, root, summary=False):
             file=sys.stderr if summary else sys.stdout,
         )
         return 1
-    print(f"cassettes OK: {len(folders)} folder(s), {scanned} file(s) scanned")
+    print(f"cassettes OK: {len(targets)} folder(s), {scanned} file(s) scanned")
     return 0
