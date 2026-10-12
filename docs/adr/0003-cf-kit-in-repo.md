@@ -14,9 +14,8 @@ already point at plugin skills as the source of truth. Many skills are months ol
 lines each). This repo will be public and the kit is private, so every piece needs an audience decision before it
 moves.
 
-Inventoried: kit commit `d4d56da` (local clone, 2026-09-30), which is 2 commits behind `origin/main` `12c37cd`
-(2026-10-12). The inventory read the local clone; the set of 43 items was not re-checked against `12c37cd`, so the
-port waves must diff the kit again before each move.
+Inventoried: kit commit `12c37cd` (`origin/main`, 2026-10-12), read with `git show` and `git ls-tree` without
+changing any checkout. Later kit changes are not covered; a wave spec must diff the kit again before it moves an item.
 
 Evidence used: the kit's file tree and each item's frontmatter and size; the `evals/` directory, which exists only
 for `component-dev-portal`, `component-fix-pr-comments` and `component-get-started` (the other items have no eval,
@@ -38,8 +37,8 @@ of restating them. Internal items are described here only generically; their det
 
 **Waves** (from the epic): 1 = platform basics, standards and templates, develop, test and VCR; 2 = configuration
 UI and schemas, Developer Portal, review, new-component flow; 3 = debugging and failure-notification flows. Wave 3
-items act on Linear, Slack and Datadog; whether the issue tracker is GitHub or Linear is open in #8, so every
-wave 3 item depends on #8 and must not start before it is decided. "n/a" means the item has no wave because it
+items act on Linear, Slack and Datadog; whether the issue tracker is GitHub or Linear is open in #8, so those
+wave 3 items depend on #8 and must not start before it is decided (`api-version-check` is the exception). "n/a" means the item has no wave because it
 stays in the plugin.
 
 **Verdicts:** `move` (rewritten, same purpose), `merge into X`, `check` or `tool` (becomes a mechanism), `drop`
@@ -48,7 +47,7 @@ stays in the plugin.
 Target paths below are proposals for the wave specs: `agents/roles/`, `agents/playbooks/`, `docs/`, `templates/`
 (new), `tools/component`, `docs/internal/` (private repo).
 
-### Inventory: `component-developer` skills (20)
+### Inventory: `component-developer` skills (21)
 
 | Item | Does | Verdict | Audience | Target | Wave |
 |---|---|---|---|---|---|
@@ -56,7 +55,7 @@ Target paths below are proposals for the wave specs: `agents/roles/`, `agents/pl
 | `component-checklist-review` (skill) | Whole-component completeness and health audit, 520 lines | check: the measurable items go into `audit`, the judgment items into the review playbook | public | `tools/component audit`, `agents/playbooks/review-component.md` | 2 |
 | `component-debug` (skill) | Debug a failing component using job inspection, logs, tickets and Slack | move; depends on #8 | internal (acts on internal log and ticket systems) | `docs/internal/debugging.md`, `agents/playbooks/debug-failure.md` | 3 |
 | `component-defaults` (skill) | Canonical Dockerfile, pyproject, CI, compose, pre-commit and configuration templates | tool: becomes the templates and the scaffold source | public (our coding standard) | `templates/python-component/` | 1 |
-| `component-dev-portal` (skill) | Portal model, property catalog, CI sync boundary, "never blind-write" rule; has evals | move; the public model and rules go in docs, ownership and credential handling go internal | public, with an internal part | `docs/developer-portal.md`, `docs/internal/developer-portal.md` | 2 |
+| `component-dev-portal` (skill) | Portal model, property catalog, CI sync boundary, "never blind-write" rule; has evals | move; the public model and rules go in docs, the internal part is how portal ownership is assigned and how credentials are handled | public, with an internal part | `docs/developer-portal.md`, `docs/internal/developer-portal.md` | 2 |
 | `component-develop` (skill) | Ongoing feature work on Python components: API client split, incremental loads, quality | move; merge in `component-builder` | public (our coding standard) | `docs/developing-python.md`, `agents/roles/worker.md` | 1 |
 | `component-factory` (skill) | Conductor for an end-to-end new-component build in 8 phases with quality gates | merge into one new-component playbook with `component-plan-new` | public | `agents/playbooks/new-component.md` | 2 |
 | `component-fix-pr-comments` (skill) | Fetch review threads and the review summary, fix or flag each; has evals | merge into the review-loop playbook with `babysit-pr` | public | `agents/playbooks/review-loop.md` | 2 |
@@ -69,7 +68,8 @@ Target paths below are proposals for the wave specs: `agents/roles/`, `agents/pl
 | `component-standardize` (skill) | Align an existing component to team standards (ruff, ty, pre-commit, CI, portal metadata) | tool: audit plus ratchet and the upgrade verb; merge with `component-migrate-uv` | public (our coding standard) | `tools/component audit`/`format`, `docs/component-standards.md` | 1 |
 | `component-test` (skill) | Write and maintain tests: datadir, unit, mock, VCR | move; merge in `tester` and the VCR agents | public (our coding standard) | `docs/testing.md`, `agents/playbooks/vcr-tests.md` | 1 |
 | `component-why` (skill) | Find why code is shaped this way: blame, PRs, then ticket and chat history | move; the git and PR part is public, the ticket and chat part depends on #8 | public (git and PR part only) | `agents/playbooks/why-this-code.md` | 3 |
-| `keboola-context` (skill) | Platform context: how a component runs, config rows, state, exit codes, data types, bucket and encryption notes | move; link to developers.keboola.com instead of restating; any unpublished internals go internal | public, with an internal part | `docs/platform-basics.md`, `docs/internal/platform-internals.md` | 1 |
+| `keboola-context` (skill) | Platform context: how a component runs, config rows, state, exit codes, data types, bucket and encryption notes | move; link to developers.keboola.com instead of restating; the internal part is platform behavior that is not in the published docs (operational and telemetry details) | public, with an internal part | `docs/platform-basics.md`, `docs/internal/platform-internals.md` | 1 |
+| `release-regression-watch` (skill) | After a release, flags configs that ran fine before and fail on the new tag, from production logs on all stacks, on a scheduled loop | move; depends on #8 for notifications | internal (acts on internal monitoring and production job logs) | `docs/internal/release-watch.md`, `agents/playbooks/release-watch.md` | 3 |
 | `second-opinion` (skill) | Second opinion from another model CLI | stays (personal tooling, needs local CLIs) | plugin | n/a | n/a |
 | `ticket-factory` (skill) | Ticket to reviewed PR, from Linear or Jira | stays until #8 is decided; then replaced by the `ship-issue` playbook if GitHub issues win | plugin (acts on the team tracker) | n/a (revisit with #8) | 3 |
 
@@ -85,7 +85,7 @@ Target paths below are proposals for the wave specs: `agents/roles/`, `agents/pl
 | `vcr-recorder` (agent) | Records cassettes only through the `keboola.datadirtest` scaffolder, with no write tools | merge into the VCR playbook; keep the "only the scaffolder records" rule | public | `agents/playbooks/vcr-tests.md` | 1 |
 | `vcr-test-preparer` (agent) | Prepares VCR test configs and sanitizers without running them | merge into the VCR playbook | public | `agents/playbooks/vcr-tests.md` | 1 |
 
-### Inventory: `component-developer` commands (8)
+### Inventory: `component-developer` commands (9)
 
 Commands are entry points. Most are thin wrappers over a skill; in this repo the entry point is the playbook or
 tool, so wrappers are dropped.
@@ -99,23 +99,26 @@ tool, so wrappers are dropped.
 | `generate-vcr-tests` (command) | Set up VCR tests, or a regression test from a platform debug job | merge into the VCR playbook | public | `agents/playbooks/vcr-tests.md` | 1 |
 | `no-comments` (command) | Wrapper that runs `comment-pruner` on the change | drop (wrapper); the rule lives in the reviewer role | public | `agents/roles/reviewer.md` | 2 |
 | `review` (command) | Wrapper for fast review of a diff | drop (wrapper); the reviewer role is the entry point | public | `agents/roles/reviewer.md` | 2 |
+| `release-watch` (command) | Wrapper that starts `release-regression-watch` with a component and tag | drop (wrapper); the playbook is the entry point | internal | `agents/playbooks/release-watch.md` | 3 |
 | `second-opinion` (command) | Wrapper for the `second-opinion` skill | stays with its skill | plugin | n/a | n/a |
 
-### Inventory: `cf-helper` skills (8)
+### Inventory: `cf-helper` skills (9)
 
 | Item | Does | Verdict | Audience | Target | Wave |
 |---|---|---|---|---|---|
+| `api-version-check` (skill) | Checks whether the third-party API versions a component calls are still supported by the vendor, derived from its source on each run | tool: a `tools/component` verb, because component sources will live in this repo; vendor deprecation data is public, so the per-component data moves with it; not in an epic wave, so scheduled last (my judgment) | public | `tools/component` (api-versions verb) | 3 |
 | `five-fifteen` (skill) | Weekly team update from tracker, GitHub and chat activity | stays (team-ops) | plugin | n/a | n/a |
 | `health-check` (skill) | Validates plugin and marketplace structure | stays (concerns the plugin itself) | plugin | n/a | n/a |
 | `mine-sessions` (skill) | Mines past session transcripts for kit improvements | stays (personal transcripts); its output now becomes issues or PRs against this repo | plugin | n/a | n/a |
-| `oauth-management` (skill) | Create or patch OAuth consumer configurations in the platform | stays (privileged credentials; the guardrails principle says only CI holds release credentials, so no agent doc here) | plugin | n/a | n/a |
+| `oauth-management` (skill) | Create or patch OAuth consumer configurations in the platform | stays: it needs privileged platform credentials, and the guardrails principle says credentials stay with CI or a human, so no agent-facing doc here | plugin | n/a | n/a |
 | `reflect-finding` (skill) | Codify one finding into the right skill or doc | stays; retarget it to propose a PR against this repo once the docs have moved | plugin | n/a | n/a |
 | `setup` (skill) | Configure a developer machine to the CF team standard | stays (personal environment) | plugin | n/a | n/a |
 | `standup-daily` (skill) | Daily standup from tracker, GitHub, chat and sessions | stays (personal and team-ops) | plugin | n/a | n/a |
 | `triage-ticket` (skill) | Product-minded evaluation of a ticket before building | stays; overlaps the architect role, revisit with #8 | plugin | n/a | n/a |
 
-Totals: 43 rows (20 skills, 7 agents, 8 commands, 8 `cf-helper` skills). Wave 1: 13, wave 2: 14, wave 3: 4
-(including `ticket-factory`, which stays until #8), n/a: 12.
+Totals: 46 rows (21 skills, 7 agents, 9 commands, 9 `cf-helper` skills). Wave 1: 13, wave 2: 14, wave 3: 7
+(including `ticket-factory`, which stays until #8), n/a: 12. The `cf-helper` command `check-api-versions` is out of
+scope, like the other `cf-helper` commands.
 
 ### Mechanisms this creates
 
@@ -152,7 +155,7 @@ Totals: 43 rows (20 skills, 7 agents, 8 commands, 8 `cf-helper` skills). Wave 1:
 Easier: one reviewed place for how we build, test, review and release components; agents in this repo stop
 depending on a plugin; rules that can be checked become checks.
 
-Harder: 13 items are rewritten in wave 1 alone, and the kit has 2 commits not yet inventoried. Items marked "with
+Harder: 13 items are rewritten in wave 1 alone, and wave 3 now holds 7 items. Items marked "with
 an internal part" need a split and a check that nothing internal leaks into public files (slice S2). Wave 3 is
-blocked on #8. The plugin keeps 13 items, so `AGENTS.md` section 6 and 7 and [standards](../component-standards.md)
+blocked on #8, except `api-version-check`. The plugin keeps 13 items, so `AGENTS.md` section 6 and 7 and [standards](../component-standards.md)
 must change from "the plugin defines it" to links into this repo as each wave lands. Estimates: none measured.
