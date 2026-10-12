@@ -23,7 +23,7 @@ MAX_SOURCE_BYTES = 1_000_000
 MAX_BODY_BYTES = 8_000_000
 UA = "curl/8.7.1"  # some vendors reject unknown or browser agents
 RECORD_FIELDS = ("version", "source_hash", "repo_sha", "seen", "since")
-EOL_WORDS = ("sunset", "end", "eol", "retire", "expir", "deprecat", "until", "support")
+EOL_HEADER = re.compile(r"\b(?:sunset|end(?:s|ing)?|eol|retir\w*|expir\w*|deprecat\w*|until|support\w*)\b", re.I)
 SKIP_DIRS = {"vendor", "node_modules", "tests", "test", "docs", ".github", ".git"}
 SKIP_SUFFIXES = {".lock", ".md", ".txt", ".neon"}
 
@@ -32,12 +32,27 @@ MONTHS = {m: i for i, m in enumerate(
 _MON = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
 DATE_RES = [
     (re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b"), lambda m: (int(m[1]), int(m[2]), int(m[3]))),
+    (re.compile(r"\b(\d{1,2})([./])(\d{1,2})\2(\d{4})\b"), lambda m: _numeric_date(
+        [None, m[1], m[3], m[2], m[4]])),
     (re.compile(_MON + r"\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})", re.I),
-     lambda m: (int(m[4]), MONTHS[m[1].lower()], int(m[3]))),
+     lambda m: (int(m[3]), MONTHS[m[1].lower()], int(m[2]))),
     (re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+" + _MON + r",?\s+(\d{4})", re.I),
-     lambda m: (int(m[4]), MONTHS[m[2].lower()], int(m[1]))),
+     lambda m: (int(m[3]), MONTHS[m[2].lower()], int(m[1]))),
     (re.compile(_MON + r",?\s+(\d{4})", re.I), lambda m: (int(m[2]), MONTHS[m[1].lower()], 1)),
+    (re.compile(r"\bQ([1-4])\s+(\d{4})\b", re.I), lambda m: (int(m[2]), 3 * int(m[1]) - 2, 1)),
 ]
+
+
+def _numeric_date(m):
+    """31.12.2026 is day.month.year; 12/31/2026 or 31/12/2026 only when one side cannot be a month."""
+    a, b, y = int(m[1]), int(m[2]), int(m[4])
+    if m[3] == ".":
+        return (y, b, a)
+    if b > 12 >= a:
+        return (y, a, b)
+    if a > 12 >= b:
+        return (y, b, a)
+    raise ValueError("ambiguous slash date")
 
 
 # ---------------------------------------------------------------- data
@@ -206,8 +221,18 @@ def _pick(tables, want, version):
         rows = [r for r in t["rows"] if any(is_our_cell(c, version) for c in r)]
         if rows:
             headers = [h.lower() for h in t["headers"]]
-            cols = [i for i, h in enumerate(headers) if any(w in h for w in EOL_WORDS + tuple(want))]
-            dates = sorted({d for r in rows for i in cols if i < len(r) for d in parse_dates(r[i])})
+            cols = [i for i, h in enumerate(headers) if EOL_HEADER.search(h) or any(w in h for w in want)]
+            dates = set()
+            for r in rows:
+                for i in cols:
+                    cell = r[i].strip() if i < len(r) else ""
+                    if not cell or is_our_cell(cell, version):
+                        continue
+                    found = parse_dates(cell)
+                    if not found:  # a non-empty end-of-life cell we cannot read must never become "none published"
+                        return {"state": "unparsed", "why": f"end-of-life cell not understood: {cell!r} (row {r[0]!r})"}
+                    dates.update(found)
+            dates = sorted(dates)
             return {"state": "rows", "kind": t["kind"], "headers": t["headers"], "rows": rows, "dates": dates}
     return {"state": "missing", "kind": tables[0]["kind"], "why": f"{len(tables)} table(s) match, none lists {version}"}
 

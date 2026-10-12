@@ -28,8 +28,10 @@ It reads components and writes nothing outside `.dev/`. `--json` prints the same
 | `indeterminate` | no version derived, an address unreachable or empty, or no lifecycle table parsed |
 
 `ok` is never printed for a source the tool could not parse: a false "all fine" has no signature and the deadline
-arrives anyway. `alert` wins over `indeterminate` when both apply. End-of-life dates come from table columns named
-sunset, end, retire, expire, deprecate or support (and the `want` terms); a month without a day counts as its first day.
+arrives anyway. An end-of-life cell that is not empty but cannot be read as a date ("TBD", an ambiguous `01/02/2026`)
+is `indeterminate`, never "none published". `alert` wins over `indeterminate` when both apply. End-of-life dates come from table columns whose header has the word
+sunset, end, retire, expire, deprecate or support (and the `want` terms). A month without a day counts as its first
+day, `Q1 2027` as 1 January, `31.12.2026` is day.month.year, and a slash date only when one side cannot be a month.
 Filing a ticket on `alert` is not part of this tool.
 
 ## Data format
