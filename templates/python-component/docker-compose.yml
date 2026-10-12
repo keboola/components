@@ -1,0 +1,16 @@
+services:
+  # Run the component against ./data (put a config.json there).
+  dev:
+    build:
+      context: .
+      target: production
+    volumes:
+      - ./:/code
+      - ./data:/data
+    environment:
+      - KBC_DATADIR=/data
+  # Lint, type check and test, exactly as `tools/component verify` does.
+  test:
+    build:
+      context: .
+      target: test

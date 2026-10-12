@@ -11,20 +11,23 @@ at a time, measured by `tools/component audit`.
 2. **Ratchet, never regress.** A change must not lower the folder's audit score (`ci-ok` will enforce it; planned).
 3. **Upgrades are their own PR.** Moving a component to the target (uv, ruff, Python 3.13, phpstan, tests) is a
    separate PR with its own CHANGELOG line, not a side effect of a feature or fix.
-4. **New components start at the target** (`component-developer:component-get-started` scaffolds it).
+4. **New components start at the target**: `tools/component new <folder> --app <vendor>.<app-id> --type
+   extractor|writer|application` scaffolds one from `templates/python-component/`.
 5. **A component that cannot be rebuilt is broken.** `tools/component verify` fails when the base image's package
    mirrors are gone (for example `python:3.8.5-slim`). Fix the base image before any other change to it.
 
 ## Target: Python
 
-Source of truth: the `component-developer` plugin, skill `component-defaults` (tracks
-`cookiecutter-python-component`). Deviations need a reason in the PR.
+Source of truth: [`templates/python-component/`](../templates/python-component) (follows the public
+`cookiecutter-python-component`); `tools/component new` copies it. Deviations need a reason in the PR.
 
 - `pyproject.toml` + `uv.lock`, `requires-python = "~=3.13.0"`, Docker base `python:3.13-slim`, uv in the image.
 - `keboola-component` for the platform interface; typed configuration (pydantic).
-- `ruff` (line length 120, `extend-select = ["I", "UP"]`) for lint and format; `ty` for types; pre-commit with ruff.
+- `ruff` (line length 120, `extend-select = ["I", "UP"]`) for lint and format;
+  `ty` for types (blocking in a new component).
 - Tests: `pytest` with `keboola.datadirtest` functional tests in `tests/functional`; VCR cassettes for HTTP APIs.
-- `scripts/build_n_test.sh`: `ruff check`, then `pytest`. Compose services `dev` and `test`.
+- `scripts/build_n_test.sh`: `ruff check`, `ruff format --check`, `ty check`, then `pytest`. Compose services `dev`
+  and `test`; the folder's `component.yml` sets `commands.verify` to build and run `test` in the image.
 
 ## Target: PHP
 

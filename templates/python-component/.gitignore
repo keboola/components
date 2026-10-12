@@ -1,0 +1,14 @@
+__pycache__/
+.venv
+.ruff_cache
+.pytest_cache
+.idea
+.vscode
+.DS_Store
+
+# local Keboola data folder
+/data
+
+# datadir tests: secrets and run output
+secrets.json
+tests/functional/*/source/data/out/

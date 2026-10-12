@@ -1,0 +1,10 @@
+{
+  "storage": {
+    "input": {"files": [], "tables": []},
+    "output": {"files": [], "tables": []}
+  },
+  "parameters": {
+    "greeting": "hello",
+    "repeat": 2
+  }
+}
