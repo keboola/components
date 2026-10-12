@@ -51,9 +51,10 @@ Tune from `.dev/triage/log.tsv`: many unchanged re-triages: raise; workers hitti
   the changed folders, AGENTS.md check).
 - **Review:** a reviewer agent locally, and the review bot on GitHub (a different model, required check). Answer each
   finding: fix, or rebut with evidence; then resolve the thread.
-- **Merge your own PR** after both pass: `scripts/ship-pr.sh` (push, PR, `merge-pr.sh`: waits for checks, puts the
-  PR into the merge queue, removes the worktree only after MERGED). Never `--admin`, never push main, never weaken a
-  test.
+- **Open the PR, a human approves it.** The org ruleset requires one approving review on every PR, so no agent can
+  merge its own work. After both reviews pass: `scripts/ship-pr.sh` (push, PR, stops: `SHIP_AUTOMERGE=0`) and
+  `gh pr merge <n>` to turn on auto-merge; the approval sends the PR into the merge queue. Later, `merge-pr.sh <n>
+  <worktree>` removes the worktree once it is MERGED. Never `--admin`, never push main, never weaken a test.
 - **Releases need a human.** A PR that changes `components/*/component.yml` (a version bump) needs a code-owner
   approval ([release](release.md)); the merge queue will not take it before. Open it, say what it releases, stop.
 - PRs by other coding agents (bots) follow the same rules; a lead (human or agent) merges them, never the author.
