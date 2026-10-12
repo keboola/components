@@ -25,7 +25,7 @@ your branch. Goal: working, verified code; no polish, no gold plating.
 2. Read `AGENTS.md` (run and check, conventions) and follow it. Run `tools/component info <folder>` first: it
    names the stack and the exact commands. Use that component's own toolchain; never apply another stack's tools.
    Stay inside your component folder. Add a line under `## Unreleased` in its `CHANGELOG.md` (create the file if it
-   is missing). Never change
+   is missing). For a Python component read `docs/developing-python.md` and `docs/platform-basics.md`. Never change
    `version` in `component.yml` (a release needs a human).
 3. Implement fully. **No mocks, stubs, placeholders, fake data or `TODO: implement`.** If something cannot be done
    for real (missing credential or service), report `BLOCKED`; never fake it.
