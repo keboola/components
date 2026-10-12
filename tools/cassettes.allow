@@ -1,0 +1,3 @@
+# Accepted exceptions for `tools/component cassettes`, one per line: <path-glob> <category>
+# Decided by a human. Never put pattern text or values here. Categories: auth-header secret-key private-key jwt email
+# local-secret. Example: components/ex-foo/tests/functional/*/expected/** email
