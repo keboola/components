@@ -70,7 +70,7 @@ Read the file around `path:line` and `git diff origin/<base>...HEAD`; do not tak
 | Already done | The code (or a later commit) already does it | Reply with the commit, resolve |
 | Rebut | Wrong about the code, or noise (see below) | Reply with evidence, resolve |
 | Defer | Real, but outside this PR | Reply, open a `triage` issue (search first), resolve |
-| Hand to human | Redesign, a question, a trade-off only an owner can decide | Reply with the ask and a recommendation; leave open |
+| Hand to human | Redesign, a question, an owner's trade-off | Reply with the ask and a recommendation; leave open |
 
 Judging rules:
 - **Trace before you believe.** "What if this is `None`?" is a finding only if a real caller can pass `None`.
@@ -141,7 +141,8 @@ Stop when one of these holds:
 - **Round limit:** `rounds` reached.
 
 Otherwise wait for the next review (the bot re-runs on a push; poll
-`gh pr view <pr> --json reviews,statusCheckRollup` a few times, never block on a reviewer that is not configured) and start the next round. Never wait forever.
+`gh pr view <pr> --json reviews,statusCheckRollup` a few times;
+never block on a reviewer that is not configured) and start the next round. Never wait forever.
 
 ## Never
 
