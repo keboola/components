@@ -1,0 +1,26 @@
+{
+  "component_id": "kds-team.app-tableau-extract-refresh-trigger",
+  "watch": {
+    "Tableau REST API": [
+      {
+        "url": "https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_concepts_versions.htm",
+        "want": "REST API,Tableau Server"
+      },
+      "https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_whats_new.htm"
+    ],
+    "Tableau Server support lifecycle": [
+      {
+        "url": "https://www.tableau.com/support/services",
+        "want": "Release,End of maintenance and technical support,End of limited support"
+      },
+      "https://www.tableau.com/support/releases/server"
+    ],
+    "Tableau sign-in (PAT / username-password)": [
+      {
+        "url": "https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_concepts_auth.htm",
+        "want": "Scenario or use case,Personal access tokens,Username and password"
+      },
+      "https://help.tableau.com/current/online/en-us/to_security_mfa.htm"
+    ]
+  }
+}

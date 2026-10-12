@@ -1,0 +1,24 @@
+{
+  "component_id": "keboola.ex-quickbooks-online",
+  "watch": {
+    "QuickBooks Online Accounting API": {
+      "find": "\"minorversion\"\\] = \"(\\d+)\"",
+      "urls": [
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbo/docs/learn/explore-the-quickbooks-online-api/minor-versions.html",
+          "want": "minor version"
+        },
+        "https://static.developer.intuit.com/output_html/qbo/docs/release-notes/general-release-notes.html",
+        "https://medium.com/feed/intuitdev"
+      ]
+    },
+    "Intuit OAuth 2.0": [
+      {
+        "url": "https://developer.api.intuit.com/.well-known/openid_configuration",
+        "want": "token_endpoint"
+      },
+      "https://static.developer.intuit.com/output_html/qbo/docs/develop/authentication-and-authorization/oauth-2.0.html",
+      "https://medium.com/feed/intuitdev"
+    ]
+  }
+}

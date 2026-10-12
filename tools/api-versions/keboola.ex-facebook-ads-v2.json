@@ -1,0 +1,21 @@
+{
+  "component_id": "keboola.ex-facebook-ads-v2",
+  "watch": {
+    "Meta Graph API": {
+      "find": "alias=\"api-version\", default=\"(v\\d+\\.\\d+)\"",
+      "urls": [
+        "https://developers.facebook.com/docs/graph-api/changelog/versions/",
+        "https://developers.facebook.com/docs/graph-api/changelog",
+        "https://developers.facebook.com/blog/feed/"
+      ]
+    },
+    "Meta Marketing API": {
+      "find": "alias=\"api-version\", default=\"(v\\d+\\.\\d+)\"",
+      "urls": [
+        "https://developers.facebook.com/documentation/ads-commerce/marketing-api/marketing-api-changelog/versions",
+        "https://developers.facebook.com/documentation/ads-commerce/marketing-api/marketing-api-changelog",
+        "https://developers.facebook.com/blog/feed/"
+      ]
+    }
+  }
+}

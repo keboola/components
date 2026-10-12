@@ -1,0 +1,25 @@
+{
+  "component_id": "kds-team.ex-adform-reports",
+  "watch": {
+    "Adform Buyer Reporting Stats API": [
+      {
+        "url": "https://www.adformhelp.com/api/v2/help_center/en-us/articles/35919241430801.json",
+        "want": "article"
+      },
+      {
+        "url": "https://api.adform.com/v1/help/buyer/stats/swagger",
+        "want": "info"
+      }
+    ],
+    "Adform OAuth (id.adform.com)": [
+      {
+        "url": "https://id.adform.com/sts/.well-known/openid-configuration",
+        "want": "token_endpoint,grant_types_supported"
+      },
+      {
+        "url": "https://www.adformhelp.com/api/v2/help_center/en-us/articles/37460913547793.json",
+        "want": "article"
+      }
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "component_id": "kds-team.app-email-smtp-sender",
+  "watch": {
+    "Exchange Online SMTP AUTH Basic authentication": [
+      "https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/deprecation-of-basic-authentication-exchange-online",
+      {
+        "url": "https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/how-to-set-up-a-multifunction-device-or-application-to-send-email-using-microsoft-365-or-office-365",
+        "want": "client smtp submission"
+      },
+      "https://techcommunity.microsoft.com/t5/s/gxcuf89792/rss/board?board.id=Exchange",
+      "https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth"
+    ],
+    "Microsoft Graph API": [
+      "https://learn.microsoft.com/en-us/graph/versioning-and-support",
+      "https://developer.microsoft.com/en-us/graph/changelog/rss"
+    ],
+    "Microsoft Entra OAuth": [
+      {
+        "url": "https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration",
+        "want": "authorization_endpoint,token_endpoint"
+      },
+      "https://learn.microsoft.com/en-us/entra/identity-platform/reference-breaking-changes"
+    ],
+    "Google Gmail SMTP password authentication": [
+      "https://knowledge.workspace.google.com/admin/sync/transition-from-less-secure-apps-to-oauth",
+      "https://support.google.com/accounts/answer/185833?hl=en",
+      "https://workspaceupdates.googleblog.com/feeds/posts/default"
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "component_id": "keboola.wr-db-snowflake",
+  "watch": {
+    "Snowflake ODBC driver": [
+      {
+        "url": "https://docs.snowflake.com/en/release-notes/requirements",
+        "want": "client,minimum supported version,recommended version"
+      },
+      "https://docs.snowflake.com/en/release-notes/clients-drivers/odbc-2026"
+    ],
+    "Snowflake authentication": [
+      {
+        "url": "https://docs.snowflake.com/en/user-guide/security-mfa-rollout",
+        "want": "estimated date,affected users,phase"
+      }
+    ]
+  }
+}

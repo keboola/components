@@ -1,0 +1,17 @@
+{
+  "component_id": "keboola.ex-onedrive",
+  "watch": {
+    "Microsoft Graph API": [
+      "https://learn.microsoft.com/en-us/graph/versioning-and-support",
+      "https://developer.microsoft.com/en-us/graph/changelog/rss"
+    ],
+    "Microsoft Entra OAuth": [
+      {
+        "url": "https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration",
+        "want": "authorization_endpoint,token_endpoint"
+      },
+      "https://learn.microsoft.com/en-us/entra/identity-platform/reference-breaking-changes",
+      "https://learn.microsoft.com/en-us/entra/fundamentals/whats-new"
+    ]
+  }
+}

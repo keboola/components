@@ -1,0 +1,26 @@
+{
+  "component_id": "keboola.ex-google-drive",
+  "watch": {
+    "Google Drive API": {
+      "find": "googleapis\\.com/drive/v(\\d+)/",
+      "urls": [
+        "https://developers.google.com/workspace/drive/release-notes",
+        "https://developers.google.com/feeds/drive-release-notes.xml"
+      ]
+    },
+    "Google OAuth": [
+      {
+        "url": "https://accounts.google.com/.well-known/openid-configuration",
+        "want": "authorization_endpoint,token_endpoint"
+      },
+      "https://developers.googleblog.com/feeds/posts/default"
+    ],
+    "Google Sheets API": {
+      "find": "sheets\\.googleapis\\.com/v(\\d+)/",
+      "urls": [
+        "https://developers.google.com/workspace/sheets/release-notes",
+        "https://developers.google.com/feeds/sheets-release-notes.xml"
+      ]
+    }
+  }
+}

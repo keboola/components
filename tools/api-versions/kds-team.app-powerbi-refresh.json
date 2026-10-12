@@ -1,0 +1,18 @@
+{
+  "component_id": "kds-team.app-powerbi-refresh",
+  "watch": {
+    "Power BI REST API": {
+      "find": "api\\.powerbi\\.com/v(\\d+\\.\\d+)/",
+      "urls": [
+        "https://learn.microsoft.com/en-us/rest/api/power-bi/"
+      ]
+    },
+    "Microsoft Entra OAuth": [
+      {
+        "url": "https://login.microsoftonline.com/common/.well-known/openid-configuration",
+        "want": "authorization_endpoint,token_endpoint"
+      },
+      "https://learn.microsoft.com/en-us/entra/fundamentals/whats-new"
+    ]
+  }
+}

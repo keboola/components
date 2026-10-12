@@ -1,0 +1,16 @@
+{
+  "component_id": "kds-team.ex-salesforce-v2",
+  "watch": {
+    "Salesforce API": {
+      "find": "DEFAULT_API_VERSION = \"(\\d+)\\.0\"",
+      "urls": [
+        "https://developer.salesforce.com/docs/get_document/atlas.en-us.api.meta",
+        "https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/api_rest_eol.htm",
+        "https://developer.salesforce.com/blogs/feed"
+      ]
+    },
+    "Salesforce auth surface": [
+      "https://developer.salesforce.com/docs/atlas.en-us.api.meta/api/sforce_api_calls_login.htm"
+    ]
+  }
+}
