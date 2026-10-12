@@ -8,7 +8,7 @@ Adapters resolve roles and playbooks from `public/agents/` when it exists at the
 | Path | What |
 |---|---|
 | `roles/<name>.md` | A sub-agent: what it does, what it may touch, its report format. Front matter: `name`, `description`, `tier`, `access`. |
-| `playbooks/<name>.md` | A procedure a lead session follows (`ship-issue`, `triage`, `upkeep`, `vcr-tests`). Front matter: `name`, `description`, `argument-hint`. |
+| `playbooks/<name>.md` | A procedure a lead session follows (`ship-issue`, `triage`, `upkeep`, `vcr-tests`, `review-loop`, `review-component`, `new-component`). Front matter: `name`, `description`, `argument-hint`. |
 | `tiers.conf` | Which model each tier means per tool. |
 
 ## Vocabulary used in roles and playbooks
