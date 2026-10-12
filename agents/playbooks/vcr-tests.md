@@ -220,7 +220,8 @@ tools/component verify <folder>
 tools/component cassettes <folder>
 ```
 
-All three must pass, and only now may cassettes and `tests/functional/` be staged. Add a line under `## Unreleased` in the folder's `CHANGELOG.md`; `version` stays as it is. In
+All three must pass, and only now may cassettes and `tests/functional/` be staged.
+Add a line under `## Unreleased` in the folder's `CHANGELOG.md`; `version` stays as it is. In
 the PR description say how many cases were recorded, against which account type (never a customer name), what was
 left uncovered and why, and that the cassettes passed the judgment review.
 
