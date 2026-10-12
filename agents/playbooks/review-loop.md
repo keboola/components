@@ -161,7 +161,8 @@ never block on a reviewer that is not configured) and start the next round. Neve
 
 ## Never
 
-Merge, enable auto-merge, `--admin`, force-push, rebase a pushed branch; delete a reviewer's comment (answer and resolve it); resolve a
+Merge, enable auto-merge, `--admin`, force-push, rebase a pushed branch;
+delete a reviewer's comment (answer and resolve it); resolve a
 thread you did not answer; weaken or skip a test to satisfy a finding; write customer names, internal hosts or a
 secret value into a reply; claim a fix you did not run.
 
