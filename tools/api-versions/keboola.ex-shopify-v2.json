@@ -1,0 +1,15 @@
+{
+  "component_id": "keboola.ex-shopify-v2",
+  "watch": {
+    "Shopify GraphQL Admin API": {
+      "find": "api_version: str = Field\\(default=\"(\\d{4}-\\d{2})\"",
+      "urls": [
+        {
+          "url": "https://shopify.dev/docs/api/usage/versioning.md",
+          "want": "accessible until,status"
+        },
+        "https://shopify.dev/changelog/feed.xml"
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "component_id": "keboola.wr-google-bigquery-v2",
+  "watch": {
+    "Google BigQuery API": [
+      "https://cloud.google.com/bigquery/docs/release-notes",
+      "https://cloud.google.com/feeds/bigquery-release-notes.xml"
+    ],
+    "Google OAuth": [
+      "https://accounts.google.com/.well-known/openid-configuration",
+      "https://developers.googleblog.com/feeds/posts/default"
+    ]
+  }
+}

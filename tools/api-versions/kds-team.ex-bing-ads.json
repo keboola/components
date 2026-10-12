@@ -1,0 +1,21 @@
+{
+  "component_id": "kds-team.ex-bing-ads",
+  "watch": {
+    "Microsoft Advertising API": {
+      "find": "bingads\\.v(\\d+)\\.",
+      "urls": [
+        "https://learn.microsoft.com/en-us/advertising/guides/release-notes",
+        "https://techcommunity.microsoft.com/t5/s/gxcuf89792/rss/board?board.id=adsapiblog",
+        "https://github.com/MicrosoftDocs/Advertising/commits/main.atom"
+      ]
+    },
+    "Microsoft identity platform (OAuth)": [
+      {
+        "url": "https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration",
+        "want": "token_endpoint"
+      },
+      "https://learn.microsoft.com/en-us/entra/identity-platform/reference-breaking-changes",
+      "https://github.com/MicrosoftDocs/entra-docs/commits/main.atom"
+    ]
+  }
+}

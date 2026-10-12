@@ -1,0 +1,33 @@
+{
+  "component_id": "keboola.wr-db-mssql-v2",
+  "watch": {
+    "Microsoft ODBC Driver for SQL Server": [
+      {
+        "url": "https://learn.microsoft.com/en-us/sql/connect/odbc/support-lifecycle",
+        "want": "driver version,mainstream support end,extended support end"
+      },
+      {
+        "url": "https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/system-requirements",
+        "want": "operating system"
+      },
+      "https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/release-notes-odbc-sql-server-linux-mac",
+      "https://github.com/MicrosoftDocs/sql-docs/commits/live/docs/connect/odbc.atom"
+    ],
+    "Microsoft Drivers for PHP for SQL Server": [
+      {
+        "url": "https://learn.microsoft.com/en-us/sql/connect/php/microsoft-php-drivers-for-sql-server-support-matrix",
+        "want": "end of mainstream support,driver package version"
+      },
+      "https://github.com/microsoft/msphpsql/releases.atom",
+      "https://github.com/MicrosoftDocs/sql-docs/commits/live/docs/connect/php.atom"
+    ],
+    "SQL Server connection encryption (TLS)": [
+      "https://learn.microsoft.com/en-us/azure/azure-sql/database/connectivity-settings",
+      "https://techcommunity.microsoft.com/t5/s/gxcuf89792/rss/board?board.id=AzureSQLBlog"
+    ],
+    "SQL Server authentication (SQL logins)": [
+      "https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-azure-ad-only-authentication",
+      "https://techcommunity.microsoft.com/t5/s/gxcuf89792/rss/board?board.id=AzureSQLBlog"
+    ]
+  }
+}

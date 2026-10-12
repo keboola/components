@@ -1,0 +1,15 @@
+{
+  "component_id": "kds-team.app-custom-python",
+  "watch": {
+    "Python runtime": {
+      "find": "uv python install (\\d+\\.\\d+)",
+      "urls": [
+        {
+          "url": "https://devguide.python.org/versions/",
+          "want": "branch,end of life,status"
+        },
+        "https://endoflife.date/api/v1/products/python/"
+      ]
+    }
+  }
+}

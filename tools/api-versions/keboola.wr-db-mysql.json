@@ -1,0 +1,15 @@
+{
+  "component_id": "keboola.wr-db-mysql",
+  "watch": {
+    "MySQL driver (PHP mysqlnd)": {
+      "find": "FROM php:(\\d+\\.\\d+)",
+      "urls": [
+        {
+          "url": "https://www.php.net/supported-versions.php",
+          "want": "security support until,branch"
+        },
+        "https://www.php.net/releases/feed.php"
+      ]
+    }
+  }
+}

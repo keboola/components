@@ -1,0 +1,8 @@
+{
+  "component_id": "kds-team.ex-web-content-crawler",
+  "watch": {
+    "ImgBB API": [
+      "https://api.imgbb.com/"
+    ]
+  }
+}

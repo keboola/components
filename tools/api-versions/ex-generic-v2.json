@@ -1,0 +1,25 @@
+{
+  "component_id": "ex-generic-v2",
+  "watch": {
+    "PHP runtime": {
+      "find": "FROM php:(\\d+\\.\\d+)",
+      "urls": [
+        {
+          "url": "https://www.php.net/supported-versions.php",
+          "want": "security support until,branch"
+        },
+        "https://www.php.net/releases/feed.php"
+      ]
+    },
+    "Python runtime (sync actions)": {
+      "find": "python-nodejs:python(\\d+\\.\\d+)",
+      "urls": [
+        {
+          "url": "https://devguide.python.org/versions/",
+          "want": "branch,end of life,status"
+        },
+        "https://endoflife.date/api/v1/products/python/"
+      ]
+    }
+  }
+}

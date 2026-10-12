@@ -1,0 +1,22 @@
+{
+  "component_id": "keboola.ex-db-pgsql",
+  "watch": {
+    "PostgreSQL driver (PHP pdo_pgsql)": {
+      "find": "FROM php:(\\d+\\.\\d+)",
+      "urls": [
+        {
+          "url": "https://www.php.net/supported-versions.php",
+          "want": "security support until,branch"
+        },
+        "https://www.php.net/releases/feed.php"
+      ]
+    },
+    "PostgreSQL client (libpq, psql)": [
+      {
+        "url": "https://www.postgresql.org/support/versioning/",
+        "want": "version,final release"
+      },
+      "https://www.postgresql.org/news.rss"
+    ]
+  }
+}

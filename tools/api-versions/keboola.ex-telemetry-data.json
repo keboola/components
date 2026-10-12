@@ -1,0 +1,27 @@
+{
+  "component_id": "keboola.ex-telemetry-data",
+  "watch": {
+    "Snowflake ODBC driver": [
+      {
+        "url": "https://docs.snowflake.com/en/release-notes/requirements",
+        "want": "client,minimum supported version,recommended version"
+      },
+      "https://docs.snowflake.com/en/release-notes/clients-drivers/odbc-2026",
+      "https://docs.snowflake.com/en/release-notes/clients-drivers/odbc-2025"
+    ],
+    "SnowSQL": [
+      {
+        "url": "https://docs.snowflake.com/en/release-notes/requirements",
+        "want": "client,minimum supported version,recommended version"
+      },
+      "https://docs.snowflake.com/en/release-notes/clients-drivers/snowsql-2026",
+      "https://docs.snowflake.com/en/release-notes/clients-drivers/snowsql-2025"
+    ],
+    "Snowflake authentication": [
+      {
+        "url": "https://docs.snowflake.com/en/user-guide/security-mfa-rollout",
+        "want": "estimated date,affected users,phase"
+      }
+    ]
+  }
+}

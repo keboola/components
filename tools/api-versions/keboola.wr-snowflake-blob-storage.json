@@ -1,0 +1,26 @@
+{
+  "component_id": "keboola.wr-snowflake-blob-storage",
+  "watch": {
+    "Snowflake ODBC driver": [
+      {
+        "url": "https://docs.snowflake.com/en/release-notes/requirements",
+        "want": "client,minimum supported version,recommended version"
+      },
+      "https://docs.snowflake.com/en/release-notes/clients-drivers/odbc-2026"
+    ],
+    "Snowflake authentication": [
+      {
+        "url": "https://docs.snowflake.com/en/user-guide/security-mfa-rollout",
+        "want": "estimated date,affected users,phase"
+      }
+    ],
+    "Azure Blob Storage REST API": [
+      "https://learn.microsoft.com/en-us/rest/api/storageservices/previous-azure-storage-service-versions",
+      "https://learn.microsoft.com/en-us/rest/api/storageservices/versioning-for-the-azure-storage-services"
+    ],
+    "Azure Storage PHP client library": [
+      "https://github.com/Azure/azure-storage-php/releases.atom",
+      "https://github.com/Azure/azure-storage-blob-php/releases.atom"
+    ]
+  }
+}
