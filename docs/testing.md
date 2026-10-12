@@ -14,6 +14,7 @@ them. Verify a change by running the real thing; add a test when the logic is ha
 | Gate before a PR | `scripts/ship-gate.sh <worktree> '<verify>'` | every PR (rebase, format, AGENTS.md check, verify) |
 | No internal markers in public content | `tools/public-check` (`--all` for the whole tree) | every change; the gate runs it |
 | No secrets or personal data in recordings | `tools/component cassettes <folder>` (`--changed`, `--all`) | every change to cassettes or expected outputs; the gate runs it |
+| No breaking schema change, no secret in the added lines | `tools/component compat --changed` | every change; the gate runs it. A deliberate break needs a line in `tools/compat.allow` naming the deciding issue |
 | Standards score | `tools/component audit <folder>` | upgrades ([standards](component-standards.md)) |
 | In the platform | push the branch, then run a test configuration with `runtime.tag` = `tools/component test-tag` | behavior that depends on Keboola (state, storage, sync actions); test images are planned |
 
