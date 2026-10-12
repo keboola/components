@@ -50,7 +50,7 @@ Missing files are skipped, not cleared. A file that exists is pushed, so:
 |---|---|
 | `name`, `type` | Set at creation. `name` must not contain the words `extractor` or `writer`. |
 | `encryption` | `true` when the configuration holds `#`-prefixed secrets. |
-| `defaultBucket`, `defaultBucketStage` | `true` and `in` for an extractor writing bare table names; else output mapping fails. |
+| `defaultBucket`, `defaultBucketStage` | `true` and `in` for an extractor writing bare table names. |
 | `network` | `bridge` (default) or `none`. |
 | `fees` | Extra fees implied by using the component. |
 | `stagingStorageInput`, `stagingStorageOutput` | `local` for most; `s3` or `workspace-*` for database components. |
