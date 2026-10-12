@@ -48,14 +48,15 @@ print(next(x for x in c if x['folder']=='<folder>'))"
 (templates always do), `commit` the snapshot. Clone to a scratch directory outside this repo and read-only:
 
 ```bash
-git ls-remote https://<source.repo> HEAD          # readable? an auth prompt or error means no
+GIT_TERMINAL_PROMPT=0 git ls-remote https://<source.repo> HEAD   # readable? an error means no
 git clone --quiet https://<source.repo> <scratch>/src && cd <scratch>/src
 git cat-file -t <commit>                           # the snapshot must exist
 git log -L <start>,<end>:<path-in-old-repo> --format='%h %ad %s' -s <commit>
 git log -S'<literal>' --format='%h %ad %s' --date=short <commit> -- <source.path>
-git log --merges --ancestry-path --format='%h %s' <introducing-sha>..<commit>   # the PR that merged it
+git log --merges --ancestry-path --reverse --format='%h %s' <introducing-sha>..<commit> -- <source.path>
 ```
 
+- In the `--reverse` list the first line is the merge that brought the commit in; later ones are unrelated.
 - The old file layout can differ from this repo's: find the code by a literal string (`-S`), not by line number.
 - Trace past the last touch to the commit that introduced the target; the latest commit is rarely the reason.
 - Squash and merge commits carry the PR number in the subject (`(#12)`, `Merged in ... (pull request #12)`).
