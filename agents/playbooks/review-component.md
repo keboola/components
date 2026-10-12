@@ -31,7 +31,7 @@ result is the list of items you must **not** report again: release metadata, cha
 versions, tests and datadir tests present, non-empty schema, no legacy CI, and the schema checks that `audit` adds.
 A failing audit item goes in the report as one line "audit: <keys>", nothing more.
 
-Compare the live Developer Portal state when a finding depends on it (`kbagent dev-portal get <app-id>`): it wins
+Compare the live Developer Portal state when a finding depends on it (`kbagent dev-portal get --app <app-id>`): it wins
 over the repo. Read-only again.
 
 ## 2. Read, by dimension
