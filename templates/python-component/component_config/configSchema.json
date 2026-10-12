@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "title": "{{title}} configuration",
+  "required": ["greeting"],
+  "properties": {
+    "greeting": {
+      "type": "string",
+      "title": "Greeting",
+      "description": "Text written to every output row. Example only: replace with the real parameters.",
+      "propertyOrder": 1
+    },
+    "repeat": {
+      "type": "integer",
+      "title": "Rows",
+      "description": "How many rows to write.",
+      "default": 1,
+      "minimum": 1,
+      "propertyOrder": 2
+    },
+    "debug": {
+      "type": "boolean",
+      "title": "Debug",
+      "description": "Verbose logging.",
+      "default": false,
+      "propertyOrder": 99
+    }
+  }
+}

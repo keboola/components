@@ -1,0 +1,6 @@
+{
+  "parameters": {
+    "greeting": "hello",
+    "repeat": 2
+  }
+}
