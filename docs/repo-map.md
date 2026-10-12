@@ -11,5 +11,5 @@ One line per directory: what it does. Updated in the same PR as the directory.
 | `scripts/` | workflow scripts (ship-*, merge-pr, triage-stale, next-adr, agents-md-check, setup-labels) |
 | `agents/` | tool-neutral roles (architect, worker, reviewer) and playbooks (ship-issue, triage, upkeep) |
 | `.claude/`, `.codex/`, `.agents/` | generated tool adapters (`scripts/sync-agent-adapters.sh`); do not edit |
-| `.github/` | review bot, triage, issue template, CODEOWNERS |
+| `.github/` | review bot, triage, issue template |
 | `docs/` | architecture, ADRs, workflow, testing, release, standards, migration |

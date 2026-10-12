@@ -19,7 +19,7 @@ processors): about 530 folders, each released on its own. Users are Keboola cust
 these components every day, so existing configurations must keep working.
 
 **Guardrails, not instructions.** This file explains *why*. What keeps the repo safe are mechanisms an agent cannot
-bypass: the PR-only `main`, the merge queue, required checks, `CODEOWNERS`, credentials that only CI on `main` holds.
+bypass: the PR-only `main`, the merge queue, required checks, credentials that only CI on `main` holds.
 A rule that exists only in a doc is a wish: when you add a rule, add the mechanism. When a mechanism blocks you,
 fix the cause or stop and ask; never look for another path.
 
@@ -51,7 +51,7 @@ Full rules: [workflow](docs/workflow.md). The essentials:
 - Procedures (any agent): [agents/](agents/README.md). Ship a backlog issue: `agents/playbooks/ship-issue.md`;
   run the architect: `triage.md`; clean drift: `upkeep.md`. Roles: architect, worker, reviewer.
 - Every PR needs one human approval (org rule): open it after the gate (`scripts/ship-gate.sh`) and review, turn on
-  auto-merge; the approval sends it into the merge queue. Releases also need a code owner; release only when asked.
+  auto-merge; the approval sends it into the merge queue. Release only when asked.
 - Humans do not read the code: in chat say what a change brings, not file or function names; full PR/issue URLs.
 - Everything you write is a proposal; a decision is recorded only when a human confirms it (label + ADR).
 

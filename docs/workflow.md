@@ -55,8 +55,8 @@ Tune from `.dev/triage/log.tsv`: many unchanged re-triages: raise; workers hitti
   merge its own work. After both reviews pass: `scripts/ship-pr.sh` (push, PR, stops: `SHIP_AUTOMERGE=0`) and
   `gh pr merge <n>` to turn on auto-merge; the approval sends the PR into the merge queue. Later, `merge-pr.sh <n>
   <worktree>` removes the worktree once it is MERGED. Never `--admin`, never push main, never weaken a test.
-- **Releases need a human.** A PR that changes `components/*/component.yml` (a version bump) needs a code-owner
-  approval ([release](release.md)); the merge queue will not take it before. Open it, say what it releases, stop.
+- **Releases need a human.** Open a PR that changes `version` in `components/*/component.yml` only when asked
+  ([release](release.md)). Say what it releases and stop; a human merges it.
 - PRs by other coding agents (bots) follow the same rules; a lead (human or agent) merges them, never the author.
 - **Release only when asked;** after the publish, verify with a platform job on the new tag.
 - **After an issue closes:** the closing comment on the issue says what it brings in plain words (no team chat
