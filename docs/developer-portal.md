@@ -14,7 +14,7 @@ Three owners. Find the owner before you change anything.
 
 | Owner | Meaning | Where you change it |
 |---|---|---|
-| Repo (synced) | The publish job copies it from `component_config/` each release. | A PR here; a portal edit is overwritten. |
+| Repo (synced) | Copied from `component_config/` each release. | A PR here; a portal edit is overwritten. |
 | Portal | Nothing in this repo sets it. | The portal, after a human confirms the write. |
 | Platform staff | Only Keboola portal admins can set it. | Ask the owners; a vendor account cannot. |
 
@@ -50,11 +50,11 @@ Missing files are skipped, not cleared. A file that exists is pushed, so:
 |---|---|
 | `name`, `type` | Set at creation. `name` must not contain the words `extractor` or `writer`. |
 | `encryption` | `true` when the configuration holds `#`-prefixed secrets. |
-| `defaultBucket`, `defaultBucketStage` | `true` and `in` for an extractor that writes bare table names. Else jobs fail: "Failed to resolve destination". |
+| `defaultBucket`, `defaultBucketStage` | `true` and `in` for an extractor writing bare table names; else output mapping fails. |
 | `network` | `bridge` (default) or `none`. |
 | `fees` | Extra fees implied by using the component. |
 | `stagingStorageInput`, `stagingStorageOutput` | `local` for most; `s3` or `workspace-*` for database components. |
-| `imageParameters`, `stackParameters` | Parameters the end user cannot edit. Encrypted values only; no secrets in the repo. |
+| `imageParameters`, `stackParameters` | Parameters the user cannot edit. Encrypted values only. |
 | `emptyConfiguration`, `emptyConfigurationRow`, `createConfigurationRowSchema`, `testConfiguration` | Defaults. |
 | `limits`, `permissions` | Free-text limits; restrict visibility to stacks or organizations. |
 | `repository` | Set by the publish job. Never by hand, except to fix a broken deploy with a human present. |
