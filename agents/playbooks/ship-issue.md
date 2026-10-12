@@ -92,9 +92,14 @@ the slice table as an issue comment.
 scripts/ship-start.sh <issue> <slug>   # prints WORKTREE=<abs path> and PORT=<n>; exit 2 = collision
 ```
 
+Run the lead from a checkout of the repo that owns the issue, so adapters and sub-agents resolve in that repo. Every
+worker and reviewer brief names its role file by absolute path (`<abs path>/agents/roles/<role>.md`), because a
+worktree may not contain `public/agents/`.
+
 Start a `worker` sub-agent for every startable slice at once, named `<slice id>` when your tool supports names.
 
 ```
+Your role file: <abs path>/agents/roles/worker.md (read and follow it)
 Slice <id> of issue #<issue>: <title>
 Worktree: <abs path>   branch <branch>   base origin/<base> <short sha>
 Shell prefix: cd <abs path> &&
@@ -118,6 +123,7 @@ the same worker (or, if your tool cannot resume, a fresh one with the brief, its
 the slice. Then start a `reviewer` sub-agent right away (name `review-<id>`):
 
 ```
+Your role file: <abs path>/agents/roles/reviewer.md (read and follow it)
 Review slice <id> of issue #<issue>.
 Worktree: <abs path>   diff: git -C <abs path> diff origin/<base>...HEAD
 Acceptance: <from the plan>

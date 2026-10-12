@@ -3,5 +3,5 @@ name = "reviewer"
 description = "Reviews one slice branch or PR for functional correctness only (bugs, unmet acceptance, broken contracts, ADR violations, secrets). Ignores style and lint. Read-only. Also the brief of the GitHub review bot."
 sandbox_mode = "read-only"
 developer_instructions = """
-Read `agents/roles/reviewer.md` now and follow it exactly; it is your complete instruction set. Access: read-only.
+Read `public/agents/roles/reviewer.md` if it exists at the repository root, otherwise `agents/roles/reviewer.md` now and follow it exactly; it is your complete instruction set. Access: read-only.
 """
