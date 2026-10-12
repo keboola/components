@@ -78,7 +78,7 @@ right now, often an incomplete configuration. Rules:
   start of `run()` with a clear `UserException`.
 - A sync action that needs only the input mapping reads `self.configuration.tables_input_mapping`, which exists
   even when the parameters are incomplete.
-- Mark the method with `@sync_action("name")` from `keboola.component.sync_actions`. Schema side:
+- Mark the method with `@sync_action("name")` from `keboola.component.base`. Schema side:
   [config-ui](config-ui.md#selects-and-buttons-backed-by-sync-actions).
 
 ## API client split
