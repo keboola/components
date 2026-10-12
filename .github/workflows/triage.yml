@@ -47,7 +47,7 @@ jobs:
         run: |
           gh issue list --state open --label triage --limit 30 --json number --jq '.[].number' > queue.txt
           mkdir -p queue
-          for n in $(cat queue.txt); do gh issue view "$n" --comments --json number,title,body,labels,assignees,comments,updatedAt > "queue/$n.json"; done
+          for n in $(cat queue.txt); do gh issue view "$n" --json number,title,body,labels,assignees,comments,updatedAt > "queue/$n.json"; done
           gh issue list --state open --limit 300 --json number,title,labels > open-issues.json
           gh pr list --state open --json number,title,headRefName,body > open-prs.json
           git rev-parse --short origin/HEAD > base-sha.txt 2>/dev/null || git rev-parse --short HEAD > base-sha.txt

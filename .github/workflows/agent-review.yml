@@ -55,7 +55,7 @@ jobs:
         run: |
           gh pr view "$PR" --json title,body,closingIssuesReferences > pr.json
           for n in $(jq -r '.closingIssuesReferences[].number' pr.json); do gh issue view "$n" --json number,title,body >> issues.json; done
-          gh pr view "$PR" --comments --json comments --jq '[.comments[] | {author: .author.login, body}]' > comments.json
+          gh pr view "$PR" --json comments --jq '[.comments[] | {author: .author.login, body}]' > comments.json
           git diff "origin/$BASE...HEAD" > pr.diff
           cat > review-prompt.md <<EOT
           You are the reviewer defined in $KIT/agents/roles/reviewer.md; read it and follow it exactly.
