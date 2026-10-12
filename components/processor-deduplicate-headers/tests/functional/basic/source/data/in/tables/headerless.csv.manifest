@@ -1,0 +1,11 @@
+{
+  "columns": [
+    "CUBE",
+    "vydavky",
+    "vydavky"
+  ],
+  "enclosure": "\"",
+  "delimiter": ",",
+  "metadata": [],
+  "column_metadata": {}
+}

@@ -1,0 +1,33 @@
+# Agents: roles and playbooks
+
+Tool-neutral definitions of how agents work in this repository. Any coding agent that reads `AGENTS.md` can use
+them (Claude Code, Codex, Cursor, Gemini CLI, ...). Tool-specific files are thin adapters generated from these by
+`scripts/sync-agent-adapters.sh`; edit only the files here and re-run it.
+
+| Path | What |
+|---|---|
+| `roles/<name>.md` | A sub-agent: what it does, what it may touch, its report format. Front matter: `name`, `description`, `tier`, `access`. |
+| `playbooks/<name>.md` | A procedure a lead session follows (`ship-issue`, `triage`, `upkeep`). Front matter: `name`, `description`, `argument-hint`. |
+| `tiers.conf` | Which model each tier means per tool. |
+
+## Vocabulary used in roles and playbooks
+
+- **Tier:** `strong` (planning, architecture, escalation), `standard` (implementation, review), `cheap` (scouting).
+  `tiers.conf` maps tiers to models; always set the tier explicitly when starting a sub-agent.
+- **Access:** `read-only` (no edits, no commits), `write` (edits and local commits in its worktree only),
+  `issues` (read-only on code, writes to GitHub issues).
+- **Start a sub-agent `<role>` at tier `<tier>`:** give it the role file as its instructions plus the brief from the
+  playbook. Start several at once when the playbook says so and your tool allows it.
+- **Resume a sub-agent:** send it a follow-up message. If your tool cannot resume, start a fresh one with the
+  previous brief, its last report and the new message.
+
+## How each tool runs them
+
+| | Claude Code | Codex | Any other agent / CI |
+|---|---|---|---|
+| Role | `.claude/agents/<role>.md` (generated); start with the Agent tool, `subagent_type=<role>` | `.codex/agents/<role>.toml` (generated); ask "have `<role>` do ..." | a fresh session with `agents/roles/<role>.md` as the system or first prompt, e.g. `claude -p` / `codex exec` in the worktree |
+| Playbook | `/ship-issue 42` (`.claude/skills/`, generated) | `$ship-issue 42` (`.agents/skills/`, generated) | "Follow agents/playbooks/ship-issue.md for issue 42" |
+| Parallel | several Agent calls in one message | several sub-agents in one instruction | one process per worktree |
+
+No sub-agent support at all: the lead plays each role itself in sequence (implement as `worker`, then review in a
+fresh session as `reviewer`); never review your own slice in the same session.

@@ -1,0 +1,6 @@
+keboola.component==1.1.2
+pyodbc
+azure-core
+# test dependencies
+freezegun
+mock

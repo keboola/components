@@ -1,0 +1,20 @@
+{
+  "parameters": {
+    "api": {
+      "baseUrl": "http://jsontest"
+    },
+    "config": {
+      "userData": {
+        "cfg": "cfgVal"
+      },
+      "jobs": [
+        {
+          "endpoint": "get",
+          "userData": {
+            "job": "jobVal"
+          }
+        }
+      ]
+    }
+  }
+}

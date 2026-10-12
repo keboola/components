@@ -1,0 +1,1 @@
+{"incremental": false, "write_always": false, "delimiter": ",", "enclosure": "\"", "columns": ["nr", "first name", "last name", "gender", "country", "age", "date", "id", "extracted_filename", "extracted_range_name"]}

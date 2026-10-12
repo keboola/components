@@ -1,0 +1,20 @@
+{
+  "parameters": {
+    "connection": {
+      "base_url": "https://your-premier-host:12375",
+      "username": "your-premier-user",
+      "#password": "your-password",
+      "id_uj": "your-accounting-unit-guid"
+    },
+    "source": {
+      "object": "invoices_issued",
+      "date_from": "2024-01-01",
+      "date_to": ""
+    },
+    "destination": {
+      "load_type": "incremental_load"
+    },
+    "debug": false
+  },
+  "action": "run"
+}

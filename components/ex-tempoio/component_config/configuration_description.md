@@ -1,0 +1,23 @@
+API Token and Datasets parameters are required.
+
+- **API Token**
+    - **type:** required
+    - **configuration name:** `#api_token`
+    - **description:** An API token, which can be obtained from the Atlassian Cloud platform's "Manage account" section.
+- **Datasets**
+    - **type:** required
+    - **configuration name:** `datasets`
+    - **note:** If you'd like to download issues_changelogs or comments dataset, issues must be selected as well.
+    - **description:** An array of objects that will be downloaded. Possible values include worklogs, teams, and team_members.
+- **Filters**
+    - **type:** optional
+    - **configuration name:** `filters`
+    - **description:** An object that allows you to filter the data being downloaded based on certain criteria. 
+      - **The available filter criteria are:**
+        - **updated_from:** Specifies the date range since when the data will be downloaded. Can be specified absolutely (e.g. 2020-01-01) or relatively (e.g. 2 months ago).
+        - **project_id:** Filters the data to only include issues from a specific project.
+        - **issue_id:** Filters the data to only include a specific issue.
+- **Load Type**
+    - **type:** optional
+    - **configuration name:** `incremental`
+    - **description:** Specifies the load type back to storage. By default, it is set to false which means a full load.

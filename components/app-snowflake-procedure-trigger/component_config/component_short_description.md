@@ -1,0 +1,1 @@
+Application capable of executing stored procedures in Snowflake DWH.

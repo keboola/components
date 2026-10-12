@@ -1,0 +1,58 @@
+{
+  "name": "keboola/google-drive-writer",
+  "license": "MIT",
+  "type": "project",
+  "description": "Keboola Google Drive Writer",
+  "keywords": ["keboola", "google", "drive", "spreadsheets", "writer"],
+  "authors": [
+    {
+      "name": "Miroslav Čillík",
+      "email": "miro@keboola.com"
+    }
+  ],
+  "require": {
+    "php": "^7.4",
+    "keboola/csv": "^1.1",
+    "pimple/pimple": "^3.0",
+    "monolog/monolog": "^1.17",
+    "symfony/config": "^4.0",
+    "symfony/process": "^5.4",
+    "guzzlehttp/guzzle": "^6.2",
+    "keboola/php-temp": "^0.1.6",
+    "keboola/google-sheets-client": "^1.5",
+    "symfony/finder": "^3.2",
+    "ext-json": "*"
+  },
+  "require-dev": {
+    "phpstan/phpstan": "^1.4",
+    "phpunit/phpunit": "^5.3",
+    "keboola/coding-standard": ">=7.0.2",
+    "squizlabs/php_codesniffer": "^3.2"
+  },
+  "autoload": {
+    "psr-4": {
+      "Keboola\\": "src/Keboola/"
+    }
+  },
+  "scripts": {
+    "tests": "phpunit",
+    "phpcs": "phpcs -n --ignore=vendor --extensions=php .",
+    "phpcbf": "phpcbf -n --ignore=vendor --extensions=php .",
+    "phpstan": "phpstan analyse --no-progress --level=max src tests -c phpstan.neon",
+    "phpstan-baseline": "phpstan analyse --no-progress --level=max src tests -c phpstan.neon --generate-baseline",
+    "build": [
+      "@phpstan",
+      "@phpcs",
+      "@tests"
+    ],
+    "ci": [
+      "@composer validate --no-check-publish --no-check-all",
+      "@build"
+    ]
+  },
+  "config": {
+    "allow-plugins": {
+      "dealerdirect/phpcodesniffer-composer-installer": true
+    }
+  }
+}

@@ -1,0 +1,6 @@
+"login","action","status","timestamp","role","details","muf"
+"user1@domain.com","DISABLE_IN_PRJ","SUCCESS","2011-01-01 00:00:00 UTC","admin","","[]"
+"user1@domain.com","CREATE_MUF_EXPR","SUCCESS","2011-01-01 00:00:00 UTC","admin","","[]"
+"user1@domain.com","CREATE_MUF","SUCCESS","2011-01-01 00:00:00 UTC","admin","","[]"
+"user1@domain.com","ASSIGN_MUF","SUCCESS","2011-01-01 00:00:00 UTC","admin","","[]"
+"user1@domain.com","ENABLE_IN_PRJ","ERROR","2011-01-01 00:00:00 UTC","admin","Not enough permissions","[]"

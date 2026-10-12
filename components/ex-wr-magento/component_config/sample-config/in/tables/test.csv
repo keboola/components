@@ -1,0 +1,3 @@
+"endpoint","data","method","id"
+"V1/products/base-prices","{""prices"":[{""price"":""123"",""store_id"":""0"",""sku"":""4233-1-435g-ovocny-punc"",""extension_attributes"":{}}]}","POST","123"
+"V1/products/base-prices","{""prices"":[{""price"":""123"",""store_id"":""0"",""sku"":""4231-1-435g-ovocny-punc"",""extension_attributes"":{}}]}","POST","345"

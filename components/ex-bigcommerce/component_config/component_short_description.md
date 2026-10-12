@@ -1,0 +1,2 @@
+Big Commerce helps you create and manage your own online store. It provides you with a powerful platform to build an
+e-commerce website and offers a wide range of tools and features to help you succeed.

@@ -1,0 +1,10 @@
+version: '2'
+services:
+  dev:
+    build: .
+    image: keboola/processor-skip-lines
+    tty: true
+    stdin_open: true
+    volumes:
+      - ./:/code
+

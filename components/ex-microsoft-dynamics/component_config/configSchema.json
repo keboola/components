@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "title": "API Settings",
+  "required": [
+    "organization_url",
+    "api_version"
+  ],
+  "properties": {
+    "api_version": {
+      "type": "string",
+      "title": "API Version",
+      "minLength": 4,
+      "description": "The API version, which will be used to query the data. For a list of available versions, please, refer to <a href='https://docs.microsoft.com/en-us/dynamics365/customerengagement/on-premises/developer/webapi/web-api-versions' target='_blank'>Microsoft's Web API Versions</a> article, or <a href='https://docs.microsoft.com/en-us/powerapps/developer/common-data-service/webapi/compose-http-requests-handle-errors#web-api-url-and-versions' target='_blank'>here</a> for the most recent version number.",
+      "propertyOrder": 200
+    },
+    "organization_url": {
+      "type": "string",
+      "title": "Organization URL",
+      "minLength": 20,
+      "description": "URL to the CRM system located in the Dynamics 365 cloud. Usually in format <a href='https://<organization>.crm.dynamics.com'>https://&ltorganization&gt.crm.dynamics.com</a>.",
+      "propertyOrder": 100
+    }
+  }
+}

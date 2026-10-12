@@ -1,0 +1,1 @@
+Takes files from in/files, fixes the headers so they are compatible with Keboola storage, and writes them to out/files

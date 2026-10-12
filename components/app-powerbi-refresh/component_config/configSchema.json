@@ -1,0 +1,106 @@
+{
+   "type":"object",
+   "title":"PowerBI Refresh Configuration",
+   "required":[],
+   "properties":{
+      "workspace":{
+         "type":"string",
+         "format": "select",
+         "title":"PowerBI workspace",
+         "description":"Leave this blank or set it to Default Workspace if you want to refresh a dataset that is not assigned to a workspace.",
+         "options": {
+           "async": {
+             "label": "Load workspaces",
+             "action": "selectWorkspace"
+           }
+         },
+         "items": {
+           "enum": [
+           ],
+           "type": "string"
+         },
+         "enum": [
+         ],
+         "propertyOrder":200,
+         "default":""
+      },
+      "dataset_list":{
+         "type":"array",
+         "title":"PowerBI datasets",
+         "propertyOrder":300,
+         "format":"select",
+         "description":"Use this field to fetch available datasets accessible with your credentials.",
+         "uniqueItems":true,
+         "options":{
+            "async":{
+               "label":"Reload dataset names",
+               "action":"selectDataset"
+            }
+         },
+         "items": {
+           "enum": [],
+           "type": "string"
+         }
+      },
+      "wait":{
+         "enum":[
+            "Yes",
+            "No"
+         ],
+         "type":"string",
+         "title":"Wait for refresh jobs to finish",
+         "description":"Poll the dataset refresh status and wait until it is finished. If set to No, the component execution ends as soon as the refresh jobs are triggered.",
+         "required":true,
+         "default":"No",
+         "propertyOrder":400
+      },
+      "alldatasets":{
+         "enum":[
+            "Yes",
+            "No"
+         ],
+         "type":"string",
+         "title":"Wait for all datasets to finish",
+         "description":"End job with an error if any dataset finishes with a failed status.",
+         "default":"No",
+         "required":true,
+         "propertyOrder":450,
+         "options":{
+            "dependencies":{
+               "wait":"Yes"
+            }
+         }
+      },
+      "interval":{
+         "type":"integer",
+         "title":"Refresh job status polling interval(s)",
+         "default":30,
+         "description":"Check the refresh status at the specified interval (in seconds).",
+         "propertyOrder":500,
+         "options":{
+            "dependencies":{
+               "wait":"Yes"
+            }
+         }
+      },
+      "timeout":{
+         "type":"integer",
+         "title":"Refresh job status polling timeout",
+         "default":3600,
+         "description":"Poll the statuses of triggered jobs for the specified number of seconds. The component stops after reaching the timeout value. The maximum timeout is also defined in the settings in the top-right menu.",
+         "propertyOrder":550,
+         "options":{
+            "dependencies":{
+               "wait":"Yes"
+            }
+         }
+      },
+      "tenant_id":{
+         "type":"string",
+         "title":"Tenant ID (optional, external/B2B guest accounts only)",
+         "description":"Leave blank unless you authorized with an external (B2B guest) account. In that case enter the Microsoft Entra tenant ID (GUID) or domain name of the tenant hosting the workspace - the default authority resolves to the guest's own home tenant, so workspaces and datasets of the hosting tenant would not be found. Set this before loading the workspace and dataset lists below, as those list whichever tenant this field points at.",
+         "propertyOrder":150,
+         "default":""
+      }
+   }
+}

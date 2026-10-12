@@ -1,0 +1,1 @@
+https://github.com/keboola/component-franconnect/blob/master/LICENSE.md

@@ -1,0 +1,2 @@
+"email","fulfillment_status","fulfillments","line_items"
+"foo@example.com","fulfilled","[{""location_id"":48752903}]","[{""variant_id"":447654529,""quantity"":1}]"

@@ -1,0 +1,118 @@
+{
+    "title": "Parameters",
+    "type": "object",
+    "required": [
+        "username",
+        "#password",
+        "mode",
+        "invalidations_date",
+        "output"
+    ],
+    "properties": {
+        "username": {
+            "title": "Username",
+            "description": "Username used to log in to the TapiX Dateio API. This might be different from the username used to log in to the API docs.",
+            "type": "string",
+            "propertyOrder": 1000
+        },
+        "#password": {
+            "title": "Password",
+            "description": "Password used to log in to the TapiX Dateio API. This might be different from the password used to log in to the API docs.",
+            "type": "string",
+            "format": "password",
+            "propertyOrder": 2000
+        },
+        "mode": {
+            "title": "Mode",
+            "description": "A mode, in which the application will be ran. See documentation for more information.",
+            "type": "string",
+            "enum": [
+                "transactions",
+                "invalidations",
+                "shops",
+                "merchants"
+            ],
+            "default": "transactions",
+            "propertyOrder": 3000
+        },
+        "invalidations_date": {
+            "title": "Invalidations Date Settings",
+            "type": "object",
+            "description": "Specifies date range for which invalidations will be downloaded.",
+            "required": [
+                "since",
+                "until"
+            ],
+            "propertyOrder": 5000,
+            "format": "grid-strict",
+            "properties": {
+                "since": {
+                    "type": "string",
+                    "title": "Date Since",
+                    "description": "Date from which invalidations will be downloaded. Can be specified in:</br><ul><li>relative format, e.g. 3 days ago,</li><li>absolute format, e.g. 2020-12-01,</li><li>keyword \"last\" to utilize last saved value,</li><li>\"last - 1\" to utilize last saved value and subtract 1 day.</li></ul>If left empty, defaults to \"last\".",
+                    "default": "last",
+                    "propertyOrder": 100,
+                    "options": {
+                        "grid_columns": 6
+                    }
+                },
+                "until": {
+                    "type": "string",
+                    "title": "Date Until",
+                    "description": "Date until which invalidations will be downloaded. Can be specified in:</br><ul><li>relative format, e.g. now,</li><li>absolute format, e.g. 2020-12-01,</li></ul>If left empty, defaults to \"now\".</br>If \"last\" is used in <i>since</i> date, this date automatically defaults to \"now\".",
+                    "default": "now",
+                    "propertyOrder": 200,
+                    "options": {
+                        "grid_columns": 6
+                    }
+                }
+            }
+        },
+        "output": {
+            "title": "Output Table",
+            "type": "object",
+            "description": "Specifies destination in storage, where the resulting table will be stored.",
+            "propertyOrder": 6000,
+            "format": "grid-strict",
+            "required": [
+                "bucket",
+                "table",
+                "incremental"
+            ],
+            "properties": {
+                "bucket": {
+                    "title": "Output Bucket",
+                    "description": "<i>Optional:</i> Identificator of the bucket, where the table should be loaded. Specify in <i>[in/out].c-bucket_name</i> format.</br>If not provided, the bucket name will be auto-generated.",
+                    "type": "string",
+                    "propertyOrder": 100,
+                    "options": {
+                        "grid_columns": 4
+                    }
+                },
+                "table": {
+                    "title": "Output Table",
+                    "description": "<i>Optional:</i> Name of the table in storage, where the data will be loaded.</br>If not provided, name of the table will be set by the mode used.",
+                    "type": "string",
+                    "propertyOrder": 200,
+                    "options": {
+                        "grid_columns": 4
+                    }
+                },
+                "incremental": {
+                    "title": "Load Type",
+                    "description": "Specifies load type back to storage.",
+                    "propertyOrder": 300,
+                    "type": "boolean",
+                    "options": {
+                        "enum_titles": [
+                            "Incremental Load",
+                            "Full Load"
+                        ],
+                        "grid_columns": 4
+                    },
+                    "default": true
+                }
+            }
+        }
+    }
+}

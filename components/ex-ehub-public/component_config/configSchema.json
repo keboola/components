@@ -1,0 +1,51 @@
+{
+  "type": "object",
+  "title": "extractor configuration",
+  "required": [
+    "fetch_campaigns",
+    "fetch_vouchers"
+  ],
+  "properties": {
+    "fetch_campaigns": {
+      "type": "boolean",
+      "title": "Fetch Campaigns",
+      "description": "Fetch all public campaign data",
+      "propertyOrder": 10,
+      "format": "checkbox",
+      "default": true
+    },
+    "fetch_vouchers": {
+      "type": "boolean",
+      "title": "Fetch Vouchers",
+      "description": "Fetch all public voucher data",
+      "propertyOrder": 20,
+      "format": "checkbox",
+      "default": true
+    },
+    "destination_settings": {
+      "title": "Destination",
+      "type": "object",
+      "propertyOrder": 50,
+      "properties": {
+        "load_mode": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "full_load",
+            "incremental_load"
+          ],
+          "options": {
+            "enum_titles": [
+              "Full Load",
+              "Incremental Load"
+            ]
+          },
+          "default": "incremental_load",
+          "title": "Load Mode",
+          "description": "If Full load is used, the destination table will be overwritten every run. If incremental load is used, data will be upserted into the destination table. Tables with a primary key will have rows updated, tables without a primary key will have rows appended.",
+          "propertyOrder": 20
+        }
+      }
+    }
+  }
+}

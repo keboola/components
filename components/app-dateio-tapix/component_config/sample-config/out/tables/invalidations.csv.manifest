@@ -1,0 +1,1 @@
+{"incremental": true, "primary_key": ["uid", "type", "level", "run_id", "timestamp"], "columns": ["uid", "type", "level", "run_id", "timestamp"]}

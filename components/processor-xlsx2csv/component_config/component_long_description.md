@@ -1,0 +1,1 @@
+Processing single, multiple or all sheets in XLSX, convert sheets into sliced tables, and output into the subfolder with the filename of the XLSX input

@@ -1,0 +1,27 @@
+{
+  "authorization": {
+    "oauth_api": {
+      "credentials": {
+        "#data": "%env(string:OAUTH_DATA)%",
+        "#appSecret": "%env(string:OAUTH_APP_SECRET)%",
+        "appKey": "%env(string:OAUTH_APP_ID)%"
+      }
+    }
+  },
+  "parameters": {
+    "subscriptionId": "%env(string:TEST_SUBSCRIPTION_ID)%",
+    "export": {
+      "destination": "destination-table",
+      "granularity": "None",
+      "timeDimension": {
+        "timeFrame": "Custom",
+        "start": "2025-08-01",
+        "end": "2025-08-31"
+      },
+      "groupingDimensions": [
+        "ServiceName",
+        "ResourceLocation"
+      ]
+    }
+  }
+}

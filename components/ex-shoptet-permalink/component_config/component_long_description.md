@@ -1,0 +1,1 @@
+This component enables you to download data from Shoptet permalinks.

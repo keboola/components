@@ -1,0 +1,38 @@
+sudo: required
+
+language: bash
+
+services:
+  - docker
+
+before_script:
+  - export APP_IMAGE=keboola-component
+  - docker -v
+  - docker build -t $APP_IMAGE .
+  - docker run $APP_IMAGE composer ci
+
+  # push test image to ECR
+  - docker pull quay.io/keboola/developer-portal-cli-v2:latest
+  - export REPOSITORY=`docker run --rm -e KBC_DEVELOPERPORTAL_USERNAME -e KBC_DEVELOPERPORTAL_PASSWORD -e KBC_DEVELOPERPORTAL_URL quay.io/keboola/developer-portal-cli-v2:latest ecr:get-repository $KBC_DEVELOPERPORTAL_VENDOR $KBC_DEVELOPERPORTAL_APP`
+  - docker tag $APP_IMAGE:latest $REPOSITORY:test
+  - eval $(docker run --rm -e KBC_DEVELOPERPORTAL_USERNAME -e KBC_DEVELOPERPORTAL_PASSWORD -e KBC_DEVELOPERPORTAL_URL quay.io/keboola/developer-portal-cli-v2:latest ecr:get-login $KBC_DEVELOPERPORTAL_VENDOR $KBC_DEVELOPERPORTAL_APP)
+  - docker push $REPOSITORY:test
+  - docker pull quay.io/keboola/syrup-cli:latest
+
+
+script:
+  # run test job inside KBC
+  # - docker run --rm -e KBC_STORAGE_TOKEN quay.io/keboola/syrup-cli:latest run-job $KBC_DEVELOPERPORTAL_APP $KBC_APP_TEST_CONFIG_ID test
+  - skip
+
+deploy:
+  provider: script
+  skip_cleanup: true
+  script: ./deploy.sh
+  on:
+    tags: true
+
+notifications:
+  slack:
+    secure: IglSENfc7FtPIoq8ybkZ6n0QaibQ5pDSfrQSo+xD33iP2ROvit2cxTDM2sSWzCOkHKEU/5EZB9z/RWWeFOsloHqHEwGm+P8fzgqJ6Qd0NbXoEmUvu/690+fZNwaSDw/0fu7hEc5QmjSIJKZTXOP0fZ9LVtWNVTnVZy1dMuVpxkj1+mAl9vTivtQFCegvhtb/P1NIWVuIP7JBRbCPoSAkHWxniw0nxOPCHWa0sD8BQSAJm+V4mXV5RcJwdq3fQWumNeadz7/Fha1lDD6pPQ50GbGliG6wfz4yTFq347OxKPT1pY0SURiQ5Y9iWa1dJ2VFwcZZaW6pEAxg+nwIdNt8uoRBRWwkM/hTcgWl2G3OMi317rmoLcXbQ11FcVCTe0WSaoEIoq6LMzI/01OWkqcz8tAdVpXVYptgwhGlRjzqlgVd6Rq/F6lI9kKWIVYqr9tbJynKhaxtAF99GHW/YazsErk/bPrEmvHwVqapcR3CCiLCupkhfRsWrhiQEAFF8FS9KnBdNZAGzGDILBnUXfaswm9Uvc59SchGL5QonuahMbo4oSHvN7cwfw6KmMNNh0hrJbjW+6yUrsJ8Rz1z1X252pPAP82bKKTAG/GzwgWqY9F6oPV3JDKoALrCsbDBorvSkphk9JWF/Ye1JYDf+eKVXp4XxMhHXF8S8bTSWuuxwwA=
+  email: false

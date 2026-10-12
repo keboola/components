@@ -1,0 +1,18 @@
+{
+    "authentication": {
+        "type": "basic"
+    },
+    "baseUrl": "https://api.bitbucket.org/2.0/",
+    "pagination": {
+        "method": "response.url",
+        "urlKey": "next"
+    },
+    "http": {
+        "headers": {
+            "Accept": "application/json"
+        },
+        "ignoreErrors": [
+         404
+        ]
+    }
+}

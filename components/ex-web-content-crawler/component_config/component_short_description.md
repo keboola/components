@@ -1,0 +1,1 @@
+Browse website, click elements, download content as a normal user would do.

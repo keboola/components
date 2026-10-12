@@ -1,0 +1,21 @@
+__pycache__/
+.claude
+.DS_Store
+.idea
+.ruff_cache
+.venv
+.vscode
+*.egg-info
+*.py[cod]
+venv
+
+# kbc datafolders
+data/
+data-extractor/
+data-writer/
+
+# VCR test secrets and runtime dirs
+secrets.json
+tests/functional/*/source/data/out/
+tests/functional/*/source/data/in/
+test_push.py

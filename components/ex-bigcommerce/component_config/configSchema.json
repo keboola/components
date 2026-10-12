@@ -1,0 +1,34 @@
+{
+  "type": "object",
+  "title": "BigCommerce Extractor Configuration",
+  "required": [
+    "api_path",
+    "#access_token"
+  ],
+  "properties": {
+    "api_path": {
+      "title": "API Path",
+      "type": "string",
+      "propertyOrder": 10,
+      "description": "Your API base path. It must look like \"https://api.bigcommerce.com/stores/123example/v2\". For more information on API token creation follow <a href=\"https://support.bigcommerce.com/s/article/Store-API-Accounts?language=en_US#creating\">this guide</a>.",
+      "pattern": "^https:\\/\\/api\\.bigcommerce\\.com\\/stores\\/(\\w+)(\\/(v\\d)\\/?)?$",
+      "options": {
+        "inputAttributes": {
+          "placeholder": "https://api.bigcommerce.com/stores/123example/v2"
+        }
+      }
+    },
+    "#access_token": {
+      "title": "Access Token",
+      "type": "string",
+      "format": "password",
+      "propertyOrder": 20,
+      "description": "Your API access token. For more information on API token creation follow <a href=\"https://support.bigcommerce.com/s/article/Store-API-Accounts?language=en_US#creating\">this guide</a>."
+    },
+    "test_connection": {
+      "type": "button",
+      "format": "test-connection",
+      "propertyOrder": 200
+    }
+  }
+}

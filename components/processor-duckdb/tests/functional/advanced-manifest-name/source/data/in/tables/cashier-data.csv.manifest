@@ -1,0 +1,16 @@
+{
+  "id": "in.c-my-bucket.cashier-data",
+  "uri": "https://connection.keboola.com/v2/storage/tables/in.c-my-bucket.cashier-data",
+  "name": "cashier-data",
+  "primary_key": [],
+  "columns": ["id", "name"],
+  "metadata": [],
+  "column_metadata": {
+    "id": [],
+    "name": []
+  },
+  "schema": [
+    {"name": "id", "primary_key": false},
+    {"name": "name", "primary_key": false}
+  ]
+}

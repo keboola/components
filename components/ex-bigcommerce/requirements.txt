@@ -1,0 +1,7 @@
+keboola.component==1.4.0
+keboola.utils
+keboola.http-client
+keboola.csvwriter
+mock
+freezegun
+backoff

@@ -1,0 +1,13 @@
+{
+  "parameters": {
+    "db": {
+      "host": "mongodb",
+      "port": 27017,
+      "database": "test"
+    },
+    "tableName": "export-with-nan-values",
+    "collection": "invalidJSON",
+    "sort": "{_id: 1}",
+    "mode": "raw"
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "storage": {
+    "input": {
+      "files": [],
+      "tables": [
+        {
+          "source": "in.c-test.test",
+          "destination": "test.csv",
+          "limit": 50,
+          "columns": [],
+          "where_values": [],
+          "where_operator": "eq"
+        }
+      ]
+    },
+    "output": {
+      "files": [],
+      "tables": []
+    }
+  },
+  "parameters": {
+    "debug": true,
+    "#token": "XXXXXXXXXXXXXXXX",
+       "stream": "custom-keboola-testing-model",
+        "raw_query": "",
+        "lql_blocks": [
+            {
+                "name": "Identifiers",
+                "model_mapping": [
+                    {
+                        "type": "EMAIL",
+                        "is_by": true,
+                        "src_col": "email",
+                        "dst_name": "email",
+                        "short_desc": "Email Address"
+                    }
+                ]
+            },
+            {
+                "name": "Subscriptions",
+                "model_mapping": [
+                    {
+                        "type": "STRING",
+                        "is_by": false,
+                        "src_col": "name",
+                        "dst_name": "subtype",
+                        "short_desc": "Subscription Type"
+                    },
+                    {
+                        "type": "DATE",
+                        "is_by": false,
+                        "src_col": "date",
+                        "dst_name": "subscription_start_date",
+                        "short_desc": "Subscription Start Date"
+                    },
+                    {
+                        "type": "NUMBER",
+                        "is_by": false,
+                        "src_col": "price",
+                        "dst_name": "subscription_end_date",
+                        "short_desc": "Subscription End Date"
+                    }
+                ]
+            }
+        ],
+        "model_type": "user",
+        "loading_options": {
+            "dryrun": true,
+            "load_type": "UPDATE_MODEL_AND_DATA",
+            "timestamp_field": ""
+        }
+  },
+  "image_parameters": {
+    "syrup_url": "https://syrup.keboola.com/"
+  },
+  "authorization": {
+    "oauth_api": {
+      "id": "OAUTH_API_ID",
+      "credentials": {
+        "id": "main",
+        "authorizedFor": "Myself",
+        "creator": {
+          "id": "1234",
+          "description": "me@keboola.com"
+        },
+        "created": "2016-01-31 00:13:30",
+        "#data": "{\"refresh_token\":\"XXX_123\"}",
+        "oauthVersion": "2.0",
+        "appKey": "123456",
+        "#appSecret": "1223456789-CiN"
+      }
+    }
+  }
+}

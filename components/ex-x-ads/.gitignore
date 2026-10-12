@@ -1,0 +1,23 @@
+__pycache__/
+.DS_Store
+.idea
+.ruff_cache
+.venv
+.vscode
+*.py[cod]
+*.egg-info
+venv
+.claude
+
+# build lifecycle tracker — local only, never committed
+docs/superpowers/
+
+# kbc datafolder
+/data
+
+# vcr datadirtesting
+secrets.json
+tests/functional/*/source/data/out/
+# Only ignore runtime input artifacts, NOT seeded fixtures like in/state.json
+tests/functional/*/source/data/in/tables/
+tests/functional/*/source/data/in/files/

@@ -1,0 +1,16 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+.idea
+.vscode
+.DS_Store
+__MACOSX
+/example/.project
+/example/.pydevproject
+
+# ruff
+.ruff_cache/
+
+# kbc datafolder
+/data
+/.venv

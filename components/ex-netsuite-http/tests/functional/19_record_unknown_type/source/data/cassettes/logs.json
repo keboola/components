@@ -1,0 +1,18 @@
+{
+  "exit_code": 1,
+  "stderr": "NetSuite request to /services/rest/record/v1/customrecord_does_not_exist_zzz was denied or not found (404). Check the account id, TBA credentials and this role's permission for the resource.\nclient.http_base.NetSuiteResourceError: NetSuite request to /services/rest/record/v1/customrecord_does_not_exist_zzz was denied or not found (404). Check the account id, TBA credentials and this role's permission for the resource.\n",
+  "logs": [
+    {
+      "level": "INFO",
+      "logger": "root",
+      "message": "Fetching record collection 'customrecord_does_not_exist_zzz'",
+      "timestamp": "2026-07-21T12:54:40.831Z"
+    },
+    {
+      "level": "ERROR",
+      "logger": "root",
+      "message": "NetSuite request to /services/rest/record/v1/customrecord_does_not_exist_zzz was denied or not found (404). Check the account id, TBA credentials and this role's permission for the resource.\nclient.http_base.NetSuiteResourceError: NetSuite request to /services/rest/record/v1/customrecord_does_not_exist_zzz was denied or not found (404). Check the account id, TBA credentials and this role's permission for the resource.",
+      "timestamp": "2026-07-21T12:54:41.017Z"
+    }
+  ]
+}

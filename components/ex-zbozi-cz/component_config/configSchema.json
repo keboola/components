@@ -1,0 +1,23 @@
+{
+  "title": "Global Configuration",
+  "type": "object",
+  "required": [
+    "#api_key",
+    "shop_id"
+  ],
+  "properties": {
+    "#api_key": {
+      "propertyOrder": 10,
+      "title": "API key",
+      "type": "string",
+      "description": "API key (API klíč)",
+      "format": "password"
+    },
+    "shop_id": {
+      "propertyOrder": 20,
+      "title": "Shop ID",
+      "type": "integer",
+      "description": "Shop ID (ID provozovny)."
+    }
+  }
+}

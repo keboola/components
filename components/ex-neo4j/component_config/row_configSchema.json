@@ -1,0 +1,44 @@
+{
+    "type": "object",
+    "title": "Query",
+    "required": [
+        "query",
+        "storage_name",
+        "incremental"
+    ],
+    "properties": {
+        "query": {
+            "type": "string",
+            "title": "Cypher Query",
+            "propertyOrder": 100
+        },
+        "storage_name": {
+            "type": "string",
+            "title": "Output Table name",
+            "description": "Name of the output table in storage",
+            "propertyOrder": 200
+        },
+        "primary_key": {
+            "type": "array",
+            "format": "table",
+            "title": "Primary Key",
+            "uniqueItems": true,
+            "propertyOrder": 250,
+            "items":{ 
+                "type": "object",
+                "title": "Primary Key",
+                "properties": {
+                    "value": {
+                        "type": "string"
+                    }
+                }
+            } 
+        },
+        "incremental": {
+            "type": "boolean",
+            "title": "Incremental Load",
+            "default": false,
+            "propertyOrder": 300
+        }
+    }
+}

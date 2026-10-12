@@ -1,0 +1,244 @@
+{
+  "type": "object",
+  "title": "extractor configuration",
+  "required": [
+    "endpoint",
+    "daily_breakdown",
+    "data_breakdown_types_summarized",
+    "break_down_type",
+    "data_breakdown_objects_summarized",
+    "loading_options"
+  ],
+  "properties": {
+    "endpoint": {
+      "type": "string",
+      "title": "Endpoint Type",
+      "propertyOrder": 1,
+      "enum": [
+        "analytics_data_breakdown",
+        "analytics_data_breakdown_by_object",
+        "analytics_data_breakdown_by_content"
+      ],
+      "options": {
+        "enum_titles": [
+          "Analytics Data Breakdown Report",
+          "Analytics Data Breakdown By Object Report",
+          "Analytics Data Breakdown By Content Report"
+        ]
+      }
+    },
+    "daily_breakdown": {
+      "type": "boolean",
+      "format": "checkbox",
+      "propertyOrder": 5,
+      "title": "Break down daily",
+      "description": "If true, data will be broken by day, otherwise daily summarized data is returned",
+      "default": true
+    },
+    "data_breakdown_types_summarized": {
+      "propertyOrder": 10,
+      "type": "array",
+      "uniqueItems": true,
+      "format": "select",
+      "title": "Breakdown Types",
+      "default": [
+        "totals_daily",
+        "sessions_daily",
+        "sources_daily",
+        "utm_campaigns_daily",
+        "utm_contents_daily",
+        "utm_mediums_daily",
+        "utm_sources_daily",
+        "utm_terms_daily",
+        "geolocation_daily"
+      ],
+      "items": {
+        "type": "string",
+        "enum": [
+          "totals_daily",
+          "sessions_daily",
+          "sources_daily",
+          "utm_campaigns_daily",
+          "utm_contents_daily",
+          "utm_mediums_daily",
+          "utm_sources_daily",
+          "utm_terms_daily",
+          "geolocation_daily"
+        ]
+      },
+      "options": {
+        "dependencies": {
+          "endpoint": [
+            "analytics_data_breakdown"
+          ],
+          "daily_breakdown": false
+        }
+      }
+    },
+    "break_down_type": {
+      "propertyOrder": 12,
+      "type": "string",
+      "title": "Breakdown Type",
+      "enum": [
+        "totals",
+        "sessions",
+        "sources",
+        "utm_campaigns",
+        "utm_contents",
+        "utm_mediums",
+        "utm_sources",
+        "utm_terms",
+        "geolocation"
+      ],
+      "options": {
+        "dependencies": {
+          "endpoint": [
+            "analytics_data_breakdown"
+          ],
+          "daily_breakdown": true
+        }
+      }
+    },
+    "data_breakdown_objects_summarized": {
+      "propertyOrder": 10,
+      "type": "array",
+      "uniqueItems": true,
+      "format": "select",
+      "title": "Breakdown Objects (Summarized)",
+      "default": [
+        "event_completions_daily",
+        "forms_daily",
+        "pages_daily",
+        "social_assists_daily"
+      ],
+      "items": {
+        "type": "string",
+        "enum": [
+          "event_completions_daily",
+          "forms_daily",
+          "pages_daily",
+          "social_assists_daily"
+        ]
+      },
+      "options": {
+        "dependencies": {
+          "endpoint": [
+            "analytics_data_breakdown_by_object"
+          ],
+          "daily_breakdown": false
+        }
+      }
+    },
+    "break_down_object": {
+      "propertyOrder": 10,
+      "type": "string",
+      "title": "Breakdown Object",
+      "enum": [
+        "event_completions",
+        "forms",
+        "pages",
+        "social_assists"
+      ],
+      "options": {
+        "dependencies": {
+          "endpoint": [
+            "analytics_data_breakdown_by_object"
+          ],
+          "daily_breakdown": true
+        }
+      }
+    },
+    "data_breakdown_content_summarized": {
+      "propertyOrder": 10,
+      "type": "array",
+      "uniqueItems": true,
+      "format": "select",
+      "title": "Breakdown Content (Summarized)",
+      "default": [
+        "landing_pages_daily",
+        "standard_pages_daily",
+        "blog_posts_daily",
+        "listing_pages_daily",
+        "knowledge_articles_daily"
+      ],
+      "items": {
+        "type": "string",
+        "enum": [
+          "landing_pages_daily",
+          "standard_pages_daily",
+          "blog_posts_daily",
+          "listing_pages_daily",
+          "knowledge_articles_daily"
+        ]
+      },
+      "options": {
+        "dependencies": {
+          "endpoint": [
+            "analytics_data_breakdown_by_content"
+          ],
+          "daily_breakdown": false
+        }
+      }
+    },
+    "break_down_content": {
+      "propertyOrder": 10,
+      "type": "string",
+      "title": "Breakdown Content",
+      "enum": [
+        "landing_pages",
+        "standard_pages",
+        "blog_posts",
+        "listing_pages",
+        "knowledge_articles"
+      ],
+      "options": {
+        "dependencies": {
+          "endpoint": [
+            "analytics_data_breakdown_by_content"
+          ],
+          "daily_breakdown": true
+        }
+      }
+    },
+    "loading_options": {
+      "type": "object",
+      "title": "Loading Options",
+      "format": "grid",
+      "required": [
+        "incremental_output",
+        "date_since",
+        "date_to"
+      ],
+      "properties": {
+        "date_to": {
+          "type": "string",
+          "title": "Period to date [excluding].",
+          "default": "now",
+          "description": " Date in YYYY-MM-DD format or dateparser string i.e. 5 days ago, 1 month ago, yesterday, etc. If left empty, all records are downloaded.",
+          "propertyOrder": 400
+        },
+        "date_since": {
+          "type": "string",
+          "title": "Period from date [including].",
+          "default": "1 week ago",
+          "description": " Date in YYYY-MM-DD format or dateparser string i.e. 5 days ago, 1 month ago, yesterday, etc. If left empty, all records are downloaded.",
+          "propertyOrder": 300
+        },
+        "incremental_output": {
+          "type": "boolean",
+          "title": "Load type",
+          "default": true,
+          "options": {
+            "enum_titles": [
+              "Incremental Update",
+              "Full Load"
+            ]
+          },
+          "description": "If set to Incremental update, the result tables will be updated based on primary key. Full load overwrites the destination table each time. NOTE: If you wish to remove deleted records, this needs to be set to Full load and the Period from attribute empty.",
+          "propertyOrder": 450
+        }
+      },
+      "propertyOrder": 400
+    }
+  }
+}

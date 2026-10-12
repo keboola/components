@@ -1,0 +1,35 @@
+{
+    "title": "Parameters",
+    "type": "object",
+    "required": [
+        "database",
+        "schema",
+        "query"
+    ],
+    "properties": {
+        "database": {
+            "title": "Database",
+            "type": "string",
+            "description": "Snowflake database where the query will be executed",
+            "propertyOrder": 100
+        },
+        "schema": {
+            "title": "Schema",
+            "description": "Snowflake schema where the query will be executed",
+            "type": "string",
+            "propertyOrder": 200
+        },
+        "query": {
+            "title": "Query",
+            "description": "Query to execute",
+            "type": "string",
+            "format": "editor",
+            "options": {
+                "editor": {
+                    "mode": "text/x-sql"
+                }
+            },
+            "propertyOrder": 300
+        }
+    }
+}

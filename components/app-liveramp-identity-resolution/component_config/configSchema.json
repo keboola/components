@@ -1,0 +1,86 @@
+{
+    "title": "API configuration",
+    "type": "object",
+    "required": [
+        "client_id",
+        "#client_secret",
+        "endpoint",
+        "test_environment",
+        "incremental_load",
+        "debug_mode"
+    ],
+    "properties": {
+        "client_id": {
+            "title": "Client ID",
+            "type": "string",
+            "minLength": 4,
+            "propertyOrder": 100
+        },
+        "#client_secret": {
+            "title": "Client Secret",
+            "type": "string",
+            "minLength": 4,
+            "format": "password",
+            "propertyOrder": 200
+        },
+        "endpoint": {
+            "title": "Endpoint",
+            "type": "string",
+            "default": "people",
+            "propertyOrder": 300,
+            "enum": [
+                "people",
+                "places",
+                "households",
+                "entities"
+            ],
+            "options": {
+                "enum_titles": [
+                    "People",
+                    "Places",
+                    "Households",
+                    "Entities"
+                ]
+            }
+        },
+        "test_environment": {
+            "title": "Environment",
+            "type": "number",
+            "enum": [
+                0,
+                1
+            ],
+            "propertyOrder": 400,
+            "options": {
+                "enum_titles": [
+                    "Production - https://us.identity.api.liveramp.com/v1/",
+                    "Test - https://test.api.acxiom.com/v1/"
+                ]
+            },
+            "default": 0
+        },
+        "incremental_load": {
+            "title": "Load Type",
+            "type": "number",
+            "enum": [
+                0,
+                1
+            ],
+            "propertyOrder": 500,
+            "options": {
+                "enum_titles": [
+                    "Full Load",
+                    "Incremental Load"
+                ]
+            },
+            "default": 0
+        },
+        "debug_mode": {
+            "title": "Raw Data Output",
+            "description": "When set to true, additional table with raw API results in JSON format is also produced.",
+            "type": "boolean",
+            "default": false,
+            "propertyOrder": 600
+        }
+    }
+}

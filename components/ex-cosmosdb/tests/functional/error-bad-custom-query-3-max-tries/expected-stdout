@@ -1,0 +1,6 @@
+Connecting to the endpoint: "%a"
+Connected to the database: "%a"
+Connected to the container: "movie"
+Running query: "SELECT foo FROM bar"
+%AOne of the input values is invalid.%A Retrying... [1x]
+%AOne of the input values is invalid.%A Retrying... [2x]

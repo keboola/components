@@ -1,0 +1,186 @@
+{
+    "destination": "in.c-main.sales",
+    "incremental": false,
+    "schema": [
+        {
+            "nullable": true,
+            "primary_key": false,
+            "metadata": {
+                "KBC.sourceName": "usergender",
+                "KBC.sanitizedName": "usergender",
+                "KBC.uniqueKey": false
+            },
+            "name": "usergender",
+            "data_type": {
+                "base": {
+                    "type": "STRING"
+                }
+            }
+        },
+        {
+            "nullable": true,
+            "primary_key": false,
+            "metadata": {
+                "KBC.sourceName": "usercity",
+                "KBC.sanitizedName": "usercity",
+                "KBC.uniqueKey": false
+            },
+            "name": "usercity",
+            "data_type": {
+                "base": {
+                    "type": "STRING"
+                }
+            }
+        },
+        {
+            "nullable": true,
+            "primary_key": false,
+            "metadata": {
+                "KBC.sourceName": "usersentiment",
+                "KBC.sanitizedName": "usersentiment",
+                "KBC.uniqueKey": false
+            },
+            "name": "usersentiment",
+            "data_type": {
+                "base": {
+                    "type": "STRING"
+                }
+            }
+        },
+        {
+            "nullable": true,
+            "primary_key": false,
+            "metadata": {
+                "KBC.sourceName": "zipcode",
+                "KBC.sanitizedName": "zipcode",
+                "KBC.uniqueKey": false
+            },
+            "name": "zipcode",
+            "data_type": {
+                "base": {
+                    "type": "STRING"
+                }
+            }
+        },
+        {
+            "nullable": true,
+            "primary_key": false,
+            "metadata": {
+                "KBC.sourceName": "sku",
+                "KBC.sanitizedName": "sku",
+                "KBC.uniqueKey": false
+            },
+            "name": "sku",
+            "data_type": {
+                "base": {
+                    "type": "STRING"
+                }
+            }
+        },
+        {
+            "nullable": true,
+            "primary_key": false,
+            "metadata": {
+                "KBC.sourceName": "createdat",
+                "KBC.sanitizedName": "createdat",
+                "KBC.uniqueKey": false
+            },
+            "name": "createdat",
+            "data_type": {
+                "base": {
+                    "type": "STRING"
+                }
+            }
+        },
+        {
+            "nullable": true,
+            "primary_key": false,
+            "metadata": {
+                "KBC.sourceName": "category",
+                "KBC.sanitizedName": "category",
+                "KBC.uniqueKey": false
+            },
+            "name": "category",
+            "data_type": {
+                "base": {
+                    "type": "STRING"
+                }
+            }
+        },
+        {
+            "nullable": true,
+            "primary_key": false,
+            "metadata": {
+                "KBC.sourceName": "price",
+                "KBC.sanitizedName": "price",
+                "KBC.uniqueKey": false
+            },
+            "name": "price",
+            "data_type": {
+                "base": {
+                    "type": "STRING"
+                }
+            }
+        },
+        {
+            "nullable": true,
+            "primary_key": false,
+            "metadata": {
+                "KBC.sourceName": "county",
+                "KBC.sanitizedName": "county",
+                "KBC.uniqueKey": false
+            },
+            "name": "county",
+            "data_type": {
+                "base": {
+                    "type": "STRING"
+                }
+            }
+        },
+        {
+            "nullable": true,
+            "primary_key": false,
+            "metadata": {
+                "KBC.sourceName": "countycode",
+                "KBC.sanitizedName": "countycode",
+                "KBC.uniqueKey": false
+            },
+            "name": "countycode",
+            "data_type": {
+                "base": {
+                    "type": "STRING"
+                }
+            }
+        },
+        {
+            "nullable": true,
+            "primary_key": false,
+            "metadata": {
+                "KBC.sourceName": "userstate",
+                "KBC.sanitizedName": "userstate",
+                "KBC.uniqueKey": false
+            },
+            "name": "userstate",
+            "data_type": {
+                "base": {
+                    "type": "STRING"
+                }
+            }
+        },
+        {
+            "nullable": true,
+            "primary_key": false,
+            "metadata": {
+                "KBC.sourceName": "categorygroup",
+                "KBC.sanitizedName": "categorygroup",
+                "KBC.uniqueKey": false
+            },
+            "name": "categorygroup",
+            "data_type": {
+                "base": {
+                    "type": "STRING"
+                }
+            }
+        }
+    ]
+}

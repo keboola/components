@@ -1,0 +1,503 @@
+{
+  "name": "Basic",
+  "description": "Downloads \n\n - checks and their results \n - probes \n - alerts \n - contacts \n - credits",
+  "data": {
+    "incrementalOutput": true,
+    "jobs": [
+      {
+        "endpoint": "credits",
+        "dataField": "credits",
+        "dataType": "credits"
+      },
+      {
+        "endpoint": "probes",
+        "params": {
+          "includedeleted": true
+        },
+        "dataField": "probes",
+        "dataType": "probes"
+      },
+      {
+        "endpoint": "contacts",
+        "dataField": "contacts",
+        "dataType": "contacts"
+      },
+      {
+        "endpoint": "checks",
+        "dataType": "checks",
+        "children": [
+          {
+            "endpoint": "checks/{1:id}",
+            "placeholders": {
+              "1:id": "id"
+            },
+            "dataField": "check",
+            "dataType": "checks-detailed"
+          },
+          {
+            "endpoint": "results/{1:id}",
+            "params": {
+              "from": {
+                "function": "strtotime",
+                "args": [
+                  {
+                    "attr": "loadFrom"
+                  }
+                ]
+              },
+              "to": {
+                "function": "time"
+              },
+              "limit": 1000
+            },
+            "placeholders": {
+              "1:id": "id"
+            },
+            "dataField": "results",
+            "dataType": "results"
+          }
+        ]
+      },
+      {
+        "endpoint": "actions",
+        "dataField": "actions.alerts",
+        "dataType": "alerts"
+      }
+    ],
+    "mappings": {
+      "contacts": {
+        "id": {
+          "mapping": {
+            "destination": "id",
+            "primaryKey": true
+          }
+        },
+        "name": {
+          "mapping": {
+            "destination": "name"
+          }
+        },
+        "email": {
+          "mapping": {
+            "destination": "email"
+          }
+        },
+        "cellphone": {
+          "mapping": {
+            "destination": "cellphone"
+          }
+        },
+        "countryiso": {
+          "mapping": {
+            "destination": "countryiso"
+          }
+        },
+        "defaultsmsprovider": {
+          "mapping": {
+            "destination": "defaultsmsprovider"
+          }
+        },
+        "directtwitter": {
+          "mapping": {
+            "destination": "directtwitter"
+          }
+        },
+        "twitteruser": {
+          "mapping": {
+            "destination": "twitteruser"
+          }
+        },
+        "paused": {
+          "mapping": {
+            "destination": "paused"
+          }
+        }
+      },
+      "checks": {
+        "id": {
+          "mapping": {
+            "destination": "id",
+            "primaryKey": true
+          }
+        },
+        "name": {
+          "mapping": {
+            "destination": "name"
+          }
+        },
+        "type": {
+          "mapping": {
+            "destination": "type"
+          }
+        },
+        "lasterrortime": {
+          "mapping": {
+            "destination": "lasterrortime"
+          }
+        },
+        "lasttesttime": {
+          "mapping": {
+            "destination": "lasttesttime"
+          }
+        },
+        "lastresponsetime": {
+          "mapping": {
+            "destination": "lastresponsetime"
+          }
+        },
+        "status": {
+          "mapping": {
+            "destination": "status"
+          }
+        },
+        "resolution": {
+          "mapping": {
+            "destination": "resolution"
+          }
+        },
+        "hostname": {
+          "mapping": {
+            "destination": "hostname"
+          }
+        },
+        "use_legacy_notifications": {
+          "mapping": {
+            "destination": "use_legacy_notifications"
+          }
+        },
+        "alert_policy": {
+          "mapping": {
+            "destination": "alert_policy"
+          }
+        },
+        "alert_policy_name": {
+          "mapping": {
+            "destination": "alert_policy_name"
+          }
+        },
+        "created": {
+          "mapping": {
+            "destination": "created"
+          }
+        },
+        "ipv6": {
+          "mapping": {
+            "destination": "ipv6"
+          }
+        }
+      },
+      "checks-detailed": {
+        "id": {
+          "mapping": {
+            "destination": "id",
+            "primaryKey": true
+          }
+        },
+        "name": {
+          "mapping": {
+            "destination": "name"
+          }
+        },
+        "hostname": {
+          "mapping": {
+            "destination": "hostname"
+          }
+        },
+        "status": {
+          "mapping": {
+            "destination": "status"
+          }
+        },
+        "resolution": {
+          "mapping": {
+            "destination": "resolution"
+          }
+        },
+        "contactids": {
+          "type": "table",
+          "destination": "checks-contacts",
+          "tableMapping": {
+            ".": {
+              "mapping": {
+                "destination": "contacts_pk"
+              }
+            }
+          }
+        },
+        "tags": {
+          "type": "table",
+          "destination": "checks-tags",
+          "tableMapping": {
+            "name": {
+              "mapping": {
+                "destination": "name"
+              }
+            },
+            "type": {
+              "mapping": {
+                "destination": "type"
+              }
+            },
+            "count": {
+              "mapping": {
+                "destination": "count"
+              }
+            }
+          }
+        },
+        "sendtoemail": {
+          "mapping": {
+            "destination": "sendtoemail"
+          }
+        },
+        "sendtosms": {
+          "mapping": {
+            "destination": "sendtosms"
+          }
+        },
+        "sendtotwitter": {
+          "mapping": {
+            "destination": "sendtotwitter"
+          }
+        },
+        "sendtoiphone": {
+          "mapping": {
+            "destination": "sendtoiphone"
+          }
+        },
+        "sendtoandroid": {
+          "mapping": {
+            "destination": "sendtoandroid"
+          }
+        },
+        "sendnotificationwhendown": {
+          "mapping": {
+            "destination": "sendnotificationwhendown"
+          }
+        },
+        "notifyagainevery": {
+          "mapping": {
+            "destination": "notifyagainevery"
+          }
+        },
+        "notifywhenbackup": {
+          "mapping": {
+            "destination": "notifywhenbackup"
+          }
+        },
+        "lasterrortime": {
+          "mapping": {
+            "destination": "lasterrortime"
+          }
+        },
+        "lasttesttime": {
+          "mapping": {
+            "destination": "lasttesttime"
+          }
+        },
+        "lastresponsetime": {
+          "mapping": {
+            "destination": "lastresponsetime"
+          }
+        },
+        "created": {
+          "mapping": {
+            "destination": "created"
+          }
+        },
+        "ipv6": {
+          "mapping": {
+            "destination": "ipv6"
+          }
+        }
+      },
+      "results": {
+        "probeid": {
+          "mapping": {
+            "destination": "probes_pk",
+            "primaryKey": true
+          }
+        },
+        "parent_id": {
+          "type": "user",
+          "mapping": {
+            "destination": "checks_pk",
+            "primaryKey": true
+          }
+        },
+        "time": {
+          "mapping": {
+            "destination": "time",
+            "primaryKey": true
+          }
+        },
+        "status": {
+          "mapping": {
+            "destination": "status"
+          }
+        },
+        "responsetime": {
+          "mapping": {
+            "destination": "responsetime"
+          }
+        },
+        "statusdesc": {
+          "mapping": {
+            "destination": "statusdesc"
+          }
+        },
+        "statusdesclong": {
+          "mapping": {
+            "destination": "statusdesclong"
+          }
+        },
+        "analysisid": {
+          "mapping": {
+            "destination": "analysis_pk"
+          }
+        }
+      },
+      "alerts": {
+        "checkid": {
+          "mapping": {
+            "destination": "checks_pk",
+            "primaryKey": true
+          }
+        },
+        "contactid": {
+          "mapping": {
+            "destination": "contacts_pk",
+            "primaryKey": true
+          }
+        },
+        "time": {
+          "mapping": {
+            "destination": "time",
+            "primaryKey": true
+          }
+        },
+        "via": {
+          "mapping": {
+            "destination": "via",
+            "primaryKey": true
+          }
+        },
+        "contactname": {
+          "mapping": {
+            "destination": "contactname"
+          }
+        },
+        "status": {
+          "mapping": {
+            "destination": "status"
+          }
+        },
+        "messageshort": {
+          "mapping": {
+            "destination": "messageshort"
+          }
+        },
+        "sentto": {
+          "mapping": {
+            "destination": "sentto"
+          }
+        },
+        "charged": {
+          "mapping": {
+            "destination": "charged"
+          }
+        }
+      },
+      "probes": {
+        "id": {
+          "mapping": {
+            "destination": "id",
+            "primaryKey": true
+          }
+        },
+        "name": {
+          "mapping": {
+            "destination": "name"
+          }
+        },
+        "countryiso": {
+          "mapping": {
+            "destination": "countryiso"
+          }
+        },
+        "city": {
+          "mapping": {
+            "destination": "city"
+          }
+        },
+        "region": {
+          "mapping": {
+            "destination": "region"
+          }
+        },
+        "hostname": {
+          "mapping": {
+            "destination": "hostname"
+          }
+        },
+        "ip": {
+          "mapping": {
+            "destination": "ip"
+          }
+        },
+        "ipv6": {
+          "mapping": {
+            "destination": "ipv6"
+          }
+        },
+        "active": {
+          "mapping": {
+            "destination": "active"
+          }
+        }
+      },
+      "credits": {
+        "availablesms": {
+          "mapping": {
+            "destination": "availablesms"
+          }
+        },
+        "availablesmstests": {
+          "mapping": {
+            "destination": "availablesmstests"
+          }
+        },
+        "autofillsms": {
+          "mapping": {
+            "destination": "autofillsms"
+          }
+        },
+        "autofillsms_amount": {
+          "mapping": {
+            "destination": "autofillsms_amount"
+          }
+        },
+        "autofillsms_when_left": {
+          "mapping": {
+            "destination": "autofillsms_when_left"
+          }
+        },
+        "defaultchecklimit": {
+          "mapping": {
+            "destination": "defaultchecklimit"
+          }
+        },
+        "availabledefaultchecks": {
+          "mapping": {
+            "destination": "availabledefaultchecks"
+          }
+        },
+        "useddefault": {
+          "mapping": {
+            "destination": "useddefault"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "type": "object",
+  "title": "Parameters",
+  "required": [
+    "#token",
+    "region",
+    "config_id",
+    "schemas"
+  ],
+  "properties": {
+    "#token": {
+      "type": "string",
+      "title": "KBC Storage API token",
+      "format": "password",
+      "default": "",
+      "minLength": 1,
+      "propertyOrder": 1
+    },
+    "region": {
+      "title": "KBC Stack",
+      "type": "string",
+      "enum": [
+        "us-east-1",
+        "eu-central-1"
+      ],
+      "options": {
+        "enum_titles": [
+          "US",
+          "EU"
+        ]
+      },
+      "propertyOrder": 2
+    },
+    "config_id": {
+      "title": "DWHM Config ID",
+      "type": "integer",
+      "propertyOrder": 3
+    },
+    "schemas": {
+      "title": "Schemas",
+      "uniqueItems": true,
+      "description": "Names of schemas to refresh. Must match exactly.",
+      "type": "array",
+      "propertyOrder": 4,
+      "items": {
+        "type": "string",
+        "title": "Schema"
+      }
+    }
+  }
+}

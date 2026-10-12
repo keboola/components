@@ -1,0 +1,14 @@
+{
+  "parameters": {
+    "username": "admin_user@domain.com",
+    "#password": "notPSWD1234",
+    "pid": "gdprojectid12345678",
+    "domain_custom": "",
+    "re_invite_users": false,
+    "fail_on_error": true
+  },
+  "image_parameters": {
+    "provisioning_url": "https://gooddata-provisioning.keboola.com",
+    "gd_url": "https://secure.gooddata.com"
+  }
+}

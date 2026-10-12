@@ -1,0 +1,80 @@
+{
+    "name": "keboola/db-extractor-snowflake",
+    "license": "MIT",
+    "type": "project",
+    "description": "Keboola Snowflake DB Extractor",
+    "keywords": [
+        "keboola",
+        "snowflake",
+        "db",
+        "extractor"
+    ],
+    "authors": [
+        {
+            "name": "Keboola",
+            "email": "devel@keboola.com"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "ext-json": "*",
+        "ext-odbc": "*",
+        "ext-openssl": "*",
+        "keboola/csv": "^3.2",
+        "keboola/db-adapter-snowflake": "^1.5",
+        "keboola/db-extractor-adapter": "^1.14",
+        "keboola/db-extractor-common": "^17.1",
+        "keboola/db-extractor-config": "^1.15",
+        "keboola/db-extractor-table-format": "^3.8",
+        "keboola/php-component": "^10.1",
+        "keboola/php-datatypes": "^7.2",
+        "keboola/php-temp": "^2.0",
+        "keboola/retry": "^0.5.0",
+        "symfony/process": "^5.2"
+    },
+    "require-dev": {
+        "keboola/coding-standard": "^15.0",
+        "keboola/datadir-tests": "^5.6",
+        "phpstan/phpstan": "^1.10",
+        "phpunit/phpunit": "^9.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Keboola\\DbExtractor\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Keboola\\DbExtractor\\Tests\\": "tests/phpunit/",
+            "Keboola\\DbExtractor\\TraitTests\\": "tests/traits/",
+            "Keboola\\DbExtractor\\FunctionalTests\\": "tests/functional/"
+        }
+    },
+    "scripts": {
+        "tests-phpunit": "phpunit --testsuite unit",
+        "tests-datadir": "phpunit --testsuite functional",
+        "tests": [
+            "@tests-phpunit",
+            "@tests-datadir"
+        ],
+        "phpstan": "phpstan analyse --no-progress --level=max -c phpstan.neon ./src ./tests",
+        "phpcs": "phpcs -n --ignore=vendor --extensions=php .",
+        "phpcbf": "phpcbf -n --ignore=vendor --extensions=php .",
+        "build": [
+            "@phpcs",
+            "@phpstan",
+            "@tests"
+        ],
+        "ci": [
+            "@composer validate --no-check-all --strict",
+            "@build"
+        ]
+    },
+    "config": {
+        "process-timeout": 0,
+        "sort-packages": true,
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        }
+    }
+}

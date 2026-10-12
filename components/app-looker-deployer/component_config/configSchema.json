@@ -1,0 +1,121 @@
+{
+    "type": "object",
+    "title": "Configuration",
+    "required": [
+        "mode",
+        "from",
+        "to"
+    ],
+    "properties": {
+        "mode": {
+            "type": "string",
+            "title": "Mode",
+            "enum": [
+                "deploy",
+                "fetch_details"
+            ],
+            "default": "fetch_details",
+            "propertyOrder": 50
+        },
+        "from": {
+            "type": "object",
+            "title": "From",
+            "required": [
+                "base_url",
+                "client_id",
+                "#client_secret",
+                "folder_id"
+            ],
+            "properties": {
+                "base_url": {
+                    "type": "string",
+                    "title": "Base URL",
+                    "default": "https://",
+                    "propertyOrder": 100
+                },
+                "client_id": {
+                    "type": "string",
+                    "title": "Client ID",
+                    "propertyOrder": 200
+                },
+                "#client_secret": {
+                    "type": "string",
+                    "format": "password",
+                    "title": "Client Secret",
+                    "propertyOrder": 300
+                },
+                "folder_id": {
+                    "type": "string",
+                    "title": "Folder ID",
+                    "description": "What folder id to export content from",
+                    "propertyOrder": 400
+                }
+            },
+            "propertyOrder": 100
+        },
+        "to": {
+            "type": "object",
+            "title": "To",
+            "required": [
+                "base_url",
+                "client_id",
+                "#client_secret",
+                "type",
+                "value"
+            ],
+            "properties": {
+                "base_url": {
+                    "type": "string",
+                    "title": "Base URL",
+                    "default": "https://",
+                    "propertyOrder": 100
+                },
+                "client_id": {
+                    "type": "string",
+                    "title": "Client ID",
+                    "propertyOrder": 200
+                },
+                "#client_secret": {
+                    "type": "string",
+                    "format": "password",
+                    "title": "Client Secret",
+                    "propertyOrder": 300
+                },
+                "target_folder": {
+                    "type": "string",
+                    "title": "Target Folder",
+                    "description": "Folder path in the designated Looker environment",
+                    "propertyOrder": 350
+                },
+                "type": {
+                    "type": "string",
+                    "title": "Export Type",
+                    "enum": [
+                        "folders",
+                        "dashboards",
+                        "looks"
+                    ],
+                    "default": "folders",
+                    "description": "Specifying what to export from [from] content",
+                    "propertyOrder": 400
+                },
+                "value": {
+                    "type": "array",
+                    "title": "Paths",
+                    "description": "Required to specify the full path of the resource. Example for 'dashboards': /Shared/Public/Dashboard_1.json",
+                    "items": {
+                        "type": "string"
+                    },
+                    "propertyOrder": 500
+                }
+            },
+            "propertyOrder": 200
+        },
+        "debug": {
+            "type": "boolean",
+            "title": "Debug Mode",
+            "default": false,
+            "propertyOrder": 300
+        }
+    }
+}

@@ -1,0 +1,19 @@
+{
+  "action": "testConnection",
+  "parameters": {
+    "db": {
+      "host": "mongodb-auth",
+      "port": 27017,
+      "database": "test",
+      "authenticationDatabase": "authDb",
+      "user": "userInAuthDb",
+      "#password": "p#a!s@sw:o&r%^d"
+    },
+    "tableName": "bakeries",
+    "collection": "restaurants",
+    "incremental": true,
+    "mapping": {
+      "_id.id": "id"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "type": "object",
+  "title": "Authentication",
+  "required": [
+    "shop",
+    "#api_token"
+  ],
+  "properties": {
+    "#api_token": {
+      "type": "string",
+      "title": "Admin password",
+      "format": "password",
+      "description": "Admin password of your Shopify private app.",
+      "propertyOrder": 200
+    },
+    "shop": {
+      "type": "string",
+      "title": "Shop name",
+      "description": "Your shop ID found in the URL, e.g., [shop_id].myshopify.com",
+      "propertyOrder": 250
+    },
+    "api_version": {
+      "type": "string",
+      "title": "API version",
+      "enum": [
+        "2024-04",
+        "2024-01",
+        "2023-10",
+        "2023-07"
+      ],
+      "default": "2024-04",
+      "description": "Shopify API version",
+      "propertyOrder": 250
+    }
+  }
+}

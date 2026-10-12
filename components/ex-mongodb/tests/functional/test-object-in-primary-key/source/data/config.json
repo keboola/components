@@ -1,0 +1,30 @@
+{
+  "parameters": {
+    "db": {
+      "host": "mongodb",
+      "port": 27017,
+      "database": "test"
+    },
+    "tableName": "object-in-primary-key",
+    "collection": "restaurants",
+    "incremental": true,
+    "mode": "mapping",
+    "mapping": {
+      "_id": {
+        "type": "column",
+        "mapping": {
+          "destination": "id",
+          "primaryKey": true
+        }
+      },
+      "coord": {
+        "type": "table",
+        "destination": "coord",
+        "tableMapping": {
+          "0": "lat",
+          "1": "lat"
+        }
+      }
+    }
+  }
+}

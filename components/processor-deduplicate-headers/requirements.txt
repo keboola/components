@@ -1,0 +1,5 @@
+keboola.component==1.6.10
+keboola.utils
+mock
+freezegun
+https://bitbucket.org/kds_consulting_team/datadirtest/get/1.8.6.zip#egg=datadirtest

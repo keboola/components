@@ -1,0 +1,52 @@
+{
+    "name": "keboola/db-writer-redshift",
+    "license": "MIT",
+    "type": "project",
+    "description": "Keboola Redshift DB Writer",
+    "keywords": ["keboola", "redshift", "aws", "db", "writer"],
+    "authors": [
+        {
+            "name": "Keboola",
+            "email": "devel@keboola.com"
+        }
+    ],
+    "require": {
+        "php": "^7.1",
+        "keboola/db-writer-common": "^5.7"
+    },
+    "require-dev": {
+        "keboola/coding-standard": "^9.0",
+        "keboola/storage-api-client": "^10.19",
+        "phpstan/phpstan-shim": "^0.11.17",
+        "phpunit/phpunit": "^8.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "Keboola\\": "src/Keboola"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Keboola\\DbWriter\\Tests\\": "tests/Keboola"
+        }
+    },
+    "scripts": {
+        "tests": "phpunit",
+        "phpcs": "phpcs -n --ignore=vendor --extensions=php .",
+        "phpcbf": "phpcbf -n --ignore=vendor --extensions=php .",
+        "phpstan": "phpstan analyse ./src ./tests --level=0 --no-progress",
+        "build": [
+            "@phpcs",
+            "@phpstan",
+            "@tests"
+        ],
+        "ci": [
+            "@composer validate --no-check-publish --no-check-all",
+            "@build"
+        ]
+    },
+    "config": {
+        "sort-packages": true,
+        "optimize-autoloader": true
+    }
+}

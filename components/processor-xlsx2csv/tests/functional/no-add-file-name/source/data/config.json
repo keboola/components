@@ -1,0 +1,11 @@
+{
+  "parameters":     {
+        "selectSheets": [
+          "List1"
+        ]
+      },
+  "action": "run",
+  "image_parameters": {
+    "syrup_url": "https://syrup.keboola.com/"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "files": {},
+  "hash_algorithm": "sha256",
+  "tables": {
+    "OdhadovanaCenaOdchylky.csv": {
+      "columns": [
+        "date",
+        "interval",
+        "ordered_index",
+        "estimated_price_kmwh",
+        "granularity"
+      ],
+      "hash": "sha256:239486ce22ebc6df50a14c83a49686e545f546e12b4aa08fee8c91f3db381d41",
+      "row_count": 5571,
+      "size_bytes": 285314
+    },
+    "OdhadovanaCenaOdchylky.csv.manifest": {
+      "columns": null,
+      "hash": "sha256:0c13d14d3c3e3b11b41f8982002de7990f679a772e9989a1ae77f8d181b35ed4",
+      "row_count": null,
+      "size_bytes": 943
+    }
+  },
+  "version": "1.0"
+}

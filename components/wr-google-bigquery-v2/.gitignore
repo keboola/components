@@ -1,0 +1,12 @@
+.idea
+/.coverage
+__pycache__
+/.cache
+/.env
+/test/data/sample_populated
+/.pytest_cache
+/venv
+/data
+*.DS_Store
+cli_linux_amd64
+/home/

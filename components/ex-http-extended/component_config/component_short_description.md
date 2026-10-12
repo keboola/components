@@ -1,0 +1,1 @@
+Download HTTP resource using GET method with custom headers and request parameters.

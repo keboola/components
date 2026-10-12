@@ -1,0 +1,51 @@
+{
+  "type": "object",
+  "title": "AccuWeather Extractor",
+  "required": [
+    "#api_key"
+  ],
+  "properties": {
+    "#api_key": {
+      "type": "string",
+      "title": "API Key",
+      "format": "password",
+      "description": "Your AccuWeather developer API key. Create one at the <a href='https://developer.accuweather.com' target='_blank'>AccuWeather developer portal</a>.",
+      "propertyOrder": 10,
+      "options": {
+        "tooltip": "Create a developer account at developer.accuweather.com, add an app, and copy its API key. The key is sent as a Bearer token on every request."
+      }
+    },
+    "test_connection": {
+      "type": "button",
+      "format": "test-connection",
+      "propertyOrder": 20
+    },
+    "units": {
+      "type": "string",
+      "title": "Units",
+      "enum": [
+        "metric",
+        "imperial"
+      ],
+      "default": "metric",
+      "description": "Measurement system for forecast values.",
+      "propertyOrder": 30,
+      "options": {
+        "enum_titles": [
+          "Metric",
+          "Imperial"
+        ]
+      }
+    },
+    "language": {
+      "type": "string",
+      "title": "Language",
+      "default": "en-us",
+      "description": "Language for text fields such as weather phrases.",
+      "propertyOrder": 40,
+      "options": {
+        "tooltip": "AccuWeather language tag, e.g. en-us, es, fr, de. Defaults to en-us."
+      }
+    }
+  }
+}

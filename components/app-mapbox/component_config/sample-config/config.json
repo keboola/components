@@ -1,0 +1,47 @@
+{
+  "parameters": {
+    "credentials": {
+     "#api_token": "MAPBOX_TOKEN"
+    },
+
+    "endpoint": "isochrone",
+    "coordinates": {
+      "latitude_column": "lat",
+      "longitude_column": "lng"
+    },
+    "routing_profile": "driving",
+    "isochrone_parameters": {
+      "polygons": false,
+      "generalize": 50,
+      "contours_type": "meters",
+      "contours_value": "1000, 2000"
+    },
+    "destination": {
+      "table_name": ""
+    }
+  },
+  "storage": {
+    "input": {
+      "tables": [
+        {
+          "source": "in.c-mapbox-test.isochrones_sample_input",
+          "destination": "isochrones_sample_input.csv",
+          "where_column": "",
+          "where_values": [],
+          "where_operator": "eq",
+          "columns": [
+            "id",
+            "lat",
+            "lng"
+          ],
+          "keep_internal_timestamp_column": false
+        }
+      ]
+    }
+  },
+
+  "action":"run",
+  "image_parameters": {
+    "syrup_url": "https://syrup.keboola.com/"
+  }
+}

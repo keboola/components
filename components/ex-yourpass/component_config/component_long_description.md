@@ -1,0 +1,1 @@
+This component allows you to extract all data about passes from a specific project or template and save them into a table in Keboola.

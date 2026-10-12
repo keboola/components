@@ -1,0 +1,1 @@
+https://github.com/keboola/component-ex-uol/blob/main/README.md

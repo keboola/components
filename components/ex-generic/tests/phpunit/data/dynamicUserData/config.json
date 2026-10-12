@@ -1,0 +1,25 @@
+{
+  "parameters": {
+    "api": {
+      "baseUrl": "http://jsontest"
+    },
+    "config": {
+      "userData": {
+        "current_date": {
+          "function": "date",
+          "args": [
+            "Y-m-d",
+            {
+              "time": "currentStart"
+            }
+          ]
+        }
+      },
+      "jobs": [
+        {
+          "endpoint": "get"
+        }
+      ]
+    }
+  }
+}

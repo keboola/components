@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Pushes the worktree's branch (force-with-lease: the gate may have rebased it), opens the PR (or reuses the open
+# one) and runs scripts/merge-pr.sh, which waits for the checks, squash-merges and removes the worktree.
+# Run ship-gate.sh first. Exits with merge-pr's code.
+#
+# Usage: scripts/ship-pr.sh <worktree> <title> <body-file>
+set -euo pipefail
+
+wt=${1:?usage: scripts/ship-pr.sh <worktree> <title> <body-file>}
+title=${2:?usage: scripts/ship-pr.sh <worktree> <title> <body-file>}
+body=${3:?usage: scripts/ship-pr.sh <worktree> <title> <body-file>}
+source "$(dirname "$0")/ship.config.sh"
+export SHIP_CONFIG="$(cd "$(dirname "$0")" && pwd)/ship.config.sh"   # for the copied merge-pr.sh
+
+wt=$(cd "$wt" && pwd)
+body=$(cd "$(dirname "$body")" && pwd)/$(basename "$body")
+[[ -f $body ]] || { echo "body file $body not found" >&2; exit 1; }
+main=$(dirname "$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir)")
+branch=$(git -C "$wt" rev-parse --abbrev-ref HEAD)
+
+git -C "$wt" push -u --force-with-lease origin "$branch"
+
+pr=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')
+if [[ -n $pr ]]; then
+  echo "reusing open PR #$pr"
+else
+  url=$(gh pr create --base "$SHIP_BASE" --head "$branch" --title "$title" --body-file "$body")
+  echo "$url"
+  pr=${url##*/}
+fi
+
+if [[ ${SHIP_AUTOMERGE:-1} != 1 ]]; then
+  echo "SHIP_AUTOMERGE=0: PR #$pr is open for a human to merge"
+  exit 0
+fi
+
+# merge-pr.sh removes the worktree: run a copy of the branch's version from the main checkout.
+script=$(mktemp)
+cp "$(dirname "$SHIP_CONFIG")/merge-pr.sh" "$script"
+set +e
+(cd "$main" && bash "$script" "$pr" "$wt")
+rc=$?
+rm -f "$script"
+exit $rc

@@ -1,0 +1,5 @@
+https://bitbucket.org/kds_consulting_team/keboola-python-util-lib/get/0.2.5.zip#egg=kbc
+mock
+freezegun
+sqlparse
+git+https://github.com/keboola/sapi-python-client.git#egg=kbcstorage

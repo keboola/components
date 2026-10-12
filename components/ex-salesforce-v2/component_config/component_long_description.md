@@ -1,0 +1,1 @@
+This component allows you to download data with a SOQL query or directly download a whole object.

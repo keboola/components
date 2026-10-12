@@ -1,0 +1,4 @@
+Creating PDO connection to "pgsql:dbname=%s;port=5439;host=%s".
+Exporting "sales" to "in.c-main.sales_view".
+Exported "10" rows to "in.c-main.sales_view".
+

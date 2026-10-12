@@ -1,0 +1,63 @@
+{
+    "name": "keboola/looker-writer",
+    "description": "Writes data from Keboola Connection to looker",
+    "license": "MIT",
+    "require": {
+        "php": "^7.4",
+        "ext-json": "*",
+        "keboola/job-queue-api-php-client": "^0.4.1",
+        "keboola/looker-api": "^7.0.0",
+        "keboola/php-component": "^8.1.2",
+        "keboola/storage-api-client": "^10.2-",
+        "keboola/syrup-php-client": "^5.5"
+    },
+    "require-dev": {
+        "jakub-onderka/php-parallel-lint": "^1.0",
+        "keboola/coding-standard": ">=7.0.2",
+        "keboola/datadir-tests": "^5.2",
+        "keboola/php-temp": "^2.0",
+        "phpstan/phpstan": "^0.12.46",
+        "phpunit/phpunit": "^9.0",
+        "symfony/process": "^5.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Keboola\\LookerWriter\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Keboola\\LookerWriter\\Tests\\": "tests/phpunit/",
+            "Keboola\\LookerWriter\\FunctionalTests\\": "tests/functional/"
+        }
+    },
+    "scripts": {
+        "tests-phpunit": "phpunit",
+        "tests-datadir": "phpunit tests/functional",
+        "tests": [
+            "@tests-phpunit",
+            "@tests-datadir"
+        ],
+        "phpstan": "phpstan analyse ./src ./tests --level=max --no-progress -c phpstan.neon",
+        "phpcs": "phpcs -n --ignore=vendor --extensions=php .",
+        "phpcbf": "phpcbf -n --ignore=vendor --extensions=php .",
+        "phplint": "parallel-lint -j 10 --exclude vendor .",
+        "build": [
+            "@phplint",
+            "@phpcs",
+            "@phpstan",
+            "@tests"
+        ],
+        "ci": [
+            "@composer validate --no-check-publish --no-check-all",
+            "@build"
+        ]
+    },
+    "config": {
+        "sort-packages": true,
+        "optimize-autoloader": true,
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        }
+    }
+}

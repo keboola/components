@@ -1,0 +1,1 @@
+Publishing or updating data points with a specified GraphQL query to the API server that is powered by GraphQL.

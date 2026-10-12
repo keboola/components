@@ -1,0 +1,32 @@
+{
+  "storage": {
+    "input": {
+      "files": [],
+      "tables": []
+    },
+    "output": {
+      "files": [],
+      "tables": []
+    }
+  },
+  "parameters": {
+      "subscription_id": "",
+      "resource_group": "radim_test",
+      "workspace_name": "radim_test",
+      "workspace_id": "",
+      "model_name": "",
+      "dependencies": "",
+      "pip_yaml": "",
+      "cpu_cores": 1,
+      "memory_gb": 0.5,
+      "auth": true,
+      "webservice_name": "aci-webservice-17",
+      "notification_email": "radim.kasparek@keboola.com",
+      "tenant_id":"",
+      "service_principal_id":"",
+      "#service_principal_password":""
+  },
+  "image_parameters": {
+    "syrup_url": "https://syrup.keboola.com/"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "parameters": {
+    "outputBucket": "in.c-ex-google-analytics-cfg1",
+    "retriesCount": 1,
+    "properties": [
+      {
+        "accountKey": "accounts/185283969",
+        "accountName": "Keboola",
+        "propertyKey": "properties/255885884",
+        "propertyName": "users"
+      }
+    ],
+    "outputTable": "users",
+    "endpoint": "data-api",
+    "query": {
+      "metrics": [
+        {
+          "name": "totalUsers"
+        },
+        {
+          "name": "itemViews"
+        }
+      ],
+      "dimensions": [
+        {
+          "name": "date"
+        }
+      ],
+      "filtersExpression": "",
+      "dateRanges": [
+        {
+          "startDate": "-3 months",
+          "endDate": "-1 day"
+        }
+      ]
+    }
+  }
+}

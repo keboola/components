@@ -1,0 +1,55 @@
+{
+  "type": "object",
+  "title": "Authorization",
+  "required": [
+    "db"
+  ],
+  "properties": {
+    "db": {
+      "type": "object",
+      "title": "Authorization",
+      "required": [
+        "#password",
+        "host",
+        "port",
+        "database",
+        "user"
+      ],
+      "properties": {
+        "host": {
+          "type": "string",
+          "title": "Host",
+          "propertyOrder": 100
+        },
+        "port": {
+          "type": "number",
+          "title": "Port",
+          "default": 1708,
+          "propertyOrder": 200
+        },
+        "database": {
+          "type": "string",
+          "title": "Database",
+          "propertyOrder": 300
+        },
+        "user": {
+          "type": "string",
+          "title": "User",
+          "propertyOrder": 450
+        },
+        "#password": {
+          "type": "string",
+          "title": "Password",
+          "format": "password",
+          "propertyOrder": 500
+        }
+      },
+      "propertyOrder": 1
+    },
+    "test_connection": {
+      "type": "button",
+      "format": "test-connection",
+      "propertyOrder": 500
+    }
+  }
+}

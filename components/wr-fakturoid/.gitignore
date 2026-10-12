@@ -1,0 +1,5 @@
+.idea
+/vendor
+/data
+/build/logs/clover.xml
+/cc-test-reporter

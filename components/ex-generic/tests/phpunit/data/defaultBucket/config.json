@@ -1,0 +1,15 @@
+{
+  "parameters": {
+    "api": {
+      "baseUrl": "http://jsontest"
+    },
+    "config": {
+      "jobs": [
+        {
+          "endpoint": "defaultBucket",
+          "dataType": "db"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,270 @@
+{
+  "type": "object",
+  "title": "keboola.processor-duckdb — Root Configuration (parameters)",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "examples": [
+    {
+      "mode": "simple",
+      "queries": [
+        {
+          "input": "sales.csv",
+          "query": "SELECT sales_representative, SUM(turnover) AS total_turnover FROM 'sales.csv' GROUP BY sales_representative"
+        }
+      ]
+    },
+    {
+      "mode": "simple",
+      "queries": [
+        {
+          "input": {
+            "delimiter": ",",
+            "dtypes_mode": "auto_detect",
+            "input_pattern": "/data/in/tables/*.csv",
+            "duckdb_destination": "products",
+            "add_filename_column": true
+          },
+          "query": "SELECT p.*, cat.name AS category_name FROM products AS p LEFT JOIN '/data/in/files/categories.parquet' AS cat ON p.category_id = cat.id ORDER BY p.id",
+          "output": {
+            "incremental": true,
+            "primary_key": [
+              "id"
+            ],
+            "kbc_destination": "out-products"
+          }
+        }
+      ]
+    },
+    {
+      "mode": "advanced",
+      "input": [
+        "sales1.csv",
+        "sales2.csv"
+      ],
+      "output": [
+        "sales_all"
+      ],
+      "queries": [
+        "CREATE VIEW sales_all AS SELECT * FROM 'sales1.csv' UNION ALL SELECT * FROM 'sales2.csv'",
+        "COPY sales_all TO '/data/out/files/sales_all.parquet' (FORMAT PARQUET)"
+      ]
+    },
+    {
+      "mode": "advanced",
+      "input": [
+        {
+          "dtypes_mode": "auto_detect",
+          "input_pattern": "/data/in/tables/*.csv",
+          "duckdb_destination": "products"
+        }
+      ],
+      "output": [
+        {
+          "incremental": true,
+          "primary_key": [
+            "id"
+          ],
+          "duckdb_source": "out",
+          "kbc_destination": "out"
+        },
+        "category"
+      ],
+      "queries": [
+        "CREATE TABLE category AS SELECT * FROM '/data/in/files/categories.parquet'",
+        "CREATE VIEW out AS SELECT p.*, category.name AS category_name FROM products AS p LEFT JOIN category ON p.category_id = category.id ORDER BY p.id"
+      ]
+    },
+    {
+      "mode": "advanced",
+      "output": [
+        "cars"
+      ],
+      "queries": [
+        "CREATE VIEW cars AS SELECT * FROM 'https://example.com/countries.csv'"
+      ]
+    },
+    {
+      "mode": "advanced",
+      "output": [
+        "orders"
+      ],
+      "queries": [
+        "CREATE VIEW orders AS SELECT o.id AS id, o.cust_name AS customer_name FROM (SELECT unnest(root_el.orders) AS o FROM read_json('/data/in/files/orders_*.json'))"
+      ]
+    }
+  ],
+  "required": [
+    "queries"
+  ],
+  "properties": {
+    "mode": {
+      "enum": [
+        "simple",
+        "advanced"
+      ],
+      "type": "string",
+      "default": "simple",
+      "description": "Selects the configuration shape. 'simple': 'queries' is an array of query OBJECTS ({input, query, output}); do not use top-level 'input'/'output'. 'advanced': 'queries' is an array of SQL STRINGS; declare inputs in top-level 'input' and outputs in top-level 'output'."
+    },
+    "input": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/inputTable"
+      },
+      "description": "Top-level list of input tables, used in ADVANCED mode — each table is loaded as a DuckDB relation and given as a table-name string or an input object. In SIMPLE mode the input is not set here but per query, inside each queries[] object (queries[].input)."
+    },
+    "output": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/outputTable"
+      },
+      "description": "Top-level list of output tables, used in ADVANCED mode — the named DuckDB tables/views are exported to Keboola Storage, each given as a name string or an output object. In SIMPLE mode the output is not set here but per query, inside each queries[] object (queries[].output)."
+    },
+    "queries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/query"
+      },
+      "description": "SIMPLE mode: array of query OBJECTS, each with its own 'input', 'query' and 'output'. ADVANCED mode: array of SQL STRINGS executed in order (e.g. CREATE VIEW …, COPY …)."
+    }
+  },
+  "definitions": {
+    "query": {
+      "type": [
+        "string",
+        "object"
+      ],
+      "required": [
+        "query"
+      ],
+      "properties": {
+        "input": {
+          "$ref": "#/definitions/inputTable"
+        },
+        "query": {
+          "type": "string",
+          "description": "The SQL query to execute (simple mode: usually a SELECT over the query's input)."
+        },
+        "output": {
+          "$ref": "#/definitions/outputTable"
+        }
+      },
+      "description": "ADVANCED mode: a SQL query STRING. SIMPLE mode: a query OBJECT with 'input' (string or input object), 'query' (the SQL SELECT), and optional 'output' (string or output object)."
+    },
+    "inputTable": {
+      "type": [
+        "string",
+        "object"
+      ],
+      "required": [
+        "input_pattern"
+      ],
+      "properties": {
+        "delimiter": {
+          "type": "string",
+          "description": "Field delimiter."
+        },
+        "quotechar": {
+          "type": "string",
+          "description": "Quote character."
+        },
+        "has_header": {
+          "type": "boolean",
+          "description": "Whether the input file has a header row."
+        },
+        "skip_lines": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "Number of lines to skip at the start of the file."
+        },
+        "date_format": {
+          "type": "string",
+          "description": "Date format used when parsing dates."
+        },
+        "dtypes_mode": {
+          "enum": [
+            "all_varchar",
+            "auto_detect",
+            "from_manifest"
+          ],
+          "type": "string",
+          "default": "all_varchar",
+          "description": "How column data types are handled: 'all_varchar' treats all columns as text (default), 'auto_detect' infers types, 'from_manifest' uses types from the input manifest (first table's manifest when a glob is used)."
+        },
+        "incremental": {
+          "type": "boolean",
+          "description": "Legacy input-level incremental flag."
+        },
+        "primary_key": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Legacy input-level primary key."
+        },
+        "column_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Explicit list of column names."
+        },
+        "detect_dtypes": {
+          "type": "boolean",
+          "description": "Legacy flag for automatic data-type detection (superseded by 'dtypes_mode')."
+        },
+        "input_pattern": {
+          "type": "string",
+          "description": "The input-mapping table name or a glob pattern (https://duckdb.org/docs/data/multiple_files/overview#glob-syntax)."
+        },
+        "timestamp_format": {
+          "type": "string",
+          "description": "Timestamp format used when parsing timestamps."
+        },
+        "duckdb_destination": {
+          "type": "string",
+          "description": "Name of the resulting table in DuckDB. Required when 'input_pattern' is a glob pattern."
+        },
+        "add_filename_column": {
+          "type": "boolean",
+          "description": "Whether to add the source filename as a column."
+        }
+      },
+      "description": "An input table. As a STRING it is the input-mapping table name (e.g. 'sales.csv'). As an OBJECT it describes how to load the file(s) into DuckDB."
+    },
+    "outputTable": {
+      "type": [
+        "string",
+        "object"
+      ],
+      "properties": {
+        "incremental": {
+          "type": "boolean",
+          "description": "Whether to load the data incrementally."
+        },
+        "primary_key": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Primary key columns of the output table."
+        },
+        "duckdb_source": {
+          "type": "string",
+          "description": "Name of the source DuckDB table/view to export. Used for output OBJECTS in advanced mode (in simple mode the source is the query's input)."
+        },
+        "kbc_destination": {
+          "type": "string",
+          "description": "Destination table name in Keboola Storage."
+        },
+        "legacy_manifest": {
+          "type": "boolean",
+          "description": "Legacy flag to write an older manifest format."
+        }
+      },
+      "description": "An output table. As a STRING it is the DuckDB table/view name to export (also used as the Storage table name). As an OBJECT it controls the Storage destination, primary key and incremental load."
+    }
+  },
+  "description": "DuckDB processor. Runs SQL queries on a temporary DuckDB database over the tables and files passing through the processor.\n\nIMPORTANT — this is a Keboola PROCESSOR, not a standalone component. Do NOT create a standalone configuration for it. It is attached to a PARENT component's or transformation's configuration inside the 'processors' block ('before' or 'after', usually 'after'), as an entry {\"definition\":{\"component\":\"keboola.processor-duckdb\"},\"parameters\":{...}}. This schema describes ONLY that 'parameters' object. Via the Keboola MCP, attach it with the processors_after (or processors_before) argument of create_config / update_config on the parent configuration — not by calling create_config with component_id 'keboola.processor-duckdb'.\n\nBoth modes use 'input', 'query'/'queries' and 'output' — the difference is only WHERE input and output are declared and whether a query is an object or a SQL string.\n\nThere are TWO modes, selected by the 'mode' field:\n\n1) SIMPLE mode (mode='simple', the default). 'queries' is an array of OBJECTS; each object carries its OWN 'input', 'query' and 'output' and runs in isolation (one input table or glob → one SELECT → one output table). Here input and output are set PER QUERY (queries[].input, queries[].output); there is no top-level 'input'/'output'. Any input tables/files not matched by a query are passed through to the output unchanged.\nExample: {\"mode\":\"simple\",\"queries\":[{\"input\":\"sales.csv\",\"query\":\"SELECT sales_representative, SUM(turnover) AS total FROM 'sales.csv' GROUP BY sales_representative\",\"output\":\"agg.csv\"}]}\n\n2) ADVANCED mode (mode='advanced'). Inputs are declared once in the TOP-LEVEL 'input' array (each loaded as a DuckDB relation). 'queries' is an array of SQL STRINGS executed in order (typically CREATE VIEW/TABLE ... or COPY ...). The tables/views named in the TOP-LEVEL 'output' array are exported to Keboola Storage. Inputs may be omitted when a query reads directly from files/URLs (e.g. read_json, read_csv, http). In advanced mode 'queries' elements are strings, NOT objects.\nExample: {\"mode\":\"advanced\",\"input\":[\"sales1.csv\",\"sales2.csv\"],\"queries\":[\"CREATE VIEW sales_all AS SELECT * FROM 'sales1.csv' UNION ALL SELECT * FROM 'sales2.csv'\"],\"output\":[\"sales_all\"]}\n\nIn both modes an 'input' or 'output' entry may be a plain table-name string or an object for finer control (glob patterns, dtypes, delimiter, primary key, incremental load, …). See the embedded 'examples' below and the DuckDB docs: https://duckdb.org/docs/"
+}

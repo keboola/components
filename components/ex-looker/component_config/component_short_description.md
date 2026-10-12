@@ -1,0 +1,1 @@
+Extractor for extracting data from Looker looks.

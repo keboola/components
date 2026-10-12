@@ -1,0 +1,99 @@
+{
+  "type": "object",
+  "title": "extractor configuration",
+  "required": [
+    "base_host_name",
+    "lists"
+  ],
+  "properties": {
+    "base_host_name": {
+      "type": "string",
+      "title": "Sharepoint host base name",
+      "description": "e.g. my-tenant.sharepoint.com",
+      "propertyOrder": 100
+    },
+    "lists": {
+      "type": "array",
+      "title": "Sharepoint lists",
+      "description": "Sharepoint Lists to download.",
+      "items": {
+        "format": "grid",
+        "type": "object",
+        "title": "List",
+        "required": [
+          "site_url_rel_path",
+          "list_name",
+          "include_additional_cols",
+          "use_display_names",
+          "load_setup"
+        ],
+        "properties": {
+          "site_url_rel_path": {
+            "type": "string",
+            "default": "/sites/root",
+            "title": "Site relative URL path",
+            "description": "Relative path of the Sharepoint site on your Sharepoint server. E.g. /sites/MyTeamSite. If left empty, a root site is used.",
+            "propertyOrder": 1000
+          },
+          "list_name": {
+            "type": "string",
+            "title": "List name",
+            "description": "Name of the Sharepoint List. Exactly as displayed in the UI.",
+            "propertyOrder": 2000
+          },
+          "include_additional_cols": {
+            "type": "boolean",
+            "title": "Include additional system columns",
+            "description": "Sharepoint lists contain also metadata column invisible in the default UI view. Check this to include them in the export.",
+            "propertyOrder": 3000,
+            "format": "checkbox"
+          },
+          "use_display_names": {
+            "type": "boolean",
+            "title": "Use column display names",
+            "description": "If set to false, underlying API column names will be used in the result table.",
+            "propertyOrder": 3100,
+            "default": true,
+            "format": "checkbox"
+          },
+          "load_setup": {
+            "type": "object",
+            "title": "Storage load setup",
+            "format": "grid",
+            "propertyOrder": 4000,
+            "required": [
+              "load_mode_incremental",
+              "result_table_name"
+            ],
+            "properties": {
+              "load_mode_incremental": {
+                "type": "number",
+                "enum": [
+                  0,
+                  1
+                ],
+                "options": {
+                  "enum_titles": [
+                    "Full Load",
+                    "Incremental Update"
+                  ],
+                  "grid_columns": 6
+                },
+                "default": 1,
+                "title": "Load type",
+                "description": "If set to Incremental update, the result tables will be updated based on primary key. Full load overwrites the destination table each time.",
+                "propertyOrder": 4000
+              },
+              "result_table_name": {
+                "type": "string",
+                "title": "Result table name",
+                "description": "Name of the result table in the storage.",
+                "propertyOrder": 5000
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

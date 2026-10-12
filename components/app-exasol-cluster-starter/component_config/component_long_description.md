@@ -1,0 +1,1 @@
+This component enables you to start and stop Exasol clusters for databases

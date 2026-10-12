@@ -1,0 +1,24 @@
+{
+   "title":"Application configuration",
+   "type":"object",
+   "required":[
+      "join_columns",
+      "original_table"
+   ],
+   "properties":{
+      "join_columns":{
+         "title":"Join Columns",
+         "type":"array",
+         "description":"List all the columns that should be used for comparison's join (usually same as primary key)",
+         "default":"",
+         "propertyOrder": 2
+         },
+      "original_table":{
+         "title":"Original Table Name",
+         "type":"string",
+         "description":"Please provide a name of the original table from input mapping (for example original-table.csv).",
+         "default":"",
+         "propertyOrder": 1
+         }
+   }
+}

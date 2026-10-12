@@ -1,0 +1,12 @@
+includes:
+    - vendor/phpstan/phpstan-phpunit/extension.neon
+    - vendor/phpstan/phpstan-phpunit/rules.neon
+parameters:
+    bootstrap: %rootDir%/../../../tests/bootstrap.php
+    dynamicConstantNames:
+        - EX_GD_PASSWORD
+        - EX_GD_USERNAME
+        - EX_GD_PROJECT
+        - EX_GD_HOST
+    excludes_analyse:
+        - %rootDir%/../../../src/Keboola/GoodDataExtractor/ConfigDefinition.php

@@ -1,0 +1,7 @@
+Searching for "%a.xlsx" in drive "%a".
+Write data using the session.
+Found workbook "%a.xlsx".
+Found worksheet "Sheet1" at position "0".
+Found input CSV file "input-file.csv".
+Sheet cleared.
+Inserted 3 rows.

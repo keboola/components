@@ -1,0 +1,1 @@
+Converts column names to UPPERCASE or lowercase

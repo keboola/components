@@ -1,0 +1,373 @@
+[
+  {
+    "name": "01_list_endpoints",
+    "description": "List all available Sage Intacct write-capable API endpoints",
+    "config": {
+      "action": "list_endpoints",
+      "authorization": {
+        "oauth_api": {
+          "id": "123456",
+          "credentials": {
+            "id": "main",
+            "authorizedFor": "Myself",
+            "creator": {
+              "id": "1234",
+              "description": "me@keboola.com"
+            },
+            "created": "2016-01-31 00:13:30",
+            "oauthVersion": "2.0",
+            "appKey": "DUMMY_APP_KEY",
+            "#appSecret": "DUMMY_APP_SECRET",
+            "#data": "{\"refresh_token\": \"DUMMY_REFRESH_TOKEN\", \"access_token\": \"\"}"
+          }
+        }
+      },
+      "parameters": {}
+    }
+  },
+  {
+    "name": "02_load_entity_fields",
+    "description": "Load writable fields for accounts-payable/vendor endpoint",
+    "config": {
+      "action": "load_entity_fields",
+      "authorization": {
+        "oauth_api": {
+          "id": "123456",
+          "credentials": {
+            "id": "main",
+            "authorizedFor": "Myself",
+            "creator": {
+              "id": "1234",
+              "description": "me@keboola.com"
+            },
+            "created": "2016-01-31 00:13:30",
+            "oauthVersion": "2.0",
+            "appKey": "DUMMY_APP_KEY",
+            "#appSecret": "DUMMY_APP_SECRET",
+            "#data": "{\"refresh_token\": \"DUMMY_REFRESH_TOKEN\", \"access_token\": \"\"}"
+          }
+        }
+      },
+      "parameters": {
+        "endpoint": "accounts-payable/vendor"
+      }
+    }
+  },
+  {
+    "name": "03_create_vendors",
+    "description": "Batch-create vendor records (write_mode=create, batch_size=2)",
+    "config": {
+      "action": "run",
+      "authorization": {
+        "oauth_api": {
+          "id": "123456",
+          "credentials": {
+            "id": "main",
+            "authorizedFor": "Myself",
+            "creator": {
+              "id": "1234",
+              "description": "me@keboola.com"
+            },
+            "created": "2016-01-31 00:13:30",
+            "oauthVersion": "2.0",
+            "appKey": "DUMMY_APP_KEY",
+            "#appSecret": "DUMMY_APP_SECRET",
+            "#data": "{\"refresh_token\": \"DUMMY_REFRESH_TOKEN\", \"access_token\": \"\"}"
+          }
+        }
+      },
+      "parameters": {
+        "endpoint": "accounts-payable/vendor",
+        "write_mode": "create",
+        "field_mapping": [
+          {
+            "source_column": "vendor_id",
+            "destination_field": "id"
+          },
+          {
+            "source_column": "vendor_name",
+            "destination_field": "name"
+          },
+          {
+            "source_column": "tax_id",
+            "destination_field": "taxId"
+          }
+        ],
+        "batch_size": 2,
+        "continue_on_error": false
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "destination": "vendors_create.csv"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "04_update_vendors",
+    "description": "Update existing vendor records (write_mode=update, key=internal numeric key)",
+    "config": {
+      "action": "run",
+      "authorization": {
+        "oauth_api": {
+          "id": "123456",
+          "credentials": {
+            "id": "main",
+            "authorizedFor": "Myself",
+            "creator": {
+              "id": "1234",
+              "description": "me@keboola.com"
+            },
+            "created": "2016-01-31 00:13:30",
+            "oauthVersion": "2.0",
+            "appKey": "DUMMY_APP_KEY",
+            "#appSecret": "DUMMY_APP_SECRET",
+            "#data": "{\"refresh_token\": \"DUMMY_REFRESH_TOKEN\", \"access_token\": \"\"}"
+          }
+        }
+      },
+      "parameters": {
+        "endpoint": "accounts-payable/vendor",
+        "write_mode": "update",
+        "key_field": "key",
+        "field_mapping": [
+          {
+            "source_column": "vendor_name",
+            "destination_field": "name"
+          },
+          {
+            "source_column": "tax_id",
+            "destination_field": "taxId"
+          }
+        ],
+        "batch_size": 10,
+        "continue_on_error": false
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "destination": "vendors_update.csv"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "06_partial_batch_errors",
+    "description": "Batch create with mixed success/failure (ia::result as list) — one record fails, two succeed, continue_on_error=true",
+    "config": {
+      "action": "run",
+      "authorization": {
+        "oauth_api": {
+          "id": "123456",
+          "credentials": {
+            "id": "main",
+            "authorizedFor": "Myself",
+            "creator": {
+              "id": "1234",
+              "description": "me@keboola.com"
+            },
+            "created": "2016-01-31 00:13:30",
+            "oauthVersion": "2.0",
+            "appKey": "DUMMY_APP_KEY",
+            "#appSecret": "DUMMY_APP_SECRET",
+            "#data": "{\"refresh_token\": \"DUMMY_REFRESH_TOKEN\", \"access_token\": \"\"}"
+          }
+        }
+      },
+      "parameters": {
+        "endpoint": "accounts-payable/vendor",
+        "write_mode": "create",
+        "field_mapping": [
+          {
+            "source_column": "vendor_id",
+            "destination_field": "id"
+          },
+          {
+            "source_column": "vendor_name",
+            "destination_field": "name"
+          },
+          {
+            "source_column": "tax_id",
+            "destination_field": "taxId"
+          }
+        ],
+        "batch_size": 3,
+        "continue_on_error": true
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "destination": "vendors_partial.csv"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "07_empty_input",
+    "description": "Empty input table (header only) — component logs warning and exits cleanly with no output",
+    "config": {
+      "action": "run",
+      "authorization": {
+        "oauth_api": {
+          "id": "123456",
+          "credentials": {
+            "id": "main",
+            "authorizedFor": "Myself",
+            "creator": {
+              "id": "1234",
+              "description": "me@keboola.com"
+            },
+            "created": "2016-01-31 00:13:30",
+            "oauthVersion": "2.0",
+            "appKey": "DUMMY_APP_KEY",
+            "#appSecret": "DUMMY_APP_SECRET",
+            "#data": "{\"refresh_token\": \"DUMMY_REFRESH_TOKEN\", \"access_token\": \"\"}"
+          }
+        }
+      },
+      "parameters": {
+        "endpoint": "accounts-payable/vendor",
+        "write_mode": "create",
+        "field_mapping": [
+          {
+            "source_column": "vendor_id",
+            "destination_field": "id"
+          },
+          {
+            "source_column": "vendor_name",
+            "destination_field": "name"
+          }
+        ],
+        "batch_size": 10,
+        "continue_on_error": false
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "destination": "vendors_empty.csv"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "08_nested_fields",
+    "description": "Dot-notation field mapping (contactInfo.email) — verifies _unflatten_record builds nested JSON payload",
+    "config": {
+      "action": "run",
+      "authorization": {
+        "oauth_api": {
+          "id": "123456",
+          "credentials": {
+            "id": "main",
+            "authorizedFor": "Myself",
+            "creator": {
+              "id": "1234",
+              "description": "me@keboola.com"
+            },
+            "created": "2016-01-31 00:13:30",
+            "oauthVersion": "2.0",
+            "appKey": "DUMMY_APP_KEY",
+            "#appSecret": "DUMMY_APP_SECRET",
+            "#data": "{\"refresh_token\": \"DUMMY_REFRESH_TOKEN\", \"access_token\": \"\"}"
+          }
+        }
+      },
+      "parameters": {
+        "endpoint": "accounts-payable/vendor",
+        "write_mode": "create",
+        "field_mapping": [
+          {
+            "source_column": "vendor_id",
+            "destination_field": "id"
+          },
+          {
+            "source_column": "vendor_name",
+            "destination_field": "name"
+          },
+          {
+            "source_column": "email",
+            "destination_field": "contactInfo.email"
+          }
+        ],
+        "batch_size": 2,
+        "continue_on_error": false
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "destination": "vendors_nested.csv"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "05_continue_on_error",
+    "description": "Create vendors with continue_on_error=true — failed records written to failed_records.csv",
+    "config": {
+      "action": "run",
+      "authorization": {
+        "oauth_api": {
+          "id": "123456",
+          "credentials": {
+            "id": "main",
+            "authorizedFor": "Myself",
+            "creator": {
+              "id": "1234",
+              "description": "me@keboola.com"
+            },
+            "created": "2016-01-31 00:13:30",
+            "oauthVersion": "2.0",
+            "appKey": "DUMMY_APP_KEY",
+            "#appSecret": "DUMMY_APP_SECRET",
+            "#data": "{\"refresh_token\": \"DUMMY_REFRESH_TOKEN\", \"access_token\": \"\"}"
+          }
+        }
+      },
+      "parameters": {
+        "endpoint": "accounts-payable/vendor",
+        "write_mode": "create",
+        "field_mapping": [
+          {
+            "source_column": "vendor_id",
+            "destination_field": "id"
+          },
+          {
+            "source_column": "vendor_name",
+            "destination_field": "name"
+          },
+          {
+            "source_column": "tax_id",
+            "destination_field": "taxId"
+          }
+        ],
+        "batch_size": 1,
+        "continue_on_error": true
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "destination": "vendors_errors.csv"
+            }
+          ]
+        }
+      }
+    }
+  }
+]

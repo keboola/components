@@ -1,0 +1,102 @@
+{
+  "title": "K2 Authorization Configuration",
+  "type": "object",
+  "required": [
+    "username",
+    "#password"
+  ],
+  "properties": {
+    "username": {
+      "propertyOrder": 10,
+      "title": "Username",
+      "type": "string",
+      "description": "Username for K2"
+    },
+    "#password": {
+      "propertyOrder": 20,
+      "title": "Password",
+      "type": "string",
+      "description": "Password for K2",
+      "format": "password"
+    },
+    "service_name": {
+      "propertyOrder": 30,
+      "title": "Service name",
+      "type": "string",
+      "description": "Name of the K2 service  http://myk2server.com/{SERVICE_NAME}"
+    },
+    "use_ssh": {
+      "propertyOrder": 70,
+      "title": "Use ssh",
+      "type": "boolean",
+      "description": "If checked, an SSH tunnel will be used to call the API",
+      "format": "checkbox",
+      "default": false
+    },
+    "ssh": {
+      "options": {
+        "dependencies": {
+          "use_ssh": true
+        }
+      },
+      "propertyOrder": 80,
+      "title": "SSH Tunnel configuration",
+      "type": "object",
+      "description": "",
+      "properties": {
+        "username": {
+          "propertyOrder": 10,
+          "title": "Username",
+          "description": "The SSH User for connecting to your SSH server",
+          "type": "string"
+        },
+        "#private_key": {
+          "propertyOrder": 20,
+          "title": "Private key",
+          "type": "string",
+          "format": "textarea",
+          "options": {
+            "input_height": "150px"
+          },
+          "description": "The base64-encoded private key for the key pair associated with your SSH server"
+        },
+        "#private_key_password": {
+          "propertyOrder": 25,
+          "title": "Private key password",
+          "type": "string",
+          "format": "password",
+          "description": "The password for the provided private key"
+        },
+        "tunnel_host": {
+          "propertyOrder": 30,
+          "title": "Tunnel host",
+          "type": "string",
+          "description": "The host name or host IP associated with your SSH server (Note: Don't use load balancer as host)"
+        },
+        "remote_address": {
+          "propertyOrder": 40,
+          "title": "K2 API source address",
+          "type": "string",
+          "description": "The address that is used to query the K2 API e.g. k2api.myfirm.cz"
+        },
+        "remote_port": {
+          "propertyOrder": 50,
+          "title": "K2 API port",
+          "type": "string",
+          "description": "The port of the K2 API e.g. 8080"
+        }
+      }
+    },
+    "source_url": {
+      "propertyOrder": 70,
+      "title": "Source url",
+      "type": "string",
+      "description": "The address that is used to query the K2 API, e.g. https://myk2server.com",
+      "options": {
+        "dependencies": {
+          "use_ssh": false
+        }
+      }
+    }
+  }
+}

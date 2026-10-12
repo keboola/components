@@ -1,0 +1,4 @@
+"login","action","role","muf","first_name","last_name"
+"user1@domain.com","ENABLE","admin","[{""attribute"":""attr.inctestsales.sales"",""value"":[""sales_2""],""operator"":""NOT IN""}]","USER","1"
+"user2@domain.com","INVITE","admin","[]","USER","2"
+"user3@domain.com","DISABLE","admin","[]","USER","3"

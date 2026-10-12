@@ -1,0 +1,1 @@
+Download email content (body), metadata and/or attachments using IMAP protocol.

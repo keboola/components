@@ -1,0 +1,22 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+.idea
+example/.project
+example/.pydevproject
+.DS_Store
+
+# kbc datafolder
+/data/
+/tmp/
+
+# VCR secrets - never commit real credentials
+secrets.json
+tests/functional/*/source/data/config.secrets.json
+
+# Test runtime dir (regenerated during replay)
+tests/functional/*/source/data/out/
+
+# uv / Python build artefacts
+.venv/
+*.egg-info/

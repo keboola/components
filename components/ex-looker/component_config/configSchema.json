@@ -1,0 +1,91 @@
+{
+  "type": "object",
+  "title": "Parameters",
+  "required": [
+    "client_id",
+    "#client_secret",
+    "api_endpoint",
+    "looker_objects"
+  ],
+  "properties": {
+    "client_id": {
+      "type": "string",
+      "title": "Client ID",
+      "default": "",
+      "minLength": 1,
+      "description": "Client ID for API calls.",
+      "propertyOrder": 1
+    },
+    "api_endpoint": {
+      "type": "string",
+      "title": "API Endpoint.",
+      "default": "https://company.looker.com:19999/api/3.0/",
+      "description": "API endpoint for API calls. Usually in form 'https://company.looker.com:19999/api/3.0/'.",
+      "propertyOrder": 3
+    },
+    "#client_secret": {
+      "type": "string",
+      "title": "Client Secret",
+      "format": "password",
+      "default": "",
+      "minLength": 1,
+      "description": "Client secret for API calls.",
+      "propertyOrder": 2
+    },
+    "looker_objects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "Object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Look ID",
+            "propertyOrder": 1
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "default": 5000,
+            "propertyOrder": 5
+          },
+          "output": {
+            "type": "string",
+            "title": "Destination table",
+            "default": "",
+            "propertyOrder": 2
+          },
+          "incremental": {
+            "enum": [
+              false,
+              true
+            ],
+            "type": "boolean",
+            "title": "Incremental load",
+            "default": false,
+            "propertyOrder": 3
+          },
+          "primary_key": {
+            "type": "string",
+            "title": "Primary key",
+            "propertyOrder": 4
+          }
+        }
+      },
+      "title": "Looker objects",
+      "format": "table",
+      "default": [
+        {
+          "id": "1",
+          "limit": 5000,
+          "output": "",
+          "incremental": false,
+          "primary_key": ""
+        }
+      ],
+      "description": "Look ID - ID of a look to be downloaded. \n Destination table - full path to KBC storage. If left blank, data will be downloaded to in.c-looker.look_data_id, where xx is the ID. \n Incremental - load data incrementally or not. \n Primary key - comma-separated column names to be used as PKs.\n Limit - row limit of the download. See API limitations in documentation.",
+      "uniqueItems": true,
+      "propertyOrder": 4
+    }
+  }
+}

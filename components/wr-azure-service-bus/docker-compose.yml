@@ -1,0 +1,20 @@
+services:
+  # for development purposes
+  dev:
+    build: .
+    volumes:
+        - ./:/code
+        - ./data:/data
+    environment:
+      - KBC_DATADIR=./data
+  test:
+    # Runs ruff (at image build, in the test stage) and the test suite.
+    build:
+      context: .
+      target: test
+    volumes:
+      - ./:/code
+      - ./data:/data
+    environment:
+      - KBC_DATADIR=./data
+    command: ["uv", "run", "pytest", "tests/", "-v"]

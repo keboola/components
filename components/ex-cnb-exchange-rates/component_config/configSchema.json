@@ -1,0 +1,149 @@
+{
+  "type": "object",
+  "properties": {
+    "date_settings": {
+      "title": "Date settings",
+      "type": "object",
+      "properties": {
+        "dates": {
+          "type": "string",
+          "title": "Range of dates",
+          "enum": [
+            "Current day (currently declared rates)",
+            "Current day and yesterday",
+            "Week",
+            "Custom date range"
+          ],
+          "default": "Current day and yesterday",
+          "propertyOrder": 310
+        },
+        "dependent_date_from": {
+          "title": "Date from",
+          "type": "string",
+          "format": "date",
+          "options": {
+            "flatpickr": {},
+            "dependencies": {
+              "dates": "Custom date range"
+            }
+          },
+          "propertyOrder": 330
+        },
+        "dependent_date_to": {
+          "title": "Date to",
+          "type": "string",
+          "format": "date",
+          "options": {
+            "flatpickr": {},
+            "dependencies": {
+              "dates": "Custom date range"
+            }
+          },
+          "propertyOrder": 340
+        },
+        "current_as_today": {
+          "type": "boolean",
+          "format": "checkbox",
+          "title": "Current rates as today's rates",
+          "description": "By checking this box, the actual exchange rates will be considered as the exchange rates for the current day (exchange rates for the current day are published every working day after 2:30 p.m. CET). Please use this option in combination with incremental loading so that the current rates can be updated on the next run.",
+          "default": true,
+          "propertyOrder": 320
+        }
+      },
+      "propertyOrder": 300
+    },
+    "currencies": {
+      "title": "Currency settings",
+      "type": "object",
+      "required": [
+        "selected_currencies"
+      ],
+      "properties": {
+        "selected_currencies": {
+          "title": "Currencies selection",
+          "description": "Select the currencies you want to extract.",
+          "type": "array",
+          "format": "select",
+          "items": {
+            "enum": [
+              "AUD",
+              "BRL",
+              "BGN",
+              "CNY",
+              "DKK",
+              "EUR",
+              "PHP",
+              "HKD",
+              "HRK",
+              "INR",
+              "IDR",
+              "ISK",
+              "ILS",
+              "JPY",
+              "ZAR",
+              "CAD",
+              "KRW",
+              "HUF",
+              "MYR",
+              "MXN",
+              "XDR",
+              "NOK",
+              "NZD",
+              "PLN",
+              "RON",
+              "SGD",
+              "SEK",
+              "CHF",
+              "THB",
+              "TRY",
+              "USD",
+              "GBP"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "propertyOrder": 200
+    },
+    "destination": {
+      "title": "Destination",
+      "type": "object",
+      "required": [
+        "file_name",
+        "incremental"
+      ],
+      "properties": {
+        "file_name": {
+          "type": "string",
+          "title": "Table name",
+          "description": "Only alphanumeric characters, dashes, and underscores are allowed.</br>Your data will be extracted to in.c-cnb-extractor.{your table name}.",
+          "options": {
+            "inputAttributes": {
+              "placeholder": "your table name"
+            }
+          }
+        },
+        "incremental": {
+          "enum": [
+            "full_load",
+            "incremental_load"
+          ],
+          "type": "string",
+          "title": "Load Type",
+          "format": "checkbox",
+          "default": "full_load",
+          "options": {
+            "enum_titles": [
+              "Full Load",
+              "Incremental Load"
+            ]
+          },
+          "description": "If a full load is used, the destination table will be overwritten with each run. If an incremental load is used, data will be imported into the destination table. For tables with a primary key, rows will be updated; for tables without a primary key, rows will be appended."
+        }
+      },
+      "propertyOrder": 100
+    }
+  }
+}

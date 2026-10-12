@@ -1,0 +1,13 @@
+{
+  "parameters": {
+    "debug": true,
+    "destination": {
+      "table_name": "test",
+      "incremental": false,
+      "primary_key": []
+    },
+    "add_source_column": true,
+    "fail_on_error": false
+  },
+  "action":"run"
+}

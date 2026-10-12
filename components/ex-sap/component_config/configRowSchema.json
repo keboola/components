@@ -1,0 +1,132 @@
+{
+  "type": "object",
+  "title": "SAP Extractor configuration",
+  "properties": {
+    "source": {
+      "type": "object",
+      "title": "Source settings",
+      "propertyOrder": 1,
+      "properties": {
+        "resource_alias": {
+          "type": "string",
+          "required": true,
+          "title": "List Resources",
+          "description": "Use this to list tables available to fetch.",
+          "options": {
+            "async": {
+              "label": "List Resources",
+              "action": "listResources"
+            }
+          },
+          "items": {
+            "enum": [],
+            "type": "string"
+          },
+          "enum": [],
+          "propertyOrder": 1
+        },
+        "limit": {
+          "type": "integer",
+          "title": "Limit",
+          "default": 10000,
+          "description": "The limit for paging.",
+          "propertyOrder": 2
+        },
+        "batch_size": {
+          "type": "integer",
+          "title": "Maximum concurrent requests",
+          "default": 2,
+          "description": "The maximum number of requests to process at a time.",
+          "propertyOrder": 3
+        },
+        "sync_type": {
+          "type": "string",
+          "required": true,
+          "title": "Sync method",
+          "default": "full_sync",
+          "enum": [
+            "full_sync",
+            "incremental_sync"
+          ],
+          "options": {
+            "enum_titles": [
+              "Full sync",
+              "Incremental sync"
+            ]
+          },
+          "uniqueItems": true,
+          "description": "Full sync will fetch all data from the source table. Incremental sync will fetch only data that has changed since the last run.",
+          "propertyOrder": 4
+        },
+        "paging_method": {
+          "type": "string",
+          "required": true,
+          "title": "Pagination method",
+          "default": "offset",
+          "enum": [
+            "offset",
+            "key",
+            "without"
+          ],
+          "options": {
+            "enum_titles": [
+              "Offset",
+              "Key",
+              "No pagination (fetch all data at once)"
+            ]
+          },
+          "uniqueItems": true,
+          "description": "DataSource pagination method",
+          "propertyOrder": 5
+        },
+        "date_from": {
+          "type": "string",
+          "title": "Date Start",
+          "description": "Re-fetch changes since this date on every run, instead of resuming from the last delta pointer. Leave empty to resume from the last delta pointer.",
+          "options": {
+            "tooltip": "Use this for source tables whose changes cannot be tracked reliably. Accepts an absolute date (`2026-01-01`) or a relative one (`10 days ago`, `2 weeks ago`). With `10 days ago`, each run asks SAP for everything changed since today minus 10 days.\n\n**The window always runs from this date up to now** - there is currently no end date, so every run fetches through to the present moment. Leave empty to simply resume from the last delta pointer.\n\nThe pointer stored between runs is never moved backwards, so the window stays anchored to the current date rather than creeping wider. A run that is behind schedule still resumes from where it left off, so no data is skipped. Date Start applies once the source has been synced at least once; the very first run (with no stored data yet) performs a full sync.\n\nRequirements, both reported as a clear error if unmet:\n\n- The source's delta pointer must be a `YYYYMMDD` or `YYYYMMDDHHMMSS` timestamp. Sequential ids cannot express a date window.\n- With Incremental Load, SAP must report key columns for the table, so re-fetched rows are updated rather than appended as duplicates.\n\nKeep the window narrow: a delta fetch is a single un-paginated request, so the whole window must return in one response within the configured timeout.",
+            "dependencies": {
+              "sync_type": "incremental_sync"
+            }
+          },
+          "propertyOrder": 6
+        }
+      }
+    },
+    "destination": {
+      "title": "Destination",
+      "type": "object",
+      "propertyOrder": 2,
+      "required": [
+        "output_table_name",
+        "load_type"
+      ],
+      "properties": {
+        "output_table_name": {
+          "type": "string",
+          "title": "Storage Table Name (Optional)",
+          "description": "Name of the table stored in Storage. Defaults to resource name.",
+          "propertyOrder": 10
+        },
+        "load_type": {
+          "type": "string",
+          "enum": [
+            "full_load",
+            "incremental_load"
+          ],
+          "options": {
+            "enum_titles": [
+              "Full Load",
+              "Incremental Load"
+            ]
+          },
+          "default": "full_load",
+          "format": "checkbox",
+          "title": "Load Type",
+          "description": "If Full load is used, the destination table will be overwritten every run. If incremental load is used, data will be upserted into the destination table. Tables with a primary key will have rows updated, tables without a primary key will have rows appended.",
+          "propertyOrder": 20
+        }
+      }
+    }
+  }
+}

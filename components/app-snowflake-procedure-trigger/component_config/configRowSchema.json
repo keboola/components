@@ -1,0 +1,50 @@
+{
+  "type": "object",
+  "title": "Parameters",
+  "required": [
+    "name",
+    "procedure_parameters"
+  ],
+  "properties": {
+    "name": {
+      "description": "Name of the procedure to execute.",
+      "type": "string",
+      "title": "Procedure name",
+      "minLength": 1,
+      "propertyOrder": 1
+    },
+    "procedure_parameters": {
+      "type": "array",
+      "title": "Procedure Arguments",
+      "format": "table",
+      "description": "Arguments to passed to procedure.",
+      "uniqueItems": true,
+      "propertyOrder": 5,
+      "items": {
+        "type": "object",
+        "title": "Argument",
+        "required": [
+          "nullable",
+          "value"
+        ],
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Argument Value",
+            "description": "Arguments will be sent as string and the implicit conversion left to Snowflake engine. E.g. numbers, or dates YYYY-MM-DD are allowed",
+            "minLength": 1,
+            "propertyOrder": 1
+          },
+          "nullable": {
+            "type": "boolean",
+            "title": "Nullable",
+            "format": "checkbox",
+            "default": true,
+            "description": "Convert emtpy value to NULL",
+            "propertyOrder": 2
+          }
+        }
+      }
+    }
+  }
+}

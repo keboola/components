@@ -1,0 +1,1 @@
+Neo4j connects data as it's stored, enabling queries never before imagined, at speed never thought possible.

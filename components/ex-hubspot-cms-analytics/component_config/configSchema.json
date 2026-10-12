@@ -1,0 +1,15 @@
+{
+  "type": "object",
+  "title": "Authentication",
+  "required": [
+    "#api_token"
+  ],
+  "properties": {
+     "#api_token": {
+      "type": "string",
+      "title": "API token",
+      "format": "password",
+      "propertyOrder": 200
+    }
+  }
+}

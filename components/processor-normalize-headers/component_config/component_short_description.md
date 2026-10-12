@@ -1,0 +1,1 @@
+Fixes CSV file headers if they contain invalid characters. 

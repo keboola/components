@@ -1,0 +1,9 @@
+keboola.component==1.4.2
+keboola.utils
+keboola.csvwriter
+mock
+freezegun
+xero-python==1.26.0
+dateparser
+regex==2022.03.02
+dataconf==2.2.1

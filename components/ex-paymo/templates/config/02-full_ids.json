@@ -1,0 +1,30 @@
+{
+    "name": "Full Entry IDs",
+    "description": "Downloads all Entries, so you're able to determine in Transformations which were deleted (so you can keep getting data incrementally in primary configuration).",
+    "data": {
+        "password": "X",
+        "incrementalOutput": false,
+        "jobs": [
+            {
+                "endpoint": "entries",
+                "dataType": "entry",
+                "dataField": "entries",
+                "scroller": "pagenum_scroller",
+                "placeholders": {
+                    "id": "id"
+                }
+            }
+        ],
+        "mappings": {
+            "entry": {
+                "id": {
+                    "type": "column",
+                    "mapping": {
+                        "destination": "entry_id",
+                        "primaryKey": true
+                    }
+                }
+            }
+        }
+    }
+}

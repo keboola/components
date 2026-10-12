@@ -1,0 +1,60 @@
+{
+    "name": "keboola/travis-build-log-extractor",
+    "description": "Travis build log extractor",
+    "license": "MIT",
+    "require": {
+        "php": "^7.4",
+        "guzzlehttp/guzzle": "^7.3",
+        "keboola/csv": "^2.3",
+        "keboola/php-component": "^8.1"
+    },
+    "require-dev": {
+        "keboola/coding-standard": ">=7.0.2",
+        "keboola/datadir-tests": "^5.2",
+        "keboola/php-temp": "^2.0",
+        "kevinrob/guzzle-cache-middleware": "^3.4",
+        "php-parallel-lint/php-parallel-lint": "^1.2",
+        "phpstan/phpstan": "^0.12.14",
+        "phpunit/phpunit": "^9.0",
+        "symfony/cache": "^5.3",
+        "symfony/process": "^5.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "TravisLogExtractor\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "TravisLogExtractor\\Tests\\": "tests/phpunit/",
+            "TravisLogExtractor\\FunctionalTests\\": "tests/functional/"
+        }
+    },
+    "scripts": {
+        "tests-phpunit": "phpunit",
+        "tests-datadir": "phpunit tests/functional",
+        "tests": [
+            "@tests-phpunit",
+            "@tests-datadir"
+        ],
+
+        "phpstan": "phpstan analyse ./src ./tests --level=max --no-progress -c phpstan.neon",
+        "phpcs": "phpcs -n --ignore=vendor --ignore=cache --extensions=php .",
+        "phpcbf": "phpcbf -n --ignore=vendor --ignore=cache --extensions=php .",
+        "phplint": "parallel-lint -j 10 --exclude vendor --exclude cache .",
+        "build": [
+            "@phplint",
+            "@phpcs",
+            "@phpstan",
+            "@tests"
+        ],
+        "ci": [
+            "@composer validate --no-check-publish --no-check-all",
+            "@build"
+        ]
+    },
+    "config": {
+        "sort-packages": true,
+        "optimize-autoloader": true
+    }
+}

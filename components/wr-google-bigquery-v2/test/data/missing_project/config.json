@@ -1,0 +1,17 @@
+{
+    "parameters": {
+        "service_account": {
+            "#private_key": "dummy",
+            "client_email": "dummy",
+            "token_uri": "dummy"
+        },
+        "dataset": "sample-schema",
+        "items": [
+            {
+                "dbName": "table1",
+                "export": true,
+                "tableId": "in.c-bucket.table1"
+            }
+        ]
+    }
+}

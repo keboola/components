@@ -1,0 +1,34 @@
+services:
+  # for development purposes
+  dev:
+    build:
+      context: ../../
+      dockerfile: components/app-embeddings-v2/Dockerfile
+    volumes:
+      - ./component_config:/code/component_config
+      - ./data:/data
+      - ../_common/src:/code/src
+    environment:
+      - KBC_DATADIR=/data
+    command: [ "/code/.venv/bin/python", "-u", "/code/src/component.py" ]
+
+  test:
+    # Use to run flake8 and unittests checks
+    build:
+      context: ../../
+      dockerfile: components/app-embeddings-v2/Dockerfile
+    volumes:
+      - ./component_config:/code/component_config
+      - ./data:/data
+      - ../_common/src:/code/src
+      - ./scripts:/code/scripts
+      - ./tests:/code/tests
+    environment:
+      - KBC_DATADIR=/data
+    command:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        cd /code/
+        /code/.venv/bin/python -m unittest discover

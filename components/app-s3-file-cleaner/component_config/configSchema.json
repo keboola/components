@@ -1,0 +1,95 @@
+{
+  "type": "object",
+  "title": "Configuration",
+  "required": [
+    "aws_parameters",
+    "until_date",
+    "file_patterns"
+  ],
+  "properties": {
+    "aws_parameters": {
+      "type": "object",
+      "format": "grid",
+      "title": "AWS config",
+      "required": [
+        "api_key_id",
+        "#api_key_secret",
+        "s3_bucket",
+        "aws_region"
+      ],
+      "propertyOrder": 1,
+      "properties": {
+        "api_key_id": {
+          "type": "string",
+          "title": "AWS API Key ID",
+          "options": {
+            "grid_columns": "2"
+          },
+          "propertyOrder": 1
+        },
+        "#api_key_secret": {
+          "type": "string",
+          "title": "AWS API Key Secret",
+          "options": {
+            "grid_columns": "2"
+          },
+          "format": "password",
+          "propertyOrder": 2
+        },
+        "s3_bucket": {
+          "type": "string",
+          "title": "AWS S3 bucket name",
+          "description": "An existing S3 bucket name that will be used for lambda function package staging.",
+          "propertyOrder": 3
+        },
+        "aws_region": {
+          "type": "string",
+          "title": "AWS Region",
+          "enum": [
+            "us-east-1",
+            "us-west-1",
+            "us-west-2",
+            "ap-east-1",
+            "ap-south-1",
+            "ap-northeast-2",
+            "ap-southeast-1",
+            "ap-southeast-2",
+            "ap-northeast-1",
+            "ca-central-1",
+            "cn-north-1",
+            "cn-northwest-1",
+            "eu-central-1",
+            "eu-west-1",
+            "eu-west-2",
+            "eu-west-3",
+            "eu-north-1",
+            "me-south-1",
+            "sa-east-1",
+            "us-gov-east-1",
+            "us-gov-west-1"
+          ],
+          "default": "eu-central-1",
+          "propertyOrder": 4
+        }
+      }
+    },
+    "file_patterns": {
+      "propertyOrder": 50,
+      "type": "array",
+      "title": "File Patterns",
+      "description": "File patterns to delete. May include * wildcard. All files in all subfolders matching the wildcard pattern will be deleted.",
+      "items": {
+        "type": "string",
+        "title": "File Pattern",
+        "default": "*"
+      }
+    },
+    "until_date": {
+      "propertyOrder": 3,
+      "type": "string",
+      "title": "Remove data before [including]",
+      "description": "Date in YYYY-MM-DD format or dateparser string i.e. 5 days ago, 1 month ago, yesterday, etc. If left empty, all found files are deleted.",
+      "default": "24 hours ago"
+    }
+  }
+}

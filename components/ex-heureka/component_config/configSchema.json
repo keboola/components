@@ -1,0 +1,29 @@
+{
+  "type": "object",
+  "title": "Component configuration",
+  "required": [
+    "credentials"
+  ],
+  "properties": {
+    "credentials": {
+      "type": "object",
+      "title": "Authorization",
+      "required": [
+        "#api_key"
+      ],
+      "properties": {
+        "#api_key": {
+          "type": "string",
+          "format": "password",
+          "title": "Heureka API Key",
+          "description": "API key (API conversion measurement) from your Heureka account.",
+          "options": {
+            "tooltip": "Get your API key at:\n- [heureka.cz](https://sluzby.heureka.cz/statistics-and-reports/api)\n- [heureka.sk](https://sluzby.heureka.sk/statistics-and-reports/api)"
+          },
+          "propertyOrder": 1
+        }
+      },
+      "propertyOrder": 1
+    }
+  }
+}

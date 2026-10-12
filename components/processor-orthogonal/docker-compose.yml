@@ -1,0 +1,9 @@
+services:
+  dev:
+    build: .
+    image: keboola/my-component
+    environment:
+      - KBC_DATA_TYPE_SUPPORT=none
+    volumes:
+      - ./:/code
+      - ./data:/data

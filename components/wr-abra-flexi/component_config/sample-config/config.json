@@ -1,0 +1,29 @@
+{
+  "storage": {
+    "input": {
+      "tables": [
+        {
+          "source": "in.c-main.addresses",
+          "destination": "test.csv"
+        }
+      ]
+    },
+    "output": {
+      "tables": []
+    }
+  },
+  "parameters": {
+    "base_url": "https://demo.flexibee.eu",
+    "company": "demo",
+    "username": "winstrom",
+    "#password": "winstrom",
+    "ssl_verify": true,
+    "debug": false,
+    "evidence": "adresar",
+    "id_column": "kod",
+    "id_type": "ext",
+    "batch_size": 100,
+    "fail_on_error": false,
+    "column_mapping": []
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "parameters": {
+    "xero_tenant_ids": "",
+    "reports": [
+      {
+        "report_type": "ProfitAndLoss",
+        "from_date": "30 days ago",
+        "to_date": "today",
+        "periods": 3,
+        "destination": {
+          "load_type": "full_load"
+        }
+      }
+    ]
+  },
+  "authorization": {
+    "oauth_api": {
+      "credentials": {
+        "#data": "{\"access_token\":\"test_token\",\"refresh_token\":\"test_refresh\"}"
+      }
+    }
+  }
+}

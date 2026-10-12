@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "title": "eHUB Authorization",
+  "required": [
+    "#api_token",
+    "publisher_ids"
+  ],
+  "properties": {
+    "#api_token": {
+      "type": "string",
+      "title": "API Key",
+      "format": "password",
+      "propertyOrder": 10
+    },
+    "publisher_ids": {
+      "type": "string",
+      "title": "Publisher IDs",
+      "description": "Comma separated list of Publisher IDs",
+      "propertyOrder": 20
+    },
+    "test_connection": {
+      "type": "button",
+      "format": "test-connection",
+      "propertyOrder": 30
+    }
+  }
+}

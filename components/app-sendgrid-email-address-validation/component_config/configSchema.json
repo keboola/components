@@ -1,0 +1,72 @@
+{
+  "type": "object",
+  "title": "extractor configuration",
+  "required": [
+    "#api_key",
+    "email"
+  ],
+  "properties": {
+    "#api_key": {
+      "type": "string",
+      "format": "password",
+      "title": "API Key",
+      "minLength": 1,
+      "description": "SendGrid email address validation enabled API key",
+      "propertyOrder": 10
+    },
+    "email": {
+      "type": "string",
+      "title": "Email column",
+      "default": "email",
+      "minLength": 1,
+      "description": "Column name of email in input table",
+      "propertyOrder": 20
+    },
+    "source": {
+      "type": "string",
+      "title": "Source column",
+      "default": "",
+      "description": "Column name of source of email in input table",
+      "propertyOrder": 30
+    },
+    "loading_options": {
+      "type": "object",
+      "title": "Loading Options",
+      "propertyOrder": 100,
+      "required": [
+        "incremental"
+      ],
+      "properties": {
+        "pkey": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "title": "Primary key column"
+          },
+          "default": [
+            "email"
+          ],
+          "title": "Primary key",
+          "propertyOrder": 5000
+        },
+        "incremental": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ],
+          "options": {
+            "enum_titles": [
+              "Full Load",
+              "Incremental Update"
+            ]
+          },
+          "default": 1,
+          "title": "Load type",
+          "description": "If set to Incremental update, the result tables will be updated based on primary key and new records will be fetched. Full load overwrites the destination table each time.",
+          "propertyOrder": 200
+        }
+      }
+    }
+  }
+}

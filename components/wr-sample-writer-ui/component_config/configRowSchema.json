@@ -1,0 +1,39 @@
+{
+  "type": "object",
+  "title": "Table configuration",
+  "required": [
+    "columns"
+  ],
+  "properties": {
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "Column",
+        "required": [
+          "source_name",
+          "destination_name"
+        ],
+        "properties": {
+          "source_name": {
+            "type": "string",
+            "title": "Source Column",
+            "watch": {
+              "columns": "_metadata_.table.columns"
+            },
+            "enumSource": "columns",
+            "propertyOrder": 1
+          },
+          "destination_name": {
+            "type": "string",
+            "title": "Destination Column",
+            "propertyOrder": 100
+          }
+        }
+      },
+      "title": "Columns",
+      "format": "table",
+      "propertyOrder": 600
+    }
+  }
+}

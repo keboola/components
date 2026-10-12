@@ -1,0 +1,1 @@
+Writer for storing text embeddings in Qdrant vector database.

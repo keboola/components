@@ -1,0 +1,9 @@
+/build/
+vendor/
+/data/
+tests/data/out/
+.idea/
+composer.phar
+runtests.sh
+test.php
+.phpunit.result.cache

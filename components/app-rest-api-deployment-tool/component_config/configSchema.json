@@ -1,0 +1,174 @@
+{
+  "type": "object",
+  "title": "Configuration",
+  "required": [
+    "source_transformation",
+    "aws_parameters",
+    "lambda_config"
+  ],
+  "properties": {
+    "source_transformation": {
+      "type": "object",
+      "title": "Source Transformation",
+      "required": [
+        "bucket_id",
+        "transformation_id",
+        "packages"
+      ],
+      "description": "Source transformation parameters",
+      "propertyOrder": 0,
+      "properties": {
+        "bucket_id": {
+          "type": "string",
+          "title": "Source transformation bucket ID",
+          "description": "Can be found in the transformation URL: https://connection.{region}.keboola.com/admin/projects/{pid}/transformations/bucket/{BUCKET_ID}}/transformation/{TRANSFORMATION_ID}",
+          "propertyOrder": 1
+        },
+        "transformation_id": {
+          "type": "string",
+          "title": "Source transformation ID",
+          "description": "Can be found in the transformation URL: https://connection.{region}.keboola.com/admin/projects/{pid}/transformations/bucket/{BUCKET_ID}}/transformation/{TRANSFORMATION_ID}",
+          "propertyOrder": 2
+        },
+        "packages": {
+          "type": "string",
+          "title": "Required Python Packages",
+          "format": "textarea",
+          "options": {
+            "input_height": "50px"
+          },
+          "description": "Comma separated list of required Python packages, not available by default in the Python distribution.",
+          "uniqueItems": true,
+          "propertyOrder": 3
+        }
+      }
+    },
+    "aws_parameters": {
+      "type": "object",
+      "format": "grid",
+      "title": "AWS config",
+      "required": [
+        "api_key_id",
+        "#api_key_secret",
+        "s3_bucket",
+        "aws_region"
+      ],
+      "propertyOrder": 30,
+      "properties": {
+        "api_key_id": {
+          "type": "string",
+          "title": "AWS API Key ID",
+          "options": {
+            "grid_columns": "2"
+          },
+          "propertyOrder": 1
+        },
+        "#api_key_secret": {
+          "type": "string",
+          "title": "AWS API Key Secret",
+          "options": {
+            "grid_columns": "2"
+          },
+          "format": "password",
+          "propertyOrder": 2
+        },
+        "s3_bucket": {
+          "type": "string",
+          "title": "AWS S3 bucket name",
+          "description": "An existing S3 bucket name that will be used for lambda function package staging.",
+          "propertyOrder": 3
+        },
+        "aws_region": {
+          "type": "string",
+          "title": "AWS Region",
+          "enum": [
+            "us-east-1",
+            "us-west-1",
+            "us-west-2",
+            "ap-east-1",
+            "ap-south-1",
+            "ap-northeast-2",
+            "ap-southeast-1",
+            "ap-southeast-2",
+            "ap-northeast-1",
+            "ca-central-1",
+            "cn-north-1",
+            "cn-northwest-1",
+            "eu-central-1",
+            "eu-west-1",
+            "eu-west-2",
+            "eu-west-3",
+            "eu-north-1",
+            "me-south-1",
+            "sa-east-1",
+            "us-gov-east-1",
+            "us-gov-west-1"
+          ],
+          "default": "eu-central-1",
+          "propertyOrder": 4
+        }
+      }
+    },
+    "lambda_config": {
+      "type": "object",
+      "title": "Lambda function parameters",
+      "required": [
+        "memory_available",
+        "url_path",
+        "api_keys"
+      ],
+      "description": "Parameters of the lambda function",
+      "propertyOrder": 40,
+      "properties": {
+        "memory_available": {
+          "type": "number",
+          "title": "Available memory (MB)",
+          "description": "Available memory of the function. (May affect cost)",
+          "default": 128,
+          "propertyOrder": 1
+        },
+        "url_path": {
+          "type": "string",
+          "title": "Lambda function URL path.",
+          "description": "The resulting function will be available at  https://{APP_ID}.execute-api.{REGION}.amazonaws.com/kbc/{URL_PATH}/",
+          "default": "execute",
+          "propertyOrder": 2
+        },
+        "api_keys": {
+          "type": "array",
+          "title": "Function Authorized API Keys",
+          "description": "List of API Keys that will be authorized for the endpoint use. The keys are stored in the environment variables of the Lambda function.",
+          "items": {
+            "format": "grid",
+            "type": "object",
+            "title": "Key",
+            "required": [
+              "name",
+              "#secret"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "title": "Unique name of the key",
+                "options": {
+                  "grid_columns": "2"
+                },
+                "propertyOrder": 1000
+              },
+              "#secret": {
+                "type": "string",
+                "format": "password",
+                "options": {
+                  "grid_columns": "2"
+                },
+                "title": "Secret key",
+                "description": "Api key to use in Authorization header. Store the key for reference.",
+                "propertyOrder": 2000
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

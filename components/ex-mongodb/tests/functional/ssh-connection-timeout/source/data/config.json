@@ -1,0 +1,25 @@
+{
+  "parameters": {
+    "db": {
+      "host": "this-host-does-not-matter",
+      "port": 27017,
+      "database": "test",
+      "ssh": {
+        "enabled": true,
+        "sshHost": "some random host",
+        "user": "root",
+        "keys": {
+          "#private": "%env(string:SSH_PRIVATE_KEY)%",
+          "public": "%env(string:SSH_PUBLIC_KEY)%"
+        }
+      }
+    },
+    "tableName": "bakeries",
+    "collection": "restaurants",
+    "incremental": true,
+    "mapping": {
+      "_id.$oid": "id"
+    },
+    "mode": "mapping"
+  }
+}

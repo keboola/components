@@ -1,0 +1,21 @@
+version: '2'
+services:
+  app-tree:
+    build: .
+    image: keboola/app-tree
+    tty: true
+    stdin_open: true
+    environment:
+      - PYTHONPATH=.
+      - KBC_DATADIR=/data
+  dev:
+    build: .
+    image: keboola/app-tree
+    tty: true
+    stdin_open: true
+    command: sh
+    volumes:
+      - ./:/code
+    environment:
+      - PYTHONPATH=.
+      - KBC_DATADIR=/data

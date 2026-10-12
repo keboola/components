@@ -1,0 +1,31 @@
+{
+  "parameters": {
+    "api": {
+      "baseUrl": "http://jsontest"
+    },
+    "config": {
+      "incrementalOutput": true,
+      "mappings": {
+        "get": {
+          "id": {
+            "mapping": {
+              "destination": "id",
+              "primaryKey": true
+            }
+          },
+          "status": {
+            "mapping": {
+              "destination": "st"
+            }
+          }
+        }
+      },
+      "jobs": [
+        {
+          "endpoint": "basic",
+          "dataType": "get"
+        }
+      ]
+    }
+  }
+}

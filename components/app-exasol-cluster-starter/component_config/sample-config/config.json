@@ -1,0 +1,8 @@
+{
+  "parameters": {
+    "account_id" : "YOUR ACCOUNT",
+    "#personal_access_token" : "YOUR PAT",
+    "host": "host_string_here.clusters.exasol.com",
+    "cluster_action" : "Start"
+  }
+}

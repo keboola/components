@@ -1,0 +1,5 @@
+tools/migration/.cache/
+.DS_Store
+.dev/
+.env
+__pycache__/

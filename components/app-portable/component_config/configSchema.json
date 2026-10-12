@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "title": "Component configuration",
+  "required": [
+    "credentials"
+  ],
+  "properties": {
+    "credentials": {
+      "type": "object",
+      "title": "Authorization",
+      "required": [
+        "#api_token"
+      ],
+      "properties": {
+        "#api_token": {
+          "type": "string",
+          "format": "password",
+          "title": "Portable.io API token",
+          "propertyOrder": 1
+        },
+        "test_connection": {
+          "type": "button",
+          "format": "test-connection",
+          "propertyOrder": 2
+        }
+      },
+      "propertyOrder": 1
+    }
+  }
+}

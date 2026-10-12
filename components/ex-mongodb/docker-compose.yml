@@ -1,0 +1,101 @@
+services:
+  app: &main
+    build: .
+    image: keboola/ex-mongodb
+    volumes:
+      - ssh-keys:/root/.ssh
+      - ./docker/certificates/ca-cert.pem:/tmp/ca-cert.pem:ro
+      - ./docker/certificates/client-cert.pem:/tmp/client-cert.pem:ro
+      - ./docker/certificates/client-cert-and-key.pem:/tmp/client-cert-and-key.pem:ro
+      - ./docker/certificates/client-key.pem:/tmp/client-key.pem:ro
+    links:
+      - mongodb
+      - mongodb-auth
+      - mongodb-ssl
+      - node1.mongodb.cluster.local
+      - sshproxy
+      - dns.local
+    environment:
+      - GODEBUG="x509ignoreCN=0"
+      - KBC_DATA_TYPE_SUPPORT=none
+    entrypoint:
+      - sh
+      - -c
+      - >
+        php -r "echo \"nameserver \" . gethostbyname(\"dns.local\") . \"\n\";" > /etc/resolv.conf.new
+        && cp /etc/resolv.conf /etc/resolv.conf.bak
+        && cp /etc/resolv.conf.new /etc/resolv.conf
+        && exec "$$@"
+      - sh
+
+  dev:
+    <<: *main
+    volumes:
+      - ./:/code
+      - ./data:/data
+      - ssh-keys:/root/.ssh
+      - ./docker/certificates/ca-cert.pem:/tmp/ca-cert.pem:ro
+      - ./docker/certificates/client-cert.pem:/tmp/client-cert.pem:ro
+      - ./docker/certificates/client-cert-and-key.pem:/tmp/client-cert-and-key.pem:ro
+      - ./docker/certificates/client-key.pem:/tmp/client-key.pem:ro
+
+  # DNS server for testing mongodb+srv:// connection
+  # https://docs.mongodb.com/manual/reference/connection-string/#dns-seedlist-connection-format
+  dns.local:
+    image: jpillora/dnsmasq
+    entrypoint: >
+      dnsmasq
+        --conf-file=''
+        --resolv-file=/etc/resolv.conf
+        --no-daemon
+        --log-queries
+        --log-facility=-
+        --srv-host '_mongodb._tcp.mongodb.cluster.local,node1.mongodb.cluster.local,27017'
+        --txt-record 'mongodb.cluster.local'
+
+  mongodb: &mongodb
+    image: mongo:${MONGODB_VERSION}
+
+  mongodb-ssl:
+    <<: *mongodb
+    volumes:
+      - ./docker/mongodb/ssl-config.conf:/etc/ssl/ssl-config.conf
+      - ./docker/certificates/mongodb.pem:/etc/ssl/mongodb.pem:ro
+      - ./docker/certificates/ca.pem:/etc/ssl/ca.pem:ro
+    command: [ mongod, --config=/etc/ssl/ssl-config.conf ]
+
+  mongodb-auth:
+    <<: *mongodb
+    command: [--auth]
+    volumes:
+      - ./docker/mongodb/init-auth.js:/docker-entrypoint-initdb.d/init.js
+
+  node1.mongodb.cluster.local:
+    image: mongo:5
+    volumes:
+      - ./docker/mongodb/ssl-config-cluster.conf:/etc/ssl/ssl-config-cluster.conf
+      - ./docker/certificates/mongodb-cluster.pem:/etc/ssl/mongodb-cluster.pem:ro
+      - ./docker/certificates/ca.pem:/etc/ssl/ca.pem:ro
+    command: [mongod, --config=/etc/ssl/ssl-config-cluster.conf]
+
+  sshproxy:
+    image: keboola/db-component-ssh-proxy:latest
+    volumes:
+      - ssh-keys:/root/.ssh
+    links:
+      - mongodb
+      - mongodb-auth
+
+  wait:
+    image: waisbrot/wait
+    depends_on:
+      - mongodb
+      - mongodb-auth
+      - mongodb-ssl
+      - node1.mongodb.cluster.local
+    environment:
+      - TARGETS=mongodb:27017,mongodb-auth:27017,mongodb-ssl:27017,node1.mongodb.cluster.local:27017
+      - TIMEOUT=120
+
+volumes:
+  ssh-keys:

@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "title": "Upload Parameters",
+  "required": [
+    "mode",
+    "folder"
+  ],
+  "properties": {
+    "folder": {
+      "type": "string",
+      "title": "Destination folder name within the application folder"
+    },
+    "mode": {
+      "enum": [
+        "rewrite",
+        "create new"
+      ],
+      "type": "string",
+      "title": "Resolve names conflict strategy",
+      "default": "create new"
+    }
+  }
+}

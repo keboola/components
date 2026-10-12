@@ -1,0 +1,211 @@
+{
+  "title": "Table settings",
+  "type": "object",
+  "required": [
+    "dbName",
+    "table_type"
+  ],
+  "properties": {
+    "dbName": {
+      "type": "string",
+      "title": "Name of table in Firebolt",
+      "propertyOrder": 10
+    },
+    "table_type": {
+      "type": "string",
+      "enum": [
+        "Dimension",
+        "Fact"
+      ],
+      "default": 0,
+      "title": "Table type",
+      "propertyOrder": 15
+    },
+    "primaryIndex": {
+      "type": "array",
+      "format": "table",
+      "title": "Primary indexes",
+      "uniqueItems": true,
+      "propertyOrder": 20,
+      "items": {
+        "type": "string",
+        "title": "Primary index"
+      }
+    },
+    "items": {
+      "type": "array",
+      "format": "grid",
+      "title": "Columns",
+      "propertyOrder": 30,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "title": "Column",
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Column name",
+            "propertyOrder": 40
+          },
+          "dbName": {
+            "type": "string",
+            "title": "Firebolt column name",
+            "description": "Name of column in Firebolt table",
+            "propertyOrder": 50
+          },
+          "type": {
+            "type": "string",
+            "title": "Data type",
+            "enum": [
+              "TEXT",
+              "INT"
+            ],
+            "propertyOrder": 60
+          },
+          "nullable": {
+            "type": "boolean",
+            "format": "checkbox",
+            "title": "Nullable",
+            "propertyOrder": 70
+          }
+        }
+      }
+    },
+    "aggregation_indexes": {
+      "type": "array",
+      "format": "grid",
+      "title": "Aggregation indexes",
+      "uniqueItems": true,
+      "propertyOrder": 100,
+      "options": {
+        "dependencies": {
+          "table_type": "Fact"
+        }
+      },
+      "items": {
+        "type": "object",
+        "title": "Aggregation Index",
+        "properties": {
+          "index_name": {
+            "type": "string",
+            "title": "Index name",
+            "description": "Name of index in Firebolt",
+            "propertyOrder": 115
+          },
+          "key_columns": {
+            "type": "array",
+            "format": "table",
+            "title": "Key Columns",
+            "description": "Column name from the fact table used for the index",
+            "uniqueItems": true,
+            "propertyOrder": 120,
+            "items": {
+              "type": "string",
+              "title": "Key Column"
+            }
+          },
+          "aggregations": {
+            "type": "array",
+            "format": "table",
+            "title": "Aggregation",
+            "description": "Specifies the aggregation function applied on a specific column",
+            "propertyOrder": 130,
+            "items": {
+              "type": "object",
+              "title": "Aggregation",
+              "properties": {
+                "function": {
+                  "title": "Function",
+                  "type": "string",
+                  "enum": [
+                    "SUM",
+                    "AVG",
+                    "COUNT"
+                  ],
+                  "propertyOrder": 140
+                },
+                "column": {
+                  "title": "Column name",
+                  "type": "string",
+                  "propertyOrder": 150
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "join_indexes": {
+      "type": "array",
+      "options": {
+        "dependencies": {
+          "table_type": "Dimension"
+        }
+      },
+      "format": "grid",
+      "title": "Join indexes",
+      "propertyOrder": 160,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "title": "Join Index",
+        "properties": {
+          "index_name": {
+            "type": "string",
+            "title": "Index name",
+            "description": "Name of index in Firebolt",
+            "propertyOrder": 115
+          },
+          "join_index_column": {
+            "type": "string",
+            "title": "Join index column",
+            "description": "The column name that is being used in the join’s on clause",
+            "propertyOrder": 170
+          },
+          "dimension_columns": {
+            "type": "array",
+            "format": "table",
+            "propertyOrder": 180,
+            "title": "Dimension columns",
+            "description": "The column name which is being loaded into memory from the dimension tabl",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "title": "Dimension column"
+            }
+          }
+        }
+      }
+    },
+    "loading_options": {
+      "type": "object",
+      "title": "Loading Options",
+      "propertyOrder": 190,
+      "format": "grid",
+      "required": [
+        "load_type"
+      ],
+      "properties": {
+        "load_type": {
+          "type": "string",
+          "enum": [
+            "Full Load",
+            "Incremental Update"
+          ],
+          "default": " Full Load",
+          "title": "Load type",
+          "description": "If set to Incremental update, data will be appended to a table in Firebolt (No checks are made for duplicate data). Full load overwrites the destination table each time.",
+          "propertyOrder": 200
+        },
+        "append_timestamp": {
+          "type": "boolean",
+          "default": false,
+          "format": "checkbox",
+          "title": "Append timestamp",
+          "propertyOrder": 210,
+          "description": "If checked, will append timestamp to a timestamp column in firebolt, based on upload time"
+        }
+      }
+    }
+  }
+}

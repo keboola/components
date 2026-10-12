@@ -1,0 +1,56 @@
+{
+  "definition": {
+    "component": "kds-team.wr-firebolt"
+  },
+  "parameters": {
+    "db": {
+      "user": "xxxxx",
+      "database": "xxxxx",
+      "#password": "xxxxx",
+      "driver": "xxxxx",
+      "aws_region": "xxxxx",
+      "aws_api_key_id": "xxxxx",
+      "#aws_api_key_secret": "xxxxx",
+      "staging_bucket": "xxxxx"
+    },
+    "items": [
+      {
+        "name": "first_name",
+        "dbName": "first_name",
+        "type": "VARCHAR",
+        "nullable": false,
+        "size": ""
+      },
+      {
+        "name": "last_name",
+        "dbName": "last_name",
+        "type": "VARCHAR",
+        "nullable": false,
+        "size": ""
+      },
+      {
+        "name": "message",
+        "dbName": "message",
+        "type": "VARCHAR",
+        "nullable": false,
+        "size": ""
+      },
+      {
+        "name": "pay",
+        "dbName": "pay",
+        "type": "INT",
+        "nullable": false,
+        "size": ""
+      }
+    ],
+    "dbName": "incremental",
+    "table_type": "Dimension",
+    "primaryIndex": [
+      "first_name"
+    ],
+    "loading_options": {
+      "load_type": "Incremental load"
+    }
+  },
+  "image_parameters": []
+}

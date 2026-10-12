@@ -1,0 +1,8 @@
+{
+  "parameters": {
+    "mode": "bytes",
+    "bytesPerSlice": "20kB",
+    "gzip": false,
+    "inputSizeThreshold": "0B"
+  }
+}

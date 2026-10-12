@@ -1,0 +1,17 @@
+{
+  "parameters": {
+    "db": {
+      "host": "${DB_HOST}",
+      "serverName": "${DB_SERVER_NAME}",
+      "port": "${DB_PORT}",
+      "dbLocale": "${DB_LOCALE_VALUE}",
+      "database": "${DB_DATABASE}",
+      "user": "${DB_USER}",
+      "#password": "${DB_PASSWORD}"
+    },
+    "outputTable": "output",
+    "query": "SELECT name, date, id FROM simple",
+    "primaryKey": ["id"],
+    "retries": 2
+  }
+}

@@ -1,0 +1,6 @@
+vendor/
+/data/
+.idea/
+.env
+/.phpunit.result.cache
+/tests/prepare-data/manifestData.json

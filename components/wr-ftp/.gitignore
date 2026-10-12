@@ -1,0 +1,14 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+
+# kbc datafolder
+data/
+
+
+.vscode
+.DS_Store
+jsconfig.json
+.idea
+**/__pycache__/**
+venv/

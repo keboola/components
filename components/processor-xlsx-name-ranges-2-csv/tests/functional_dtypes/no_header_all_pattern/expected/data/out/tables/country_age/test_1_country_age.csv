@@ -1,0 +1,526 @@
+Country,Age,Date,Id
+United States,32,15/10/2017,1562
+Great Britain,25,16/08/2016,1582
+France,36,21/05/2015,2587
+United States,25,15/10/2017,3549
+United States,58,16/08/2016,2468
+United States,24,21/05/2015,2554
+Great Britain,56,15/10/2017,3598
+United States,27,16/08/2016,2456
+United States,40,21/05/2015,6548
+Great Britain,28,16/08/2016,5486
+Great Britain,39,21/05/2015,1258
+France,38,15/10/2017,2579
+Great Britain,32,16/08/2016,3256
+Great Britain,26,21/05/2015,2587
+Great Britain,31,16/08/2016,3259
+France,24,21/05/2015,1546
+France,39,15/10/2017,3579
+Great Britain,28,16/08/2016,6597
+France,26,21/05/2015,9654
+France,46,21/05/2015,3569
+United States,37,15/10/2017,2564
+United States,52,16/08/2016,8561
+Great Britain,46,21/05/2015,5489
+France,42,21/05/2015,5489
+France,21,15/10/2017,6574
+Great Britain,28,16/08/2016,5555
+United States,29,21/05/2015,6125
+France,23,15/10/2017,5412
+United States,41,16/08/2016,3256
+Great Britain,28,21/05/2015,3264
+Great Britain,37,15/10/2017,4569
+Great Britain,34,16/08/2016,7521
+Great Britain,26,21/05/2015,6458
+France,35,16/08/2016,7569
+United States,36,21/05/2015,8514
+United States,29,15/10/2017,8563
+France,27,16/08/2016,8642
+United States,25,21/05/2015,9536
+United States,36,21/05/2015,2567
+United States,37,15/10/2017,2154
+United States,26,16/08/2016,3265
+United States,37,21/05/2015,8765
+France,24,15/10/2017,3259
+United States,39,16/08/2016,3567
+United States,26,21/05/2015,6540
+United States,34,15/10/2017,2654
+United States,28,16/08/2016,6525
+United States,32,21/05/2015,3265
+United States,39,15/10/2017,3265
+United States,29,16/08/2016,6125
+United States,32,15/10/2017,1562
+Great Britain,25,16/08/2016,1582
+France,36,21/05/2015,2587
+United States,25,15/10/2017,3549
+United States,58,16/08/2016,2468
+United States,24,21/05/2015,2554
+Great Britain,56,15/10/2017,3598
+United States,27,16/08/2016,2456
+United States,40,21/05/2015,6548
+Great Britain,28,16/08/2016,5486
+Great Britain,39,21/05/2015,1258
+France,38,15/10/2017,2579
+Great Britain,32,16/08/2016,3256
+Great Britain,26,21/05/2015,2587
+Great Britain,31,16/08/2016,3259
+France,24,21/05/2015,1546
+France,39,15/10/2017,3579
+Great Britain,28,16/08/2016,6597
+France,26,21/05/2015,9654
+France,46,21/05/2015,3569
+United States,37,15/10/2017,2564
+United States,52,16/08/2016,8561
+Great Britain,46,21/05/2015,5489
+France,42,21/05/2015,5489
+France,21,15/10/2017,6574
+Great Britain,28,16/08/2016,5555
+United States,29,21/05/2015,6125
+France,23,15/10/2017,5412
+United States,41,16/08/2016,3256
+Great Britain,28,21/05/2015,3264
+Great Britain,37,15/10/2017,4569
+Great Britain,34,16/08/2016,7521
+Great Britain,26,21/05/2015,6458
+France,35,16/08/2016,7569
+United States,36,21/05/2015,8514
+United States,29,15/10/2017,8563
+France,27,16/08/2016,8642
+United States,25,21/05/2015,9536
+United States,36,21/05/2015,2567
+United States,37,15/10/2017,2154
+United States,26,16/08/2016,3265
+United States,37,21/05/2015,8765
+France,24,15/10/2017,3259
+United States,39,16/08/2016,3567
+United States,26,21/05/2015,6540
+United States,34,15/10/2017,2654
+United States,28,16/08/2016,6525
+United States,32,21/05/2015,3265
+United States,39,15/10/2017,3265
+United States,29,16/08/2016,6125
+United States,32,15/10/2017,1562
+Great Britain,25,16/08/2016,1582
+France,36,21/05/2015,2587
+United States,25,15/10/2017,3549
+United States,58,16/08/2016,2468
+United States,24,21/05/2015,2554
+Great Britain,56,15/10/2017,3598
+United States,27,16/08/2016,2456
+United States,40,21/05/2015,6548
+Great Britain,28,16/08/2016,5486
+Great Britain,39,21/05/2015,1258
+France,38,15/10/2017,2579
+Great Britain,32,16/08/2016,3256
+Great Britain,26,21/05/2015,2587
+Great Britain,31,16/08/2016,3259
+France,24,21/05/2015,1546
+France,39,15/10/2017,3579
+Great Britain,28,16/08/2016,6597
+France,26,21/05/2015,9654
+France,46,21/05/2015,3569
+United States,37,15/10/2017,2564
+United States,52,16/08/2016,8561
+Great Britain,46,21/05/2015,5489
+France,42,21/05/2015,5489
+France,21,15/10/2017,6574
+Great Britain,28,16/08/2016,5555
+United States,29,21/05/2015,6125
+France,23,15/10/2017,5412
+United States,41,16/08/2016,3256
+Great Britain,28,21/05/2015,3264
+Great Britain,37,15/10/2017,4569
+Great Britain,34,16/08/2016,7521
+Great Britain,26,21/05/2015,6458
+France,35,16/08/2016,7569
+United States,36,21/05/2015,8514
+United States,29,15/10/2017,8563
+France,27,16/08/2016,8642
+United States,25,21/05/2015,9536
+United States,36,21/05/2015,2567
+United States,37,15/10/2017,2154
+United States,26,16/08/2016,3265
+United States,37,21/05/2015,8765
+France,24,15/10/2017,3259
+United States,39,16/08/2016,3567
+United States,26,21/05/2015,6540
+United States,34,15/10/2017,2654
+United States,28,16/08/2016,6525
+United States,32,21/05/2015,3265
+United States,39,15/10/2017,3265
+United States,29,16/08/2016,6125
+United States,32,15/10/2017,1562
+Great Britain,25,16/08/2016,1582
+France,36,21/05/2015,2587
+United States,25,15/10/2017,3549
+United States,58,16/08/2016,2468
+United States,24,21/05/2015,2554
+Great Britain,56,15/10/2017,3598
+United States,27,16/08/2016,2456
+United States,40,21/05/2015,6548
+Great Britain,28,16/08/2016,5486
+Great Britain,39,21/05/2015,1258
+France,38,15/10/2017,2579
+Great Britain,32,16/08/2016,3256
+Great Britain,26,21/05/2015,2587
+Great Britain,31,16/08/2016,3259
+France,24,21/05/2015,1546
+France,39,15/10/2017,3579
+Great Britain,28,16/08/2016,6597
+France,26,21/05/2015,9654
+France,46,21/05/2015,3569
+United States,37,15/10/2017,2564
+United States,52,16/08/2016,8561
+Great Britain,46,21/05/2015,5489
+France,42,21/05/2015,5489
+France,21,15/10/2017,6574
+Great Britain,28,16/08/2016,5555
+United States,29,21/05/2015,6125
+France,23,15/10/2017,5412
+United States,41,16/08/2016,3256
+Great Britain,28,21/05/2015,3264
+Great Britain,37,15/10/2017,4569
+Great Britain,34,16/08/2016,7521
+Great Britain,26,21/05/2015,6458
+France,35,16/08/2016,7569
+United States,36,21/05/2015,8514
+United States,29,15/10/2017,8563
+France,27,16/08/2016,8642
+United States,25,21/05/2015,9536
+United States,36,21/05/2015,2567
+United States,37,15/10/2017,2154
+United States,26,16/08/2016,3265
+United States,37,21/05/2015,8765
+France,24,15/10/2017,3259
+United States,39,16/08/2016,3567
+United States,26,21/05/2015,6540
+United States,34,15/10/2017,2654
+United States,28,16/08/2016,6525
+United States,32,21/05/2015,3265
+United States,39,15/10/2017,3265
+United States,29,16/08/2016,6125
+United States,32,15/10/2017,1562
+Great Britain,25,16/08/2016,1582
+France,36,21/05/2015,2587
+United States,25,15/10/2017,3549
+United States,58,16/08/2016,2468
+United States,24,21/05/2015,2554
+Great Britain,56,15/10/2017,3598
+United States,27,16/08/2016,2456
+United States,40,21/05/2015,6548
+Great Britain,28,16/08/2016,5486
+Great Britain,39,21/05/2015,1258
+France,38,15/10/2017,2579
+Great Britain,32,16/08/2016,3256
+Great Britain,26,21/05/2015,2587
+Great Britain,31,16/08/2016,3259
+France,24,21/05/2015,1546
+France,39,15/10/2017,3579
+Great Britain,28,16/08/2016,6597
+France,26,21/05/2015,9654
+France,46,21/05/2015,3569
+United States,37,15/10/2017,2564
+United States,52,16/08/2016,8561
+Great Britain,46,21/05/2015,5489
+France,42,21/05/2015,5489
+France,21,15/10/2017,6574
+Great Britain,28,16/08/2016,5555
+United States,29,21/05/2015,6125
+France,23,15/10/2017,5412
+United States,41,16/08/2016,3256
+Great Britain,28,21/05/2015,3264
+Great Britain,37,15/10/2017,4569
+Great Britain,34,16/08/2016,7521
+Great Britain,26,21/05/2015,6458
+France,35,16/08/2016,7569
+United States,36,21/05/2015,8514
+United States,29,15/10/2017,8563
+France,27,16/08/2016,8642
+United States,25,21/05/2015,9536
+United States,36,21/05/2015,2567
+United States,37,15/10/2017,2154
+United States,26,16/08/2016,3265
+United States,37,21/05/2015,8765
+France,24,15/10/2017,3259
+United States,39,16/08/2016,3567
+United States,26,21/05/2015,6540
+United States,34,15/10/2017,2654
+United States,28,16/08/2016,6525
+United States,32,21/05/2015,3265
+United States,39,15/10/2017,3265
+United States,29,16/08/2016,6125
+United States,32,15/10/2017,1562
+Great Britain,25,16/08/2016,1582
+France,36,21/05/2015,2587
+United States,25,15/10/2017,3549
+United States,58,16/08/2016,2468
+United States,24,21/05/2015,2554
+Great Britain,56,15/10/2017,3598
+United States,27,16/08/2016,2456
+United States,40,21/05/2015,6548
+Great Britain,28,16/08/2016,5486
+Great Britain,39,21/05/2015,1258
+France,38,15/10/2017,2579
+Great Britain,32,16/08/2016,3256
+Great Britain,26,21/05/2015,2587
+Great Britain,31,16/08/2016,3259
+France,24,21/05/2015,1546
+France,39,15/10/2017,3579
+Great Britain,28,16/08/2016,6597
+France,26,21/05/2015,9654
+France,46,21/05/2015,3569
+United States,37,15/10/2017,2564
+United States,52,16/08/2016,8561
+Great Britain,46,21/05/2015,5489
+France,42,21/05/2015,5489
+France,21,15/10/2017,6574
+Great Britain,28,16/08/2016,5555
+United States,29,21/05/2015,6125
+France,23,15/10/2017,5412
+United States,41,16/08/2016,3256
+Great Britain,28,21/05/2015,3264
+Great Britain,37,15/10/2017,4569
+Great Britain,34,16/08/2016,7521
+Great Britain,26,21/05/2015,6458
+France,35,16/08/2016,7569
+United States,36,21/05/2015,8514
+United States,29,15/10/2017,8563
+France,27,16/08/2016,8642
+United States,25,21/05/2015,9536
+United States,36,21/05/2015,2567
+United States,37,15/10/2017,2154
+United States,26,16/08/2016,3265
+United States,37,21/05/2015,8765
+France,24,15/10/2017,3259
+United States,39,16/08/2016,3567
+United States,26,21/05/2015,6540
+United States,34,15/10/2017,2654
+United States,28,16/08/2016,6525
+United States,32,21/05/2015,3265
+United States,39,15/10/2017,3265
+United States,29,16/08/2016,6125
+United States,32,15/10/2017,1562
+Great Britain,25,16/08/2016,1582
+France,36,21/05/2015,2587
+United States,25,15/10/2017,3549
+United States,58,16/08/2016,2468
+United States,24,21/05/2015,2554
+Great Britain,56,15/10/2017,3598
+United States,27,16/08/2016,2456
+United States,40,21/05/2015,6548
+Great Britain,28,16/08/2016,5486
+Great Britain,39,21/05/2015,1258
+France,38,15/10/2017,2579
+Great Britain,32,16/08/2016,3256
+Great Britain,26,21/05/2015,2587
+Great Britain,31,16/08/2016,3259
+France,24,21/05/2015,1546
+France,39,15/10/2017,3579
+Great Britain,28,16/08/2016,6597
+France,26,21/05/2015,9654
+France,46,21/05/2015,3569
+United States,37,15/10/2017,2564
+United States,52,16/08/2016,8561
+Great Britain,46,21/05/2015,5489
+France,42,21/05/2015,5489
+France,21,15/10/2017,6574
+Great Britain,28,16/08/2016,5555
+United States,29,21/05/2015,6125
+France,23,15/10/2017,5412
+United States,41,16/08/2016,3256
+Great Britain,28,21/05/2015,3264
+Great Britain,37,15/10/2017,4569
+Great Britain,34,16/08/2016,7521
+Great Britain,26,21/05/2015,6458
+France,35,16/08/2016,7569
+United States,36,21/05/2015,8514
+United States,29,15/10/2017,8563
+France,27,16/08/2016,8642
+United States,25,21/05/2015,9536
+United States,36,21/05/2015,2567
+United States,37,15/10/2017,2154
+United States,26,16/08/2016,3265
+United States,37,21/05/2015,8765
+France,24,15/10/2017,3259
+United States,39,16/08/2016,3567
+United States,26,21/05/2015,6540
+United States,34,15/10/2017,2654
+United States,28,16/08/2016,6525
+United States,32,21/05/2015,3265
+United States,39,15/10/2017,3265
+United States,29,16/08/2016,6125
+United States,32,15/10/2017,1562
+Great Britain,25,16/08/2016,1582
+France,36,21/05/2015,2587
+United States,25,15/10/2017,3549
+United States,58,16/08/2016,2468
+United States,24,21/05/2015,2554
+Great Britain,56,15/10/2017,3598
+United States,27,16/08/2016,2456
+United States,40,21/05/2015,6548
+Great Britain,28,16/08/2016,5486
+Great Britain,39,21/05/2015,1258
+France,38,15/10/2017,2579
+Great Britain,32,16/08/2016,3256
+Great Britain,26,21/05/2015,2587
+Great Britain,31,16/08/2016,3259
+France,24,21/05/2015,1546
+France,39,15/10/2017,3579
+Great Britain,28,16/08/2016,6597
+France,26,21/05/2015,9654
+France,46,21/05/2015,3569
+United States,37,15/10/2017,2564
+United States,52,16/08/2016,8561
+Great Britain,46,21/05/2015,5489
+France,42,21/05/2015,5489
+France,21,15/10/2017,6574
+Great Britain,28,16/08/2016,5555
+United States,29,21/05/2015,6125
+France,23,15/10/2017,5412
+United States,41,16/08/2016,3256
+Great Britain,28,21/05/2015,3264
+Great Britain,37,15/10/2017,4569
+Great Britain,34,16/08/2016,7521
+Great Britain,26,21/05/2015,6458
+France,35,16/08/2016,7569
+United States,36,21/05/2015,8514
+United States,29,15/10/2017,8563
+France,27,16/08/2016,8642
+United States,25,21/05/2015,9536
+United States,36,21/05/2015,2567
+United States,37,15/10/2017,2154
+United States,26,16/08/2016,3265
+United States,37,21/05/2015,8765
+France,24,15/10/2017,3259
+United States,39,16/08/2016,3567
+United States,26,21/05/2015,6540
+United States,34,15/10/2017,2654
+United States,28,16/08/2016,6525
+United States,32,21/05/2015,3265
+United States,39,15/10/2017,3265
+United States,29,16/08/2016,6125
+United States,32,15/10/2017,1562
+Great Britain,25,16/08/2016,1582
+France,36,21/05/2015,2587
+United States,25,15/10/2017,3549
+United States,58,16/08/2016,2468
+United States,24,21/05/2015,2554
+Great Britain,56,15/10/2017,3598
+United States,27,16/08/2016,2456
+United States,40,21/05/2015,6548
+Great Britain,28,16/08/2016,5486
+Great Britain,39,21/05/2015,1258
+France,38,15/10/2017,2579
+Great Britain,32,16/08/2016,3256
+Great Britain,26,21/05/2015,2587
+Great Britain,31,16/08/2016,3259
+France,24,21/05/2015,1546
+France,39,15/10/2017,3579
+Great Britain,28,16/08/2016,6597
+France,26,21/05/2015,9654
+France,46,21/05/2015,3569
+United States,37,15/10/2017,2564
+United States,52,16/08/2016,8561
+Great Britain,46,21/05/2015,5489
+France,42,21/05/2015,5489
+France,21,15/10/2017,6574
+Great Britain,28,16/08/2016,5555
+United States,29,21/05/2015,6125
+France,23,15/10/2017,5412
+United States,41,16/08/2016,3256
+Great Britain,28,21/05/2015,3264
+Great Britain,37,15/10/2017,4569
+Great Britain,34,16/08/2016,7521
+Great Britain,26,21/05/2015,6458
+France,35,16/08/2016,7569
+United States,36,21/05/2015,8514
+United States,29,15/10/2017,8563
+France,27,16/08/2016,8642
+United States,25,21/05/2015,9536
+United States,36,21/05/2015,2567
+United States,37,15/10/2017,2154
+United States,26,16/08/2016,3265
+United States,37,21/05/2015,8765
+France,24,15/10/2017,3259
+United States,39,16/08/2016,3567
+United States,26,21/05/2015,6540
+United States,34,15/10/2017,2654
+United States,28,16/08/2016,6525
+United States,32,21/05/2015,3265
+United States,39,15/10/2017,3265
+United States,29,16/08/2016,6125
+United States,32,15/10/2017,1562
+Great Britain,25,16/08/2016,1582
+France,36,21/05/2015,2587
+United States,25,15/10/2017,3549
+United States,58,16/08/2016,2468
+United States,24,21/05/2015,2554
+Great Britain,56,15/10/2017,3598
+United States,27,16/08/2016,2456
+United States,40,21/05/2015,6548
+Great Britain,28,16/08/2016,5486
+Great Britain,39,21/05/2015,1258
+France,38,15/10/2017,2579
+Great Britain,32,16/08/2016,3256
+Great Britain,26,21/05/2015,2587
+Great Britain,31,16/08/2016,3259
+France,24,21/05/2015,1546
+France,39,15/10/2017,3579
+Great Britain,28,16/08/2016,6597
+France,26,21/05/2015,9654
+France,46,21/05/2015,3569
+United States,37,15/10/2017,2564
+United States,52,16/08/2016,8561
+Great Britain,46,21/05/2015,5489
+France,42,21/05/2015,5489
+France,21,15/10/2017,6574
+Great Britain,28,16/08/2016,5555
+United States,29,21/05/2015,6125
+France,23,15/10/2017,5412
+United States,41,16/08/2016,3256
+Great Britain,28,21/05/2015,3264
+Great Britain,37,15/10/2017,4569
+Great Britain,34,16/08/2016,7521
+Great Britain,26,21/05/2015,6458
+France,35,16/08/2016,7569
+United States,36,21/05/2015,8514
+United States,29,15/10/2017,8563
+France,27,16/08/2016,8642
+United States,25,21/05/2015,9536
+United States,36,21/05/2015,2567
+United States,37,15/10/2017,2154
+United States,26,16/08/2016,3265
+United States,37,21/05/2015,8765
+France,24,15/10/2017,3259
+United States,39,16/08/2016,3567
+United States,26,21/05/2015,6540
+United States,34,15/10/2017,2654
+United States,28,16/08/2016,6525
+United States,32,21/05/2015,3265
+United States,39,15/10/2017,3265
+United States,29,16/08/2016,6125
+United States,32,15/10/2017,1562
+Great Britain,25,16/08/2016,1582
+France,36,21/05/2015,2587
+United States,25,15/10/2017,3549
+United States,58,16/08/2016,2468
+United States,24,21/05/2015,2554
+Great Britain,56,15/10/2017,3598
+United States,27,16/08/2016,2456
+United States,40,21/05/2015,6548
+Great Britain,28,16/08/2016,5486
+Great Britain,39,21/05/2015,1258
+France,38,15/10/2017,2579
+Great Britain,32,16/08/2016,3256
+Great Britain,26,21/05/2015,2587
+Great Britain,31,16/08/2016,3259
+France,24,21/05/2015,1546
+France,39,15/10/2017,3579
+Great Britain,28,16/08/2016,6597
+France,26,21/05/2015,9654
+France,46,21/05/2015,3569
+United States,37,15/10/2017,2564
+United States,52,16/08/2016,8561
+Great Britain,46,21/05/2015,5489
+France,42,21/05/2015,5489
+France,21,15/10/2017,6574

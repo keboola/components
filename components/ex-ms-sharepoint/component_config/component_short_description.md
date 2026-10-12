@@ -1,0 +1,1 @@
+Extracts Microsoft SharePoint lists.

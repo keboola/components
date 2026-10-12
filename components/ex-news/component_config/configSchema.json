@@ -1,0 +1,45 @@
+{
+  "title": "Configuration Schema",
+  "type": "object",
+  "required": [
+    "#api_token",
+    "country_code"
+  ],
+  "properties": {
+    "#api_token": {
+      "propertyOrder": 10,
+      "title": "Api token",
+      "type": "string",
+      "description": "API token of the News API",
+      "format": "password"
+    },
+    "country_code": {
+      "propertyOrder": 20,
+      "title": "Country code",
+      "type": "string",
+      "description": "Code of the country you want to get articles for",
+      "enum": [
+        "us",
+        "cz"
+      ],
+      "options": {
+        "enum_titles": [
+          "US",
+          "CZ"
+        ]
+      }
+    },
+    "query": {
+      "propertyOrder": 30,
+      "title": "Query",
+      "type": "string",
+      "description": "The category you want to get articles for. Possible options: business,entertainment,general,healthscience,sports,technology."
+    },
+    "category": {
+      "propertyOrder": 40,
+      "title": "Category",
+      "type": "string",
+      "description": "Keywords or a phrase to search for."
+    }
+  }
+}

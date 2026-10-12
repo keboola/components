@@ -1,0 +1,1 @@
+Trigger refresh of schemas defined in DWHM application from any project.

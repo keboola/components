@@ -1,0 +1,1 @@
+https://github.com/keboola/component-ex-accuweather/blob/main/LICENSE.md

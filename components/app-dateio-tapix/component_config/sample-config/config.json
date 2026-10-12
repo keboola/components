@@ -1,0 +1,11 @@
+{
+  "parameters": {
+    "username": "USERNAME",
+    "#password": "PASSWORD",
+    "mode": "transactions",
+    "debug": true,
+    "incremental": true,
+    "invalidations_since": "2020-12-01"
+  },
+  "image_parameters": {}
+}

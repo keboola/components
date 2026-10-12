@@ -1,0 +1,75 @@
+{
+  "name": "keboola/aws-s3-extractor",
+  "license": "MIT",
+  "type": "project",
+  "description": "Keboola AWS S3 Extractor",
+  "keywords": [
+    "keboola",
+    "s3",
+    "aws",
+    "amazon",
+    "extractor"
+  ],
+  "authors": [
+    {
+      "name": "Ondrej Hlavacek",
+      "email": "ondrej.hlavacek@keboola.com"
+    }
+  ],
+  "require": {
+    "php": "^8.2",
+    "symfony/process": "^5.4",
+    "symfony/filesystem": "^5.4",
+    "symfony/console": "^5.4",
+    "aws/aws-sdk-php": "^3.19",
+    "symfony/serializer": "^5.4",
+    "symfony/config": "^5.4",
+    "monolog/monolog": "^2.8",
+    "keboola/retry": "^0.4.1",
+    "keboola/php-component": "^9.2",
+    "keboola/php-utils": "^4.1",
+    "nikic/iter": "^2.2"
+  },
+  "require-dev": {
+    "phpstan/phpstan": "^1.4",
+    "phpunit/phpunit": "^9.5",
+    "keboola/datadir-tests": "^5.5",
+    "php-parallel-lint/php-parallel-lint": "^1.3",
+    "keboola/coding-standard": "^13.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "Keboola\\": "src/Keboola/",
+      "Keboola\\S3ExtractorTest\\": "tests/"
+    }
+  },
+  "scripts": {
+    "tests-phpunit": "phpunit tests/Unit",
+    "tests-datadir": "phpunit tests/Functional",
+    "tests": [
+      "@tests-phpunit",
+      "@tests-datadir"
+    ],
+
+    "phpstan": "phpstan analyse ./src --level=max --no-progress -c phpstan.neon",
+    "phpcs": "phpcs --standard=psr2 -n --ignore=vendor --extensions=php .",
+    "phpcbf": "phpcbf --standard=psr2 -n --ignore=vendor --extensions=php .",
+    "phplint": "parallel-lint -j 10 --exclude vendor .",
+    "build": [
+      "@phplint",
+      "@phpcs",
+      "@phpstan",
+      "@tests"
+    ],
+    "ci": [
+      "@composer validate --no-check-publish --no-check-all",
+      "@build"
+    ]
+  },
+  "config": {
+    "allow-plugins": {
+      "ocramius/package-versions": true,
+      "dealerdirect/phpcodesniffer-composer-installer": true
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "title": "Data source configuration",
+  "required": [
+    "credentials"
+  ],
+  "properties": {
+    "credentials": {
+      "type": "object",
+      "title": "Authorization",
+      "required": [
+        "#api_token"
+      ],
+      "properties": {
+        "#api_token": {
+          "type": "string",
+          "format": "password",
+          "title": "API token",
+          "propertyOrder": 1
+        }
+      },
+      "propertyOrder": 1
+    }
+  }
+}

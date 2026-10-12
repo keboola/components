@@ -1,0 +1,48 @@
+version: '2'
+services:
+  app: &main
+    build: .
+    image: keboola/db-writer-pgsql
+    working_dir: /code
+    command: composer ci
+    tty: true
+    stdin_open: true
+    environment:
+      DB_HOST: pgsql
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: some password
+      DB_DATABASE: postgres
+      DB_SCHEMA: public
+    depends_on:
+      - pgsql
+      - sshproxy
+    volumes:
+      - ssh-keys:/root/.ssh
+
+  dev:
+    <<: *main
+    image: keboola/db-writer-pgsql-dev
+    volumes:
+      - .:/code
+      - ./data/:/data
+      - ssh-keys:/root/.ssh
+
+  pgsql:
+    image: postgres
+    environment:
+      POSTGRES_PASSWORD: some password
+    ports:
+      - "5432:5432"
+
+  sshproxy:
+    image: keboola/db-component-ssh-proxy:latest
+    ports:
+      - "2222:22"
+    links:
+      - pgsql
+    volumes:
+      - ssh-keys:/root/.ssh
+
+volumes:
+    ssh-keys:

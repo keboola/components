@@ -1,0 +1,75 @@
+{
+    "name": "keboola/ex-mongodb",
+    "description": "Keboola Extractor for MongoDB",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "ext-intl": "*",
+        "ext-json": "*",
+        "ext-mongodb": "*",
+        "keboola/csv": "^4.0",
+        "keboola/csvmap": "^2.2",
+        "keboola/php-component": "^10.1",
+        "keboola/retry": "^0.5.0",
+        "keboola/ssh-tunnel": "^2.2",
+        "league/uri": "^7.5.1",
+        "league/uri-components": "^7.5.1",
+        "monolog/monolog": "^2.0",
+        "nette/utils": "^2.5",
+        "symfony/config": "^5.0",
+        "symfony/console": "^5.0",
+        "symfony/filesystem": "^5.0",
+        "symfony/process": "^5.0",
+        "symfony/serializer": "^5.0"
+    },
+    "require-dev": {
+        "keboola/coding-standard": ">=7.0.2",
+        "keboola/datadir-tests": "^5.3",
+        "keboola/php-temp": "^2.0",
+        "php-parallel-lint/php-parallel-lint": "^1.3",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^9.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "MongoExtractor\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "MongoExtractor\\Tests\\": "tests/phpunit/",
+            "MongoExtractor\\FunctionalTests\\": "tests/functional/",
+            "MongoExtractor\\Tests\\Traits\\": "tests/traits/"
+        }
+    },
+    "scripts": {
+        "tests-phpunit": "phpunit",
+        "tests-datadir": "phpunit tests/functional",
+        "tests": [
+            "@tests-phpunit",
+            "@tests-datadir"
+        ],
+
+        "phpstan": "phpstan analyse ./src tests --level=8 --no-progress -c phpstan.neon",
+        "phpcs": "phpcs -n --ignore=vendor,tests/functional/*/setUp.php --extensions=php .",
+        "phpcbf": "phpcbf -n --ignore=vendor --extensions=php .",
+        "phplint": "parallel-lint -j 10 --exclude vendor .",
+        "build": [
+            "@phplint",
+            "@phpcs",
+            "@phpstan",
+            "@tests"
+        ],
+        "ci": [
+            "@composer validate --no-check-publish --no-check-all",
+            "@build"
+        ]
+    },
+    "config": {
+        "sort-packages": true,
+        "optimize-autoloader": true,
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        }
+    }
+}

@@ -1,0 +1,387 @@
+{
+  "type": "object",
+  "title": "extractor configuration",
+  "required": [
+    "store_name",
+    "loading_options",
+    "endpoints"
+  ],
+  "properties": {
+    "#api_token": {
+      "type": "string",
+      "title": "Admin API access token",
+      "format": "password",
+      "description": "Admin API access token of your Shopify legacy custom app. Required if Client ID and Client Secret are not provided.",
+      "propertyOrder": 0
+    },
+    "#client_id": {
+      "type": "string",
+      "title": "Client ID (Dev Dashboard App)",
+      "format": "password",
+      "description": "Client ID from your Shopify Dev Dashboard app.",
+      "propertyOrder": 1
+    },
+    "#client_secret": {
+      "type": "string",
+      "title": "Client Secret (Dev Dashboard App)",
+      "format": "password",
+      "description": "Client Secret from your Shopify Dev Dashboard app.",
+      "propertyOrder": 2
+    },
+    "store_name": {
+      "type": "string",
+      "title": "Store name",
+      "description": "Shopify store name found in URL, e.g. [store_name].myshopify.com",
+      "propertyOrder": 10
+    },
+    "api_version": {
+      "type": "string",
+      "title": "API version",
+      "default": "2025-10",
+      "readOnly": true,
+      "description": "The API version, gets updated regularly based on the <a href=\"https://shopify.dev/api/usage/versioning#release-schedule\">Shopify release cycle</a>",
+      "propertyOrder": 20
+    },
+    "endpoints": {
+      "type": "object",
+      "title": "Endpoints",
+      "propertyOrder": 30,
+      "properties": {
+        "products": {
+          "type": "boolean",
+          "title": "Products",
+          "format": "checkbox",
+          "default": false,
+          "description": "Get Products data using bulk operations",
+          "options": {
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/BulkProducts.graphql)"
+          },
+          "propertyOrder": 40
+        },
+        "products_drafts": {
+          "type": "boolean",
+          "title": "Products – Drafts",
+          "format": "checkbox",
+          "default": false,
+          "options": {
+            "dependencies": {
+              "products": true
+            }
+          },
+          "description": "Include draft products",
+          "propertyOrder": 50
+        },
+        "products_archived": {
+          "type": "boolean",
+          "title": "Products – Archived",
+          "format": "checkbox",
+          "default": false,
+          "options": {
+            "dependencies": {
+              "products": true
+            }
+          },
+          "description": "Include archived products",
+          "propertyOrder": 60
+        },
+        "products_unlisted": {
+          "type": "boolean",
+          "title": "Products – Unlisted",
+          "format": "checkbox",
+          "default": false,
+          "options": {
+            "dependencies": {
+              "products": true
+            }
+          },
+          "description": "Include unlisted products",
+          "propertyOrder": 65
+        },
+        "product_metafields": {
+          "type": "boolean",
+          "title": "Products – Metafields",
+          "format": "checkbox",
+          "default": false,
+          "options": {
+            "dependencies": {
+              "products": true
+            },
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/BulkProducts.graphql) and [the replacement fragment](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/fragments/ProductMetafields.graphql)"
+          },
+          "description": "Include product metafields",
+          "propertyOrder": 70
+        },
+        "variant_metafields": {
+          "type": "boolean",
+          "title": "Products – Variant Metafields",
+          "format": "checkbox",
+          "default": false,
+          "options": {
+            "dependencies": {
+              "products": true
+            },
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/BulkProducts.graphql) and [the replacement fragment](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/fragments/VariantMetafields.graphql)"
+          },
+          "description": "Include variant metafields",
+          "propertyOrder": 80
+        },
+        "customers": {
+          "type": "boolean",
+          "title": "Customers",
+          "format": "checkbox",
+          "default": false,
+          "description": "Get Customers data using bulk operations",
+          "options": {
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/BulkCustomers.graphql)"
+          },
+          "propertyOrder": 90
+        },
+        "orders": {
+          "type": "boolean",
+          "title": "Orders",
+          "format": "checkbox",
+          "default": false,
+          "description": "Get Orders data using bulk operations",
+          "options": {
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/BulkOrders.graphql)"
+          },
+          "propertyOrder": 100
+
+        },
+        "order_transactions": {
+          "type": "boolean",
+          "title": "Orders – Transactions",
+          "format": "checkbox",
+          "default": false,
+          "options": {
+            "dependencies": {
+              "orders": true
+            },
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/BulkOrders.graphql) and [the replacement fragment](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/fragments/OrderTransactions.graphql)"
+          },
+          "description": "Include order transactions",
+          "propertyOrder": 110
+        },
+        "order_refunds": {
+          "type": "boolean",
+          "title": "Orders – Refunds",
+          "format": "checkbox",
+          "default": false,
+          "options": {
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/GetOrderRefunds.graphql)"
+          },
+          "description": "Include order refunds (refund line items, order adjustments, shipping refunds). Standalone endpoint — does not require the Orders endpoint.",
+          "propertyOrder": 115
+        },
+        "order_shipping_discounts": {
+          "type": "boolean",
+          "title": "Orders – Shipping Lines & Discount Codes",
+          "format": "checkbox",
+          "default": false,
+          "options": {
+            "dependencies": {
+              "orders": true
+            },
+            "tooltip": "Paginated GraphQL pass producing the `order_shipping_lines` and `order_discount_codes` tables. These come from `Order.shippingLines` and `Order.discountApplications`, which cannot be fetched via bulk operations. See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/GetOrderShippingDiscounts.graphql)."
+          },
+          "description": "Include order shipping lines and discount codes (order_shipping_lines and order_discount_codes tables)",
+          "propertyOrder": 116
+        },
+        "inventory": {
+          "type": "boolean",
+          "title": "Inventory",
+          "format": "checkbox",
+          "default": false,
+          "description": "Get inventory levels",
+          "options": {
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/BulkInventory.graphql)"
+          },
+          "propertyOrder": 120
+        },
+        "collections": {
+          "type": "boolean",
+          "title": "Collections",
+          "format": "checkbox",
+          "default": false,
+          "description": "Get product collections (both custom and smart collections)",
+          "options": {
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/BulkCollections.graphql)"
+          },
+          "propertyOrder": 125
+        },
+        "collection_metafields": {
+          "type": "boolean",
+          "title": "Collections – Metafields",
+          "format": "checkbox",
+          "default": false,
+          "options": {
+            "dependencies": {
+              "collections": true
+            },
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/BulkCollections.graphql) and [the replacement fragment](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/fragments/CollectionMetafields.graphql)"
+          },
+          "description": "Include collection metafields",
+          "propertyOrder": 127
+        },
+        "locations": {
+          "type": "boolean",
+          "title": "Locations",
+          "format": "checkbox",
+          "default": false,
+          "description": "Get store locations",
+          "options": {
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/BulkLocations.graphql)"
+          },
+          "propertyOrder": 130
+        }
+      }
+    },
+    "events": {
+      "title": "Events",
+      "maxItems": 1,
+      "description": "Download Events",
+      "propertyOrder": 140,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "Setup",
+        "required": [
+          "filters",
+          "types"
+        ],
+        "properties": {
+          "types": {
+            "type": "string",
+            "title": "Event Types",
+            "format": "textarea",
+            "options": {
+              "input_height": "100px"
+            },
+            "description": "Comma separated list of required event types. e.g. 'confirmed', 'create', 'destroy'. If omitted all possible types are downloaded.  Different resources generate different types of event. See the docs for a list of possible verbs.",
+            "uniqueItems": true,
+            "propertyOrder": 150
+          },
+          "filters": {
+            "title": "Types",
+            "format": "select",
+            "description": "Resource Types",
+            "uniqueItems": true,
+            "propertyOrder": 160,
+            "type": "array",
+            "items": {
+              "enum": [
+                "Article",
+                "Blog",
+                "Collection",
+                "Comment",
+                "Order",
+                "Page",
+                "PriceRule",
+                "Product",
+                "ApiPermission"
+              ],
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "custom_queries": {
+      "title": "Custom Bulk Queries",
+      "description": "Execute custom GraphQL bulk operations to download data. Note: Only bulk operation mutations are supported, not regular queries.",
+      "propertyOrder": 170,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "Bulk Query Setup",
+        "required": [
+          "name",
+          "query"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Query Name",
+            "description": "Name of the custom query. Used for naming the output table (e.g., 'my_products' creates 'my_products.csv').",
+            "propertyOrder": 180
+          },
+          "query": {
+            "type": "string",
+            "title": "GraphQL Bulk Operation Mutation",
+            "format": "textarea",
+            "options": {
+              "input_height": "300px"
+            },
+            "description": "The GraphQL bulk operation mutation. Must be in format: mutation { bulkOperationRunQuery(query: \"\"\"...\"\"\") { bulkOperation { id status } userErrors { field message } } }.\nYou can use these placeholders to inject values from <b>Loading Options</b>:\n<ul>\n  <li><code>{{ period_start_date }}</code> — Period start date, a full ISO-8601 UTC timestamp (from <em>Period start date</em> field, e.g. <code>2026-03-19T01:56:13Z</code>). Quote the placeholder — the value contains colons, which Shopify search uses as its field separator.</li>\n  <li><code>{{ period_end_date }}</code> — Period end date, a full ISO-8601 UTC timestamp (from <em>Period end date</em> field, e.g. <code>2026-03-19T13:56:13Z</code>). Quote the placeholder — the value contains colons, which Shopify search uses as its field separator.</li>\n  <li><code>{{ fetch_parameter }}</code> — Fetch parameter field (e.g. <code>created_at</code> or <code>updated_at</code>)</li>\n</ul>\nExample filter: <code>orders(query: \"{{ fetch_parameter }}:&gt;='{{ period_start_date }}' AND {{ fetch_parameter }}:&lt;'{{ period_end_date }}'\")</code>",
+            "propertyOrder": 190
+          }
+        }
+      }
+    },
+    "loading_options": {
+      "type": "object",
+      "title": "Loading Options",
+      "description": "Data is fetched incrementally based on the last updated datetime. NOTE: Column names longer than 64 characters will be automatically shortened, more in <a href=\"https://github.com/keboola/component-shopify/blob/main/README.md\">documenation.</a>",
+      "propertyOrder": 200,
+      "format": "grid",
+      "required": [
+        "incremental_output",
+        "date_since",
+        "date_to"
+      ],
+      "properties": {
+        "date_since": {
+          "type": "string",
+          "title": "Period start date [including]",
+          "default": "1 week ago",
+          "description": "Date in YYYY-MM-DD format or <a href='https://dateparser.readthedocs.io/' target='_new'>dateparser</a> string i.e. 5 days ago, 12 hours ago, yesterday, etc. Resolved to a full ISO-8601 UTC timestamp, so relative values like <code>12 hours ago</code> mean exactly that (no rounding to midnight); bare dates anchor to UTC midnight. For incremental loads keep the window length above your run cadence (recommended: window &ge; cadence + 1h) to avoid gaps. If left empty, all records are downloaded.",
+          "propertyOrder": 210
+        },
+        "date_to": {
+          "type": "string",
+          "title": "Period end date [excluding]",
+          "default": "now",
+          "description": "Date in YYYY-MM-DD format or <a href='https://dateparser.readthedocs.io/' target='_new'>dateparser</a> string i.e. 5 days ago, 1 month ago, yesterday, etc. Resolved to a full ISO-8601 UTC timestamp of the run moment, so <code>now</code> includes records updated earlier the same day. If left empty, no upper bound is applied (all records up to the run are downloaded).",
+          "propertyOrder": 220
+        },
+        "fetch_parameter": {
+          "enum": [
+            "updated_at",
+            "created_at"
+          ],
+          "type": "string",
+          "title": "Fetch parameter",
+          "default": "updated_at",
+          "description": "Field/parameter to be used for filtering data from API.",
+          "propertyOrder": 230
+        },
+        "incremental_output": {
+          "enum": [
+            0,
+            1
+          ],
+          "type": "number",
+          "title": "Load type",
+          "default": 1,
+          "options": {
+            "enum_titles": [
+              "Full Load",
+              "Incremental Update"
+            ]
+          },
+          "description": "If set to Incremental update, the result tables will be updated based on primary key. Full load overwrites the destination table each time. NOTE: If you wish to remove deleted records, this needs to be set to Full load and the Period from attribute empty.",
+          "propertyOrder": 240
+        },
+        "chunk_size_days": {
+          "type": "integer",
+          "title": "Split period into chunks (days)",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 3650,
+          "propertyOrder": 250,
+          "description": "0 = disabled (default). When set, the period is fetched in consecutive windows of this many days, one bulk operation per window, so the memory needed to load the data depends on the chunk size instead of the whole period. Use this if a long period fails with an out-of-memory error; 30 is a good starting point. Requires a Period start date. A chunked run is slower, because it makes one bulk operation per chunk and Shopify runs one at a time per shop, and it writes no output until every chunk has finished. A record updated while the extraction is running can match two windows; only its newest copy is kept. Has no effect on Inventory and Locations, which always extract the full current snapshot, or on custom queries."
+        }
+      }
+    }
+  }
+}

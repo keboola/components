@@ -1,0 +1,3 @@
+"error","errorMessage","additionalInfo","emailObject"
+"JSONError","Invalid input format for one of emailObject, paramObject, ccObject, bccObject.","[False, True, True, True]","invalidObject@emaik.com"
+"templateError","Template does not exist.","dasdgsad","[{""email"":""john@doe.com"",""name"":""John Doe""}]"

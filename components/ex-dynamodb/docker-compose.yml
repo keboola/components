@@ -1,0 +1,30 @@
+services:
+  app: &app
+    build: .
+    image: keboola/dynamodb-extractor
+    links:
+      - dynamodb
+    environment:
+      - KBC_DATA_TYPE_SUPPORT=none
+    volumes:
+      - ./docker/php/php.ini:/usr/local/etc/php/php.ini
+    depends_on:
+      dynamodb:
+        condition: service_healthy
+
+
+  dev:
+    <<: *app
+    volumes:
+      - ./:/code
+      - ./data:/data
+
+  dynamodb:
+    image: amazon/dynamodb-local:1.18.0
+    ports:
+      - '8000:8000'
+    healthcheck:
+      test: ["CMD", "curl", "-s", "http://localhost:8000/shell"]
+      interval: 10s
+      timeout: 5s
+      retries: 5

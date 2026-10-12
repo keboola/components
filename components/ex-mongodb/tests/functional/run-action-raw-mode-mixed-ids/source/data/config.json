@@ -1,0 +1,14 @@
+{
+  "parameters": {
+    "db": {
+      "host": "mongodb",
+      "port": 27017,
+      "database": "test"
+    },
+    "tableName": "dataset-mixed-ids",
+    "collection": "mixedIds",
+    "sort": "{_id: 1}",
+    "incremental": false,
+    "mode": "raw"
+  }
+}

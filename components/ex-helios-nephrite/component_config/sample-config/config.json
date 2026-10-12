@@ -1,0 +1,28 @@
+{
+  "storage": {
+    "input": {
+      "files": [],
+      "tables": []
+    },
+    "output": {
+      "files": [],
+      "tables": []
+    }
+  },
+  "parameters": {
+    "acknowledge": true,
+    "connection": {
+      "server_url": "https://your-server.heliosnephrite.cz",
+      "user_name": "DOMAIN\\username",
+      "#password": "your_password",
+      "db_profile": "your_db_profile",
+      "language_id": "en"
+    },
+    "batch_size": 1000,
+    "requests_per_minute": 30,
+    "debug": false,
+    "entity": "companies",
+    "table_name": "",
+    "load_type": "incremental_load"
+  }
+}

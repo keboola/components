@@ -1,0 +1,1 @@
+LiveAgent is a multi-channel customer service software that offers 175+ help desk and live chat features.

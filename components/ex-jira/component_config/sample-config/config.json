@@ -1,0 +1,14 @@
+{
+  "parameters": {
+    "username": "test@keboola.com",
+    "#token": "API_TOKEN",
+    "organization_id": "my_org",
+    "since": "30 days ago",
+    "incremental": 1,
+    "datasets": [
+      "issues",
+      "worklogs"
+    ]
+  },
+  "image_parameters": {}
+}

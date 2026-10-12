@@ -1,0 +1,1 @@
+Email validation performs checks on validity and bounce probabilities of emails.

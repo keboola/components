@@ -1,0 +1,41 @@
+{
+  "type": "object",
+  "title": "Configuration Parameters",
+  "required": [
+  ],
+  "properties": {
+    "flow_id": {
+      "type": "string",
+      "title": "Portable.io Flow ID",
+      "propertyOrder": 30,
+      "enum": [],
+      "format": "select",
+      "options": {
+        "async": {
+          "label": "Re-load flows",
+          "action": "list_flows",
+          "autoload": []
+        }
+      },
+      "uniqueItems": true
+    },
+    "run_parameters": {
+      "propertyOrder": 60,
+      "title": "Run parameters",
+      "type": "object",
+      "description": "",
+      "properties":{
+        "wait_until_finished": {
+          "type": "boolean",
+          "format": "checkbox",
+          "title": "Wait for Completion",
+          "default": false,
+          "propertyOrder": 40,
+          "options": {
+            "tooltip": "If selected, the component will wait for the execution of the flow in Portable.io to complete."
+          }
+        }
+      }
+    }
+  }
+}

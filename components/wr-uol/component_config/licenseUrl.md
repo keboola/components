@@ -1,0 +1,1 @@
+https://github.com/keboola/component-wr-uol/blob/main/LICENSE.md

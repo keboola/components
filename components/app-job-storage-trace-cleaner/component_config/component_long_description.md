@@ -1,0 +1,1 @@
+Clear Storage files produced by an orchestration

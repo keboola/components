@@ -1,0 +1,8 @@
+services:
+  dev:
+    platform: linux/amd64
+    build:
+      context: .
+    volumes:
+      - ./:/code
+      - ./data:/data

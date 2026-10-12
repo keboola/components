@@ -1,0 +1,36 @@
+{
+  "storage": {
+    "input": {
+      "files": [],
+      "tables": []
+    },
+    "output": {
+      "files": [],
+      "tables": []
+    }
+  },
+  "parameters": {
+    "connection": {
+      "protocol": "sftp",
+      "hostname": "example.com",
+      "port": 22,
+      "user": "username",
+      "#pass": "password",
+      "passive_mode": true,
+      "connection_timeout": 30,
+      "max_retries": 2
+    },
+    "mode": "file",
+    "files": [
+      "/data/*.csv",
+      "/logs/**/*.log"
+    ],
+    "include_path_in_filename": false,
+    "append_timestamp": false,
+    "incremental_mode": false,
+    "tags": ["ftp-extract"],
+    "debug": false
+  },
+  "image_parameters": {},
+  "authorization": {}
+}

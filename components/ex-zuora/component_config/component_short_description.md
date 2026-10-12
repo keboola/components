@@ -1,0 +1,1 @@
+Cloud-based software on a subsciprtion basis that enables any company in any industry to successfully launch, manage, and transform into a subscription business

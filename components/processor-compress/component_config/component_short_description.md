@@ -1,0 +1,1 @@
+Compress file to specified format.

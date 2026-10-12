@@ -1,0 +1,1 @@
+Configure your Sage Intacct credentials, select the target object, and map your input table columns to the corresponding Sage Intacct fields. Each configuration row represents one write operation to one object.

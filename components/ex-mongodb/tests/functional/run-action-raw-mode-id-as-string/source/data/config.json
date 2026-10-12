@@ -1,0 +1,14 @@
+{
+  "parameters": {
+    "db": {
+      "host": "mongodb",
+      "port": 27017,
+      "database": "test"
+    },
+    "tableName": "restaurants-id-as-string",
+    "collection": "restaurantsIdAsString",
+    "sort": "{_id: 1}",
+    "incremental": true,
+    "mode": "raw"
+  }
+}

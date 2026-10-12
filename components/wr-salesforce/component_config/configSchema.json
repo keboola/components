@@ -1,0 +1,245 @@
+{
+  "type": "object",
+  "title": "Salesforce Credentials",
+  "format": "table",
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "required": [
+    "username",
+    "#password",
+    "#security_token"
+  ],
+  "properties": {
+    "login_method": {
+      "title": "Login method",
+      "type": "string",
+      "enum": [
+        "security_token",
+        "connected_app_oauth_cc"
+      ],
+      "options": {
+        "enum_titles": [
+          "Security token with username and password",
+          "Connected app OAuth 2.0 client credentials"
+        ]
+      },
+      "default": "security_token",
+      "description": "Specify the login method to be used.",
+      "propertyOrder": 1
+    },
+    "username": {
+      "type": "string",
+      "title": "Login name",
+      "default": "",
+      "minLength": 1,
+      "description": "Salesforce login name.",
+      "options": {
+        "dependencies": {
+          "login_method": "security_token"
+        }
+      },
+      "propertyOrder": 10
+    },
+    "#password": {
+      "type": "string",
+      "title": "Password",
+      "format": "password",
+      "default": "",
+      "minLength": 1,
+      "description": "Salesforce password.",
+      "options": {
+        "dependencies": {
+          "login_method": "security_token"
+        }
+      },
+      "propertyOrder": 20
+    },
+    "#security_token": {
+      "type": "string",
+      "title": "Security token",
+      "format": "password",
+      "default": "",
+      "options": {
+        "dependencies": {
+          "login_method": "security_token"
+        }
+      },
+      "description": "Salesforce security token.",
+      "propertyOrder": 30
+    },
+    "domain": {
+      "type": "string",
+      "title": "My Domain URL",
+      "options": {
+        "inputAttributes": {
+          "placeholder": "my-domain.sandbox.my.salesforce.com"
+        },
+        "dependencies": {
+          "login_method": "connected_app_oauth_cc"
+        }
+      },
+      "description": "To find your My Domain URL, log in to Salesforce. From Setup, enter My Domain in the Quick Find box, then select My Domain.",
+      "propertyOrder": 33
+    },
+    "consumer_key": {
+      "type": "string",
+      "title": "Consumer key",
+      "options": {
+        "dependencies": {
+          "login_method": "connected_app_oauth_cc"
+        }
+      },
+      "description": "Salesforce connected app consumer key.",
+      "propertyOrder": 33
+    },
+    "#consumer_secret": {
+      "type": "string",
+      "title": "Consumer secret",
+      "format": "password",
+      "options": {
+        "dependencies": {
+          "login_method": "connected_app_oauth_cc"
+        }
+      },
+      "description": "Salesforce connected app consumer secret.",
+      "propertyOrder": 36
+    },
+    "sandbox": {
+      "type": "boolean",
+      "title": "Sandbox",
+      "format": "checkbox",
+      "description": "Downloads records from the sandbox rather than the production environment.",
+      "options": {
+        "dependencies": {
+          "login_method": "security_token"
+        }
+      },
+      "propertyOrder": 40
+    },
+    "api_version": {
+      "title": "API version",
+      "type": "string",
+      "enum": [
+        "31.0",
+        "32.0",
+        "34.0",
+        "35.0",
+        "36.0",
+        "37.0",
+        "38.0",
+        "39.0",
+        "40.0",
+        "41.0",
+        "42.0",
+        "43.0",
+        "44.0",
+        "45.0",
+        "46.0",
+        "47.0",
+        "48.0",
+        "49.0",
+        "50.0",
+        "51.0",
+        "52.0",
+        "53.0",
+        "54.0",
+        "55.0",
+        "56.0",
+        "57.0",
+        "58.0",
+        "59.0",
+        "60.0",
+        "61.0",
+        "62.0",
+        "63.0",
+        "64.0"
+      ],
+      "default": "64.0",
+      "description": "Specify the API version from which you want to extract data.",
+      "propertyOrder": 50
+    },
+    "proxy": {
+      "type": "object",
+      "title": "Proxy Settings",
+      "format": "grid-strict",
+      "description": "The proxy address will be constructed in the format: (username:password@)your.proxy.server.com(:port).",
+      "propertyOrder": 60,
+      "properties": {
+        "use_proxy": {
+          "title": "Use proxy",
+          "type": "boolean",
+          "format": "checkbox",
+          "default": false,
+          "options": {
+            "grid_columns": 6,
+            "grid_break": true
+          },
+          "propertyOrder": 1
+        },
+        "proxy_server": {
+          "type": "string",
+          "title": "HTTPS proxy server address",
+          "options": {
+            "grid_columns": 8,
+            "dependencies": {
+              "use_proxy": true
+            }
+          },
+          "propertyOrder": 2
+        },
+        "proxy_port": {
+          "type": "string",
+          "title": "HTTPS proxy server port",
+          "options": {
+            "grid_columns": 4,
+            "dependencies": {
+              "use_proxy": true
+            }
+          },
+          "propertyOrder": 3
+        },
+        "basic_auth": {
+          "title": "Basic authentication",
+          "type": "boolean",
+          "format": "checkbox",
+          "default": false,
+          "options": {
+            "grid_columns": 6,
+            "grid_break": true,
+            "dependencies": {
+              "use_proxy": true
+            }
+          },
+          "propertyOrder": 6
+        },
+        "username": {
+          "type": "string",
+          "title": "HTTPS proxy server username",
+          "options": {
+            "dependencies": {
+              "use_proxy": true,
+              "basic_auth": true
+            }
+          },
+          "propertyOrder": 10
+        },
+        "#password": {
+          "type": "string",
+          "title": "HTTPS proxy server password",
+          "format": "password",
+          "options": {
+            "dependencies": {
+              "use_proxy": true,
+              "basic_auth": true
+            }
+          },
+          "propertyOrder": 15
+        }
+      }
+    },
+    "test_connection": {
+      "type": "button",
+      "format": "test-connection",
+      "propertyOrder": 70
+    }
+  }
+}

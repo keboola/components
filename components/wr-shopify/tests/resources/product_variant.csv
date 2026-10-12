@@ -1,0 +1,2 @@
+"barcode","compare_at_price","created_at","fulfillment_service","grams","image_id","inventory_item_id","inventory_management","inventory_policy","option__option1","price","product_id","requires_shipping","sku","taxable","tax_code","updated_at","weight","weight_unit"
+"1234_pink","299.00","2012-08-24T14:01:47-04:00","manual",567,434522,342916,"shopify","continue","Pink","199.00",632910392,True,"IPOD2008PINK",True,"DA040000","2012-08-24T14:01:47-04:00",100,"oz"

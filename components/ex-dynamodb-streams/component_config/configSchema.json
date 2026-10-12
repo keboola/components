@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "title": "Dynamo Streams Extractor",
+  "properties": {
+          "accessKeyId": {
+            "type": "string",
+            "title": "Access Key ID",
+            "description": "Access Key ID for account authorized to access Streams in row configuration. Obtained using the steps explained  <a href='https://docs.aws.amazon.com/general/latest/gr/aws-sec-cred-types.html'>here</a>",
+            "propertyOrder": 1
+        },
+          "#secretAccessKey": {
+            "type": "string",
+            "title": "Secret Access Key",
+            "format": "password",
+            "description": "Secret access Key ID for account authorized to access Streams in row configuration. Obtained using the steps explained  <a href='https://docs.aws.amazon.com/general/latest/gr/aws-sec-cred-types.html'>here</a>",
+            "propertyOrder": 2
+        },
+          "regionName": {
+            "type": "string",
+            "title": "Region Name",
+            "description": "AWS account Region Name",
+            "propertyOrder": 3
+        },
+          "maxRuntime": {
+            "type": "integer",
+            "title": "Maximum Runtime (minutes)",
+            "default": 30,
+            "description": "When maximum runtime is reached the component will not continue to fetch data from the next shard.",
+            "propertyOrder": 4
+        }
+      }
+  }

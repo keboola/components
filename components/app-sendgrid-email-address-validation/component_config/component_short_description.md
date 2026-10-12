@@ -1,0 +1,1 @@
+Sendgrid email validation is used to predict valid email addresses to reduce bounce rate.

@@ -1,0 +1,8 @@
+keboola.component==1.1.0
+keboola.utils
+keboola.http-client
+mock~=4.0.3
+freezegun~=1.1.0
+pyexasol~=0.20.0
+pyopenssl~=20.0.1
+https://bitbucket.org/kds_consulting_team/datadirtest/get/1.5.1.zip#egg=datadirtest

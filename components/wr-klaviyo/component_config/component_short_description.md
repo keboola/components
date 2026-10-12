@@ -1,0 +1,1 @@
+Managing customer resources for Klaviyo platform

@@ -1,0 +1,7 @@
+keboola.component==1.4.3
+mock
+freezegun
+llama-index==0.8.33
+pinecone-client==2.2.4
+transformers==4.33.2
+pypdf==3.16.2

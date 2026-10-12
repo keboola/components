@@ -1,0 +1,193 @@
+{
+  "type": "object",
+  "title": "Configuration",
+  "required": [
+    "endpoint",
+    "datasources",
+    "poll_mode",
+    "site_id",
+    "authentication_type"
+  ],
+  "properties": {
+    "authentication_type": {
+      "type": "string",
+      "title": "Authentication Type",
+      "enum": [
+        "Personal Access Token"
+      ],
+      "readOnly": true,
+      "default": "Personal Access Token",
+      "propertyOrder": 10
+    },
+    "token_name": {
+      "type": "string",
+      "title": "PAT Token Name",
+      "description": "To create the token see the <a href=\"https://help.tableau.com/current/server/en-us/security_personal_access_tokens.htm#create-tokens\">documentation</a>",
+      "propertyOrder": 100,
+      "options": {
+        "dependencies": {
+          "authentication_type": [
+            "Personal Access Token"
+          ]
+        }
+      }
+    },
+    "#token_secret": {
+      "type": "string",
+      "title": "PAT Token Secret",
+      "description": "To create the token see the <a href=\"https://help.tableau.com/current/server/en-us/security_personal_access_tokens.htm#create-tokens\">documentation</a>",
+      "format": "password",
+      "propertyOrder": 200,
+      "options": {
+        "dependencies": {
+          "authentication_type": [
+            "Personal Access Token"
+          ]
+        }
+      }
+    },
+    "endpoint": {
+      "type": "string",
+      "title": "Tableau server API endpoint URL",
+      "description": "Just the domain part from the URL, e.g. https://dub01.online.tableau.com",
+      "propertyOrder": 250
+    },
+    "site_id": {
+      "type": "string",
+      "title": "Tableau Site ID. Use with online version",
+      "description": "The Site ID can be found in the URL: https://dub01.online.tableau.com/#/site/SITE_ID/home",
+      "propertyOrder": 255
+    },
+    "poll_mode": {
+      "type": "number",
+      "title": "Poll mode",
+      "description": "If set to `Yes` the trigger will wait for all triggered jobs to finish, otherwise it will trigger all the jobs and finish successfully right after.",
+      "propertyOrder": 455,
+      "enum": [
+        0,
+        1
+      ],
+      "default": 0,
+      "options": {
+        "enum_titles": [
+          "No",
+          "Yes"
+        ]
+      }
+    },
+    "continue_on_error": {
+      "type": "boolean",
+      "title": "Continue on error",
+      "description": "If set to true, the component will continue with refresh of other data sources or workbooks even if the current one fails.",
+      "options": {
+        "tooltip": "This suppresses all trigger errors, including genuine ones such as missing permissions. If the only case you want to tolerate is a refresh that is already in the queue, use \"Handle 'already in queue' as warning\" below instead."
+      },
+      "propertyOrder": 465,
+      "enum": [
+        false,
+        true
+      ],
+      "default": false
+    },
+    "already_in_queue_as_warning": {
+      "type": "boolean",
+      "format": "checkbox",
+      "title": "Handle 'already in queue' as warning",
+      "description": "Log a refresh that is already queued in Tableau as a warning instead of failing the job",
+      "options": {
+        "tooltip": "When a refresh for the same data source or workbook is already queued or in progress, Tableau refuses to queue a duplicate. Checked, that is logged as a warning and the job finishes successfully. Unlike \"Continue on error\", it applies to this single case only - a missing permission, a disallowed refresh type or an unrecognised Tableau conflict still fails the job. Unchecked (the default), an already queued refresh fails the job."
+      },
+      "propertyOrder": 470,
+      "default": false
+    },
+    "datasources": {
+      "type": "array",
+      "title": "Tableau datasources",
+      "description": "List of published datasources with extracts to trigger. Note that there must be appropriate tasks/schedules set for all these sources otherwise the execution will fail",
+      "items": {
+        "format": "grid",
+        "type": "object",
+        "title": "Extract",
+        "required": [
+          "name",
+          "tag",
+          "luid",
+          "type"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Data source name.",
+            "description": "<b>Required</b> Data source name as found in Tableau.",
+            "propertyOrder": 1000
+          },
+          "tag": {
+            "type": "string",
+            "title": "Data source tag.",
+            "description": "Optional data source tag as found in Tableau.",
+            "propertyOrder": 2000
+          },
+          "luid": {
+            "type": "string",
+            "title": "Tableu server unique LUID of the datasource (as represented via API)",
+            "description": "Optional unique datasource identifier i.e. xx12-3324-1323, available via API. This ensures unique identification of the datasource. If specified, the 'tag' parameter is ignored. Fill this in after the first execution. The LUID will be printed in the component job log.",
+            "propertyOrder": 3000
+          },
+          "type": {
+            "enum": [
+              "RefreshExtractTask",
+              "IncrementExtractTask"
+            ],
+            "options": {
+              "enum_titles": [
+                "Full",
+                "Incremental"
+              ]
+            },
+            "type": "string",
+            "title": "Refresh type",
+            "description": "Extract refresh type",
+            "default": "RefreshExtractTask",
+            "propertyOrder": 4000
+          }
+        }
+      }
+    },
+    "workbooks": {
+      "type": "array",
+      "title": "Tableau workbooks",
+      "description": "List of workbooks which embedded datasources will be refreshed.",
+      "items": {
+        "format": "grid",
+        "type": "object",
+        "title": "Workbook",
+        "required": [
+          "name",
+          "tag",
+          "luid"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Workbook name.",
+            "description": "<b>Required</b> Workbook name as found in Tableau.",
+            "propertyOrder": 1000
+          },
+          "tag": {
+            "type": "string",
+            "title": "Workbook tag.",
+            "description": "Optional workbook tag as found in Tableau.",
+            "propertyOrder": 2000
+          },
+          "luid": {
+            "type": "string",
+            "title": "Tableu server unique LUID of the workbook (as represented via API)",
+            "description": "Optional unique datasource identifier i.e. xx12-3324-1323, available via API. This ensures unique identification of the workbook. If specified, the 'tag' parameter is ignored. Fill this in after the first execution. The LUID will be printed in the component job log.",
+            "propertyOrder": 3000
+          }
+        }
+      }
+    }
+
+  }
+}

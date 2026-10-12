@@ -1,0 +1,1 @@
+Application compares two tables and generates comparison result as separated detailed tables.

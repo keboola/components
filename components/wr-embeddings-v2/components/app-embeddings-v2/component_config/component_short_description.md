@@ -1,0 +1,1 @@
+User interface for managing embedding operations and configuring vector database connections.

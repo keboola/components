@@ -1,0 +1,70 @@
+<?xml version="1.0"?>
+<configuration>
+    <property>
+        <name>mapred.job.tracker</name>
+        <value>localhost:8021</value>
+    </property>
+
+    <property>
+        <name>mapreduce.framework.name</name>
+        <value>yarn</value>
+    </property>
+
+    <property>
+        <name>mapreduce.jobhistory.address</name>
+        <value>localhost:10020</value>
+    </property>
+
+    <property>
+        <name>mapreduce.jobhistory.webapp.address</name>
+        <value>localhost:19888</value>
+    </property>
+
+    <property>
+        <description>To set the value of tmp directory for map and reduce tasks.</description>
+        <name>mapreduce.task.tmp.dir</name>
+        <value>/var/lib/hadoop-mapreduce/cache/${user.name}/tasks</value>
+    </property>
+
+    <!-- MapReduce Job History Server security configs -->
+    <property>
+        <name>mapreduce.jobhistory.keytab</name>
+        <value>/etc/hadoop/conf/mapred.keytab</value>	<!-- path to the MAPRED keytab for the Job History Server -->
+    </property>
+    <property>
+        <name>mapreduce.jobhistory.principal</name>
+        <value>mapred/localhost@KEBOOLA.COM</value>
+    </property>
+
+    <!-- JobTracker security configs -->
+    <property>
+        <name>mapreduce.jobtracker.kerberos.principal</name>
+        <value>mapred/localhost@KEBOOLA.COM</value>
+    </property>
+
+    <property>
+        <name>mapreduce.jobtracker.keytab.file</name>
+        <value>/etc/hadoop/conf/mapred.keytab</value> <!-- path to the MapReduce keytab -->
+    </property>
+
+    <!-- TaskTracker security configs -->
+    <property>
+        <name>mapreduce.tasktracker.kerberos.principal</name>
+        <value>mapred/localhost@KEBOOLA.COM</value>
+    </property>
+    <property>
+        <name>mapreduce.tasktracker.keytab.file</name>
+        <value>/etc/hadoop/conf/mapred.keytab</value> <!-- path to the MapReduce keytab -->
+    </property>
+
+    <!-- TaskController settings -->
+    <property>
+        <name>mapred.task.tracker.task-controller</name>
+        <value>org.apache.hadoop.mapred.LinuxTaskController</value>
+    </property>
+
+    <property>
+        <name>mapreduce.tasktracker.group</name>
+        <value>mapred</value>
+    </property>
+</configuration>

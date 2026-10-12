@@ -1,0 +1,26 @@
+{
+  "parameters": {
+    "api": {
+      "baseUrl": "http://jsontest"
+    },
+    "config": {
+      "jobs": [
+        {
+          "endpoint": "get"
+        }
+      ]
+    },
+    "iterations": [
+      {
+        "outputBucket": "first",
+        "userData": "a scalar"
+      },
+      {
+        "outputBucket": "second",
+        "userData": {
+          "an": "array"
+        }
+      }
+    ]
+  }
+}

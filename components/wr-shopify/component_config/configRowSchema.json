@@ -1,0 +1,87 @@
+{
+  "type": "object",
+  "title": "Configuration",
+  "required": [
+    "endpoint",
+    "mode"
+  ],
+  "properties": {
+    "endpoint": {
+      "enum": [
+        "product",
+        "product_image",
+        "product_variant",
+        "inventory_level",
+        "order",
+        "customer",
+        "customer_address"
+      ],
+      "options": {
+        "enum_titles": [
+          "Product",
+          "Product Image",
+          "Product Variant",
+          "Inventory Level",
+          "Order",
+          "Customer",
+          "Customer Address"
+        ]
+      },
+      "type": "string",
+      "title": "Shopify Object",
+      "format": "select",
+      "description": "Shopify object to update",
+      "propertyOrder": 1
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "create",
+        "update"
+      ],
+      "options": {
+        "enum_titles": [
+          "Create",
+          "Update"
+        ],
+        "dependencies": {
+          "endpoint": [
+            "product",
+            "product_image",
+            "product_variant",
+            "order",
+            "customer"
+          ]
+        }
+      },
+      "title": "Load mode",
+      "description": "Choose if the object should be created or updated. Updates will require existing IDs on the input.",
+      "format": "select",
+      "propertyOrder": 10
+    },
+    "source_id_reference": {
+      "type": "object",
+      "title": "Source ID reference",
+      "required": [
+        "source_id_col",
+        "remove_from_data"
+      ],
+      "format": "grid",
+      "properties": {
+        "source_id_col": {
+          "type": "string",
+          "title": "Column Name",
+          "default": "id",
+          "propertyOrder": 1
+        },
+        "remove_from_data": {
+          "type": "boolean",
+          "title": "Remove from data",
+          "default": false,
+          "format": "chekbox",
+          "propertyOrder": 10
+        }
+      }
+    }
+  }
+}

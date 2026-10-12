@@ -1,0 +1,33 @@
+{
+  "parameters": {
+    "db": {
+      "host": "mongodb-ssl",
+      "port": 27017,
+      "database": "test",
+      "ssl": {
+        "enabled": true,
+        "ca": "%env(string:SSL_CA)%",
+        "cert": "%env(string:SSL_CERT)%",
+        "#key": "%env(string:SSL_KEY)%"
+      }
+    },
+    "collection": "restaurants",
+    "tableName": "export-all",
+    "mapping": {
+      "_id.$oid": {
+        "type": "column",
+        "mapping": {
+          "destination": "id"
+        }
+      },
+      "name": {
+        "type": "column",
+        "mapping": {
+          "destination": "name"
+        }
+      }
+    },
+    "mode": "mapping",
+    "sort": "{_id: 1}"
+  }
+}

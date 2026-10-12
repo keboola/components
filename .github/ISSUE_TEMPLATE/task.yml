@@ -1,0 +1,21 @@
+name: Task / request
+description: Anything to build, fix or decide. The architect turns it into a spec before anyone implements it.
+labels: [triage]
+body:
+  - type: input
+    id: component
+    attributes:
+      label: Component
+      description: Folder under components/ or the Developer Portal app ID (e.g. ex-meta or keboola.ex-facebook-pages). Leave empty for repo-wide work.
+  - type: textarea
+    id: request
+    attributes:
+      label: What and why
+      description: The outcome you want and for whom. Links to context welcome (job IDs, tickets). No secrets or customer data.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when (optional)
+      description: What you will observe when it works.

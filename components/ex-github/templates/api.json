@@ -1,0 +1,34 @@
+{
+    "baseUrl": "https://api.github.com/",
+    "retryConfig": {
+     "http": {
+      "retryHeader": "x-ratelimit-reset",
+      "codes": [
+       403
+      ]
+     },
+     "maxRetries": 14
+    },
+    "authentication": {
+      "type": "oauth20",
+      "format": "json",
+      "headers": {
+        "Authorization": {
+          "function": "concat",
+          "args": [
+            "token ",
+            {
+              "authorization": "data.access_token"
+            }
+          ]
+        }
+      }
+    },
+    "pagination": {
+      "method": "pagenum",
+      "pageParam": "page",
+      "limitParam": "per_page",
+      "limit": 100,
+      "firstPage": 1
+    }
+  }

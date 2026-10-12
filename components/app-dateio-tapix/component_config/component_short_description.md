@@ -1,0 +1,1 @@
+TapiX, by Dateio, converts your raw card transactional data into meaningful information containing shop name and logo, address with GPS and business categorization.

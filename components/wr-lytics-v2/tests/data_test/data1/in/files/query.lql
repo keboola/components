@@ -1,0 +1,17 @@
+SELECT
+
+-- ------------------------------- IDENTIFIERS -------------------------------
+
+email(email) AS email SHORTDESC "Email Address",
+
+
+-- ------------------------------- SUBSCRIPTIONS -------------------------------
+
+name  AS subtype                 SHORTDESC "Subscription Type"       KIND STRING,
+date  AS subscription_start_date SHORTDESC "Subscription Start Date" KIND DATE,
+price AS subscription_end_date   SHORTDESC "Subscription End Date"   KIND NUMBER
+
+
+FROM custom-keboola-testing-model
+  INTO user BY email
+  ALIAS custom-keboola-testing-model

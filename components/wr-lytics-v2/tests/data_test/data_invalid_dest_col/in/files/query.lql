@@ -1,0 +1,23 @@
+SELECT
+
+-- ------------------------------- IDENTIFIERS -------------------------------
+
+email(email) AS email SHORTDESC "Email Address",
+
+
+-- ------------------------------- SUBSCRIPTIONS -------------------------------
+
+SubType                 AS subtype                 SHORTDESC "Subscription Type"       KIND STRING,
+subscription_start_date AS subscription_start_date SHORTDESC "Subscription Start Date" KIND DATE,
+subscription_end_dat    AS subscription_end_date   SHORTDESC "Subscription End Date"   KIND DATE,
+subscription_revenue    AS subscription_revenue    SHORTDESC "Subscription Revenue"    KIND NUMBER,
+last_login_date         AS last_login_date         SHORTDESC "Last Login Date"         KIND DATE,
+last_brand_engaged      AS test(sss)               SHORTDESC "Last Brand Engaged",
+merch_revenue           AS merch_revenue           SHORTDESC "Merch Revenue"           KIND NUMBER,
+transactions            AS transactions            SHORTDESC "Number of Transactions"  KIND INT,
+last_transaction        AS last_transaction        SHORTDESC "Last Transaction Date"   KIND DATE
+
+
+FROM custom-keboola-testing-model
+  INTO user BY email
+  ALIAS custom-keboola-testing-model

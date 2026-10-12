@@ -1,0 +1,88 @@
+{
+  "type": "object",
+  "title": "extractor configuration",
+  "required": [
+    "subscription_id",
+    "resource_group",
+    "workspace_name",
+    "model_name",
+    "dependencies",
+    "pip_yaml",
+    "cpu_cores",
+    "memory_gb",
+    "auth",
+    "webservice_name",
+    "tenant_id",
+    "service_principal_id",
+    "#service_principal_password"
+  ],
+  "properties": {
+    "subscription_id": {
+      "type": "string",
+      "title": "Subscription ID",
+      "propertyOrder": 200
+    },
+    "resource_group": {
+      "type": "string",
+      "title": "Resource Group",
+      "propertyOrder": 210
+    },
+    "workspace_name": {
+      "type": "string",
+      "title": "Workspace Name",
+      "propertyOrder": 220
+    },
+    "model_name": {
+      "type": "string",
+      "title": "Model Name",
+      "propertyOrder": 300
+    },
+    "dependencies": {
+      "type": "string",
+      "title": "Dependencies in the Inference Config Yaml",
+      "propertyOrder": 310
+      },
+    "pip_yaml": {
+      "type": "string",
+      "title": "PIP command for the Inference Config Yaml",
+      "propertyOrder": 320
+      },
+        "cpu_cores": {
+          "type": "number",
+          "title": "CPU CORES",
+          "propertyOrder": 420
+        },
+        "memory_gb": {
+          "type": "number",
+          "title": "MEMORY GB",
+          "propertyOrder": 430
+        },
+        "auth": {
+          "type": "boolean",
+          "title": "Authorization",
+          "propertyOrder": 410,
+          "default":"true"
+        },
+        "webservice_name": {
+          "type": "string",
+          "title": "Name of the WebService",
+          "propertyOrder": 400
+          },
+            "tenant_id": {
+              "type": "string",
+              "title": "Tenant ID for authentication",
+              "propertyOrder": 100
+              },
+              "service_principal_id": {
+                "type": "string",
+                "title": "Service principal ID for authentication",
+                "propertyOrder": 110
+                },
+                "#service_principal_password": {
+                  "type": "string",
+                  "format": "password",
+                  "title": "Service principal password for authentication",
+                  "propertyOrder": 120
+                  }
+    }
+  }

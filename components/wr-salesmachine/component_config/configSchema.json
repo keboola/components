@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "title": "Salesmachine",
+  "required": [
+    "#api_token",
+    "#api_secret"
+  ],
+  "properties": {
+    "#api_token": {
+      "type": "string",
+      "title": "API Token",
+      "format": "password",
+      "propertyOrder": 100
+    },
+    "#api_secret": {
+      "type": "string",
+      "title": "API secret",
+      "format": "password",
+      "propertyOrder": 200
+    }
+  }
+}

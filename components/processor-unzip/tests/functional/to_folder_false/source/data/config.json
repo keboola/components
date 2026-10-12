@@ -1,0 +1,12 @@
+{
+  "storage": {
+    "input": {
+          "files": []
+    }
+  },
+  "parameters": {
+    "extract_to_folder": false
+  },
+  "action":"run",
+  "authorization": {}
+}

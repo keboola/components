@@ -1,0 +1,1 @@
+Pretty Good Privacy (PGP) is an encryption program that provides cryptographic privacy and authentication for data communication.

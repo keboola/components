@@ -1,0 +1,202 @@
+{
+  "title": "Row Configuration",
+  "type": "object",
+  "required": [
+    "domain",
+    "endpoint",
+    "out_table_name"
+  ],
+  "properties": {
+    "domain": {
+      "title": "Domain",
+      "type": "string",
+      "description": "Domain name you wish to extract data from eg. keboola.com",
+      "propertyOrder": 1
+    },
+    "endpoint": {
+      "title": "Endpoint",
+      "type": "string",
+      "enum": [
+        "Search analytics",
+        "Sitemaps"
+      ],
+      "default": "Search analytics",
+      "propertyOrder": 2
+    },
+    "search_analytics_dimensions": {
+      "title": "Dimensions",
+      "type": "string",
+      "options": {
+        "dependencies": {
+          "endpoint": "Search analytics"
+        }
+      },
+      "description": "Comma separated list of search analytics dimensions eg. page, query, date",
+      "propertyOrder": 3
+    },
+    "search_type": {
+      "title": "Type",
+      "type": "string",
+      "options": {
+        "dependencies": {
+          "endpoint": "Search analytics"
+        }
+      },
+      "description": " Filter results to the following types: news, video, image, web, discover, or googleNews",
+      "propertyOrder": 4
+    },
+    "date_range": {
+      "title": "Date range type",
+      "type": "string",
+      "enum": [
+        "Last week (sun-sat)",
+        "Last month",
+        "Custom"
+      ],
+      "options": {
+        "dependencies": {
+          "endpoint": "Search analytics"
+        }
+      },
+      "propertyOrder": 5
+    },
+    "date_from": {
+      "title": "Date from",
+      "type": "string",
+      "options": {
+        "dependencies": {
+          "date_range": "Custom",
+          "endpoint": "Search analytics"
+        }
+      },
+      "description": "Date in YYYY-MM-DD format or dateparser string i.e. 5 days ago, 1 month ago, yesterday, etc.",
+      "propertyOrder": 6
+    },
+    "date_to": {
+      "title": "Date to",
+      "type": "string",
+      "options": {
+        "dependencies": {
+          "date_range": "Custom",
+          "endpoint": "Search analytics"
+        }
+      },
+      "description": "Date in YYYY-MM-DD format or dateparser string i.e. 5 days ago, 1 month ago, yesterday, etc.",
+      "propertyOrder": 7
+    },
+    "include_fresh": {
+      "title": "Include fresh data",
+      "type": "boolean",
+      "default": false,
+      "format": "checkbox",
+      "options": {
+        "dependencies": {
+          "endpoint": "Search analytics"
+        }
+      },
+      "description": "Include also fresh data, which can change later. <a href=\"https://developers.google.com/search/blog/2019/09/search-performance-fresh-data\">Find more about fresh data in Search Console</a> ",
+      "propertyOrder": 8
+    },
+    "out_table_name": {
+      "title": "Output name",
+      "type": "string",
+      "description": "Name of output table in Keboola storage",
+      "propertyOrder": 9
+    },
+    "filter_groups": {
+      "type": "array",
+      "options": {
+        "dependencies": {
+          "endpoint": "Search analytics"
+        }
+      },
+      "format": "table",
+      "title": "Filter Groups",
+      "propertyOrder": 10,
+      "items": {
+        "type": "array",
+        "title": "Filter Group",
+        "format": "table",
+        "propertyOrder": 11,
+        "items": {
+          "type": "object",
+          "title": "Filter",
+          "properties": {
+            "dimension": {
+              "title": "Dimension",
+              "type": "string",
+              "propertyOrder": 15
+            },
+            "operator": {
+              "type": "string",
+              "title": "Operator",
+              "enum": [
+                "contains",
+                "equals",
+                "notContains",
+                "notEquals"
+              ],
+              "propertyOrder": 20,
+              "default": "equals"
+            },
+            "expression": {
+              "type": "string",
+              "title": "Expression",
+              "propertyOrder": 30
+            }
+          }
+        }
+      }
+    },
+    "loading_options": {
+      "type": "object",
+      "title": "Loading Options",
+      "propertyOrder": 100,
+      "required": [
+        "incremental"
+      ],
+      "options": {
+        "dependencies": {
+          "endpoint": "Search analytics"
+        }
+      },
+      "properties": {
+        "incremental": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ],
+          "options": {
+            "enum_titles": [
+              "Full Load",
+              "Incremental Update"
+            ]
+          },
+          "default": 0,
+          "title": "Load type",
+          "description": "If set to Incremental update, the result tables will be updated based on primary key and new records will be fetched. Full load overwrites the destination table each time.",
+          "propertyOrder": 200
+        }
+      }
+    },
+    "use_service_account": {
+      "title": "Use Service Account",
+      "type": "boolean",
+      "format": "checkbox",
+      "default": false,
+      "description": "Enables the use of service account."
+    },
+    "#service_account_info": {
+      "title": "Service Account Info",
+      "type": "string",
+      "format": "textarea",
+      "description": "To use your service account, copy and paste the entire JSON code into the text area. Not sure how to create a service account? Check out the <a href='https://developers.google.com/identity/protocols/oauth2/service-account#creatinganaccount'>Google Identity Documentation</a> for step-by-step instructions.",
+            "options": {
+        "dependencies": {
+          "use_service_account": true
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"destination": "in.c-adform_masterdata-processor-test.trackingpoint", "incremental": true, "primary_key": ["ID"], "write_always": false, "delimiter": "\t", "enclosure": "\"", "columns": ["ID", "Last parameter"]}

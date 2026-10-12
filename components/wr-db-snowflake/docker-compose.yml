@@ -1,0 +1,37 @@
+services:
+  app: &default
+    build: .
+    image: keboola/wr-db-snowflake
+    environment:
+      - KBC_RUNID
+      - KBC_URL
+      - STORAGE_API_TOKEN
+      - DB_HOST
+      - DB_PORT
+      - DB_USER
+      - DB_PASSWORD
+      - DB_PRIVATEKEY
+      - DB_DATABASE
+      - DB_SCHEMA
+      - DB_WAREHOUSE
+      - DB_ROLE_NAME
+    links:
+      - sshproxy
+    volumes:
+      - ssh-keys:/root/.ssh
+
+  dev:
+    platform: linux/amd64
+    <<: *default
+    volumes:
+      - .:/code
+      - ./data:/data
+      - ssh-keys:/root/.ssh
+
+  sshproxy:
+    image: keboola/db-component-ssh-proxy:latest
+    volumes:
+      - ssh-keys:/root/.ssh
+
+volumes:
+  ssh-keys:

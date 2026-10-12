@@ -1,0 +1,8 @@
+"id","short_name","full_name","logo","website","bank_routings"
+"cb.44.uk.uk","uk","uk","http://www.example.com","http://www.example.com","[{'scheme': 'OBP', 'address': 'cb.44.uk.uk'}]"
+"cb.44.us.cb","cb","Citizen Bank","https://static.openbankproject.com/citizensbank/img/citizensbank-logo.jpg","https://www.citizensbank.com/HomePage.aspx","[{'scheme': 'OBP', 'address': 'cb.44.us.cb'}]"
+"citizens","Citizens Bank","Citizens Bank Financial","https://www.wayup.com/cdn/company_logo/CjQSgvvOE3_20170302.png","https://www.citizensbank.com/HomePage.aspx","[{'scheme': 'OBP', 'address': 'citizens'}]"
+"td","TD","TD Bank","https://www.google.ca/url?sa=i&source=images&cd=&cad=rja&uact=8&ved=2ahUKEwiQoZnS0rbcAhVOyYMKHSDzBJgQjRx6BAgBEAU&url=https%3A%2F%2Fen.wikipedia.org%2Fwiki%2FToronto%25E2%2580%2593Dominion_Bank&psig=AOvVaw19eLhWxBF62HVcx13Y3uXE&ust=1532484171759833","https://www.td.com/ca/en/personal-banking/","[{'scheme': 'OBP', 'address': 'td'}]"
+"citizens.0201.uk.uk","uk","uk","https://static.openbankproject.com/images/sandbox/bank_y.png","http://www.example.com","[{'scheme': 'OBP', 'address': 'citizens.0201.uk.uk'}]"
+"citizens.0201.us-b.cb","cb","Citizen Bank","https://static.openbankproject.com/citizensbank/img/citizensbank-logo.jpg","https://www.citizensbank.com/HomePage.aspx","[{'scheme': 'OBP', 'address': 'citizens.0201.us-b.cb'}]"
+"octopus","PTC","Premek's Treasure Chest","https://avatars2.githubusercontent.com/u/1424387?s=200&v=4","https://www.keboola.com","[{'scheme': 'OBP', 'address': 'octopus'}, {'scheme': 'BIC', 'address': 'OKOYFIHH'}]"

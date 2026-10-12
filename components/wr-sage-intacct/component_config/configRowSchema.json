@@ -1,0 +1,143 @@
+{
+  "type": "object",
+  "title": "Sage Intacct Writer Configuration",
+  "required": [],
+  "properties": {
+    "endpoint": {
+      "type": "string",
+      "title": "Object/Endpoint",
+      "format": "select",
+      "enum": [],
+      "options": {
+        "async": {
+          "label": "Re-load endpoints",
+          "action": "list_endpoints"
+        }
+      },
+      "description": "Sage Intacct object to write to (e.g., accounts-receivable/customer)",
+      "propertyOrder": 4
+    },
+    "write_mode": {
+      "type": "string",
+      "format": "select",
+      "title": "Write Mode",
+      "description": "Create: insert new records. Update: modify existing records by key.",
+      "default": "create",
+      "enum": [
+        "create",
+        "update"
+      ],
+      "options": {
+        "enum_titles": [
+          "Create",
+          "Update"
+        ]
+      },
+      "propertyOrder": 7
+    },
+    "key_field": {
+      "type": "string",
+      "title": "Key Field",
+      "description": "Sage Intacct field used as record identifier for updates (e.g., key, id)",
+      "options": {
+        "dependencies": {
+          "write_mode": "update"
+        }
+      },
+      "propertyOrder": 8
+    },
+    "field_mapping": {
+      "type": "array",
+      "title": "Field Mapping",
+      "format": "table",
+      "description": "Map input table columns to Sage Intacct fields. Use 'Re-load mapping' to add missing columns - existing rows are preserved.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source_column": {
+            "type": "string",
+            "title": "Source Column",
+            "options": {
+              "readOnly": true
+            }
+          },
+          "destination_field": {
+            "type": "string",
+            "title": "Destination Field",
+            "format": "select",
+            "watch": {
+              "api_fields": "_metadata_.api_fields"
+            },
+            "enumSource": [
+              {
+                "source": "api_fields",
+                "value": "{{item.field_name}}",
+                "title": "{{item.label}}"
+              }
+            ],
+            "options": {
+              "tags": true
+            }
+          }
+        },
+        "required": [
+          "source_column",
+          "destination_field"
+        ]
+      },
+      "propertyOrder": 9
+    },
+    "load_mapping": {
+      "type": "button",
+      "format": "sync-action",
+      "title": "Re-load Mapping",
+      "options": {
+        "async": {
+          "label": "Re-load mapping",
+          "action": "load_field_mapping",
+          "autoload": [
+            "endpoint"
+          ],
+          "cache": false
+        }
+      },
+      "propertyOrder": 10
+    },
+    "batch_size": {
+      "type": "integer",
+      "title": "Batch Size",
+      "description": "Number of records to send per API request (1-500)",
+      "default": 100,
+      "minimum": 1,
+      "maximum": 500,
+      "propertyOrder": 12
+    },
+    "continue_on_error": {
+      "type": "boolean",
+      "title": "Continue on Error",
+      "format": "checkbox",
+      "description": "When checked, failed records are written to an output table instead of failing the job. When unchecked, any failed record will cause the job to fail.",
+      "default": false,
+      "propertyOrder": 13
+    },
+    "debug": {
+      "type": "boolean",
+      "title": "Debug Mode",
+      "format": "checkbox",
+      "description": "Enable debug logging for troubleshooting",
+      "default": false,
+      "propertyOrder": 14
+    },
+    "_metadata_": {
+      "type": "object",
+      "options": {
+        "hidden": true
+      },
+      "properties": {
+        "api_fields": {
+          "type": "array"
+        }
+      }
+    }
+  }
+}

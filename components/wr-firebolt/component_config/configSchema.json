@@ -1,0 +1,64 @@
+{
+  "title": "Authorization settings",
+  "type": "object",
+  "properties": {
+    "db": {
+      "type": "object",
+      "title": "Firebolt Authorization",
+      "propertyOrder": 1,
+      "required": [
+        "user",
+        "#password",
+        "database"
+      ],
+      "properties": {
+        "user": {
+          "type": "string",
+          "title": "Username",
+          "description": "Your Firebolt username",
+          "propertyOrder": 10
+        },
+        "#password": {
+          "type": "string",
+          "title": "Password",
+          "description": "Your Firebolt password",
+          "propertyOrder": 20
+        },
+        "database": {
+          "type": "string",
+          "title": "Database name",
+          "description": "Name of Firebolt database you wish to write data to",
+          "propertyOrder": 30
+        },
+        "engine_name": {
+          "type": "string",
+          "title": "Engine name",
+          "description": "Name of Firebolt engine you wish to write data with, it must be linked with the engine",
+          "propertyOrder": 35
+        },
+        "aws_api_key_id": {
+          "type": "string",
+          "title": "API key Id",
+          "propertyOrder": 110
+        },
+        "#aws_api_key_secret": {
+          "type": "string",
+          "title": "API key secret",
+          "propertyOrder": 120
+        },
+        "aws_region": {
+          "type": "string",
+          "title": "Database region",
+          "description": "AWS region of the staging bucket ",
+          "propertyOrder": 130
+        },
+        "staging_bucket": {
+          "type": "string",
+          "title": "Staging bucket",
+          "description": "Name of Staging bucket in s3",
+          "propertyOrder": 140
+        }
+      }
+    }
+  }
+}

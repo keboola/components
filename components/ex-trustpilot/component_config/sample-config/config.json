@@ -1,0 +1,20 @@
+{
+  "storage": {
+    "input": {
+      "files": [],
+      "tables": [
+        {}
+      ]
+    },
+    "output": {
+      "files": [],
+      "tables": []
+    }
+  },
+  "parameters": {
+    "#apiKey": "XXXXXXXXXXXXXXXX",
+    "businessUnits":"www.tacticraft.dksa\nwww.tacticraft.dksa1234,www.test.com"
+  },
+  "image_parameters":{},
+  "authorization": {}
+}

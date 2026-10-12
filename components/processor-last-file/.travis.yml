@@ -1,0 +1,39 @@
+sudo: required
+
+language: bash
+
+services:
+  - docker
+
+before_script:
+  - echo $TRAVIS_TAG > VERSION
+  - docker -v
+  - docker-compose -v
+  - docker-compose build processor-last-file
+
+script:
+  - >
+    docker-compose run
+    --rm
+    processor-last-file-tests
+
+after_success:
+  - docker images
+
+after_error:
+  - docker-compose logs
+
+after_failure:
+  - docker-compose logs
+
+deploy:
+  provider: script
+  skip_cleanup: true
+  script: ./deploy.sh
+  on:
+    tags: true
+
+notifications:
+  slack:
+    secure: siPz24F6cz8aH9tg15aBzG9iSvikF3BmS4nR00jD5NobSKCdIfNQpV5zofiRbx1t0/3oO6VI4Si2FsIJrz+aNNE1aYWukFALD2F7DbfewZ1rrCxqSHyvJ0Swp4Vth1mU+NPXk7J61RBbFSzHOLfI8MpWFTb/ikX7zO5K+h1IydR0cVFoXIyToU9fmCbVIbwfv6BdSB+J8G4hyrPVVIxVAolp/dAAcypHujp9AdZEj3Q05TyVxSFFhWVSciNw3pQZBk4UYxAdHVhk61PFPVD0CcFSFE5QfZOm8LNoaNNngPMrcPqjBZS2/YREZUVG64dddJSmNK7+5J9CGGN8/vNwG2Xn08ycpej0od3xKJsBOEYXQ1mCcmI1Aqfaojx9mieEq+pEi0R61DCEXXETrMDdGXJlCtosYW05XQncxyumNnIK0AiVZjXWJfnctkOSRKVphPXpbS0iPywyPe0P0uZi39fbN+e55gmhRrA4TgHHV9i/oAZFQrcYi1GVX8qyX+xcsYUSy/ZVol5rSoZ9wDiSTmlaChQA9p5zqzu2penrAEstOWydGTypREIVsLUdqfSA9sviDKHKqod7M2fHNxzWWglblkQ+iN67exIihQCrHECS/wWosUgLNOeadEIWu4Du0sSuha9nTlzrwUpVwR0i/dULq+5U8oRDonvr17HZK2A=
+  email: false

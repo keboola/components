@@ -1,0 +1,9 @@
+{
+  "parameters": {
+    "username": "TestAccount1",
+    "#password": "veryStrongP@ssw0rd!",
+    "#consumerKey": "consumer12345678",
+    "baseUrl": "https://bankName.openbankproject.com"
+  },
+  "image_parameters": {}
+}

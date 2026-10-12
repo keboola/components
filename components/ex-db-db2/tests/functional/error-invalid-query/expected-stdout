@@ -1,0 +1,11 @@
+Creating ODBC connection to "DRIVER=Db2;HOSTNAME=db2;PORT=50000;DATABASE=SAMPLE;PROTOCOL=TCPIP;".
+Exporting "special" to "in.c-main.special".
+Creating ODBC connection to "DRIVER=Db2;HOSTNAME=db2;PORT=50000;DATABASE=SAMPLE;PROTOCOL=TCPIP;".
+[IBM][CLI Driver][DB2/LINUXX8664] SQL0206N  "SOMETHING" is not valid in the context where it is used.  SQLSTATE=42703  S0022. Retrying... [1x]
+Creating ODBC connection to "DRIVER=Db2;HOSTNAME=db2;PORT=50000;DATABASE=SAMPLE;PROTOCOL=TCPIP;".
+[IBM][CLI Driver][DB2/LINUXX8664] SQL0206N  "SOMETHING" is not valid in the context where it is used.  SQLSTATE=42703  S0022. Retrying... [2x]
+Creating ODBC connection to "DRIVER=Db2;HOSTNAME=db2;PORT=50000;DATABASE=SAMPLE;PROTOCOL=TCPIP;".
+[IBM][CLI Driver][DB2/LINUXX8664] SQL0206N  "SOMETHING" is not valid in the context where it is used.  SQLSTATE=42703  S0022. Retrying... [3x]
+Creating ODBC connection to "DRIVER=Db2;HOSTNAME=db2;PORT=50000;DATABASE=SAMPLE;PROTOCOL=TCPIP;".
+[IBM][CLI Driver][DB2/LINUXX8664] SQL0206N  "SOMETHING" is not valid in the context where it is used.  SQLSTATE=42703  S0022. Retrying... [4x]
+Creating ODBC connection to "DRIVER=Db2;HOSTNAME=db2;PORT=50000;DATABASE=SAMPLE;PROTOCOL=TCPIP;".

@@ -1,0 +1,3 @@
+id,name,taxId,error_message
+VCR-TEST-001,Alpha Testing s.r.o.,99-0001111,POST request on objects/accounts-payable/vendor object was unsuccessful: Unable to save the Display contact; Could not create Contact record; Another record with the value 'Alpha Testing s.r.o.(VVCR-TEST-001)' already exists.
+VCR-TEST-002,Beta Testing a.s.,99-0002222,POST request on objects/accounts-payable/vendor object was unsuccessful: Unable to save the Display contact; Could not create Contact record; Another record with the value 'Beta Testing a.s.(VVCR-TEST-002)' already exists.

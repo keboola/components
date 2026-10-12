@@ -1,0 +1,7 @@
+services:
+  dev:
+    build: .
+    image: keboola/processor-select-columns
+    volumes:
+      - ./:/code
+      - ./data:/data

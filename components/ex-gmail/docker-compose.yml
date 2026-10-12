@@ -1,0 +1,13 @@
+version: "2"
+
+services:
+
+  app:
+    build: .
+    image: keboola/gmail-extractor
+    tty: true
+    stdin_open: true
+    volumes:
+      - ./:/code
+      - ./data:/data
+    command: bash

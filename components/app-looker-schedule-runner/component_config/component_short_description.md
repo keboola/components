@@ -1,0 +1,1 @@
+Creating an one-time schedule plan to send out the target dashboards to the target contacts

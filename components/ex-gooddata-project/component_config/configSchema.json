@@ -1,0 +1,184 @@
+{
+  "title": "Parameters",
+  "type": "object",
+  "required": [
+    "username",
+    "#password",
+    "projectId",
+    "customDomain",
+    "objects",
+    "objects_details"
+  ],
+  "properties": {
+    "username": {
+      "type": "string",
+      "title": "Login",
+      "description": "The email address used to log in to GoodData. Must have <strong>admin</strong> privileges.",
+      "propertyOrder": 100
+    },
+    "#password": {
+      "type": "string",
+      "format": "password",
+      "propertyOrder": 200,
+      "title": "Password",
+      "description": "Password associated with the login."
+    },
+    "projectId": {
+      "type": "string",
+      "title": "Project ID",
+      "description": "GoodData project ID.",
+      "propertyOrder": 300
+    },
+    "customDomain": {
+      "type": "string",
+      "title": "Custom domain",
+      "description": "If project is white-labeled, specify the custom domain in format <i>https://domain.gooddata.com</i>.</br>Defaults for regions: <ul><li>US, AP - <i>https://secure.gooddata.com/</i>,</li><li>EU - <i>https://keboola.eu.gooddata.com/</i>.</li>",
+      "propertyOrder": 500
+    },
+    "objects": {
+      "title": "Objects",
+      "type": "object",
+      "description": "Objects, which will be downloaded from the project.",
+      "required": [
+        "users",
+        "attributes",
+        "datasets",
+        "facts",
+        "folders",
+        "metrics",
+        "projectdashboards",
+        "reports",
+        "tables",
+        "usergroups"
+      ],
+      "properties": {
+        "users": {
+          "title": "Get Users",
+          "type": "boolean",
+          "format": "checkbox",
+          "propertyOrder": 100
+        },
+        "attributes": {
+          "title": "Get Attributes",
+          "type": "boolean",
+          "format": "checkbox",
+          "propertyOrder": 200
+        },
+        "datasets": {
+          "title": "Get Datasets",
+          "type": "boolean",
+          "format": "checkbox",
+          "propertyOrder": 300
+        },
+        "facts": {
+          "title": "Get Facts",
+          "type": "boolean",
+          "format": "checkbox",
+          "propertyOrder": 400
+        },
+        "folders": {
+          "title": "Get Folders",
+          "type": "boolean",
+          "format": "checkbox",
+          "propertyOrder": 500
+        },
+        "metrics": {
+          "title": "Get Metrics",
+          "type": "boolean",
+          "format": "checkbox",
+          "propertyOrder": 600
+        },
+        "projectdashboards": {
+          "title": "Get Project Dashboards",
+          "type": "boolean",
+          "format": "checkbox",
+          "propertyOrder": 700
+        },
+        "reports": {
+          "title": "Get Reports",
+          "type": "boolean",
+          "format": "checkbox",
+          "propertyOrder": 800
+        },
+        "tables": {
+          "title": "Get Tables",
+          "type": "boolean",
+          "format": "checkbox",
+          "propertyOrder": 900
+        },
+        "usergroups": {
+          "title": "Get User Groups and Members",
+          "description": "Downloads information about project user groups and members.",
+          "type": "boolean",
+          "format": "checkbox",
+          "propertyOrder": 1000
+        }
+      }
+    },
+    "objects_details": {
+      "title": "Objects details",
+      "type": "object",
+      "description": "Objects, for which detailed metadata will be downloaded. In order for detailed metadata to be downloaded, the object needs to be enabled in the section above as well.</br>E.g. if you'd like to download details about project dashboards, you need to enabled option \"Get Project Dashboards\" in both <i>Objects</i> and <i>Objects Details</i> sections.",
+      "required": [
+        "attributes",
+        "datasets",
+        "facts",
+        "folders",
+        "metrics",
+        "projectdashboards",
+        "tables",
+        "reports"
+      ],
+      "properties": {
+        "attributes": {
+          "title": "Get Attributes",
+          "type": "boolean",
+          "format": "checkbox",
+          "propertyOrder": 200
+        },
+        "datasets": {
+          "title": "Get Datasets",
+          "type": "boolean",
+          "format": "checkbox",
+          "propertyOrder": 300
+        },
+        "facts": {
+          "title": "Get Facts",
+          "type": "boolean",
+          "format": "checkbox",
+          "propertyOrder": 400
+        },
+        "folders": {
+          "title": "Get Folders",
+          "type": "boolean",
+          "format": "checkbox",
+          "propertyOrder": 500
+        },
+        "metrics": {
+          "title": "Get Metrics",
+          "type": "boolean",
+          "format": "checkbox",
+          "propertyOrder": 600
+        },
+        "projectdashboards": {
+          "title": "Get Project Dashboards",
+          "type": "boolean",
+          "format": "checkbox",
+          "propertyOrder": 700
+        },
+        "reports": {
+          "title": "Get Reports",
+          "type": "boolean",
+          "format": "checkbox",
+          "propertyOrder": 800
+        },
+        "tables": {
+          "title": "Get Tables",
+          "type": "boolean",
+          "format": "checkbox",
+          "propertyOrder": 900
+        }
+      }
+    }
+  }
+}

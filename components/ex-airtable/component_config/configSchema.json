@@ -1,0 +1,20 @@
+{
+  "title": "Airtable Credentials",
+  "type": "object",
+  "required": [
+    "#api_key"
+  ],
+  "properties": {
+    "#api_key": {
+      "propertyOrder": 20,
+      "title": "Personal Access Token (PAT)",
+      "type": "string",
+      "description": "A valid Airtable PAT token with required read only scopes (`data.records:read`, `schema.bases:read`). Learn more in the <a href=\"https://support.airtable.com/docs/creating-and-using-api-keys-and-access-tokens\">documentation</a<",
+      "format": "password"
+    },
+    "test_connection": {
+      "type": "button",
+      "format": "test-connection"
+    }
+  }
+}

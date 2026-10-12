@@ -1,0 +1,103 @@
+{
+  "type": "object",
+  "title": "Configuration",
+  "required": [
+    "#api_secret",
+    "api_client_id",
+    "line_items",
+    "lists"
+  ],
+  "properties": {
+    "#api_secret": {
+      "type": "string",
+      "title": "API client secret",
+      "format": "password",
+      "propertyOrder": 1
+    },
+    "api_client_id": {
+      "type": "string",
+      "title": "API client ID",
+      "propertyOrder": 2
+    },
+    "line_items": {
+      "type": "array",
+      "title": "Line Items",
+      "propertyOrder": 5,
+      "description": "Create / Update line items.",
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "title": "Operation",
+        "format": "grid",
+        "required": [
+          "file_name",
+          "method"
+        ],
+        "propertyOrder": 40,
+        "properties": {
+          "file_name": {
+            "type": "string",
+            "title": "Input file name",
+            "description": "e.g. line_items.csv"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method",
+            "default": "PUT",
+            "enum": [
+              "POST",
+              "PUT"
+            ],
+            "description": "Update method requires line_item id column with the payload.",
+            "options": {
+              "enum_titles": [
+                "Create",
+                "Update"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "lists": {
+      "type": "array",
+      "title": "Lists",
+      "propertyOrder": 5,
+      "description": "Create lists.",
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "title": "List",
+        "format": "grid",
+        "required": [
+          "type",
+          "file_name"
+        ],
+        "propertyOrder": 40,
+        "properties": {
+          "file_name": {
+            "propertyOrder": 1,
+            "type": "string",
+            "title": "Input file name",
+            "description": "e.g. domains.csv"
+          },
+          "type": {
+            "type": "string",
+            "propertyOrder": 2,
+            "title": "List Type",
+            "options": {
+              "enum_titles": [
+                "Domain List",
+                "Cookie List"
+              ]
+            },
+            "enum": [
+              "domain",
+              "cookie"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

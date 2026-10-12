@@ -1,0 +1,20 @@
+{
+  "parameters": {
+    "db": {
+      "host": "${DB_HOST}",
+      "serverName": "${DB_SERVER_NAME}",
+      "port": "${DB_PORT}",
+      "dbLocale": "${DB_LOCALE_VALUE}",
+      "database": "${DB_DATABASE}",
+      "user": "${DB_USER}",
+      "#password": "${DB_PASSWORD}"
+    },
+    "outputTable": "output",
+    "table": {
+      "tableName": "simple",
+      "schema": "${DEFAULT_SCHEMA}"
+    },
+    "columns": ["id", "invalid"],
+    "retries": 2
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "action": "list_endpoints",
+  "parameters": {
+    "authorization": {
+      "#client_id": "DUMMY_CLIENT_ID",
+      "#client_secret": "DUMMY_CLIENT_SECRET",
+      "username": "Admin@dummy_company|dummy_entity"
+    }
+  }
+}

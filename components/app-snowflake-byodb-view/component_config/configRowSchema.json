@@ -1,0 +1,220 @@
+{
+  "type": "object",
+  "title": "extractor configuration",
+  "required": [
+    "destination_db",
+    "bucket_ids"
+  ],
+  "properties": {
+    "destination_db": {
+      "type": "string",
+      "title": "Destination DB name",
+      "description": "Name of the destination database in Snowflake",
+      "propertyOrder": 160
+    },
+    "bucket_ids": {
+      "type": "array",
+      "title": "Storage Buckets",
+      "description": "Storage Buckets. If left empty, all buckets in the project will be used.",
+      "items": {
+        "enum": [],
+        "type": "string",
+        "minLength": 5,
+        "title": "Bucket ID"
+      },
+      "format": "select",
+      "uniqueItems": true,
+      "options": {
+        "async": {
+          "label": "Re-load buckets",
+          "action": "get_buckets"
+        }
+      },
+      "propertyOrder": 161
+    },
+    "table_ids": {
+      "type": "array",
+      "title": "Storage Tables",
+      "description": "Storage Tables. If left empty, all tables in the selected buckets will be used. If no buckets are selected, all tables in all buckets will be used.",
+      "items": {
+        "enum": [],
+        "type": "string",
+        "minLength": 5,
+        "title": "Table ID"
+      },
+      "format": "select",
+      "uniqueItems": true,
+      "options": {
+        "async": {
+          "label": "Re-load tables",
+          "action": "get_tables"
+        }
+      },
+      "propertyOrder": 162
+    },
+    "custom_schema_mapping": {
+      "type": "boolean",
+      "title": "Custom schema mapping",
+      "default": false,
+      "description": "Map buckets to custom schemas",
+      "required": true,
+      "format": "checkbox",
+      "propertyOrder": 163
+    },
+    "schema_mapping": {
+      "type": "array",
+      "format": "table",
+      "uniqueItems": true,
+      "options": {
+        "dependencies": {
+          "custom_schema_mapping": true
+        }
+      },
+      "items": {
+        "type": "object",
+        "title": "Mapping",
+        "required": [
+          "bucket_id",
+          "destination_schema"
+        ],
+        "properties": {
+          "bucket_id": {
+            "type": "string",
+            "title": "Storage Bucket",
+            "watch": {
+              "bid": "bucket_ids"
+            },
+            "enumSource": "bid",
+            "propertyOrder": 1
+          },
+          "destination_schema": {
+            "type": "string",
+            "title": "Destination Schema",
+            "propertyOrder": 100
+          }
+        }
+      },
+      "title": "Schema Mapping",
+      "propertyOrder": 164
+    },
+    "additional_options": {
+      "type": "object",
+      "title": "Additional Options",
+      "format": "grid-strict",
+      "required": [
+        "column_case",
+        "view_case"
+      ],
+      "properties": {
+        "schema_display_helper": {
+          "type": "string",
+          "description": "Helper dummy element to render schema related options",
+          "template": "{{val}}",
+          "watch": {
+            "val": "custom_schema_mapping"
+          },
+          "options": {
+            "hidden": true
+          }
+        },
+        "column_case": {
+          "type": "string",
+          "title": "Column case",
+          "enum": [
+            "original",
+            "upper",
+            "lower"
+          ],
+          "options": {
+            "grid_columns": 4
+          },
+          "default": "original",
+          "propertyOrder": 25
+        },
+        "view_case": {
+          "type": "string",
+          "title": "View Case",
+          "enum": [
+            "original",
+            "upper",
+            "lower"
+          ],
+          "options": {
+            "grid_columns": 4
+          },
+          "default": "original",
+          "propertyOrder": 20
+        },
+        "schema_case": {
+          "type": "string",
+          "required": true,
+          "title": "Schema Case",
+          "enum": [
+            "original",
+            "upper",
+            "lower"
+          ],
+          "options": {
+            "grid_columns": 4,
+            "dependencies": {
+              "schema_display_helper": "false"
+            }
+          },
+          "default": "original",
+          "propertyOrder": 10
+        },
+        "use_bucket_alias": {
+          "type": "boolean",
+          "format": "checkbox",
+          "title": "Use bucket alias",
+          "description": "Use bucket alias (user defined name) in the VIEW name instead of the Bucket ID",
+          "options": {
+            "grid_columns": 4,
+            "dependencies": {
+              "schema_display_helper": "false"
+            }
+          },
+          "default": true,
+          "propertyOrder": 30
+        },
+        "drop_stage_prefix": {
+          "type": "boolean",
+          "format": "checkbox",
+          "title": "Drop in/out prefix",
+          "description": "Drop in/out prefix from resulting schema name",
+          "options": {
+            "grid_columns": 4,
+            "dependencies": {
+              "schema_display_helper": "false"
+            }
+          },
+          "default": false,
+          "propertyOrder": 32
+        },
+        "use_table_alias": {
+          "type": "boolean",
+          "format": "checkbox",
+          "title": "Use table use defined name",
+          "description": "Use table user defined name in the VIEW name instead of the default name (ID)",
+          "options": {
+            "grid_columns": 4
+          },
+          "default": false,
+          "propertyOrder": 35
+        },
+        "ignore_shared_tables": {
+          "type": "boolean",
+          "format": "checkbox",
+          "title": "Ignore shared tables",
+          "description": "Skip shared tables. Enable only if RO role is used and enabled in all projects",
+          "options": {
+            "grid_columns": 4
+          },
+          "default": true,
+          "propertyOrder": 40
+        }
+      },
+      "propertyOrder": 180
+    }
+  }
+}

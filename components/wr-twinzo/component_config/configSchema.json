@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "title": "Writer configuration",
+  "required": ["client","login","#password","#api_key"],
+  "properties": {
+    "client": {
+      "type": "string",
+      "title": "Client",
+      "propertyOrder": 2
+    },
+    "login": {
+      "type": "string",
+      "title": "Login",
+      "propertyOrder": 3
+    },
+    "#password": {
+      "type": "string",
+      "format": "password",
+      "title": "Password",
+      "propertyOrder": 4
+    },
+    "#api_key": {
+      "type": "string",
+      "format": "password",
+      "title": "API key",
+      "description": "You can find more info about Twinzo API keys <a href='https://twinzo.eu/slides/slide/api-keys-59'>",
+      "propertyOrder": 5
+    }
+  }
+}

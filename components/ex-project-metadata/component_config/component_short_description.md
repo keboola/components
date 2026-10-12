@@ -1,0 +1,1 @@
+Analyse configurations and project metadata in your project.

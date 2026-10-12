@@ -1,0 +1,1 @@
+Storage Row Remover short description

@@ -1,0 +1,46 @@
+{
+  "storage": {
+    "input": {
+      "files": [],
+      "tables": []
+    },
+    "output": {
+      "tables": [],
+      "files": []
+    }
+  },
+  "parameters": {
+    "xero_tenant_ids": "",
+    "reports": [
+      {
+        "report_type": "ProfitAndLoss",
+        "from_date": "1 month ago",
+        "to_date": "today",
+        "periods": 3,
+        "timeframe": "MONTH",
+        "destination": {
+          "load_type": "full_load"
+        }
+      }
+    ]
+  },
+  "action": "run",
+  "authorization": {
+    "oauth_api": {
+      "credentials": {
+        "id": "test123",
+        "authorizedFor": "test@example.com",
+        "creator": {
+          "description": "test@example.com",
+          "id": "123"
+        },
+        "created": "2023-01-01T00:00:00.000Z",
+        "#data": "{\"access_token\": \"test_access_token_123\", \"refresh_token\": \"dummy-refresh-token\"}",
+        "oauthVersion": "2.0",
+        "appKey": "TEST_APP_KEY",
+        "#appSecret": "TEST_APP_SECRET",
+        "isCustom": false
+      }
+    }
+  }
+}

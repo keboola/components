@@ -1,0 +1,83 @@
+{
+    "type": "object",
+    "title": "Parameters",
+    "required": [
+        "endpoints",
+        "date_settings",
+        "incremental"
+    ],
+    "properties": {
+        "date_settings": {
+            "type": "object",
+            "title": "Date settings",
+            "format": "grid",
+            "required": [
+                "start_time",
+                "end_time"
+            ],
+            "properties": {
+                "end_time": {
+                    "type": "string",
+                    "title": "End Date",
+                    "default": "today",
+                    "description": "End date, to which the extractor will download data. Can be specified as YYYY-MM-DD or in form of 30 days ago, 2 months ago, etc.",
+                    "propertyOrder": 200
+                },
+                "start_time": {
+                    "type": "string",
+                    "title": "Start Date",
+                    "default": "30 days ago",
+                    "description": "Start date, from which the extractor will download data. Can be specified as YYYY-MM-DD or in form of 30 days ago, 2 months ago, etc.",
+                    "propertyOrder": 100
+                }
+            },
+            "description": "Setting date range for which the statistics will be downloaded.",
+            "propertyOrder": 200
+        },
+        "endpoints": {
+            "type": "array",
+            "items": {
+                "enum": [
+                    "companies",
+                    "users",
+                    "projects",
+                    "tasks",
+                    "worklogs",
+                    "webandapp"
+                ],
+                "type": "string",
+                "options": {
+                    "enum_titles": [
+                        "companies",
+                        "users",
+                        "projects",
+                        "tasks",
+                        "worklogs",
+                        "websites and applications"
+                    ]
+                }
+            },
+            "title": "Objects to download",
+            "format": "select",
+            "default": [
+                "companies",
+                "users",
+                "projects",
+                "tasks",
+                "worklogs",
+                "webandapp"
+            ],
+            "description": "A list of objects which will be downloaded. One or multiple objects can be specified.",
+            "uniqueItems": true,
+            "propertyOrder": 100
+        },
+        "incremental": {
+            "title": "Incremental Loading",
+            "description": "Marks whether tables should be loaded incrementally to storage.",
+            "default": true,
+            "type": "boolean",
+            "uniqueItems": true,
+            "propertyOrder": 300
+        }
+    }
+}

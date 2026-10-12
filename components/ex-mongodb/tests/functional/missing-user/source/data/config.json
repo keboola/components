@@ -1,0 +1,16 @@
+{
+  "parameters": {
+    "db": {
+      "host": "locahost",
+      "password": "password",
+      "port": 27017,
+      "database": "test"
+    },
+    "tableName": "bakeries",
+    "collection": "restaurants",
+    "incremental": true,
+    "mapping": {
+      "_id.$oid": "id"
+    }
+  }
+}

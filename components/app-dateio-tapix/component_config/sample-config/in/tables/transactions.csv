@@ -1,0 +1,2 @@
+merchantId,posId,description,city,zip,country,mcc,channelCode,ecommerceFlag,associationName,acquirerId,customId
+3124532,341231234,DESCRIPTION,BRNO,,CZE,6345,POS,1,MASTERCARD,432123,10

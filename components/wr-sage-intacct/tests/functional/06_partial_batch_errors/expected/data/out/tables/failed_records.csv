@@ -1,0 +1,2 @@
+id,name,taxId,error_message
+VCR-TEST-012,Zeta Testing a.s.,99-0012222,POST request on objects/accounts-payable/vendor object was unsuccessful: Another record with the value 'Zeta Testing a.s.(VVCR-TEST-012)' already exists.

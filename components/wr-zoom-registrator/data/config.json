@@ -1,0 +1,28 @@
+{
+  "storage": {
+    "input": {
+      "files": [],
+      "tables": [
+        {
+          "source": "in.c-test.test",
+          "destination": "other_columns.csv",
+          "limit": 50,
+          "columns": [],
+          "where_values": [],
+          "where_operator": "eq"
+        }
+      ]
+    },
+    "output": {
+      "files": [],
+      "tables": [
+      ]
+    }
+  },
+  "parameters": {
+    "#api_token": "api_token"
+  },
+  "image_parameters": {
+    "syrup_url": "https://syrup.keboola.com/"
+  }
+}

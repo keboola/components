@@ -1,0 +1,4 @@
+{
+    "name": "test.csv",
+    "columns": ["subject", "recipient_email_address", "customer_tier", "discount_percentage", "recipient_name", "attachments"]
+}

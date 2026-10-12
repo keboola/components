@@ -1,0 +1,23 @@
+version: "2.4"
+services:
+  # for development purposes
+  functional-tests:
+    # Run examples against mock server
+    build: ../..
+    volumes:
+      - ../..:/code
+      - ../../data:/data
+    command: python /code/docs/examples/run_examples.py
+    links:
+      - mock-server
+  mock-server:
+    container_name: mock-server
+    image: quay.io/keboola/ex-generic-mock-server
+    tty: true
+    stdin_open: true
+    ports:
+      - "8888:80"
+    volumes:
+      - ./docs/examples:/examples/
+    environment:
+      - KBC_EXAMPLES_DIR=/examples/

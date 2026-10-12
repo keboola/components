@@ -1,0 +1,26 @@
+{
+  "storage": {
+    "input": {
+      "files": [],
+      "tables": []
+    },
+    "output": {
+      "files": [],
+      "tables": []
+    }
+  },
+  "parameters": {
+    "credentials": {
+      "#api_token": "token"
+    },
+    "debug": true,
+    "flow_id": "12345",
+    "run_parameters": {
+    "wait_until_finished": true
+  }
+  },
+  "action":"run",
+  "image_parameters": {
+    "syrup_url": "https://syrup.keboola.com/"
+  }
+}

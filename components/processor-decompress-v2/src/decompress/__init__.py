@@ -1,0 +1,1 @@
+from .decompress import Decompressor, SUPPORTED_FORMATS  # noqa

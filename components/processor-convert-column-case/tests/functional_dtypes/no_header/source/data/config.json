@@ -1,0 +1,10 @@
+{
+  "parameters": {
+    "convert_to": "uppercase"
+  },
+  "image_parameters": {},
+  "action": "run",
+  "shared_code_row_ids": [],
+  "storage": {},
+  "authorization": {}
+}

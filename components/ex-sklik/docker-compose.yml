@@ -1,0 +1,17 @@
+services:
+  dev:
+    image: keboola/sklik-extractor
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./:/code
+      - ./data:/data
+    environment:
+      - KBC_COMPONENT_RUN_MODE
+      - SKLIK_API_URL
+      - SKLIK_API_TOKEN
+      - SKLIK_API_USERNAME
+      - SKLIK_API_PASSWORD
+      - SKLIK_DATE_FROM
+      - SKLIK_DATE_TO

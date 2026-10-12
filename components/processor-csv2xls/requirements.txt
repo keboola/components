@@ -1,0 +1,8 @@
+keboola.component
+xlsxwriter==3.1.6
+# tests
+https://bitbucket.org/kds_consulting_team/datadirtest/get/1.5.1.zip#egg=datadirtest
+mock
+freezegun
+openpyxl
+pandas # only for functional tests

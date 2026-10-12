@@ -1,0 +1,108 @@
+{
+  "type": "object",
+  "title": "Google Cloud Storage Data Source",
+  "required": [],
+  "properties": {
+    "files": {
+      "type": "object",
+      "title": "Settings",
+      "propertyOrder": 1,
+      "properties": {
+        "bucket_name": {
+          "type": "string",
+          "title": "Bucket name",
+          "description": "Google Cloud Storage bucket name, e.g., my_gcs_bucket",
+          "enum": [],
+          "format": "select",
+          "options": {
+            "async": {
+              "label": "Load available buckets",
+              "action": "list_buckets"
+            },
+            "dependencies": {
+              "use_file_path": false
+            }
+          },
+          "uniqueItems": true,
+          "propertyOrder": 2,
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "file_names_array": {
+          "type": "array",
+          "title": "File names",
+          "description": "File names in the Google Cloud Storage bucket",
+          "format": "select",
+          "items": {
+            "enum": [],
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "options": {
+            "inputAttributes": {
+              "placeholder": "Download all files in the selected bucket"
+            },
+            "async": {
+              "label": "Load available files",
+              "action": "list_files"
+            },
+            "dependencies": {
+              "use_file_path": false
+            }
+          },
+          "minItems": 1,
+          "propertyOrder": 3
+        },
+        "use_file_path": {
+          "title": "Use file path",
+          "type": "boolean",
+          "propertyOrder": 1,
+          "format": "checkbox",
+          "description": "If checked, the file path or pattern will be used instead of the file names."
+        },
+        "file_name": {
+          "title": "File path",
+          "description": "The path to the file or files. Example: \"bucket/folder*/2023-*\"",
+          "type": "string",
+          "propertyOrder": 2,
+          "options": {
+            "dependencies": {
+              "use_file_path": true
+            }
+          }
+        },
+        "new_files_only": {
+          "title": "Download only new files",
+          "description": "If set to true, only files updated after the component's last run will be downloaded.",
+          "type": "boolean",
+          "propertyOrder": 4,
+          "format": "checkbox"
+        }
+      }
+    },
+    "destination": {
+      "type": "object",
+      "title": "Destination",
+      "propertyOrder": 5,
+      "options": {
+        "tooltip": "By default, this component stores results in File Storage. To convert them into tables, use a combination of processors. See examples in our documentation."
+      },
+      "properties": {
+        "custom_tag": {
+          "type": "string",
+          "title": "Custom tag (optional)",
+          "description": "One or more tags, separated by a comma, will be added to Keboola Storage for all downloaded files.",
+          "propertyOrder": 1
+        },
+        "permanent": {
+          "type": "boolean",
+          "title": "Permanent files (optional)",
+          "default": false,
+          "format": "checkbox",
+          "description": "If set to true, downloaded files will be stored in Keboola Storage permanently. Otherwise, they will be deleted after 14 days.",
+          "propertyOrder": 2
+        }
+      }
+    }
+  }
+}

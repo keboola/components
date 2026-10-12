@@ -1,0 +1,2 @@
+table_name,state,table_type,column_count,primary_index,schema,number_of_rows
+incremental_2_xxxx_background_table,Valid,DIMENSION,4,[first_name],"CREATE DIMENSION TABLE IF NOT EXISTS ""incremental_2_xxxx_background_table"" (""first_name"" text NOT NULL, ""last_name"" text NOT NULL, ""message"" text NOT NULL, ""pay"" int NOT NULL) PRIMARY INDEX ""first_name""",4

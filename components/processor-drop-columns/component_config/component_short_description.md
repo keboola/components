@@ -1,0 +1,1 @@
+Drop specified columns from output / input tables before they get into the platform or to the destination.

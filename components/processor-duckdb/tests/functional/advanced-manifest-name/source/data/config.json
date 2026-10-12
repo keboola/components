@@ -1,0 +1,10 @@
+{
+  "parameters": {
+    "mode": "advanced",
+    "input": ["cashier-data.csv"],
+    "queries": ["CREATE VIEW final AS SELECT * FROM 'cashier-data.csv' ORDER BY id"],
+    "output": ["final"]
+  },
+  "action": "run",
+  "storage": {}
+}

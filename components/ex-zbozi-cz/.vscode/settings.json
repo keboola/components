@@ -1,0 +1,9 @@
+{
+    "python.linting.flake8Enabled": true,
+    "python.linting.enabled": true,
+    "python.linting.flake8Args": [
+        "--config=${workspaceFolder}/flake8.cfg"
+    ],
+    "python.languageServer": "Pylance",
+    "python.formatting.provider": "yapf"
+}

@@ -1,0 +1,1 @@
+Google Cloud Natural Language API allows to extract text features such as sentiment, entities and mentions, sentences, syntax and category classification, using pre-trained machine learning models.

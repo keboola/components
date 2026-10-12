@@ -1,0 +1,52 @@
+{
+  "title": "Configuration Schema",
+  "type": "object",
+  "required": [
+    "#api_key",
+    "endpoints"
+  ],
+  "properties": {
+    "#api_key": {
+      "propertyOrder": 10,
+      "title": "Api key",
+      "type": "string",
+      "description": "API Key generated from the <a href='https://api.um.warszawa.pl/'>Warsaw Open Data Portal</a>",
+      "format": "password"
+    },
+    "endpoints": {
+      "propertyOrder": 20,
+      "title": "Endpoints",
+      "type": "array",
+      "description": "List of data that you want to fetch from the Warsaw Open Data Portal",
+      "format": "select",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "title": "Endpoints",
+        "properties": {},
+        "enum": [
+          "trees",
+          "groups_of_trees",
+          "forests",
+          "groups_of_shrubs",
+          "shrubs",
+          "municipal_waste_segregation",
+          "internet_access",
+          "purpose_of_computers"
+        ],
+        "options": {
+          "enum_titles": [
+            "Ekologia - Trees",
+            "Ekologia - Groups of trees",
+            "Ekologia - Forests",
+            "Ekologia - Groups of shrubs",
+            "Ekologia - Shrubs",
+            "Ekologia - Municipal waste segregation",
+            "Edukacja - Internet access",
+            "Edukacja - Purpose of computers"
+          ]
+        }
+      }
+    }
+  }
+}

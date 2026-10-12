@@ -1,0 +1,1 @@
+Extract data from Zboží.cz (http://zbozi.cz). Get your daily impressions, clicks, cost and conversion data.

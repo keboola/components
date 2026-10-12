@@ -1,0 +1,1 @@
+MAQL is an analytical language used by GoodData.

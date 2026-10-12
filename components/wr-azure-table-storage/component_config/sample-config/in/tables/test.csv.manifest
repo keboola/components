@@ -1,0 +1,8 @@
+{
+  "id": "in.c-main.orders",
+  "name": "orders",
+  "primary_key": [],
+  "columns": ["region", "order_id", "customer_name", "amount", "status"],
+  "metadata": [],
+  "column_metadata": {}
+}

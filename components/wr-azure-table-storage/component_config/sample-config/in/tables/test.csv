@@ -1,0 +1,5 @@
+region,order_id,customer_name,amount,status
+EU,ORD-001,Acme Corp,1500.00,shipped
+EU,ORD-002,Globex Inc,320.50,pending
+US,ORD-003,Initech,750.00,delivered
+US,ORD-004,Umbrella Ltd,9999.99,processing

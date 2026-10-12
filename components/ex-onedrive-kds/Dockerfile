@@ -1,0 +1,21 @@
+FROM python:3.14-slim AS base
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+ENV PYTHONIOENCODING=utf-8
+
+WORKDIR /code/
+COPY pyproject.toml uv.lock ./
+ENV UV_PROJECT_ENVIRONMENT="/usr/local/"
+RUN uv sync --no-dev --frozen
+
+COPY src/ src/
+COPY scripts/ scripts/
+
+FROM base AS test
+RUN uv sync --all-groups --frozen
+COPY tests/ tests/
+RUN uv run ruff check
+CMD ["uv", "run", "pytest"]
+
+FROM base AS production
+CMD ["python", "-u", "/code/src/component.py"]

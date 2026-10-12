@@ -1,0 +1,1 @@
+Application capable of executing stored procedures in Microsoft SQL Server databases. (Synapse, SQL Server, Azure, etc.)

@@ -1,0 +1,61 @@
+{
+    "name": "keboola/my-component",
+    "description": "MyComponent description",
+    "license": "MIT",
+    "require": {
+        "php": "^7.4",
+        "ext-json": "*",
+        "keboola/php-component": "^8.1",
+        "keboola/storage-api-client": "^10.14",
+        "psr/log": "^1.1",
+        "symfony/config": "^5.1"
+    },
+    "require-dev": {
+        "keboola/coding-standard": ">=7.0.2",
+        "keboola/datadir-tests": "^5.0",
+        "keboola/db-adapter-snowflake": "1.0.4",
+        "keboola/php-temp": "^2.0",
+        "php-parallel-lint/php-parallel-lint": "^1.2",
+        "phpstan/phpstan": "^0.12.14",
+        "phpunit/phpunit": "^9.0",
+        "symfony/process": "^5.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "Keboola\\DbWriter\\SnowflakeWorkspace\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Keboola\\DbWriter\\SnowflakeWorkspace\\Tests\\": "tests/phpunit/",
+            "Keboola\\DbWriter\\SnowflakeWorkspace\\FunctionalTests\\": "tests/functional/"
+        }
+    },
+    "scripts": {
+        "tests-phpunit": "phpunit",
+        "tests-datadir": "phpunit tests/functional",
+        "tests": [
+            "@tests-phpunit",
+            "@tests-datadir"
+        ],
+
+        "phpstan": "phpstan analyse ./src ./tests --level=max --no-progress -c phpstan.neon",
+        "phpcs": "phpcs -n --ignore=vendor --extensions=php .",
+        "phpcbf": "phpcbf -n --ignore=vendor --extensions=php .",
+        "phplint": "parallel-lint -j 10 --exclude vendor .",
+        "build": [
+            "@phplint",
+            "@phpcs",
+            "@phpstan",
+            "@tests"
+        ],
+        "ci": [
+            "@composer validate --no-check-publish --no-check-all",
+            "@build"
+        ]
+    },
+    "config": {
+        "sort-packages": true,
+        "optimize-autoloader": true
+    }
+}

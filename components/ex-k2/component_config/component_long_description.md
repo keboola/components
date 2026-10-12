@@ -1,0 +1,1 @@
+This component fetches defined data objects from the K2 API

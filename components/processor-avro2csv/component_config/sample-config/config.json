@@ -1,0 +1,9 @@
+{
+  "parameters": {
+    "debug": false,
+    "columns": [],
+    "raw_mode": true,
+    "extension_masK": "*.avro"
+  },
+  "image_parameters": {}
+}

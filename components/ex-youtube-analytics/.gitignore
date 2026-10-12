@@ -1,0 +1,13 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*.egg-info/
+.idea
+.vscode
+.DS_Store
+.ruff_cache
+.venv/
+venv/
+
+# kbc datafolder
+/data

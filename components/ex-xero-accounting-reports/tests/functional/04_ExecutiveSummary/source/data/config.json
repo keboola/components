@@ -1,0 +1,43 @@
+{
+  "storage": {
+    "input": {
+      "files": [],
+      "tables": []
+    },
+    "output": {
+      "tables": [],
+      "files": []
+    }
+  },
+  "parameters": {
+    "xero_tenant_ids": "",
+    "reports": [
+      {
+        "report_type": "ExecutiveSummary",
+        "date": "today",
+        "destination": {
+          "load_type": "full_load"
+        }
+      }
+    ]
+  },
+  "action": "run",
+  "authorization": {
+    "oauth_api": {
+      "credentials": {
+        "id": "1189628188",
+        "authorizedFor": "data_ca@keboolads.onmicrosoft.com",
+        "creator": {
+          "description": "zdenek.srotyr@keboola.com",
+          "id": "1125710"
+        },
+        "created": "2024-10-11T20:18:36.243Z",
+        "#data": "{\n  \"access_token\": \"dummy-expired-access-token\"\n, \"refresh_token\": \"dummy-refresh-token\"\n}",
+        "oauthVersion": "2.0",
+        "appKey": "TEST_APP_KEY",
+        "#appSecret": "TEST_APP_SECRET",
+        "isCustom": false
+      }
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "title": "Report Configuration",
+  "type": "object",
+  "required": [
+    "report_type",
+    "report_period"
+  ],
+  "properties": {
+    "report_type": {
+      "propertyOrder": 10,
+      "title": "Report type",
+      "type": "string",
+      "enum": [
+        "shop_statistics_by_category",
+        "shop_item_statistics",
+        "shop_aggregated_statistics"
+      ],
+      "description": "Which report type you want to extract."
+    },
+    "report_period": {
+      "title": "Reporting period",
+      "type": "object",
+      "description": "Must be less than 400 days ago. Maximum time elapsed between period start and end is 31 days. Rounded up to the next CET or CEST midnight or start of the next month respectively.",
+      "required": [
+        "period_start",
+        "period_end"
+      ],
+      "properties": {
+        "rtype": {
+          "type": "string",
+          "template": "{{report_type}}",
+          "watch": {
+            "report_type": "report_type"
+          },
+          "options": {
+            "hidden": true
+          }
+        },
+        "period_start": {
+          "propertyOrder": 30,
+          "default": "7 days ago",
+          "title": "Period start",
+          "type": "string",
+          "description": "Start date of the reporting period. In relative format eg. 3 days ago, yesterday, or exact date in format YYYY-MM-DD."
+        },
+        "period_end": {
+          "propertyOrder": 40,
+          "default": "yesterday",
+          "title": "Period end",
+          "type": "string",
+          "description": "End date of the reporting period. In relative format eg. 3 days ago, yesterday, or exact date in format YYYY-MM-DD."
+        },
+        "granularity": {
+          "propertyOrder": 60,
+          "title": "Time Granularity",
+          "type": "string",
+          "enum": [
+            "daily",
+            "monthly",
+            "entire_period"
+          ],
+          "options": {
+            "dependencies": {
+              "rtype": [
+                "shop_statistics_by_category",
+                "shop_item_statistics"
+              ]
+            }
+          },
+          "description": "What granularity should be used for the time dimension."
+        },
+        "granularity_agg": {
+          "propertyOrder": 60,
+          "required": true,
+          "title": "Time Granularity",
+          "type": "string",
+          "enum": [
+            "hourly",
+            "daily",
+            "monthly"
+          ],
+          "options": {
+            "dependencies": {
+              "rtype": "shop_aggregated_statistics"
+            }
+          },
+          "description": "What granularity should be used for the time dimension."
+        }
+      }
+    }
+  }
+}

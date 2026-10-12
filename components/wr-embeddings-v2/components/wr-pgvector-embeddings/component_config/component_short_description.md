@@ -1,0 +1,1 @@
+Writer for storing text embeddings in PostgreSQL databases with pgvector extension.

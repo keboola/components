@@ -1,0 +1,10 @@
+{
+    "parameters": {
+        "addFileName": true,
+        "selectSheets": [
+            "List1"
+        ],
+        "ignoreSheets": []
+    },
+    "action": "run"
+}

@@ -1,0 +1,2 @@
+original_table_name,new_table_name,original_table_cols_cnt,new_table_cols_cnt,original_table_rows_cnt,new_table_rows_cnt,number_of_intersect_cols,number_of_original_unq_cols,number_of_new_unq_cols,matched_on,duplicates_on_match_values,number_of_intersect_rows,number_of_original_unq_rows,number_of_new_unq_rows,number_of_rows_with_some_unequal,number_of_rows_with_all_equal,number_of_cols_with_some_unequal,number_of_cols_with_all_equal,total_number_of_values_unequal
+original.csv,new.csv,3,3,3,3,3,0,1,['id'],No,2,1,1,2,0,1,2,2

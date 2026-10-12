@@ -1,0 +1,140 @@
+{
+  "type": "object",
+  "title": "Parameters",
+  "required": [
+    "#token",
+    "#token_v1",
+    "organization",
+    "objects",
+    "date",
+    "incremental_load"
+  ],
+  "properties": {
+    "#token": {
+      "type": "string",
+      "format": "password",
+      "title": "API Token (for API v3)",
+      "propertyOrder": 100,
+      "description": "An API token which will be used in authentication for API v3. You can generate an API key by navigating to Configuration > System > API."
+    },
+    "#token_v1": {
+      "type": "string",
+      "format": "password",
+      "title": "API Token (for API v1)",
+      "propertyOrder": 150,
+      "description": "An API token which will be used in authentication for API v1. You can obtain an API key by navigating to Configuration > System > API."
+    },
+    "organization": {
+      "type": "string",
+      "title": "Organization Name",
+      "description": "Organization name, which is located in the URL. Usually, the URL is in format https://<ORGANIZATION>.ladesk.com, and only the organization name needs to be provided.",
+      "propertyOrder": 200
+    },
+    "objects": {
+      "title": "Objects to download",
+      "description": "A list of objects for which statistics will be downloaded. One or multiple objects can be specified.",
+      "type": "array",
+      "format": "select",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "agents",
+          "calls",
+          "companies",
+          "contacts",
+          "departments",
+          "tags",
+          "tickets",
+          "tickets_messages",
+          "tickets_history",
+          "agent_report",
+          "ranking_agents_report",
+          "agent_availability",
+          "agent_availability_chats",
+          "calls_availability",
+          "conversations"
+        ],
+        "type": "string",
+        "options": {
+          "enum_titles": [
+            "Agents (v3)",
+            "Calls (v3)",
+            "Companies (v3)",
+            "Contacts (v3)",
+            "Departments (v3)",
+            "Tags (v3)",
+            "Tickets (v3)",
+            "Tickets Messages (v3)",
+            "Tickets History (v3)",
+            "Agent Report (v1)",
+            "Ranking Agents Report (v1)",
+            "Agent Availability for Tickets (v1)",
+            "Agent Availability for Chats (v1)",
+            "Calls Availability (v1)",
+            "Conversations (v1)"
+          ]
+        }
+      },
+      "default": [
+        "agents",
+        "calls",
+        "contacts",
+        "tickets"
+      ],
+      "propertyOrder": 300
+    },
+    "date": {
+      "type": "object",
+      "title": "Date settings",
+      "description": "Setting date range for which the statistics will be downloaded.",
+      "format": "grid",
+      "required": [
+        "from",
+        "until"
+      ],
+      "properties": {
+        "from": {
+          "type": "string",
+          "title": "Start Date",
+          "default": "30 days ago",
+          "propertyOrder": 100,
+          "description": "Start date, from which the extractor will download data. Can be specified absolutely in format YYYY-MM-DD or relatively like 4 hours ago, 10 days ago, 3 months ago, etc."
+        },
+        "until": {
+          "type": "string",
+          "title": "End Date",
+          "default": "today",
+          "propertyOrder": 200,
+          "description": "End date, to which the extractor will download data. Can be specified absolutely in format YYYY-MM-DD or relatively like 4 hours ago, 10 days ago, 3 months ago, etc."
+        }
+      },
+      "propertyOrder": 400
+    },
+    "incremental_load": {
+      "type": "number",
+      "format": "text",
+      "enum": [
+        1,
+        0
+      ],
+      "uniqueItems": true,
+      "title": "Load Type",
+      "default": 1,
+      "options": {
+        "enum_titles": [
+          "Incremental Load",
+          "Full Load"
+        ]
+      },
+      "propertyOrder": 500
+    },
+      "fail_on_error": {
+      "type": "boolean",
+      "format": "checkbox",
+      "title": "Fail on error",
+      "default": true,
+      "propertyOrder": 600,
+        "description": "If set to false, entities that cannot be processed will not result in error, but will be skipped instead."
+    }
+  }
+}

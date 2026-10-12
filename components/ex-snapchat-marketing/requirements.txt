@@ -1,0 +1,7 @@
+https://bitbucket.org/kds_consulting_team/keboola-python-util-lib/get/0.2.4.zip#egg=kbc
+logging_gelf==0.0.18
+keboola.component==1.6.10
+mock~=4.0.3
+freezegun~=1.2
+keboola.http-client
+keboola.utils==1.1.0

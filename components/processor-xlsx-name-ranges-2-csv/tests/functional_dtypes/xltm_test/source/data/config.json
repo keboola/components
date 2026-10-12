@@ -1,0 +1,13 @@
+{
+    "definition": {
+        "component": "kds-team.processor-xlsx-name-ranges-2-csv"
+    },
+    "parameters": {
+    	    "range_names": [],
+    	    "range_patterns": [],
+            "continue_on_failure": 1,
+            "add_xls_filename": true,
+            "add_range_name": true
+	},
+  "image_parameters" : []
+}

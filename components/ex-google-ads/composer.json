@@ -1,0 +1,77 @@
+{
+    "name": "keboola/my-component",
+    "description": "MyComponent description",
+    "license": "MIT",
+    "require": {
+        "php": "^8.2",
+        "ext-json": "*",
+        "google/gax": "^1.24",
+        "google/protobuf": "^3.25",
+        "googleads/google-ads-php": "^33.6",
+        "guzzlehttp/guzzle": "^7.8",
+        "keboola/csv": "^4.0",
+        "keboola/php-component": "^9.4",
+        "keboola/retry": "^0.5.1",
+        "psr/log": "^3.0",
+        "symfony/config": "^6.3"
+    },
+    "require-dev": {
+        "keboola/coding-standard": "^15.0",
+        "keboola/datadir-tests": "^5.6",
+        "keboola/php-temp": "^2.0",
+        "php-parallel-lint/php-parallel-lint": "^1.3",
+        "phpstan/phpstan": "^1.10",
+        "phpunit/phpunit": "^9.6",
+        "symfony/process": "^6.3",
+        "vlucas/phpdotenv": "^5.6"
+    },
+    "autoload": {
+        "psr-4": {
+            "Keboola\\GoogleAds\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Keboola\\GoogleAds\\Tests\\": "tests/phpunit/",
+            "Keboola\\GoogleAds\\FunctionalTests\\": "tests/functional/"
+        }
+    },
+    "scripts": {
+        "tests-phpunit": "phpunit",
+        "tests-datadir": "phpunit tests/functional",
+        "tests": [
+            "@tests-phpunit",
+            "@tests-datadir"
+        ],
+
+        "phpstan": "phpstan analyse ./src ./tests --level=max --no-progress -c phpstan.neon",
+        "phpcs": "phpcs -n --ignore=vendor --extensions=php .",
+        "phpcbf": "phpcbf -n --ignore=vendor --extensions=php .",
+        "phplint": "parallel-lint -j 10 --exclude vendor .",
+        "build": [
+            "@phplint",
+            "@phpcs",
+            "@tests"
+        ],
+        "ci": [
+            "@composer validate --no-check-publish --no-check-all",
+            "@build"
+        ],
+        "ci-required": [
+            "@composer validate --no-check-publish --no-check-all",
+            "@phplint",
+            "@phpcs",
+            "@tests-phpunit"
+        ]
+    },
+    "scripts-descriptions": {
+        "ci-required": "Everything in \"ci\" except tests-datadir, which needs a reachable Google Ads test account. Used as the blocking CI step; tests-datadir runs as a separate non-blocking step."
+    },
+    "config": {
+        "sort-packages": true,
+        "optimize-autoloader": true,
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        }
+    }
+}

@@ -1,0 +1,30 @@
+{
+  "storage": {
+    "input": {
+      "files": [],
+      "tables": []
+    },
+    "output": {
+      "files": [],
+      "tables": []
+    }
+  },
+  "parameters": {
+    "credentials": {
+      "#api_key": "YOUR_API_KEY_HERE"
+    },
+    "report_settings": {
+    "eshop_id": "",
+    "date_from": "1 week ago",
+    "date_to": "now"
+    },
+    "destination": {
+      "table_name": ""
+    }
+
+  },
+  "action":"run",
+  "image_parameters": {
+    "syrup_url": "https://syrup.keboola.com/"
+  }
+}

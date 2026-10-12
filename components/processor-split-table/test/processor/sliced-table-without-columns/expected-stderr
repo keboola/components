@@ -1,0 +1,1 @@
+Error: the manifest "*/in/tables/table.csv.manifest" has no columns nor schema, either of them is required for the sliced table

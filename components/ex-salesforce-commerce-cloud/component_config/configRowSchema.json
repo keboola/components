@@ -1,0 +1,84 @@
+{
+  "title": "Salesforce Commerce Cloud Authentication",
+  "type": "object",
+  "required": [
+    "endpoint"
+  ],
+  "properties": {
+    "endpoint": {
+      "title": "Endpoint",
+      "type": "string",
+      "enum": [
+        "promotions",
+        "orders",
+        "source_code_groups",
+        "catalogs"
+      ],
+      "options": {
+        "enum_titles": [
+          "Promotions",
+          "Orders",
+          "Source Code Groups",
+          "Catalogs"
+        ]
+      },
+      "default": "Search analytics",
+      "propertyOrder": 10
+    },
+    "site_id": {
+      "title": "Site ID",
+      "type": "string",
+      "options": {
+        "dependencies": {
+          "endpoint": [
+            "orders",
+            "promotions",
+            "source_code_groups"
+          ]
+        }
+      },
+      "description": "Site ID is the name of the site for which you want to access data, for example RefArch or SiteGenesis. To see a list of sites in Business Manager, go to Administration > Sites > Manage Sites",
+      "propertyOrder": 20
+    },
+    "date_from": {
+      "title": "Last modified date from",
+      "type": "string",
+      "options": {
+        "dependencies": {
+          "endpoint": [
+            "orders"
+          ]
+        }
+      },
+      "description": "Data that has been modified since this date will be fetched. Either a relative date can be set eg. 3 days ago, or an exact date eg. 2022-01-01",
+      "propertyOrder": 30
+    },
+    "date_to": {
+      "title": "Last modified date to",
+      "type": "string",
+      "options": {
+        "dependencies": {
+          "endpoint": [
+            "orders"
+          ]
+        }
+      },
+      "description": "Data that has been modified until this date will be fetched. Either a relative date can be set eg. 'now', or an exact date eg. 2022-01-01",
+      "propertyOrder": 40
+    },
+    "use_created_date": {
+      "title": "Filter orders by created date instead of last modified date",
+      "type": "boolean",
+      "default": false,
+      "format": "checkbox",
+      "options": {
+        "dependencies": {
+          "endpoint": [
+            "orders"
+          ]
+        }
+      },
+      "propertyOrder": 50
+    }
+  }
+}

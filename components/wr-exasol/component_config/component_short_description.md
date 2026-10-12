@@ -1,0 +1,1 @@
+EXASOL is a high-performance, in-memory, MPP database specifically designed for analytics

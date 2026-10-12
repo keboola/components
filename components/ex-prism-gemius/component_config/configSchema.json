@@ -1,0 +1,323 @@
+{
+  "type": "object",
+  "title": "Gemius Prism extractor configuration",
+  "required": [
+    "project_ids",
+    "#api_token",
+    "sampled_reports",
+    "monitoring_reports"
+  ],
+  "properties": {
+    "project_ids": {
+      "type": "array",
+      "title": "Gemius Prism project IDs",
+      "description": "Array of Prism project ids (to be found in URL https://prism.gemius.com/app/projects/show/desktop?projectId=xxx) If left empty data for all available projects are downloaded - Note that multiple project IDs might not work with other configuration than sampled reports..",
+      "propertyOrder": 100,
+      "items": {
+        "type": "string",
+        "title": "ID"
+      }
+    },
+    "#api_token": {
+      "type": "string",
+      "title": "Gemius Prism API token",
+      "format": "password",
+      "propertyOrder": 200
+    },
+    "sampled_reports": {
+      "type": "array",
+      "propertyOrder": 380,
+      "title": "Sampled Report",
+      "description": "Sampled report table data for specified project and structure.",
+      "maxItems": 1,
+      "items": {
+        "format": "grid",
+        "type": "object",
+        "title": "config",
+        "required": [
+          "from_date",
+          "to_date",
+          "backfill_mode",
+          "structure_id",
+          "vsender_type",
+          "include_trends",
+          "metrics",
+          "custom_metrics",
+          "node_filters"
+        ],
+        "properties": {
+          "from_date": {
+            "type": "string",
+            "format": "string",
+            "title": "From Date [including]",
+            "description": "Date in YYYY-MM-DD format or dateparser string i.e. 5 days ago, 1 month ago, yesterday, etc.",
+            "propertyOrder": 300
+          },
+          "to_date": {
+            "type": "string",
+            "format": "string",
+            "title": "To date [excluding]",
+            "default": "today",
+            "description": "Date in YYYY-MM-DD format or dateparser string i.e. 5 days ago, 1 month ago, yesterday, etc.",
+            "propertyOrder": 350
+          },
+          "backfill_mode": {
+            "type": "object",
+            "format": "grid",
+            "required": [
+              "backfill_enabled",
+              "backfill_max_window"
+            ],
+            "title": "Backfill mode",
+            "description": "If backfill mode is enabled, each consecutive run of the component will continue from the end of the last run period, until current date is reached. The size of the backfill window is used to specify the maximum chunk of the interval that will be used in one run.",
+            "propertyOrder": 355,
+            "properties": {
+              "backfill_enabled": {
+                "type": "number",
+                "enum": [
+                  0,
+                  1
+                ],
+                "default": 0,
+                "options": {
+                  "enum_titles": [
+                    "No",
+                    "Yes"
+                  ]
+                }
+              },
+              "backfill_max_window": {
+                "type": "number",
+                "title": "Size of the backfill window in days",
+                "description": "Set maximum number of days that will be used to split the reported interval and used in one call. "
+              }
+            }
+          },
+          "structure_id": {
+            "type": "string",
+            "title": "Structure ID",
+            "description": "Gemius Prism structure ID [Try 1 if not sure]",
+            "propertyOrder": 460
+          },
+          "vsender_type": {
+            "enum": [
+              "thirdpartycookie",
+              "browserid"
+            ],
+            "type": "string",
+            "title": "Vsender Type",
+            "description": "",
+            "default": "browserid",
+            "propertyOrder": 470
+          },
+          "node_filters": {
+            "type": "array",
+            "description": "Required node path as found in URL structure. Without the end node - e.g. portal.cz/show/myshow",
+            "propertyOrder": 500,
+            "items": {
+              "format": "grid",
+              "type": "string",
+              "title": "Node",
+              "required": [
+                "node"
+              ],
+              "properties": {
+                "node": {
+                  "type": "string",
+                  "title": "Node",
+                  "description": "Required node path as found in URL structure. Without the end node - e.g. portal.cz/show/myshow",
+                  "propertyOrder": 1000
+                }
+              }
+            },
+            "title": "Required Nodes"
+          },
+          "include_trends": {
+            "type": "number",
+            "propertyOrder": 510,
+            "enum": [
+              0,
+              1
+            ],
+            "default": 0,
+            "options": {
+              "enum_titles": [
+                "No",
+                "Yes"
+              ]
+            }
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "format": "grid",
+              "type": "object",
+              "title": "Metric",
+              "required": [
+                "metric",
+                "modificator"
+              ],
+              "properties": {
+                "metric": {
+                  "enum": [
+                    "NoVt",
+                    "TotTm",
+                    "NoPV",
+                    "NoBc",
+                    "TotC",
+                    "TotRv",
+                    "NoEn",
+                    "NoEx",
+                    "NoC",
+                    "NoVr",
+                    "NetSV",
+                    "StTm",
+                    "AvVpVr",
+                    "AvVIntr",
+                    "AvVL",
+                    "ROI",
+                    "TotPr",
+                    "AvCt",
+                    "AvRv",
+                    "CRt",
+                    "VrTmAv",
+                    "PVTmAv",
+                    "VTmAv",
+                    "BR",
+                    "NoA",
+                    "NoRpVr",
+                    "EnR",
+                    "ExR",
+                    "AvNetSVVr",
+                    "NoCVr",
+                    "CVrRt",
+                    "StNoVid",
+                    "AvStNoViV",
+                    "AvStTmVid",
+                    "StRt",
+                    "GrossSV",
+                    "SpotSV",
+                    "NetST",
+                    "SpotST",
+                    "CNoEv",
+                    "CNoUVal",
+                    "CNoPV",
+                    "CNoA",
+                    "CNoVt",
+                    "CSuVal"
+                  ],
+                  "type": "string",
+                  "title": "Metric",
+                  "description": "Sampled report metric",
+                  "propertyOrder": 1000
+                },
+                "modificator": {
+                  "enum": [
+                    "none",
+                    "change",
+                    "share",
+                    "share_in_total",
+                    "change_in_percentage"
+                  ],
+                  "type": "string",
+                  "title": "Mdificator",
+                  "description": "Metric modificator",
+                  "default": "daily",
+                  "propertyOrder": 2000
+                }
+              }
+            },
+            "title": "Metrics",
+            "description": "Choose metrics to download or leave empty to get all supported metrics."
+          },
+          "custom_metrics": {
+            "type": "array",
+            "items": {
+              "format": "grid",
+              "type": "object",
+              "title": "Custom Metric",
+              "required": [
+                "metricId",
+                "modificator"
+              ],
+              "properties": {
+                "metricId": {
+                  "type": "number",
+                  "title": "Custom Metric ID",
+                  "description": "Custom metric ID.",
+                  "default": 0,
+                  "propertyOrder": 1000
+                },
+                "modificator": {
+                  "enum": [
+                    "none",
+                    "change",
+                    "share",
+                    "share_in_total",
+                    "change_in_percentage"
+                  ],
+                  "type": "string",
+                  "title": "Modificator",
+                  "description": "Metric modificator",
+                  "default": "daily",
+                  "propertyOrder": 2000
+                }
+              }
+            },
+            "title": "Custom metrics"
+          }
+        }
+      }
+    },
+    "monitoring_reports": {
+      "type": "array",
+      "propertyOrder": 380,
+      "title": "Monitoring Report",
+      "description": "Data for all nodes definded in data structure for given period type.",
+      "maxItems": 1,
+      "items": {
+        "format": "grid",
+        "type": "object",
+        "title": "config",
+        "required": [
+          "vsender_type",
+          "period",
+          "report_id"
+        ],
+        "properties": {
+          "report_id": {
+            "type": "string",
+            "title": "Report ID",
+            "description": "Gemius Prism Monitoring report id",
+            "propertyOrder": 460
+          },
+          "vsender_type": {
+            "enum": [
+              "thirdpartycookie",
+              "browserid"
+            ],
+            "type": "string",
+            "title": "Vsender Type",
+            "description": "",
+            "default": "browserid",
+            "propertyOrder": 470
+          },
+          "period": {
+            "type": "string",
+            "title": "Period",
+            "propertyOrder": 475,
+            "enum": [
+              "CURRENT_DAY",
+              "PREVIOUS_DAY",
+              "CURRENT_WEEK",
+              "PREVIOUS_WEEK",
+              "CURRENT_MONTH",
+              "PREVIOUS_MONTH"
+            ],
+            "default": "CURRENT_WEEK"
+          }
+        }
+      }
+    }
+  }
+}

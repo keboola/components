@@ -1,0 +1,40 @@
+{
+  "files": {},
+  "hash_algorithm": "sha256",
+  "tables": {
+    "faktura-vydana.csv": {
+      "columns": [
+        "id",
+        "lastUpdate",
+        "kod",
+        "stavUhrK",
+        "datVyst",
+        "datSplat",
+        "sumCelkem",
+        "sumZalohy",
+        "sumZalohyMen",
+        "sumCelkemMen",
+        "zbyvaUhraditMen",
+        "zbyvaUhradit",
+        "mena",
+        "mena_ref",
+        "mena_showAs",
+        "firma",
+        "firma_ref",
+        "firma_showAs",
+        "popis",
+        "stavUhrK_showAs"
+      ],
+      "hash": "sha256:3b00b77ab6dbb26c468167678f39bda6b9535cb934afc217541fe5fe9777904a",
+      "row_count": 9,
+      "size_bytes": 1772
+    },
+    "faktura-vydana.csv.manifest": {
+      "columns": null,
+      "hash": "sha256:9f50e431410c27044d920740cdf0bb81f3127259af9e9bb70e0629998c8904f3",
+      "row_count": null,
+      "size_bytes": 3124
+    }
+  },
+  "version": "1.0"
+}

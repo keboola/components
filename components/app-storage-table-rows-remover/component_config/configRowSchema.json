@@ -1,0 +1,75 @@
+{
+  "type": "object",
+  "title": "extractor configuration",
+  "required": [
+    "bucket_id",
+    "table_ids"
+  ],
+  "properties": {
+    "bucket_id": {
+      "type": "string",
+      "title": "Storage Bucket",
+      "enum": [],
+      "minLength": 1,
+      "options": {
+        "async": {
+          "label": "Re-load buckets",
+          "action": "get_buckets"
+        }
+      },
+      "propertyOrder": 1
+    },
+    "table_ids": {
+      "type": "array",
+      "title": "Storage Tables",
+      "description": "Storage Tables where to perform the delete.",
+      "items": {
+        "enum": [],
+        "type": "string",
+        "minLength": 5,
+        "title": "Table ID"
+      },
+      "format": "select",
+      "uniqueItems": true,
+      "options": {
+        "async": {
+          "label": "Re-load tables",
+          "action": "get_tables"
+        }
+      },
+      "propertyOrder": 10
+    },
+    "where_clause": {
+      "propertyOrder": 100,
+      "type": "object",
+      "title": "Condition",
+      "required": [
+        "key",
+        "operation",
+        "value"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "title": "Column Name",
+          "propertyOrder": 1
+        },
+        "operation": {
+          "type": "string",
+          "title": "Comparison operator",
+          "enum": [
+            "eq"
+          ],
+          "default": "eq",
+          "propertyOrder": 10
+        },
+        "value": {
+          "type": "string",
+          "title": "Value",
+          "description": "Columns with evaluated to this value will be deleted.",
+          "propertyOrder": 100
+        }
+      }
+    }
+  }
+}

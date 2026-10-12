@@ -1,0 +1,20 @@
+{
+  "storage": {
+    "input": {
+      "files": [],
+      "tables": []
+    },
+    "output": {
+      "files": [],
+      "tables": []
+    }
+  },
+  "parameters": {
+    "environment": "us",
+    "tenant": "acme",
+    "username": "svc@example.com",
+    "#password": "replace-with-a-real-password",
+    "table": "booking",
+    "load_type": "full_load"
+  }
+}

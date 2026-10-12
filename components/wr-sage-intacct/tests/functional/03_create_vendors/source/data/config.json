@@ -1,0 +1,37 @@
+{
+  "action": "run",
+  "parameters": {
+    "authorization": {
+      "#client_id": "DUMMY_CLIENT_ID",
+      "#client_secret": "DUMMY_CLIENT_SECRET",
+      "username": "Admin@dummy_company|dummy_entity"
+    },
+    "endpoint": "accounts-payable/vendor",
+    "write_mode": "create",
+    "field_mapping": [
+      {
+        "source_column": "vendor_id",
+        "destination_field": "id"
+      },
+      {
+        "source_column": "vendor_name",
+        "destination_field": "name"
+      },
+      {
+        "source_column": "tax_id",
+        "destination_field": "taxId"
+      }
+    ],
+    "batch_size": 2,
+    "continue_on_error": false
+  },
+  "storage": {
+    "input": {
+      "tables": [
+        {
+          "destination": "vendors_create.csv"
+        }
+      ]
+    }
+  }
+}

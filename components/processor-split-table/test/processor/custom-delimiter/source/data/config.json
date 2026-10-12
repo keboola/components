@@ -1,0 +1,8 @@
+{
+  "parameters": {
+    "mode": "rows",
+    "rowsPerSlice": 123,
+    "gzip": false,
+    "inputSizeThreshold": "0B"
+  }
+}

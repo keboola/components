@@ -1,0 +1,190 @@
+{
+  "destination": "in.c-case-convert-test.captured_columns",
+  "incremental": false,
+    "primary_key": [
+    "first_name",
+    "last_name"
+  ],
+  "metadata": [
+    {
+      "key": "KBC.name",
+      "value": "contacts"
+    },
+    {
+      "key": "KBC.sanitizedName",
+      "value": "contacts"
+    },
+    {
+      "key": "KBC.schema",
+      "value": "dbo"
+    },
+    {
+      "key": "KBC.catalog",
+      "value": "testing"
+    },
+    {
+      "key": "KBC.type",
+      "value": "BASE TABLE"
+    }
+  ],
+  "column_metadata": {
+    "first_name": [
+      {
+        "key": "KBC.datatype.type",
+        "value": "nvarchar"
+      },
+      {
+        "key": "KBC.datatype.nullable",
+        "value": false
+      },
+      {
+        "key": "KBC.datatype.basetype",
+        "value": "STRING"
+      },
+      {
+        "key": "KBC.datatype.length",
+        "value": "255"
+      },
+      {
+        "key": "KBC.sourceName",
+        "value": "first_name"
+      },
+      {
+        "key": "KBC.sanitizedName",
+        "value": "first_name"
+      },
+      {
+        "key": "KBC.primaryKey",
+        "value": false
+      },
+      {
+        "key": "KBC.uniqueKey",
+        "value": false
+      },
+      {
+        "key": "KBC.ordinalPosition",
+        "value": 1
+      }
+    ],
+    "last_name": [
+      {
+        "key": "KBC.datatype.type",
+        "value": "nvarchar"
+      },
+      {
+        "key": "KBC.datatype.nullable",
+        "value": false
+      },
+      {
+        "key": "KBC.datatype.basetype",
+        "value": "STRING"
+      },
+      {
+        "key": "KBC.datatype.length",
+        "value": "255"
+      },
+      {
+        "key": "KBC.sourceName",
+        "value": "last_name"
+      },
+      {
+        "key": "KBC.sanitizedName",
+        "value": "last_name"
+      },
+      {
+        "key": "KBC.primaryKey",
+        "value": false
+      },
+      {
+        "key": "KBC.uniqueKey",
+        "value": false
+      },
+      {
+        "key": "KBC.ordinalPosition",
+        "value": 2
+      }
+    ],
+    "email_address": [
+      {
+        "key": "KBC.datatype.type",
+        "value": "nvarchar"
+      },
+      {
+        "key": "KBC.datatype.nullable",
+        "value": false
+      },
+      {
+        "key": "KBC.datatype.basetype",
+        "value": "STRING"
+      },
+      {
+        "key": "KBC.datatype.length",
+        "value": "255"
+      },
+      {
+        "key": "KBC.sourceName",
+        "value": "email_address"
+      },
+      {
+        "key": "KBC.sanitizedName",
+        "value": "email_address"
+      },
+      {
+        "key": "KBC.primaryKey",
+        "value": false
+      },
+      {
+        "key": "KBC.uniqueKey",
+        "value": false
+      },
+      {
+        "key": "KBC.ordinalPosition",
+        "value": 3
+      }
+    ],
+    "company": [
+      {
+        "key": "KBC.datatype.type",
+        "value": "nvarchar"
+      },
+      {
+        "key": "KBC.datatype.nullable",
+        "value": false
+      },
+      {
+        "key": "KBC.datatype.basetype",
+        "value": "STRING"
+      },
+      {
+        "key": "KBC.datatype.length",
+        "value": "255"
+      },
+      {
+        "key": "KBC.sourceName",
+        "value": "company"
+      },
+      {
+        "key": "KBC.sanitizedName",
+        "value": "company"
+      },
+      {
+        "key": "KBC.primaryKey",
+        "value": false
+      },
+      {
+        "key": "KBC.uniqueKey",
+        "value": false
+      },
+      {
+        "key": "KBC.ordinalPosition",
+        "value": 4
+      }
+    ]
+  },
+  "columns": [
+    "first_name",
+    "last_name",
+    "email_address",
+    "company"
+  ]
+}

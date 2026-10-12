@@ -1,0 +1,9 @@
+{
+  "parameters": {
+    "mode": "advanced",
+    "input": ["cashier-data.csv"],
+    "queries": []
+  },
+  "action": "run",
+  "storage": {}
+}

@@ -1,0 +1,7 @@
+{
+  "parameters": {
+    "compression": "gzip"
+  },
+  "image_parameters": {
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "parameters": {
+    "report_settings": {
+      "report_types": [
+        "channel_cards_a1"
+      ]
+    },
+    "on_behalf_of_content_owner": false
+  },
+  "authorization": {
+    "oauth_api": {
+      "id": "67275add-f474-4c57-83ae-b6dba8499dcd",
+      "version": 3
+    }
+  }
+}

@@ -1,0 +1,24 @@
+__pycache__/
+.DS_Store
+.idea
+.ruff_cache
+.venv
+.vscode
+*.py[cod]
+*.egg-info
+venv
+.claude
+.DS_Store
+
+# kbc datafolder
+/data
+
+# vcr datadirtesting
+secrets.json
+secrets.env
+*.env
+tests/functional/*/source/data/out/
+# Ignore runtime artifacts under the test input dir, but keep state.json — it is a
+# committed input fixture for incremental tests (e.g. the last_run watermark in 03).
+tests/functional/*/source/data/in/*
+!tests/functional/*/source/data/in/state.json

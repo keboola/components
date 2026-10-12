@@ -1,0 +1,123 @@
+{
+  "type": "object",
+  "title": "Parameters",
+  "required": [
+    "username",
+    "#token",
+    "organization_id",
+    "organization_url",
+    "datasets",
+    "incremental",
+    "since"
+  ],
+  "properties": {
+    "username": {
+      "type": "string",
+      "title": "Username",
+      "description": "A username to Atlassian Cloud; usually an email.",
+      "minLength": 1,
+      "propertyOrder": 100
+    },
+    "#token": {
+      "type": "string",
+      "format": "password",
+      "title": "API Token",
+      "description": "An API token to Atlassian Cloud.</br>A token can be generated in <a href='https://id.atlassian.com/manage/api-tokens' target='_blank'>manage your account</a> section.",
+      "propertyOrder": 200
+    },
+    "organization_id": {
+      "type": "string",
+      "title": "Organization ID",
+      "description": "An ID of the organization, for which the data will be downloaded. Can be found in the first part of the URL, i.e. <a href='https://<organization_id>.atlassian.net'>https://&ltorganization_id&gt.atlassian.net</a>.",
+      "propertyOrder": 300
+    },
+    "organization_url": {
+      "type": "string",
+      "title": "Organization URL",
+      "description": "URL which will be used to download data from your organization.",
+      "template": "https://{{org_id}}.atlassian.net",
+      "watch": {
+        "org_id": "organization_id"
+      },
+      "propertyOrder": 325
+    },
+    "since": {
+      "type": "string",
+      "title": "Date Range",
+      "description": "Date, since when the data will be downloaded. Can be specified absolutely (e.g. '2020-01-01') or relatively (e.g. '2 days ago', '1 month ago').",
+      "default": "3 days ago",
+      "propertyOrder": 350
+    },
+    "datasets": {
+      "type": "array",
+      "format": "select",
+      "title": "Datasets",
+      "description": "To fetch Issues Changelogs and Issues Comments, the Issues is also required.",
+      "uniqueItems": true,
+      "items": {
+        "options": {
+          "enum_titles": [
+            "Issues",
+            "Issues Changelogs",
+            "Worklogs",
+            "Boards & Sprints",
+            "Issues Comments",
+            "Organizations",
+            "Servicedesks & Customers (experimental endpoint)"
+          ]
+        },
+        "enum": [
+          "issues",
+          "issues_changelogs",
+          "worklogs",
+          "boards_n_sprints",
+          "comments",
+          "organizations",
+          "servicedesks_and_customers"
+        ],
+        "type": "string"
+      },
+      "default": [
+        "issues",
+        "worklogs"
+      ],
+      "propertyOrder": 400
+    },
+    "custom_jql": {
+      "type": "array",
+      "format": "table",
+      "title": "Custom JQL",
+      "uniqueItems": true,
+      "propertyOrder": 500,
+      "items": {
+        "type": "object",
+        "title": "JQL",
+        "properties": {
+          "table_name": {
+            "type": "string",
+            "title": "Table name"
+          },
+          "jql": {
+            "type": "string",
+            "title": "JQL"
+          }
+        }
+      }
+    },
+    "incremental": {
+      "type": "number",
+      "title": "Load Type",
+      "enum": [
+        1,
+        0
+      ],
+      "options": {
+        "enum_titles": [
+          "Incremental Load",
+          "Full Load"
+        ]
+      },
+      "propertyOrder": 600
+    }
+  }
+}

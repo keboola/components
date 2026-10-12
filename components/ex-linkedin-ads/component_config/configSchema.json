@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "title": "LinkedIn Ads Extractor",
+  "properties": {
+    "debug": {
+      "type": "boolean",
+      "title": "Debug Mode",
+      "description": "Enable verbose debug logging. Useful for diagnosing issues — leave off in production.",
+      "default": false,
+      "propertyOrder": 2
+    }
+  }
+}

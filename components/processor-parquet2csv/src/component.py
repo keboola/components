@@ -1,0 +1,153 @@
+import logging
+import os
+from collections import OrderedDict
+from typing import List, Optional
+
+from duckdb import DuckDBPyConnection, connect
+from keboola.component import ComponentBase, UserException
+from keboola.component.dao import BaseType, ColumnDefinition
+from pydantic import BaseModel, Field
+
+
+class ComponentConfig(BaseModel):
+    table_name: str = Field(..., description="Name of the output table")
+    columns: List[str] = Field(default_factory=list, description="List of columns to include")
+    incremental: bool = Field(default=False, description="Whether to run in incremental mode")
+    primary_keys: List[str] = Field(default_factory=list, description="List of primary key columns")
+    include_filename: bool = Field(default=False, description="Whether to include filename column")
+    file_mask: str = Field(default="*.parquet", description="File mask for parquet files")
+    debug: bool = Field(default=False, description="Enable debug logging")
+    fill_empty_values: bool = Field(default=False, description="Fill empty values with defaults")
+    mode: Optional[str] = Field(default="fast", description="Mode for backward compatibility")
+
+
+DUCK_DB_DIR = os.path.join(os.environ.get("TMPDIR", "/tmp"), "duckdb")
+DUCK_DB_MAX_MEMORY = "768MB"
+
+
+class Component(ComponentBase):
+    def __init__(self):
+        super().__init__()
+        params = self.configuration.parameters
+        config = ComponentConfig(**params)
+
+        self.table_name = config.table_name
+        self.columns = config.columns
+        self.incremental = config.incremental
+        self.primary_keys = config.primary_keys
+        self.include_filename = config.include_filename
+        self.file_mask = config.file_mask
+        self.debug = config.debug
+        self.fill_empty_values = config.fill_empty_values or (config.mode == "fill")
+        self.mode = config.mode
+        self.duck = self.__init_duckdb()
+
+    @staticmethod
+    def __init_duckdb() -> DuckDBPyConnection:
+        os.makedirs(DUCK_DB_DIR, exist_ok=True)
+        config = {
+            "temp_directory": DUCK_DB_DIR,
+            "threads": "1",
+            "max_memory": DUCK_DB_MAX_MEMORY,
+        }
+        return connect(config=config)
+
+    def _convert_dtypes(self, dtype) -> BaseType:
+        dtype = str(dtype).upper()
+
+        if dtype == "NUMBER":
+            return BaseType.float()
+
+        if dtype in [
+            "TINYINT",
+            "SMALLINT",
+            "INTEGER",
+            "BIGINT",
+            "HUGEINT",
+            "UTINYINT",
+            "USMALLINT",
+            "UINTEGER",
+            "UBIGINT",
+            "UHUGEINT",
+        ]:
+            return BaseType.integer()
+
+        if dtype in ["REAL", "DECIMAL"]:
+            return BaseType.numeric()
+
+        if dtype == "DOUBLE":
+            return BaseType.float()
+
+        if dtype in ["BOOLEAN", "BOOL"]:
+            return BaseType.boolean()
+
+        if dtype in [
+            "TIMESTAMP",
+            "TIMESTAMP_NS",
+            "TIMESTAMP WITH TIME ZONE",
+            "DATETIME",
+        ]:
+            return BaseType.timestamp()
+
+        if dtype == "DATE":
+            return BaseType.date()
+
+        if dtype in ["VARCHAR", "STRING", "CHAR", "TEXT"]:
+            return BaseType.string()
+
+        return BaseType.string()
+
+    def process(self):
+        table_path = os.path.join(self.tables_out_path, self.table_name)
+        os.makedirs(os.path.dirname(table_path), exist_ok=True)
+
+        parquet_glob = os.path.join(self.files_in_path, "**", self.file_mask)
+        union_by_name_param = ", union_by_name=true" if self.mode in ("fill", "strict") else ""
+        selected_columns = ", ".join(self.columns) if self.columns else "*"
+        selected_columns += ", filename" if self.include_filename and selected_columns != "*" else ""
+
+        stage_query = f"CREATE VIEW stage AS SELECT {selected_columns} FROM read_parquet('{parquet_glob}', filename=True{union_by_name_param})"  # noqa: E501
+        self.duck.execute(stage_query)
+
+        if self.include_filename:
+            self.duck.execute("""
+            CREATE VIEW out AS
+            (SELECT * EXCLUDE (filename), CONCAT('/', PARSE_FILENAME(filename)) AS parquet_filename
+            FROM stage)
+            """)
+        else:
+            self.duck.execute("CREATE VIEW out AS (SELECT * EXCLUDE (filename) FROM stage)")
+
+        self.duck.execute(f"COPY out TO '{table_path}' (HEADER FALSE, DELIMITER ',')")
+
+        # Build manifest
+        table_meta = self.duck.execute("""DESCRIBE out;""").fetchall()
+        schema = OrderedDict({c[0]: ColumnDefinition(data_types=self._convert_dtypes(c[1])) for c in table_meta})
+
+        out_table = self.create_out_table_definition(
+            self.table_name,
+            schema=schema,
+            primary_key=self.primary_keys,
+            incremental=self.incremental,
+            has_header=False,
+        )
+
+        self.write_manifest(out_table)
+
+    def run(self):
+        self.process()
+
+
+"""
+        Main entrypoint
+"""
+if __name__ == "__main__":
+    try:
+        comp = Component()
+        comp.execute_action()
+    except UserException as exc:
+        logging.exception(exc)
+        exit(1)
+    except Exception as exc:
+        logging.exception(exc)
+        exit(2)

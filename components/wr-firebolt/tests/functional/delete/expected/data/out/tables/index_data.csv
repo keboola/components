@@ -1,0 +1,2 @@
+index_name,table_name,type,expression
+primary_delete_from_2_xxxx_background_table,delete_from_2_xxxx_background_table,primary,['first_name']

@@ -1,0 +1,11 @@
+{
+  "incremental": false,
+  "write_always": false,
+  "delimiter": ",",
+  "enclosure": "\"",
+  "columns": [
+    "CUBE",
+    "vydavky",
+    "vydavky_"
+  ]
+}

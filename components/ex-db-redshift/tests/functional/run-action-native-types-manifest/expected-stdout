@@ -1,0 +1,7 @@
+Creating PDO connection to "pgsql:dbname=%s;port=5439;host=%s".
+Exporting "sales" to "in.c-main.escaping".
+Exported "7" rows to "in.c-main.escaping".
+Exporting "sales" to "in.c-main.sales".
+Exported "10" rows to "in.c-main.sales".
+Exporting "auto-increment-timestamp" to "in.c-main.auto-increment-timestamp".
+Exported "6" rows to "in.c-main.auto-increment-timestamp".

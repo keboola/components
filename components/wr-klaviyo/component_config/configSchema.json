@@ -1,0 +1,40 @@
+{
+    "type": "object",
+    "title": "extractor configuration",
+    "required": [
+        "#api_token",
+        "endpoint",
+        "list_id"
+    ],
+    "properties": {
+        "#api_token": {
+            "type": "string",
+            "title": "API token",
+            "format": "password",
+            "propertyOrder": 100
+        },
+        "endpoint": {
+            "type": "string",
+            "title": "Endpoint",
+            "propertyOrder": 200,
+            "enum": [
+                "add_update_profile",
+                "subscribe_profiles_to_list",
+                "add_profiles_to_list"
+            ],
+            "options": {
+                "enum_titles": [
+                    "Update Profile Attributes",
+                    "Subscribe Profiles to List",
+                    "Add Profiles to List"
+                ]
+            }
+        },
+        "list_id": {
+            "type": "string",
+            "title": "List ID",
+            "propertyOrder": 300,
+            "description": "Required when Endpoint [Subscribe Profiles to List] or [Add Profiles to List] is selected."
+        }
+    }
+}

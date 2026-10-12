@@ -1,0 +1,25 @@
+{
+    "title": "Parameters",
+    "type": "object",
+    "required": [
+        "#apiKey",
+        "businessUnits"
+    ],
+    "properties": {
+        "#apiKey": {
+            "type": "string",
+            "description": "API Key for TrustPilot.",
+            "format": "password",
+            "title": "API Key"
+        },
+        "businessUnits": {
+            "type": "string",
+            "format": "textarea",
+            "options": {
+                "input_height": "100px"
+            },
+            "title": "Business Units",
+            "description": "Comma or new line separated list of business units. IDs or names can be provided."
+        }
+    }
+}

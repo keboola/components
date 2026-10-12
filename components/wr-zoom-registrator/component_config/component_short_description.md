@@ -1,0 +1,1 @@
+Application ingests list of people to be registered to specific Zoom Webinar and processes this registration.

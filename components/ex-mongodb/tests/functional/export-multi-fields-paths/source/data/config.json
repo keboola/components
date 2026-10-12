@@ -1,0 +1,27 @@
+{
+  "parameters": {
+    "db": {
+      "host": "mongodb",
+      "port": 27017,
+      "database": "test"
+    },
+    "collection": "restaurants",
+    "query": "{borough : \"Bronx\", cuisine: \"Bakery\", \"address.zipcode\": \"10452\"}",
+    "tableName": "export-multi-fields-paths",
+    "mapping": {
+      "_id.$oid": {
+        "type": "column",
+        "mapping": {
+          "destination": "id"
+        }
+      },
+      "name": {
+        "type": "column",
+        "mapping": {
+          "destination": "name"
+        }
+      }
+    },
+    "mode": "mapping"
+  }
+}

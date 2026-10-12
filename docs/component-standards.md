@@ -1,0 +1,45 @@
+# Component standards
+
+The repository holds components of every age: Python 3.6 to 3.14, PHP 5.6 to 8.5, flake8 or ruff, phpcs, phpstan,
+some with no tests. We do not rewrite them all. We keep them working and move each one toward one target, one step
+at a time, measured by `tools/component audit`.
+
+## The rules
+
+1. **Respect the component's own toolchain.** Run its own checks (`tools/component verify <folder>`); never apply
+   another stack's linter or formatter to it.
+2. **Ratchet, never regress.** A change must not lower the folder's audit score (`ci-ok` will enforce it; planned).
+3. **Upgrades are their own PR.** Moving a component to the target (uv, ruff, Python 3.13, phpstan, tests) is a
+   separate PR with its own CHANGELOG line, not a side effect of a feature or fix.
+4. **New components start at the target** (`component-developer:component-get-started` scaffolds it).
+5. **A component that cannot be rebuilt is broken.** `tools/component verify` fails when the base image's package
+   mirrors are gone (for example `python:3.8.5-slim`). Fix the base image before any other change to it.
+
+## Target: Python
+
+Source of truth: the `component-developer` plugin, skill `component-defaults` (tracks
+`cookiecutter-python-component`). Deviations need a reason in the PR.
+
+- `pyproject.toml` + `uv.lock`, `requires-python = "~=3.13.0"`, Docker base `python:3.13-slim`, uv in the image.
+- `keboola-component` for the platform interface; typed configuration (pydantic).
+- `ruff` (line length 120, `extend-select = ["I", "UP"]`) for lint and format; `ty` for types; pre-commit with ruff.
+- Tests: `pytest` with `keboola.datadirtest` functional tests in `tests/functional`; VCR cassettes for HTTP APIs.
+- `scripts/build_n_test.sh`: `ruff check`, then `pytest`. Compose services `dev` and `test`.
+
+## Target: PHP
+
+- A supported PHP 8.x image (8.2 or newer), `keboola/php-component`.
+- `composer ci` = validate, `phpcs` (Keboola coding standard), `phpstan`, `phpunit`; it runs in the compose service.
+
+## Everything else
+
+- `component.yml` and `CHANGELOG.md` in every folder ([release](release.md)).
+- A non-empty `component_config/configSchema.json` when the component has a configuration form (an empty `{}` wipes
+  the live schema on deploy).
+- No legacy CI files (`.travis.yml`, `bitbucket-pipelines.yml`); the root CI builds and releases.
+
+## Audit
+
+`tools/component audit <folder>` (or `--all`, `--json`) scores a folder on these points: release metadata,
+changelog, Python on uv, ruff, ty, Python 3.13+, PHP 8.2+, phpstan, tests, datadir tests, config schema, no legacy CI.
+Points that do not apply to a stack count as met. The score is a direction, not a gate for old code.

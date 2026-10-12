@@ -1,0 +1,41 @@
+{
+  "baseUrl": {
+    "function": "concat",
+    "args": [
+     "https://",
+     {
+      "attr": "host"
+     },
+     ".flexibee.eu:5434/c/",
+      {
+        "attr": "domain"
+      },
+      "/"
+    ]
+  },
+  "authentication": {
+    "type": "basic"
+  },
+  "retryConfig": {
+    "http": {
+      "retryHeader": "RetryAfter",
+      "codes": [
+        400
+      ]
+    },
+    "maxRetries": 10
+  },
+  "http": {
+    "defaultOptions": {
+      "headers": {
+        "Accept": "application/json"
+      }
+    }
+  },
+  "pagination": {
+    "method": "offset",
+    "offsetParam": "start",
+    "limit": "100",
+    "limitParam": "limit"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "type": "object",
+  "title": "Data source configuration",
+  "properties": {
+    "settings": {
+      "type": "object",
+      "title": "Settings",
+      "propertyOrder": 1,
+      "properties": {
+        "file_path": {
+          "type": "string",
+          "title": "File path",
+          "default": "*",
+          "propertyOrder": 1,
+          "description": "Source file path. You can use `*` as a wildcard."
+        },
+        "include_subfolders": {
+          "type": "boolean",
+          "format": "checkbox",
+          "title": "Include subfolders",
+          "default": true,
+          "description": "When enabled (the default, and the long-standing behaviour), the file path is used as a starting folder and the filename is matched in every subfolder below it too. Because downloaded files are stored flat, same-named files in different subfolders overwrite each other. Uncheck this to match the filename only in the folder you specified. Note that paths with a wildcard before the filename (for example db_exports/2022_*/*.csv) can only work with subfolders included; the job fails with an explanatory error if you disable this option for such a path.",
+          "propertyOrder": 2
+        },
+        "new_files_only": {
+          "type": "boolean",
+          "format": "checkbox",
+          "title": "New files only",
+          "default": false,
+          "description": "Every job stores the timestamp of the last downloaded file, and a subsequent job can pick up from there.",
+          "propertyOrder": 3
+        }
+      }
+    },
+    "destination": {
+      "type": "object",
+      "title": "Destination",
+      "propertyOrder": 2,
+      "properties": {
+        "custom_tag": {
+          "type": "string",
+          "title": "Custom tag (optional)",
+          "description": "Adds a custom tag to Keboola Storage for all downloaded files.",
+          "propertyOrder": 1
+        },
+        "permanent": {
+          "type": "boolean",
+          "title": "Permanent files",
+          "default": false,
+          "format": "checkbox",
+          "description": "If set to true, downloaded files will be stored in Keboola Storage permanently. Otherwise, they will be deleted after 14 days.",
+          "propertyOrder": 2
+        }
+      }
+    }
+  }
+}

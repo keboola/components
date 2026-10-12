@@ -1,0 +1,2 @@
+Creating ODBC connection to "DRIVER=Db2;HOSTNAME=db2;PORT=50000;DATABASE=SAMPLE;PROTOCOL=TCPIP;".
+Exporting "simple" to "in.c-main.simple".

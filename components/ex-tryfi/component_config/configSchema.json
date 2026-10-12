@@ -1,0 +1,82 @@
+{
+  "type": "object",
+  "title": "TryFi Extractor Configuration",
+  "required": [
+    "username",
+    "#password",
+    "extraction_type"
+  ],
+  "properties": {
+    "username": {
+      "type": "string",
+      "title": "TryFi Account Email",
+      "description": "Your TryFi account email address",
+      "format": "trim",
+      "propertyOrder": 1
+    },
+    "#password": {
+      "type": "string",
+      "title": "Password",
+      "description": "Your TryFi account password",
+      "format": "password",
+      "propertyOrder": 2
+    },
+    "test_connection": {
+      "type": "button",
+      "format": "sync-action",
+      "title": "Test Connection",
+      "propertyOrder": 3,
+      "options": {
+        "async": {
+          "label": "TEST CONNECTION",
+          "action": "testConnection"
+        }
+      }
+    },
+    "extraction_type": {
+      "type": "string",
+      "title": "Extraction Type",
+      "description": "Type of data to extract from TryFi API",
+      "enum": ["pets", "activity", "activity_history"],
+      "options": {
+        "enum_titles": [
+          "Pet Information",
+          "Activity Summary (Current Daily/Weekly/Monthly)",
+          "Activity History (Daily records up to 90 days)"
+        ]
+      },
+      "default": "pets",
+      "propertyOrder": 10
+    },
+    "days_limit": {
+      "type": "integer",
+      "title": "Days to Retrieve",
+      "description": "Number of days of activity history to retrieve (maximum ~90 days)",
+      "default": 30,
+      "minimum": 1,
+      "maximum": 90,
+      "propertyOrder": 15,
+      "options": {
+        "dependencies": {
+          "extraction_type": "activity_history"
+        }
+      }
+    },
+    "incremental": {
+      "type": "boolean",
+      "title": "Incremental Loading",
+      "description": "Enable incremental loading (updates existing data based on primary keys)",
+      "default": false,
+      "format": "checkbox",
+      "propertyOrder": 20
+    },
+    "debug": {
+      "type": "boolean",
+      "title": "Debug Mode",
+      "description": "Enable verbose debug logging",
+      "default": false,
+      "format": "checkbox",
+      "propertyOrder": 100
+    }
+  }
+}

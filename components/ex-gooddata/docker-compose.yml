@@ -1,0 +1,19 @@
+version: "2"
+
+services:
+
+  tests:
+    build: .
+    image: keboola/gooddata-extractor
+    tty: true
+    stdin_open: true
+    command: composer build
+    volumes:
+      - ./:/code
+      - ./data:/data
+    working_dir: /code
+    environment:
+      - EX_GD_PASSWORD
+      - EX_GD_PROJECT
+      - EX_GD_USERNAME
+      - EX_GD_HOST

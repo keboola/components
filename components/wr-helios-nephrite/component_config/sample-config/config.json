@@ -1,0 +1,38 @@
+{
+  "storage": {
+    "input": {
+      "files": [],
+      "tables": [
+        {
+          "source": "in.c-test.invoices",
+          "destination": "invoices.csv"
+        }
+      ]
+    },
+    "output": {
+      "files": [],
+      "tables": []
+    }
+  },
+  "parameters": {
+    "acknowledge": true,
+    "connection": {
+      "api_url": "https://api.helios.example.com",
+      "#username": "your-username",
+      "#password": "your-password"
+    },
+    "entity_name": "invoices",
+    "folder_id": null,
+    "field_mapping": [
+      {
+        "source_column": "id",
+        "destination_field": "documentNumber"
+      },
+      {
+        "source_column": "amount",
+        "destination_field": "totalAmount"
+      }
+    ],
+    "debug": false
+  }
+}

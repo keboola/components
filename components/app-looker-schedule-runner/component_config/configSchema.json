@@ -1,0 +1,31 @@
+{
+    "type": "object",
+    "title": "Scheduler Configuration",
+    "required": [
+        "client_id",
+        "#client_secret",
+        "looker_host_url"
+    ],
+    "properties": {
+        "client_id": {
+            "type": "string",
+            "title": "Client ID",
+            "minLength": 1,
+            "propertyOrder": 100
+        },
+        "#client_secret": {
+            "type": "string",
+            "title": "Client Secret",
+            "minLenght": 1,
+            "propertyOrder": 200
+        },
+        "looker_host_url": {
+            "type": "string",
+            "title": "Looker Host URL",
+            "default": "https://",
+            "minLength": 1,
+            "propertyOrder": 400,
+            "description": "Full Looker URL. Please include '/' at the very end of the address"
+        }
+    }
+}

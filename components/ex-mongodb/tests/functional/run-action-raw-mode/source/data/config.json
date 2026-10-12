@@ -1,0 +1,16 @@
+{
+  "parameters": {
+    "db": {
+      "host": "mongodb",
+      "port": 27017,
+      "database": "test"
+    },
+    "tableName": "restaurants",
+    "collection": "restaurants",
+    "query": "{borough: \"Bronx\", \"address.street\": \"Westchester Avenue\"}",
+    "sort": "{_id: 1}",
+    "limit": 3,
+    "incremental": true,
+    "mode": "raw"
+  }
+}

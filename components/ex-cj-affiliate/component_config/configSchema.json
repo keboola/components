@@ -1,0 +1,89 @@
+{
+    "title": "Parameters",
+    "type": "object",
+    "required": [
+        "#apiToken",
+        "advOrPub",
+        "entityId",
+        "recordsQuery",
+        "dateFrom",
+        "dateTo",
+        "incremental"
+    ],
+    "properties": {
+        "#apiToken": {
+            "type": "string",
+            "format": "password",
+            "title": "Personal Access Token",
+            "description": "The personal access token authorizing requests to the API. A token can be created in <a href='https://developers.cj.com/account/personal-access-tokens'>CJ Developer Portal</a>.",
+            "propertyOrder": 100
+        },
+        "advOrPub": {
+            "type": "string",
+            "uniqueItems": true,
+            "enum": [
+                "advertiser",
+                "publisher"
+            ],
+            "default": "advertiser",
+            "propertyOrder": 200,
+            "title": "Advertiser or Publisher",
+            "description": "Choose whether to use \"advertiserCommissions\" endpoint or \"publisherCommissions\" endpoint."
+        },
+        "entityId": {
+            "type": "array",
+            "format": "table",
+            "title": "Entity IDs",
+            "description": "IDs of entities, for which to download commissions. Un-authorized entities are ignored.",
+            "items": {
+                "title": "ID",
+                "type": "string"
+            },
+            "propertyOrder": 300
+        },
+        "recordsQuery": {
+            "type": "string",
+            "format": "textarea",
+            "options": {
+                "input_height": "100px"
+            },
+            "default": "commissionId advertiserId advCommissionAmountAdvCurrency items { sku } verticalAttributes {age}",
+            "propertyOrder": 700,
+            "title": "Query",
+            "description": "A valid records query that will be sent to CJ's API. Refer to <a href='https://developers.cj.com/graphql/reference/Commission%20Detail'>CJ's Developer portal</a> for valid query fields and correct specification."
+        },
+        "dateFrom": {
+            "type": "string",
+            "title": "Start Date",
+            "description": "Lower boundary of the date window, for which the commissions should be downloaded.</br></br>Accepted values:<ul><li><font color='red'>yesterday</font> - sets parameter to yesterday's date,</li><li><font color='red'>X day(s) ago</font> - sets parameter to relative date from today,</li><li>absolute date in format <font color='red'>YYYY-MM-DD</font>.",
+            "propertyOrder": 400,
+            "default": "7 days ago"
+        },
+        "dateTo": {
+            "type": "string",
+            "title": "End Date",
+            "description": "Upper boundary of the date window, for which the commissions should be downloaded.</br></br>Accepted values:<ul><li><font color='red'>now</font>, <font color='red'>today</font> or blank - sets parameter to today's date,</li><li><font color='red'>yesterday</font> - sets parameter to yesterday's date,</li><li><font color='red'>X day(s) ago</font> - sets parameter to relative date from today,</li><li>absolute date in format <font color='red'>YYYY-MM-DD</font>.",
+            "propertyOrder": 500,
+            "default": "now"
+        },
+        "dateField": {
+            "title": "Date window field",
+            "type": "string",
+            "enum": [
+                "EventDate",
+                "LockingDate",
+                "PostingDate"
+            ],
+            "default": "EventDate",
+            "propertyOrder": 550,
+            "description": "Select one of the available filtering arguments. Refer to <a href='https://developers.cj.com/graphql/reference/Commission%20Detail'>CJ's Developer portal</a>"
+        },
+        "incremental": {
+            "type": "boolean",
+            "title": "Incremental Load",
+            "description": "If set to <font color='red'>true</font>, incremental load will be utilized. Otherwise, full load to storage is performed.",
+            "default": true,
+            "propertyOrder": 600
+        }
+    }
+}

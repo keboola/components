@@ -1,0 +1,1 @@
+{"incremental": true, "primary_key": ["uid"], "columns": ["uid", "type", "tags", "merchantUid", "location_address_street", "location_address_city", "location_address_zip", "location_address_country", "location_address_unid", "location_coordinates_lat", "location_coordinates_long", "url", "googlePlaceId"]}

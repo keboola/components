@@ -1,0 +1,1 @@
+This application can be used to emit Keboola's metadata into Datahub instance.

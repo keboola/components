@@ -1,0 +1,91 @@
+{
+    "type": "object",
+    "title": "Parameters",
+    "required": [
+        "url",
+        "request_type",
+        "headers",
+        "params",
+        "graphql_query",
+        "graphql_variables"
+    ],
+    "properties": {
+        "url": {
+            "type": "string",
+            "title": "Request URL",
+            "minLength": 8,
+            "propertyOrder": 100,
+            "format": "url",
+            "default": "https://"
+        },
+        "request_type": {
+            "type": "string",
+            "title": "Request Method",
+            "enum": [
+                "POST",
+                "PUT",
+                "PATCH"
+            ],
+            "default": "POST",
+            "propertyOrder": 200
+        },
+        "user_parameters": {
+            "type": "string",
+            "title": "Custom User Parameters",
+            "description": "Custom user parameters needed for the request headers and parameters",
+            "propertyOrder": 300
+
+        },
+        "headers": {
+            "type": "string",
+            "title": "Request Headers",
+            "default": "{}",
+            "propertyOrder": 500,
+            "format": "json",
+            "description": "Valid JSON format required."
+        },
+        "params": {
+            "type": "string",
+            "title": "Request Parameters",
+            "default": "{}",
+            "propertyOrder": 600,
+            "format": "json",
+            "description": "Valid JSON format required."
+        },
+        "graphql_query": {
+            "type": "string",
+            "title": "GraphQL Query",
+            "propertyOrder": 700,
+            "format": "textarea"
+        },
+        "graphql_variables": {
+            "type": "array",
+            "title": "GraphQL Variables",
+            "descriptions": "Variables required for the GraphQL Query",
+            "propertyOrder": 800,
+            "format": "table",
+            "uniqueItems": true,
+            "minLength": 1,
+            "items": {
+                "type": "object",
+                "title": "Variable",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "title": "Name"
+                    },
+                    "datatype": {
+                        "type": "string",
+                        "title": "DataType",
+                        "default": "STRING",
+                        "enum": [
+                            "STRING",
+                            "INTEGER",
+                            "FLOAT"
+                        ]
+                    }
+                }
+            }
+        }
+    }
+}

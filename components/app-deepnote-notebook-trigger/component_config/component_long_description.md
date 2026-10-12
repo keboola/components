@@ -1,0 +1,1 @@
+This component enables you to trigger the running of a specified notebook in Deepnote.

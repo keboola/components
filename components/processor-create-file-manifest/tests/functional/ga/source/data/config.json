@@ -1,0 +1,80 @@
+{
+  "storage": {
+    "input": {
+      "files": [],
+      "tables": [
+        {
+          "source": "in.c-test.test",
+          "destination": "test.csv",
+          "limit": 50,
+          "columns": [],
+          "where_values": [],
+          "where_operator": "eq"
+        }
+      ]
+    },
+    "output": {
+      "files": [],
+      "tables": []
+    }
+  },
+  "parameters": {
+    "encrypted": false,
+    "tags": [
+      "GA"
+    ],
+    "tag_functions": [
+      {
+        "function": "filename_split",
+        "args": [
+          "_"
+        ],
+        "optional_args": {
+          "position": 0,
+          "tag_prefix": "ga_key:"
+        }
+      },
+      {
+        "function": "regex_groups_match",
+        "args": [
+          ".+([12]\\d{3}(0[1-9]|1[0-2])(0[1-9]|[12]\\d|3[01]))\\.avro"
+        ],
+        "optional_args": {
+          "position": 0,
+          "tag_prefix": "date:"
+        }
+      },
+
+      {
+        "function": "file_name",
+        "optional_args": {
+          "tag_prefix": "file_name:"
+        }
+      }
+    ],
+    "is_permanent": true,
+    "notify": false,
+    "debug": true
+  },
+  "image_parameters": {
+    "syrup_url": "https://syrup.keboola.com/"
+  },
+  "authorization": {
+    "oauth_api": {
+      "id": "OAUTH_API_ID",
+      "credentials": {
+        "id": "main",
+        "authorizedFor": "Myself",
+        "creator": {
+          "id": "1234",
+          "description": "me@keboola.com"
+        },
+        "created": "2016-01-31 00:13:30",
+        "#data": "{\"refresh_token\":\"XXXXX-TOKEN\"}",
+        "oauthVersion": "2.0",
+        "appKey": "12345",
+        "#appSecret": "123qwe-CiN"
+      }
+    }
+  }
+}

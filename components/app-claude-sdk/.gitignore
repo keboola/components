@@ -1,0 +1,28 @@
+__pycache__/
+.DS_Store
+.idea
+.ruff_cache
+.venv
+.vscode
+*.py[cod]
+*.egg-info
+venv
+.claude
+# but DO commit the project-level guardrail (settings + hooks); keep settings.local.json ignored
+!.claude/
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
+!.claude/hooks/**
+.DS_Store
+
+# kbc datafolder
+/data
+
+# vcr datadirtesting
+secrets.json
+tests/functional/*/source/data/out/
+tests/functional/*/source/data/in/
+
+# local build-lifecycle tracker (never committed)
+docs/superpowers/*-lifecycle.md

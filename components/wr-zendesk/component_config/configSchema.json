@@ -1,0 +1,66 @@
+{
+    "type": "object",
+    "title": "Configuration",
+    "required": [
+        "email",
+        "#api_token",
+        "domain",
+        "full_url",
+        "function"
+    ],
+    "properties": {
+        "email": {
+            "type": "string",
+            "title": "Login Email",
+            "propertyOrder": 100,
+            "minLength": 1
+        },
+        "#api_token": {
+            "type": "string",
+            "title": "API token",
+            "format": "password",
+            "propertyOrder": 200,
+            "minLength": 1
+        },
+        "domain": {
+            "type": "string",
+            "title": "Zendesk Domain",
+            "default": "DOMAIN",
+            "propertyOrder": 300,
+            "minLength": 1
+        },
+        "full_url": {
+            "type": "string",
+            "title": "Zendesk URL",
+            "template": "https://{{domain}}.zendesk.com",
+            "watch": {
+                "domain": "domain"
+            },
+            "description": "This is generated automatically from 'Zendesk Domain'.",
+            "propertyOrder": 400
+        },
+        "function": {
+            "type": "string",
+            "title": "Function",
+            "propertyOrder": 500,
+            "enum": [
+                "CREATE",
+                "UPDATE"
+            ],
+            "options": {
+                "enum_titles": [
+                    "CREATE",
+                    "UPDATE"
+                ]
+            },
+            "default": "CREATE"
+        },
+        "continue_on_error": {
+            "type": "boolean",
+            "title": "Continue on Error",
+            "propertyOrder": 600,
+            "description": "Marks, if the writer should continue writing data, if an error with any record occured.",
+            "default": false
+        }
+    }
+}

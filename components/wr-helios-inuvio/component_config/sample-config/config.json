@@ -1,0 +1,33 @@
+{
+  "storage": {
+    "input": {
+      "tables": [
+        {
+          "source": "in.c-main.organizations",
+          "destination": "organizations.csv",
+          "columns": ["name", "city"]
+        }
+      ]
+    },
+    "output": {
+      "tables": []
+    }
+  },
+  "parameters": {
+    "connection": {
+      "server": "http://localhost:8080",
+      "username": "your-helios-user",
+      "#password": "",
+      "database": "HEE_Helios_001"
+    },
+    "browse": "Organizace (1)",
+    "write_mode": "create",
+    "key_field": "",
+    "field_mapping": [
+      {"source_column": "name", "destination_field": "TabCisOrg.Nazev"},
+      {"source_column": "city", "destination_field": "TabCisOrg.Misto"}
+    ],
+    "continue_on_error": false,
+    "debug": false
+  }
+}

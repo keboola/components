@@ -1,0 +1,1 @@
+This component allows you to create, delete, and update passes in YourPass.

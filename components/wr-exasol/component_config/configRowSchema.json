@@ -1,0 +1,101 @@
+{
+  "title": "Table settings",
+  "type": "object",
+  "required": [
+    "dbName"
+  ],
+  "properties": {
+    "dbName": {
+      "type": "string",
+      "title": "Table name",
+      "description": "Name of table in Exasol",
+      "propertyOrder": 10
+    },
+    "primaryKey": {
+      "type": "string",
+      "title": "Primary key",
+      "description": "Primary key for table in Exasol, only one is allowed",
+      "propertyOrder": 12
+    },
+    "caseSensitive": {
+            "type": "string",
+            "title": "Case sensitive",
+            "enum": [
+              "Case sensitive",
+              "Non case sensitive"
+            ],
+            "default":  "Case sensitive",
+            "propertyOrder": 60
+          },
+    "items": {
+      "type": "array",
+      "format": "grid",
+      "title": "Columns",
+      "propertyOrder": 30,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "title": "Column",
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Column name",
+            "propertyOrder": 40
+          },
+          "dbName": {
+            "type": "string",
+            "title": "Exasol column name",
+            "description": "Name of column in Exasol table",
+            "propertyOrder": 50
+          },
+          "type": {
+            "type": "string",
+            "title": "Data type",
+            "enum": [
+              "BIGINT",
+              "BOOLEAN",
+              "DATE",
+              "DOUBLE",
+              "DOUBLE PRECISION",
+              "FLOAT",
+              "INT",
+              "INTEGER",
+              "TIMESTAMP",
+              "VARCHAR(256)"
+            ],
+            "default": "VARCHAR(256)",
+            "propertyOrder": 60
+          },
+          "nullable": {
+            "type": "boolean",
+            "format": "checkbox",
+            "title": "Nullable",
+            "propertyOrder": 70
+          }
+        }
+      }
+    },
+    "loading_options": {
+      "type": "object",
+      "title": "Loading Options",
+      "propertyOrder": 190,
+      "format": "grid",
+      "required": [
+        "load_type"
+      ],
+      "properties": {
+        "load_type": {
+          "type": "string",
+          "enum": [
+            "Full Load",
+            "Incremental Update"
+          ],
+          "default": " Full Load",
+          "title": "Load type",
+          "description": "If set to Incremental update, duplicate rows will be replaced and new rows will be inserted. Full load overwrites the destination table each time",
+          "propertyOrder": 200
+        }
+      }
+    }
+  }
+}

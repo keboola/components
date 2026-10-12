@@ -1,0 +1,54 @@
+{
+  "title": "Authorization settings",
+  "type": "object",
+  "properties": {
+    "db": {
+      "type": "object",
+      "title": "Exasol Authorization",
+      "propertyOrder": 1,
+      "required": [
+        "user",
+        "host",
+        "port",
+        "schema"
+      ],
+      "properties": {
+        "user": {
+          "type": "string",
+          "title": "Username",
+          "propertyOrder": 10
+        },
+        "#refresh_token": {
+          "type": "string",
+          "title": "Personal Access Token",
+          "description": "Enter if you are accessing SaaS version of Exasol",
+          "propertyOrder": 20
+        },
+        "#password": {
+          "type": "string",
+          "title": "Password",
+          "description": "Enter if you are accessing non-SaaS version of Exasol",
+          "propertyOrder": 25
+        },
+        "host": {
+          "type": "string",
+          "title": "Host",
+          "description": "Host link eg. xyz.xyz.exasol.com ",
+          "propertyOrder": 30
+        },
+        "port": {
+          "type": "string",
+          "title": "Port",
+          "default" : "8563",
+          "propertyOrder": 110
+        },
+        "schema": {
+          "type": "string",
+          "title": "Schema",
+          "description": "Name of schema in exasol",
+          "propertyOrder": 120
+        }
+      }
+    }
+  }
+}

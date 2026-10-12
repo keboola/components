@@ -1,0 +1,1 @@
+Trigger refresh of particular schemas defined in DWHM app configuration.

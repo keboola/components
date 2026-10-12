@@ -1,0 +1,1 @@
+https://github.com/keboola/component-wr-premier/blob/main/LICENSE.md

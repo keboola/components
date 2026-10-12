@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""One entry point for every component, whatever its stack.
+
+Components keep their own toolchain (Python 3.7-3.14, PHP 5.6-8.5, flake8 or ruff, phpcs, ...). This tool runs
+each component's *own* checks the way its old CI did, inside its own container, so an agent never has to guess.
+
+    tools/component changed [--base origin/main]   folders touched by this branch (plus uncommitted changes)
+    tools/component info <folder>                  stack profile and the exact commands verify/format would run
+    tools/component verify <folder>... | --changed lint + tests of the component, in its container
+    tools/component format <folder>... | --changed autofix where the stack has one (ruff on uv components)
+    tools/component build <folder>... | --changed  docker build only
+    tools/component test-tag                       image tag for platform testing: <branch>-<short sha>
+    tools/component audit <folder>... | --all      score against docs/component-standards.md
+
+Command resolution: `commands:` in the folder's component.yml wins (set it when detection is wrong), otherwise
+the profile is detected from the files in the folder. Exit code is non-zero if any folder fails.
+"""
+
+import argparse
+import json
+import re
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+def _repo_root():
+    """The repo you run this from (its components/), so a repo that includes this kit as a submodule
+    (keboola/components-private, kit in public/) works on its own components. Falls back to this kit's repo."""
+    res = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    top = Path(res.stdout.strip()) if res.returncode == 0 else None
+    return top if top and (top / "components").is_dir() else Path(__file__).resolve().parents[1]
+
+
+ROOT = _repo_root()
+COMPONENTS = ROOT / "components"
+
+
+def sh(cmd, cwd=None, check=False, capture=False):
+    res = subprocess.run(cmd, cwd=cwd, shell=isinstance(cmd, str), text=True, capture_output=capture)
+    if check and res.returncode:
+        sys.exit(res.returncode)
+    return res
+
+
+# ---------------------------------------------------------------- component.yml (tiny reader, no PyYAML needed)
+
+
+def read_component_yml(folder):
+    """Return the top-level scalars and the `commands:` map of component.yml (enough for this tool)."""
+    path = COMPONENTS / folder / "component.yml"
+    data = {"commands": {}}
+    if not path.exists():
+        return data
+    section = None
+    for raw in path.read_text().splitlines():
+        line = raw.split(" #", 1)[0].rstrip() if not raw.lstrip().startswith("#") else ""
+        if not line:
+            continue
+        if not line.startswith(" "):
+            key, _, value = line.partition(":")
+            section = key.strip()
+            if value.strip():
+                data[section] = value.strip().strip('"')
+        elif section == "commands":
+            key, _, value = line.strip().partition(":")
+            data["commands"][key.strip()] = value.strip().strip('"').strip("'")
+    return data
+
+
+# ---------------------------------------------------------------- profile detection
+
+
+def compose_file(path):
+    for name in ("docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml"):
+        if (path / name).exists():
+            return path / name
+    return None
+
+
+def compose_services(path):
+    f = compose_file(path)
+    return re.findall(r"^  ([A-Za-z0-9_.-]+):\s*(?:&\S+)?\s*$", f.read_text(errors="ignore"), re.M) if f else []
+
+
+def composer_scripts(path):
+    try:
+        return json.loads((path / "composer.json").read_text()).get("scripts", {}) or {}
+    except (OSError, ValueError):
+        return {}
+
+
+def detect(folder):
+    """Return (profile, {verb: command}) for a folder. Commands run with the folder as working directory."""
+    path = COMPONENTS / folder
+    explicit = read_component_yml(folder)["commands"]
+    services = compose_services(path)
+    has = lambda name: (path / name).exists()  # noqa: E731
+    pyproject = (path / "pyproject.toml").read_text(errors="ignore") if has("pyproject.toml") else ""
+    cmds = {}
+
+    if read_component_yml(folder).get("release") == "template" or (has("templates") and not has("Dockerfile")):
+        profile = "generic-extractor-template"
+        cmds["verify"] = "python3 -c \"import json,pathlib,sys; [json.loads(p.read_text()) for p in pathlib.Path('.').rglob('*.json')]\""
+    elif has("uv.lock"):
+        profile = "python-uv"
+        steps = ["uv sync --frozen --quiet"]
+        if "[tool.ruff" in pyproject or has("ruff.toml") or has(".ruff.toml") or "ruff" in pyproject:
+            steps.append("uv run --frozen ruff check")  # what the components' own CI ran; formatting is `format`
+        if "[tool.ty" in pyproject or re.search(r"\bty\b", pyproject):
+            steps.append("uv run --frozen ty check")
+        if "pytest" in pyproject:
+            steps.append("uv run --frozen python -m pytest -q")
+        else:
+            steps.append("uv run --frozen python -m unittest discover -s tests")
+        cmds["verify"] = " && ".join(steps)
+        if "ruff" in pyproject or has("ruff.toml") or has(".ruff.toml"):
+            # {files} = the Python files this branch changed in the folder; never reformat a whole legacy component
+            cmds["format"] = "uv run --frozen ruff format {files} && uv run --frozen ruff check --fix --exit-zero {files}"
+    elif "test" in services and (has("scripts/build_n_test.sh") or has("requirements.txt") or has("pyproject.toml")):
+        profile = "python-docker"
+        cmds["verify"] = "docker compose build --quiet && docker compose run --rm test"
+    elif has("composer.json"):
+        profile = "php-docker"
+        scripts = composer_scripts(path)
+        target = "ci" if "ci" in scripts else ("tests" if "tests" in scripts else None)
+        svc = "app" if "app" in services else ("dev" if "dev" in services else None)
+        if target and svc:
+            # `dev` mounts the source over the image, so install dependencies inside the container first
+            install = "composer install --no-interaction --quiet && " if svc == "dev" else ""
+            cmds["verify"] = (
+                f"docker compose build --quiet && docker compose run --rm {svc} sh -c {shlex.quote(install + 'composer ' + target)}"
+            )
+        elif has("Dockerfile"):
+            cmds["verify"] = "docker build -q ."
+    elif has("Dockerfile"):
+        profile = "docker-only"
+        cmds["verify"] = "docker build -q ."
+    else:
+        profile = "none"
+
+    if has("Dockerfile"):
+        cmds.setdefault("build", "docker build -q .")
+    cmds.update(explicit)
+    return ("explicit+" if explicit else "") + profile, cmds
+
+
+# ---------------------------------------------------------------- folders
+
+
+def all_folders():
+    return sorted(p.name for p in COMPONENTS.iterdir() if p.is_dir())
+
+
+def changed_files(base):
+    """Paths changed on this branch against base, plus uncommitted and untracked files (repo-relative)."""
+    diff = sh(["git", "diff", "--name-only", f"{base}...HEAD"], cwd=ROOT, capture=True).stdout.splitlines()
+    dirty = sh(["git", "status", "--porcelain", "--untracked-files=all"], cwd=ROOT, capture=True).stdout.splitlines()
+    return sorted({f for f in diff + [line[3:] for line in dirty] if f})
+
+
+def changed_folders(base):
+    out = set()
+    for f in changed_files(base):
+        parts = f.split("/")
+        if len(parts) > 2 and parts[0] == "components" and (COMPONENTS / parts[1]).is_dir():
+            out.add(parts[1])
+    return sorted(out)
+
+
+def changed_py_files(folder, base):
+    prefix = f"components/{folder}/"
+    return [f[len(prefix):] for f in changed_files(base) if f.startswith(prefix) and f.endswith(".py") and (ROOT / f).exists()]
+
+
+def resolve(args):
+    if getattr(args, "all", False):
+        return all_folders()
+    if getattr(args, "changed", False):
+        return changed_folders(args.base)
+    unknown = [f for f in args.folders if not (COMPONENTS / f).is_dir()]
+    if unknown:
+        sys.exit(f"unknown folder(s): {', '.join(unknown)} (see components/, or search catalog.json for an app ID)")
+    return args.folders
+
+
+# ---------------------------------------------------------------- verbs
+
+
+def run_verb(verb, folders, base="origin/main"):
+    if not folders:
+        print(f"{verb}: no component folders to run")
+        return 0
+    failed = []
+    for folder in folders:
+        profile, cmds = detect(folder)
+        cmd = cmds.get(verb)
+        if not cmd:
+            if verb != "format":  # most stacks have no autoformatter; say nothing for them
+                print(f"== {folder} [{profile}]: no {verb} step for this stack (skipped)")
+            continue
+        if "{files}" in cmd:
+            files = changed_py_files(folder, base)
+            if not files:
+                print(f"== {folder} [{profile}]: no changed Python files to {verb}")
+                continue
+            cmd = cmd.replace("{files}", " ".join(shlex.quote(f) for f in files))
+        print(f"== {folder} [{profile}] {verb}: {cmd}", flush=True)
+        if sh(cmd, cwd=COMPONENTS / folder).returncode:
+            failed.append(folder)
+    if failed:
+        print(f"{verb} FAILED: {', '.join(failed)}")
+        print("Fix the cause in the component. If detection picked the wrong command, set `commands:` in its component.yml.")
+        return 1
+    print(f"{verb} OK: {len(folders)} folder(s)")
+    return 0
+
+
+def test_tag():
+    branch = sh(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=ROOT, capture=True).stdout.strip()
+    sha = sh(["git", "rev-parse", "--short=7", "HEAD"], cwd=ROOT, capture=True).stdout.strip()
+    slug = re.sub(r"[^a-z0-9.-]+", "-", branch.lower()).strip("-.")[:60] or "detached"
+    # never semver, so a test image can never be mistaken for a release
+    print(f"{slug}-{sha}")
+    return 0
+
+
+# ---------------------------------------------------------------- audit (see docs/component-standards.md)
+
+CHECKS = [
+    ("component.yml", "release metadata", lambda p, t: (p / "component.yml").exists()),
+    ("changelog", "CHANGELOG.md exists", lambda p, t: (p / "CHANGELOG.md").exists()),
+    ("python-uv", "Python on uv (pyproject.toml + uv.lock)", lambda p, t: t["py"] is False or (p / "uv.lock").exists()),
+    ("ruff", "Python linted and formatted by ruff", lambda p, t: t["py"] is False or "ruff" in t["pyproject"]),
+    ("ty", "Python type-checked by ty", lambda p, t: t["py"] is False or re.search(r"\bty\b", t["pyproject"]) is not None),
+    ("python>=3.13", "Python 3.13 or newer in the Dockerfile", lambda p, t: t["py"] is False or t["pyver"] >= (3, 13)),
+    ("php>=8.2", "PHP 8.2 or newer in the Dockerfile", lambda p, t: t["php"] is False or t["phpver"] >= (8, 2)),
+    ("phpstan", "PHP analysed by phpstan", lambda p, t: t["php"] is False or "phpstan" in t["composer"]),
+    ("tests", "tests/ directory", lambda p, t: (p / "tests").is_dir()),
+    ("datadir-tests", "functional datadir tests (tests/functional)", lambda p, t: (p / "tests" / "functional").is_dir()),
+    ("config-schema", "non-empty component_config/configSchema.json", lambda p, t: t["schema_ok"]),
+    ("no-legacy-ci", "no .travis.yml / bitbucket-pipelines.yml", lambda p, t: not ((p / ".travis.yml").exists() or (p / "bitbucket-pipelines.yml").exists())),
+]
+
+
+def facts(path):
+    read = lambda n: (path / n).read_text(errors="ignore") if (path / n).exists() else ""  # noqa: E731
+    dockerfile = read("Dockerfile")
+    ver = lambda pat: tuple(map(int, m.groups())) if (m := re.search(pat, dockerfile)) else (0, 0)  # noqa: E731
+    schema = read("component_config/configSchema.json").strip()
+    return {
+        "py": (path / "pyproject.toml").exists() or (path / "requirements.txt").exists(),
+        "php": (path / "composer.json").exists(),
+        "pyproject": read("pyproject.toml"),
+        "composer": read("composer.json"),
+        "pyver": ver(r"python:(\d+)\.(\d+)"),
+        "phpver": ver(r"php:(\d+)\.(\d+)"),
+        "schema_ok": len(schema) > 2,
+    }
+
+
+def audit(folders, as_json):
+    rows = []
+    for folder in folders:
+        path = COMPONENTS / folder
+        t = facts(path)
+        results = {key: bool(fn(path, t)) for key, _, fn in CHECKS}
+        rows.append({"folder": folder, "score": sum(results.values()), "max": len(CHECKS), "checks": results})
+    if as_json:
+        print(json.dumps(rows, indent=1))
+        return 0
+    for r in rows:
+        missing = [k for k, ok in r["checks"].items() if not ok]
+        print(f"{r['folder']}: {r['score']}/{r['max']}" + (f"  missing: {', '.join(missing)}" if missing else ""))
+    if len(rows) > 1:
+        avg = sum(r["score"] for r in rows) / len(rows)
+        print(f"-- {len(rows)} folders, average {avg:.1f}/{len(CHECKS)}")
+    return 0
+
+
+# ---------------------------------------------------------------- CLI
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("changed")
+    p.add_argument("--base", default="origin/main")
+    p = sub.add_parser("info")
+    p.add_argument("folders", nargs="+")
+    for verb in ("verify", "format", "build"):
+        p = sub.add_parser(verb)
+        p.add_argument("folders", nargs="*")
+        p.add_argument("--changed", action="store_true", help="the folders this branch changes")
+        p.add_argument("--base", default="origin/main")
+    sub.add_parser("test-tag")
+    p = sub.add_parser("audit")
+    p.add_argument("folders", nargs="*")
+    p.add_argument("--all", action="store_true")
+    p.add_argument("--changed", action="store_true")
+    p.add_argument("--base", default="origin/main")
+    p.add_argument("--json", action="store_true")
+    args = parser.parse_args()
+
+    if args.cmd == "changed":
+        print("\n".join(changed_folders(args.base)))
+        return 0
+    if args.cmd == "info":
+        for folder in resolve(args):
+            profile, cmds = detect(folder)
+            meta = read_component_yml(folder)
+            print(f"{folder}: profile={profile} version={meta.get('version', '-')} release={meta.get('release', '-')}")
+            for verb, cmd in cmds.items():
+                print(f"  {verb}: {cmd}")
+        return 0
+    if args.cmd == "test-tag":
+        return test_tag()
+    if args.cmd == "audit":
+        return audit(resolve(args), args.json)
+    if not (args.folders or args.changed):
+        parser.error(f"{args.cmd}: give folder names or --changed")
+    return run_verb(args.cmd, resolve(args), args.base)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

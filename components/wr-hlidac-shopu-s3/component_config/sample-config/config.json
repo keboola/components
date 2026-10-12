@@ -1,0 +1,26 @@
+{
+  "storage": {
+    "input": {
+      "tables": [
+        {
+          "source": "out.c-test.sample_training",
+          "destination": "input.csv",
+          "columns": [],
+          "where_values": [],
+          "where_operator": "eq"
+        }
+      ],
+          "files": []
+    }
+  },
+  "parameters": {
+    "format": "pricehistory",
+    "aws_access_key_id": "XXXXXXXXXXXXXXXXXXXX",
+    "#aws_secret_access_key": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+    "aws_bucket": "keboola-test",
+    "aws_directory": "s3_test/",
+    "workers": 32
+  },
+  "action":"run",
+  "authorization": {}
+}

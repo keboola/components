@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "title": "Configuration",
+  "required": [
+    "username",
+    "#password"
+  ],
+  "properties": {
+    "username": {
+      "type": "string",
+      "title": "Username",
+      "propertyOrder": 10
+    },
+    "#password": {
+      "type": "string",
+      "format" : "password",
+      "title": "Password",
+      "propertyOrder": 20
+    }
+  }
+}

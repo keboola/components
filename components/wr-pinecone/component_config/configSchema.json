@@ -1,0 +1,90 @@
+{
+  "title": "Pinecone Writer",
+  "type": "object",
+  "required": [
+    "authentication",
+    "index_options"
+  ],
+  "properties": {
+    "authentication": {
+      "type": "object",
+      "title": "Authentication",
+      "propertyOrder": 1,
+      "required": [
+        "#openai_api_key",
+        "#pinecone_api_key",
+        "pinecone_environment"
+      ],
+      "properties": {
+        "#openai_api_key": {
+          "title": "OpenAI API Key",
+          "type": "string",
+          "format": "password",
+          "description": "OpenAI API Key that will be used to create embeddings."
+        },
+        "#pinecone_api_key": {
+          "title": "Pinecone Api Key",
+          "type": "string",
+          "format": "password",
+          "description": "API Key to authenticate into Pinecone"
+        },
+        "pinecone_environment": {
+          "title": "Pinecone Environment",
+          "type": "string",
+          "description": "Environment to authenticate into Pinecone"
+        }
+      }
+    },
+    "index_options": {
+      "type": "object",
+      "title": "Index Options",
+      "propertyOrder": 2,
+      "required": [
+        "name",
+        "dimension",
+        "metric"
+      ],
+      "properties": {
+        "name": {
+          "title": "Index Name",
+          "type": "string",
+          "default": "example-index"
+        },
+        "dimension": {
+          "title": "Dimension",
+          "type": "integer",
+          "default": 1536
+        },
+        "metric": {
+          "title": "Metric",
+          "type": "string",
+          "enum": [
+            "cosine",
+            "dotproduct",
+            "euclidean"
+          ],
+          "default": "euclidean"
+        },
+        "create_new": {
+          "title": "Create new Index",
+          "type": "boolean",
+          "format": "checkbox",
+          "description": "If enabled, a new Index will be automatically created if an index with defined name does not exist."
+        }
+      }
+    },
+    "source_settings": {
+      "title": "Source Files Settings",
+      "type": "object",
+      "propertyOrder": 4,
+      "properties": {
+        "only_latest": {
+          "title": "Only latest files",
+          "type": "boolean",
+          "format": "checkbox",
+          "description": "If enabled, only loads the latest version of files selected in input mapping."
+        }
+      }
+    }
+  }
+}

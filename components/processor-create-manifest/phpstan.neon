@@ -1,0 +1,5 @@
+includes:
+    - phpstan-baseline.neon
+parameters:
+    ignoreErrors:
+        - '#Cannot call method scalarNode\(\) on Symfony\\Component\\Config\\Definition\\Builder\\NodeParentInterface\|null\.#'

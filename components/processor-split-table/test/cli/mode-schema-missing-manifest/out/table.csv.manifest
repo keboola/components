@@ -1,0 +1,20 @@
+{
+    "schema": [
+        {
+            "name": "col1",
+            "data_type": {
+                "base": {
+                    "type": "STRING"
+                }
+            }
+        },
+        {
+            "name": "col2",
+            "data_type": {
+                "base": {
+                    "type": "STRING"
+                }
+            }
+        }
+    ]
+}

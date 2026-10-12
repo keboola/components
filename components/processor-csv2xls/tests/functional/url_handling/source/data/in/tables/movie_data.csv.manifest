@@ -1,0 +1,18 @@
+{
+    "id": "in.c-kds-team_wr-hubspot_testing_configuration.create_companies_large",
+    "uri": "https://connection.keboola.com/v2/storage/tables/in.c-kds-team_wr-hubspot_testing_configuration.create_companies_large",
+    "name": "movie_data",
+    "primary_key": [],
+    "distribution_key": [],
+    "created": "2023-09-18T13:56:07+0200",
+    "last_change_date": "2023-09-18T13:56:14+0200",
+    "last_import_date": "2023-09-18T13:56:14+0200",
+    "columns": [
+        "Title", "Genre", "Premiere", "Runtime", "IMDB Score", "Language", "Description", "Director", "Budget",
+        "Box Office", "Film Series", "Main Actor", "Production Company", "Country", "Parental Rating", "Sequel Available", "Sound System", "Url"
+    ],
+    "metadata": [],
+    "column_metadata": {
+        "name": []
+    }
+}

@@ -1,0 +1,8 @@
+.idea
+composer.phar
+vendor
+run-test.sh
+/data
+build
+vars
+.env

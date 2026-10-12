@@ -1,0 +1,62 @@
+{
+    "incremental": false,
+    "columns": [
+        "a",
+        "b",
+        "level2-a",
+        "level2-b",
+        "output-csv_pk"
+    ],
+    "column_metadata": {
+        "a": [
+            {
+                "key": "KBC.datatype.nullable",
+                "value": true
+            },
+            {
+                "key": "KBC.datatype.basetype",
+                "value": "string"
+            }
+        ],
+        "b": [
+            {
+                "key": "KBC.datatype.nullable",
+                "value": true
+            },
+            {
+                "key": "KBC.datatype.basetype",
+                "value": "string"
+            }
+        ],
+        "level2-a": [
+            {
+                "key": "KBC.datatype.nullable",
+                "value": true
+            },
+            {
+                "key": "KBC.datatype.basetype",
+                "value": "string"
+            }
+        ],
+        "level2-b": [
+            {
+                "key": "KBC.datatype.nullable",
+                "value": true
+            },
+            {
+                "key": "KBC.datatype.basetype",
+                "value": "string"
+            }
+        ],
+        "output-csv_pk": [
+            {
+                "key": "KBC.datatype.nullable",
+                "value": true
+            },
+            {
+                "key": "KBC.datatype.basetype",
+                "value": "string"
+            }
+        ]
+    }
+}

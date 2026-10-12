@@ -1,0 +1,20 @@
+"{""id"": 1, ""name"": ""John"", ""age"": 25, ""city"": ""New York"", ""customer"": {""id"": 101, ""name"": ""Alice""}}",sample.jsonl,1,101
+"{""id"": 2, ""name"": ""Emily"", ""age"": 30, ""city"": ""Los Angeles"", ""customer"": {""id"": 102, ""name"": ""Bob""}}",sample.jsonl,2,102
+"{""id"": 3, ""name"": ""Michael"", ""age"": 28, ""city"": ""Chicago"", ""customer"": {""id"": 103, ""name"": ""Charlie""}}",sample.jsonl,3,103
+"{""id"": 4, ""name"": ""Sophia"", ""age"": 22, ""city"": ""Houston"", ""customer"": {""id"": 101, ""name"": ""Alice""}}",sample.jsonl,4,101
+"{""id"": 5, ""name"": ""William"", ""age"": 27, ""city"": ""Miami"", ""customer"": {""id"": 105, ""name"": ""Eve""}}",sample.jsonl,5,105
+"{""id"": 6, ""name"": ""Olivia"", ""age"": 29, ""city"": ""San Francisco"", ""customer"": {""id"": 101, ""name"": ""Alice""}}",sample.jsonl,6,101
+"{""id"": 7, ""name"": ""James"", ""age"": 24, ""city"": ""Seattle"", ""customer"": {""id"": 102, ""name"": ""Bob""}}",sample.jsonl,7,102
+"{""id"": 8, ""name"": ""Ava"", ""age"": 26, ""city"": ""Boston"", ""customer"": {""id"": 103, ""name"": ""Charlie""}}",sample.jsonl,8,103
+"{""id"": 9, ""name"": ""Benjamin"", ""age"": 31, ""city"": ""Denver"", ""customer"": {""id"": 101, ""name"": ""Alice""}}",sample.jsonl,9,101
+"{""id"": 10, ""name"": ""Emma"", ""age"": 23, ""city"": ""Austin"", ""customer"": {""id"": 105, ""name"": ""Eve""}}",sample.jsonl,10,105
+"{""id"": 11, ""name"": ""Liam"", ""age"": 33, ""city"": ""Nashville"", ""customer"": {""id"": 101, ""name"": ""Alice""}}",sample.jsonl,11,101
+"{""id"": 12, ""name"": ""Isabella"", ""age"": 21, ""city"": ""Portland"", ""customer"": {""id"": 102, ""name"": ""Bob""}}",sample.jsonl,12,102
+"{""id"": 13, ""name"": ""Mason"", ""age"": 32, ""city"": ""Phoenix"", ""customer"": {""id"": 103, ""name"": ""Charlie""}}",sample.jsonl,13,103
+"{""id"": 14, ""name"": ""Mia"", ""age"": 28, ""city"": ""San Diego"", ""customer"": {""id"": 101, ""name"": ""Alice""}}",sample.jsonl,14,101
+"{""id"": 15, ""name"": ""Ethan"", ""age"": 27, ""city"": ""Atlanta"", ""customer"": {""id"": 105, ""name"": ""Eve""}}",sample.jsonl,15,105
+"{""id"": 16, ""name"": ""Amelia"", ""age"": 25, ""city"": ""Dallas"", ""customer"": {""id"": 101, ""name"": ""Alice""}}",sample.jsonl,16,101
+"{""id"": 17, ""name"": ""Oliver"", ""age"": 29, ""city"": ""Las Vegas"", ""customer"": {""id"": 102, ""name"": ""Bob""}}",sample.jsonl,17,102
+"{""id"": 18, ""name"": ""Charlotte"", ""age"": 24, ""city"": ""New Orleans"", ""customer"": {""id"": 103, ""name"": ""Charlie""}}",sample.jsonl,18,103
+"{""id"": 19, ""name"": ""Lucas"", ""age"": 26, ""city"": ""Minneapolis"", ""customer"": {""id"": 101, ""name"": ""Alice""}}",sample.jsonl,19,101
+"{""id"": 20, ""name"": ""Aria"", ""age"": 30, ""city"": ""Philadelphia"", ""customer"": {""id"": 105, ""name"": ""Eve""}}",sample.jsonl,20,105

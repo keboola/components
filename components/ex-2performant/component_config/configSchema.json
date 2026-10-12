@@ -1,0 +1,44 @@
+{
+  "type": "object",
+  "title": "Parameters",
+  "required": [
+    "#password",
+    "username",
+    "monthsBack",
+    "incremental"
+  ],
+  "properties": {
+    "#password": {
+      "type": "string",
+      "title": "Password",
+      "format": "password",
+      "minLength": 1,
+      "description": "User password used to log in to <a href='https://network.2performant.com/'>network.2performant.com</a>.",
+      "propertyOrder": 200
+    },
+    "username": {
+      "type": "string",
+      "title": "Username",
+      "description": "User name used to log in to <a href='https://network.2performant.com/'>network.2performant.com</a>.",
+      "propertyOrder": 100,
+      "minLength": 1,
+      "default": ""
+    },
+    "monthsBack": {
+      "type": "integer",
+      "title": "Month delta",
+      "default": 4,
+      "maximum": 48,
+      "minimum": 1,
+      "description": "The amount of months, including this one, for which to download the data. Functionality is as follows: <ul><li>1 - downloads data for current month,</li><li>2 - downloads data for current and previous month,</li><li>3 - downloads data for this, previous and month prior to that,</li><li>4 - etc.</li>",
+      "propertyOrder": 300
+    },
+    "incremental": {
+      "type": "boolean",
+      "title": "Incremental load",
+      "default": true,
+      "description": "Use incremental load to storage.",
+      "propertyOrder": 400
+    }
+  }
+}

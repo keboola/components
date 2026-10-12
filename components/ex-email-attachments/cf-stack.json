@@ -1,0 +1,156 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Parameters" : {
+    "KeboolaStack" : {
+      "Type" : "String",
+      "Description" : "Name of the stack, used for tagging, it should be the same accross all instances, e.g. ex-email-attachments"
+    },
+    "ServiceName" : {
+      "Type" : "String",
+      "Description" : "Name of the instance, used for resources names, it should be unique accross all instances, e.g. dev-ex-email-attachments"
+    }
+  },
+  "Resources": {
+    "S3Bucket": {
+      "Type": "AWS::S3::Bucket",
+      "Properties": {
+        "BucketName": { "Fn::Join" : ["-", [{ "Ref": "ServiceName" }, { "Ref" : "AWS::Region" }, "emails"]] },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "Id": "RemovalRule",
+              "Status": "Enabled",
+              "ExpirationInDays": "30"
+            }
+          ]
+        },
+        "Tags": [
+          {
+            "Key": "KeboolaStack",
+            "Value": { "Ref": "KeboolaStack" }
+          }
+        ]
+      }
+    },
+    "S3BucketPolicy": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Properties": {
+        "Bucket": { "Ref" : "S3Bucket" },
+        "PolicyDocument": {
+          "Statement":[{
+            "Action": ["s3:PutObject"],
+            "Effect": "Allow",
+            "Resource": { "Fn::Join" : ["", ["arn:aws:s3:::", { "Ref" : "S3Bucket" }, "/*" ]]},
+            "Principal": {
+              "Service": "ses.amazonaws.com"
+            }
+          }]
+        }
+      },
+      "DependsOn": [
+        "S3Bucket"
+      ]
+    },
+    "DynamoTable": {
+      "Type": "AWS::DynamoDB::Table",
+      "Properties": {
+        "TableName": { "Fn::Join" : ["-", [{ "Ref": "ServiceName" }, { "Ref" : "AWS::Region" }, "emails"]] },
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "Project",
+            "AttributeType": "N"
+          },
+          {
+            "AttributeName": "Config",
+            "AttributeType": "S"
+          }
+        ],
+        "KeySchema": [
+          {
+            "AttributeName": "Project",
+            "KeyType": "HASH"
+          },
+          {
+            "AttributeName": "Config",
+            "KeyType": "RANGE"
+          }
+        ],
+        "ProvisionedThroughput": {
+          "ReadCapacityUnits": 1,
+          "WriteCapacityUnits": 1
+        },
+        "Tags": [
+          {
+            "Key": "KeboolaStack",
+            "Value": { "Ref": "KeboolaStack" }
+          }
+        ]
+      }
+    },
+    "IamUser": {
+      "Type": "AWS::IAM::User",
+      "Properties": {
+        "UserName": { "Fn::Join" : ["-", [{ "Ref": "ServiceName" }, { "Ref" : "AWS::Region" }]] },
+        "Policies": [
+          {
+            "PolicyName": "S3BucketAccess",
+            "PolicyDocument":  {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:*"
+                  ],
+                  "Resource": [
+                    { "Fn::Join" : ["", ["arn:aws:s3:::", { "Ref" : "S3Bucket" } ]]},
+                    { "Fn::Join" : ["", ["arn:aws:s3:::", { "Ref" : "S3Bucket" }, "/*" ]]}
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "PolicyName": "DynamoAccess",
+            "PolicyDocument":  {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "dynamodb:*"
+                  ],
+                  "Resource": [
+                    { "Fn::GetAtt" : [ "DynamoTable", "Arn" ] }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "IamUserAccessKey": {
+      "Type" : "AWS::IAM::AccessKey",
+      "Properties" : {
+        "UserName" : { "Ref" : "IamUser" }
+      }
+    }
+  },
+  "Outputs": {
+    "S3BucketName": {
+      "Value": { "Ref": "S3Bucket" }
+    },
+    "DynamoTable": {
+      "Value": { "Ref": "DynamoTable" }
+    },
+    "UserAccessKey" : {
+      "Value" : { "Ref" : "IamUserAccessKey" }
+    },
+    "UserSecretKey" : {
+      "Value" : {
+        "Fn::GetAtt" : [ "IamUserAccessKey", "SecretAccessKey" ]
+      }
+    }
+  }
+}

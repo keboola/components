@@ -1,0 +1,86 @@
+{
+    "type": "object",
+    "title": "Application configuration",
+    "required": [
+        "#service_account",
+        "source_project_id",
+        "destination_project_id",
+        "destination_dataset_id"
+    ],
+    "properties": {
+        "#service_account": {
+            "type": "string",
+            "format": "password",
+            "title": "Service Account",
+            "description": "BigQuery service account key in JSON format",
+            "propertyOrder": 1
+        },
+        "source_project_id": {
+            "type": "string",
+            "title": "Source Project",
+            "items": {
+                "enum": [],
+                "type": "string"
+            },
+            "options": {
+                "creatable": true,
+                "async": {
+                    "label": "Re-load projects",
+                    "action": "get_source_projects",
+                    "autoload": [
+                        "parameters.service_account"
+                    ]
+                }
+            },
+            "enum": [],
+            "format": "select",
+            "description": "Source BigQuery project id",
+            "propertyOrder": 2
+        },
+        "destination_project_id": {
+            "type": "string",
+            "title": "Destination Project",
+            "items": {
+                "enum": [],
+                "type": "string"
+            },
+            "options": {
+                "creatable": true,
+                "async": {
+                    "label": "Re-load projects",
+                    "action": "get_destination_projects",
+                    "autoload": [
+                        "parameters.service_account"
+                    ]
+                }
+            },
+            "enum": [],
+            "format": "select",
+            "description": "Destination BigQuery project id",
+            "propertyOrder": 3
+        },
+        "destination_dataset_id": {
+            "type": "string",
+            "title": "Destination Dataset",
+            "items": {
+                "enum": [],
+                "type": "string"
+            },
+            "options": {
+                "creatable": true,
+                "async": {
+                    "label": "Re-load datasets",
+                    "action": "get_datasets",
+                    "autoload": [
+                        "parameters.service_account",
+                        "parameters.destination_project_id"
+                    ]
+                }
+            },
+            "enum": [],
+            "format": "select",
+            "description": "Destination BigQuery dataset id",
+            "propertyOrder": 4
+        }
+    }
+}

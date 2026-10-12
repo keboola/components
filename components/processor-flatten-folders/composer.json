@@ -1,0 +1,58 @@
+{
+    "name": "keboola/processor-flatten-folders",
+    "license": "MIT",
+    "description": "Processor to flatten folder structure.",
+    "type": "project",
+    "require": {
+        "php": "^8.2",
+        "keboola/php-component": "^9.3",
+        "keboola/php-temp": "^2.0",
+        "symfony/filesystem": "^6.2",
+        "symfony/finder": "^6.2",
+        "symfony/process": "^6.2"
+    },
+    "require-dev": {
+        "keboola/coding-standard": ">=14.0",
+        "keboola/datadir-tests": "^5.5",
+        "phpstan/phpstan": "^1.9",
+        "phpstan/phpstan-symfony": "^1.2",
+        "phpunit/phpunit": "^9.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Keboola\\Processor\\FlattenFolders\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Keboola\\Processor\\FlattenFolders\\Tests\\": "tests/phpunit/",
+            "Keboola\\Processor\\FlattenFolders\\FunctionalTests\\": "tests/functional/"
+        }
+    },
+    "scripts": {
+        "tests-phpunit": "phpunit",
+        "tests-datadir": "phpunit tests/functional",
+        "tests": [
+            "@tests-phpunit",
+            "@tests-datadir"
+        ],
+        "phpstan": "phpstan analyse --no-progress -c phpstan.neon",
+        "phpcs": "phpcs -n --ignore=vendor --extensions=php .",
+        "phpcbf": "phpcbf -n --ignore=vendor --extensions=php .",
+        "build": [
+            "@phpcs",
+            "@phpstan",
+            "@tests"
+        ],
+        "ci": [
+            "@composer validate --no-check-all --strict",
+            "@build"
+        ]
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        }
+    }
+}

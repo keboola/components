@@ -1,0 +1,71 @@
+{
+  "type": "object",
+  "title": "Parameters",
+  "required": [
+    "#password",
+    "username",
+    "#consumerKey",
+    "baseUrl",
+    "endpoints"
+  ],
+  "properties": {
+    "#password": {
+      "type": "string",
+      "title": "Password",
+      "format": "password",
+      "minLength": 1,
+      "description": "User password used to log in to <a href='https://api.openbankproject.com/oauth/authorize'>openbankproject.com</a>.",
+      "propertyOrder": 200
+    },
+    "username": {
+      "type": "string",
+      "title": "Username",
+      "description": "User name used to log in to <a href='https://api.openbankproject.com/oauth/authorize'>openbankproject.com</a>.",
+      "propertyOrder": 100,
+      "minLength": 1,
+      "default": ""
+    },
+    "#consumerKey": {
+      "type": "string",
+      "title": "Consumer Key",
+      "format": "password",
+      "minLength": 1,
+      "description": "A consumer key for the application. The application can be registered by a signed in user.",
+      "propertyOrder": 300
+    },
+    "baseUrl": {
+      "type": "string",
+      "title": "Base URL",
+      "description": "The base of the URL for the API requests, e.g. <i>https://citizensbank.openbankproject.com</i>.",
+      "propertyOrder": 400
+    },
+    "endpoints": {
+      "type": "array",
+      "title": "Endpoints",
+      "items": {
+        "type": "string",
+        "enum": [
+          "bank",
+          "branch",
+          "atm",
+          "product",
+          "account",
+          "transaction"
+        ],
+        "options": {
+          "enum_titles": [
+            "Banks",
+            "Branches",
+            "ATMs",
+            "Products",
+            "Accounts",
+            "Transactions"
+          ]
+        }
+      },
+      "uniqueItems": true,
+      "format": "checkbox",
+      "propertyOrder": 500
+    }
+  }
+}

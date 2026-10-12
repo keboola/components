@@ -1,0 +1,22 @@
+{
+  "parameters": {
+    "connection": {
+      "db_host": "your-ebs-host.example.com",
+      "db_port": 1521,
+      "db_service_name": "EBSDB",
+      "db_user": "your_readonly_user",
+      "#db_password": "your_password"
+    },
+    "source": {
+      "extraction_mode": "Preset",
+      "module": "ap",
+      "entity": "ap_invoices",
+      "org_id": "204"
+    },
+    "destination": {
+      "output_table": "ebs_ap_invoices",
+      "incremental": true,
+      "primary_key": ["INVOICE_ID"]
+    }
+  }
+}

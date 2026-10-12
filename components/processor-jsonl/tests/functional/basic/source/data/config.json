@@ -1,0 +1,12 @@
+{
+  "parameters": {
+    "destination": {
+      "table_name": "test",
+      "incremental": true,
+      "primary_key": ["id", "customer.id"]
+    },
+    "add_source_column": true,
+    "fail_on_error": true
+  },
+  "action":"run"
+}

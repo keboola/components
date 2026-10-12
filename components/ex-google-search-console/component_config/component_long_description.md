@@ -1,0 +1,1 @@
+This component allows you to extract statistics and site data of domains that are linked to your Google account.

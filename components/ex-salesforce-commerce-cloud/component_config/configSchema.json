@@ -1,0 +1,38 @@
+{
+  "title": "Salesforce Commerce Cloud Authentication",
+  "type": "object",
+  "required": [
+    "client_id",
+    "#client_secret",
+    "tenant_id",
+    "organization_id",
+    "short_code"
+  ],
+  "properties": {
+    "client_id": {
+      "title": "Client ID",
+      "type": "string",
+      "description": "Client ID granted by the Salesforce Commerce Cloud Account Manager",
+      "propertyOrder": 10
+    },
+    "#client_secret": {
+      "title": "Client Secret",
+      "type": "string",
+      "description": "Client Secret granted by the Salesforce Commerce Cloud Account Manager",
+      "format": "password",
+      "propertyOrder": 20
+    },
+    "organization_id": {
+      "title": "Organization Id",
+      "type": "string",
+      "description": "Get Organization Id from SFCC Business Manager by going to Administration > Site Development > Salesforce Commerce API Settings",
+      "propertyOrder": 30
+    },
+    "short_code": {
+      "title": "Short code",
+      "type": "string",
+      "description": "Get Short code from SFCC Business Manager by going to Administration > Site Development > Salesforce Commerce API Settings",
+      "propertyOrder": 50
+    }
+  }
+}

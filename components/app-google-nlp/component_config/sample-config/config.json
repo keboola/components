@@ -1,0 +1,23 @@
+{
+  "storage": {
+    "input": {
+      "files": [],
+      "tables": [
+        {
+          "source": "in.c-test.test",
+          "destination": "test.csv"
+        }
+      ]
+    },
+    "output": {
+      "files": [],
+      "tables": []
+    }
+  },
+  "parameters": {
+    "#API_key": "AIzaXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+    "analysis_type": ["classifyText", "extractEntitySentiment", "extractDocumentSentiment", "extractSyntax"],
+    "input_type": "PLAIN_TEXT"
+  },
+  "image_parameters": {}
+}

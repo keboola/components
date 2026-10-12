@@ -1,0 +1,7 @@
+keboola.component
+keboola.http-client
+keboola.csvwriter
+mock
+freezegun
+dataconf
+ratelimit==2.2.1

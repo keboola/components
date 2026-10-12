@@ -1,0 +1,40 @@
+{
+  "title": "Zoho CRM API (v2) configuration",
+  "type": "object",
+  "required": [
+    "account"
+  ],
+  "properties": {
+    "account": {
+      "title": "Account",
+      "type": "object",
+      "required": [
+        "user_email",
+        "zoho_datacenter"
+      ],
+      "propertyOrder": 1,
+      "properties": {
+        "user_email": {
+          "title": "User email",
+          "type": "string",
+          "propertyOrder": 1
+        },
+        "zoho_datacenter": {
+          "title": "Zoho Datacenter",
+          "type": "string",
+          "enum": [
+            "EU",
+            "US",
+            "UK",
+            "IN",
+            "AU",
+            "JP",
+            "CA"
+          ],
+          "default": "COM",
+          "propertyOrder": 2
+        }
+      }
+    }
+  }
+}

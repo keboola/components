@@ -1,0 +1,53 @@
+services:
+  # for development purposes
+  dev:
+    build: .
+    volumes:
+        - ./:/code
+        - ./data:/data
+    environment:
+      - KBC_DATADIR=./data
+
+  test:
+    # Use to run flake8 and unittests checks
+    build: .
+    volumes:
+      - ./:/code
+      - ./data:/data
+    environment:
+      - KBC_DATADIR=./data
+    command: >
+      sh -c "
+      echo 'Running flake8...' &&
+      uv run flake8 --config=flake8.cfg &&
+      echo 'Running unit tests...' &&
+      uv run python -m unittest discover
+      "
+
+    links:
+      - mock-server
+    depends_on:
+      - mock-server
+
+  functional-tests:
+    # Run examples against mock server
+    build: .
+    volumes:
+      - ./:/code
+      - ./data:/data
+    command: uv run python /code/docs/examples/run_examples.py
+    links:
+      - mock-server
+
+  mock-server:
+    container_name: mock-server
+    image: quay.io/keboola/ex-generic-mock-server
+    tty: true
+    stdin_open: true
+    ports:
+      - "8888:80"
+    volumes:
+      - ./docs/examples:/examples/
+      - ./docs/legacy_v1_examples:/legacy_examples/
+    environment:
+      - KBC_EXAMPLES_DIR=/examples/

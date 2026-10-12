@@ -1,0 +1,70 @@
+{
+  "parameters": {
+    "#api_token": "patXXXXXXXXXXXX",
+    "base_id": "appzXXXXXXXXXX",
+    "debug": true,
+    "destination": {
+      "columns": [
+        {
+          "upsert_key": false,
+          "dtype": "singleLineText",
+          "source_name": "Type",
+          "destination_name": "Type"
+        },
+        {
+          "upsert_key": false,
+          "dtype": "singleLineText",
+          "source_name": "Campaign_Name",
+          "destination_name": "Campaign_Name"
+        },
+        {
+          "upsert_key": false,
+          "dtype": "singleLineText",
+          "source_name": "Status",
+          "destination_name": "Status"
+        },
+        {
+          "upsert_key": false,
+          "dtype": "date",
+          "source_name": "Start_Date",
+          "destination_name": "Start_Date"
+        },
+        {
+          "upsert_key": false,
+          "dtype": "date",
+          "source_name": "End_Date",
+          "destination_name": "End_Date"
+        },
+        {
+          "upsert_key": false,
+          "dtype": "singleLineText",
+          "source_name": "Location",
+          "destination_name": "Location"
+        },
+        {
+          "upsert_key": false,
+          "dtype": "singleLineText",
+          "source_name": "Eventbrite_link",
+          "destination_name": "Eventbrite_link"
+        }
+      ],
+      "load_type": "Full Load",
+      "table_name": "test_table"
+    }
+  },
+  "action": "run",
+  "storage": {
+    "input": {
+      "tables": [
+        {
+          "source": "in.c-csv-import.airtable_test",
+          "destination": "airtable_test.csv",
+          "where_column": "",
+          "where_values": [],
+          "where_operator": "eq",
+          "columns": []
+        }
+      ]
+    }
+  }
+}

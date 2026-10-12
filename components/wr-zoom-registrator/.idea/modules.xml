@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ProjectModuleManager">
+    <modules>
+      <module fileurl="file://$PROJECT_DIR$/../kds-team.app-compare-tables/.idea/kds-team.app-compare-tables.iml" filepath="$PROJECT_DIR$/../kds-team.app-compare-tables/.idea/kds-team.app-compare-tables.iml" />
+      <module fileurl="file://$PROJECT_DIR$/../kds-team.app-dsm-trainer/.idea/kds-team.app-dsm-trainer.iml" filepath="$PROJECT_DIR$/../kds-team.app-dsm-trainer/.idea/kds-team.app-dsm-trainer.iml" />
+      <module fileurl="file://$PROJECT_DIR$/../kds-team.app-h2o-automl/.idea/kds-team.app-h2o-automl.iml" filepath="$PROJECT_DIR$/../kds-team.app-h2o-automl/.idea/kds-team.app-h2o-automl.iml" />
+      <module fileurl="file://$PROJECT_DIR$/../kds-team.app-predictiveness-evaluation/.idea/kds-team.app-predictiveness-evaluation.iml" filepath="$PROJECT_DIR$/../kds-team.app-predictiveness-evaluation/.idea/kds-team.app-predictiveness-evaluation.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/kds-team.app-zoom-registrator.iml" filepath="$PROJECT_DIR$/.idea/kds-team.app-zoom-registrator.iml" />
+      <module fileurl="file://$PROJECT_DIR$/../kds-team.ex-mapycz-covid/.idea/kds-team.ex-mapycz-covid.iml" filepath="$PROJECT_DIR$/../kds-team.ex-mapycz-covid/.idea/kds-team.ex-mapycz-covid.iml" />
+      <module fileurl="file://$PROJECT_DIR$/../kds-team.wr-daktela-covid-crm/.idea/kds-team.wr-daktela-covid-crm.iml" filepath="$PROJECT_DIR$/../kds-team.wr-daktela-covid-crm/.idea/kds-team.wr-daktela-covid-crm.iml" />
+      <module fileurl="file://$PROJECT_DIR$/../Repository/kds_consulting_team-kbc-python-template-c95da0f3f6e0/.idea/kds_consulting_team-kbc-python-template-c95da0f3f6e0.iml" filepath="$PROJECT_DIR$/../Repository/kds_consulting_team-kbc-python-template-c95da0f3f6e0/.idea/kds_consulting_team-kbc-python-template-c95da0f3f6e0.iml" />
+    </modules>
+  </component>
+</project>

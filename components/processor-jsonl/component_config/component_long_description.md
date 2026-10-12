@@ -1,0 +1,1 @@
+This processor can be used to convert jsonl files to csv files to further consume in Keboola.

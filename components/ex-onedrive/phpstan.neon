@@ -1,0 +1,5 @@
+parameters:
+    checkMissingIterableValueType: false
+    checkGenericClassInNonGenericObjectType: false
+    ignoreErrors:
+        - '#Symfony\\Component\\Config\\Definition\\Builder\\NodeParentInterface\|null#'

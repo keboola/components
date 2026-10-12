@@ -1,0 +1,12 @@
+keboola.component==1.4.3
+git+https://github.com/SgtMarmite/python-http-client.git@async-http-client
+keboola.utils
+keboola.json-to-csv==0.0.12
+mock
+freezegun
+backoff
+chartmogul==3.1.2
+urllib3
+dateparser
+keboola.csvwriter
+aiolimiter

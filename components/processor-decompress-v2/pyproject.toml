@@ -1,0 +1,25 @@
+[project]
+name = "processor-decompress-v2"
+dynamic = ["version"]
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "datadirtest",
+    "freezegun>=1.5.2",
+    "keboola-component>=1.11.0",
+    "mock>=5.2.0",
+    "py7zr>=1.0.0",
+    "pydantic>=2.11.7",
+    "python-snappy==0.7.2",
+]
+
+[tool.uv.sources]
+datadirtest = { url = "https://bitbucket.org/kds_consulting_team/datadirtest/get/1.8.7.zip" }
+
+[tool.ruff]
+line-length = 120
+
+[dependency-groups]
+dev = [
+    "flake8>=7.3.0",
+]

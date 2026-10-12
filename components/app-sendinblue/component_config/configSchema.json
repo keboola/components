@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "title": "Parameters",
+  "required": [
+    "#apiKey"
+  ],
+  "properties": {
+    "#apiKey": {
+      "type": "string",
+      "title": "API Key",
+      "format": "password",
+      "minLength": 1,
+      "description": "API key to Sendinblue service.</br>Follow the <a href='https://help.sendinblue.com/hc/en-us/articles/209467485-What-s-an-API-key-and-how-can-I-get-mine-'>article</a> to obtain one.",
+      "propertyOrder": 100
+    }
+  }
+}

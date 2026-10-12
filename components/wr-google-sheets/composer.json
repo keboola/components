@@ -1,0 +1,57 @@
+{
+  "name": "keboola/google-sheets-writer",
+  "license": "MIT",
+  "type": "project",
+  "description": "Keboola Google Sheets Writer",
+  "keywords": ["keboola", "google", "sheets", "writer"],
+  "authors": [
+    {
+      "name": "Miroslav Čillík",
+      "email": "miro@keboola.com"
+    }
+  ],
+  "require": {
+    "php": "^8.1",
+    "keboola/csv": "^1.1",
+    "pimple/pimple": "^3.0",
+    "monolog/monolog": "^2.1",
+    "symfony/config": "^5.4 || ^6.0",
+    "symfony/process": "^5.4 || ^6.0",
+    "keboola/php-temp": "^1.0",
+    "keboola/google-sheets-client": "^1.6",
+    "keboola/google-client-bundle": "^6.0",
+    "graylog2/gelf-php": "^1.5",
+    "ext-json": "*"
+  },
+  "require-dev": {
+    "phpstan/phpstan": "^1.4",
+    "phpunit/phpunit": "^8.0",
+    "keboola/coding-standard": ">=7.0.2",
+    "squizlabs/php_codesniffer": "~3.2"
+  },
+  "autoload": {
+    "psr-4": {
+      "Keboola\\": ["src/Keboola/", "tests/Keboola/"]
+    }
+  },
+  "scripts": {
+    "tests": "phpunit",
+    "phpcs": "phpcs -n --ignore=vendor --extensions=php .",
+    "phpcbf": "phpcbf -n --ignore=vendor --extensions=php .",
+    "phpstan": "phpstan analyse --no-progress --level=max src tests -c phpstan.neon",
+    "build": [
+      "@phpstan",
+      "@phpcs",
+      "@tests"
+    ],
+    "ci": [
+      "@composer validate --no-check-publish --no-check-all",
+      "@build"
+    ]
+  },
+  "config": {
+    "allow-plugins": {
+      "dealerdirect/phpcodesniffer-composer-installer": true
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "parameters": {
+    "auth_type": "pat",
+    "#github_token": "YOUR_GITHUB_TOKEN_HERE",
+    "endpoint": "repository_issues",
+    "repository": "octocat/Spoon-Knife",
+    "load_type": "incremental_load",
+    "issue_state": "all"
+  }
+}

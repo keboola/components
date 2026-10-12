@@ -1,0 +1,32 @@
+version: "2"
+
+services:
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    tty: true
+    stdin_open: true
+    volumes:
+      - ./:/code
+    environment:
+      - KBC_CONFIGID
+      - KBC_PROJECTID
+      - KBC_DATADIR
+
+  test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./:/code
+      - ./docker/php/php.ini:/usr/local/etc/php/php.ini
+    entrypoint: /code/vendor/bin/phpunit
+    environment:
+      - "AWS_ACCESS_KEY_ID=${DEV_AWS_ACCESS_KEY_ID}"
+      - "AWS_SECRET_ACCESS_KEY=${DEV_AWS_SECRET_ACCESS_KEY}"
+      - "DYNAMO_TABLE=${DEV_DYNAMO_TABLE}"
+      - "EMAIL_DOMAIN=${DEV_EMAIL_DOMAIN}"
+      - "REGION=${DEV_REGION}"
+      - "S3_BUCKET=${DEV_S3_BUCKET}"

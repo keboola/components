@@ -1,0 +1,11 @@
+{
+  "parameters": {
+    "db": {},
+    "tableName": "bakeries",
+    "collection": "restaurants",
+    "incremental": true,
+    "mapping": {
+      "_id.$oid": "id"
+    }
+  }
+}

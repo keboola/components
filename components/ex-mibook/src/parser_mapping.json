@@ -1,0 +1,163 @@
+{
+  "bookings": {
+    "table_name": "booking",
+    "primary_keys": [
+      "id"
+    ],
+    "column_mappings": {
+      "id": "id",
+      "elements.element": "elements_json"
+    },
+    "force_types": [
+      "elements.element"
+    ],
+    "child_tables": {
+    }
+  },
+  "booking_details": {
+    "table_name": "booking_portfolio",
+    "primary_keys": [
+      "id"
+    ],
+    "column_mappings": {
+      "id": "id",
+      "elementpricing_accom": "elementpricing_accom",
+      "elementpricing_flight": "elementpricing_flight",
+      "elementpricing_insurance": "elementpricing_insurance",
+      "elementpricing_supplement": "elementpricing_supplement",
+      "elementpricing_transfers": "elementpricing_transfers",
+      "elementpricing_cruise": "elementpricing_cruise",
+      "element_accom": "element_accom",
+      "element_flight": "element_flight",
+      "element_insurance": "element_insurance",
+      "element_transfers": "element_transfers",
+      "element_cruise": "element_cruise",
+      "receipts": "receipts",
+      "assignedtoagent": "assignedtoagent",
+      "bookingbranch": "bookingbranch",
+      "bookingforbranch": "bookingforbranch",
+      "bookingforuser": "bookingforuser",
+      "bookinguser": "bookinguser"
+    },
+    "force_types": [
+      "elementpricing_accom",
+      "elementpricing_flight",
+      "elementpricing_insurance",
+      "elementpricing_supplement",
+      "elementpricing_transfers",
+      "elementpricing_cruise",
+      "element_cruise",
+      "element_accom",
+      "element_flight",
+      "element_insurance",
+      "element_transfers",
+      "receipts",
+      "assignedtoagent",
+      "bookingbranch",
+      "bookingforbranch",
+      "bookingforuser",
+      "bookinguser"
+    ],
+    "child_tables": {
+      "costing": {
+        "table_name": "booking_portfolio_costing",
+        "column_mappings": {
+          "additionaltaxes": "additionaltaxes",
+          "commission": "commission",
+          "commissionable": "commissionable",
+          "created": "created",
+          "createdby": "createdby",
+          "depositamount": "depositamount",
+          "depositduedate": "depositduedate",
+          "depositpaid": "depositpaid",
+          "discount": "discount",
+          "duedate": "duedate",
+          "extramargin": "extramargin",
+          "grossprice": "grossprice",
+          "id": "id",
+          "isdiscount": "isdiscount",
+          "isinsurancediscount": "isinsurancediscount",
+          "itemid": "itemid",
+          "itemtype": "itemtype",
+          "name": "name",
+          "nettprice": "nettprice",
+          "paid": "paid",
+          "suppliercommission": "suppliercommission",
+          "suppliercommissionable": "suppliercommissionable",
+          "suppliercurrency": "suppliercurrency",
+          "supplierdepositamount": "supplierdepositamount",
+          "supplierdepositduedate": "supplierdepositduedate",
+          "supplierduedate": "supplierduedate",
+          "supplierexchangerate": "supplierexchangerate",
+          "suppliergrossprice": "suppliergrossprice",
+          "suppliernettprice": "suppliernettprice",
+          "total": "total",
+          "unapportioned": "unapportioned",
+          "vat": "vat",
+          "groundhandler": "groundhandler",
+          "supplier": "supplier",
+          "breakdown": "breakdown",
+          "agentcommission": "agentcommission"
+        },
+        "primary_keys": [
+          "id",
+          "booking_portfolio_id"
+        ],
+        "force_types": [
+          "additionaltaxes",
+          "supplier",
+          "createdby",
+          "breakdown",
+          "agentcommission",
+          "booking_portfolio_id"
+        ],
+        "child_tables": {}
+      },
+      "notes": {
+        "table_name": "booking_portfolio_notes",
+        "column_mappings": {
+          "created": "created",
+          "fullname": "fullname"
+        },
+        "primary_keys": [
+          "created",
+          "fullname",
+          "booking_portfolio_id"
+        ],
+        "force_types": [
+        ],
+        "child_tables": {}
+      },
+      "passengers": {
+        "table_name": "booking_portfolio_passengers",
+        "column_mappings": {
+          "id": "id",
+          "passportissuecountry": "passportissuecountry"
+        },
+        "primary_keys": [
+          "id",
+          "booking_portfolio_id"
+        ],
+        "force_types": [
+          "passportissuecountry"
+        ],
+        "child_tables": {}
+      }
+    },
+    "passengers": {
+      "table_name": "booking_portfolio_passengers",
+      "column_mappings": {
+        "id": "id",
+        "passportissuecountry": "passportissuecountry"
+      },
+      "primary_keys": [
+        "id",
+        "booking_portfolio_id"
+      ],
+      "force_types": [
+        "passportissuecountry"
+      ],
+      "child_tables": {}
+    }
+  }
+}

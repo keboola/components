@@ -1,0 +1,86 @@
+{
+  "type": "object",
+  "title": "Daktela Extractor Configuration",
+  "required": [
+    "connection"
+  ],
+  "properties": {
+    "connection": {
+      "type": "object",
+      "title": "Connection",
+      "required": [
+        "url",
+        "username",
+        "#password"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "title": "URL",
+          "description": "Daktela base URL (e.g., 'https://mycompany.daktela.com')",
+          "propertyOrder": 1
+        },
+        "username": {
+          "type": "string",
+          "title": "Username",
+          "description": "Daktela account username",
+          "propertyOrder": 2
+        },
+        "#password": {
+          "type": "string",
+          "title": "Password",
+          "description": "Daktela account password (encrypted)",
+          "format": "password",
+          "propertyOrder": 3
+        },
+        "verify_ssl": {
+          "type": "boolean",
+          "title": "Verify SSL Certificates",
+          "description": "Enable SSL certificate verification. Disable only for testing with self-signed certificates. WARNING: Disabling SSL verification is insecure.",
+          "format": "checkbox",
+          "default": true,
+          "propertyOrder": 4
+        },
+        "test_connection": {
+          "type": "button",
+          "format": "test-connection",
+          "propertyOrder": 5,
+          "options": {
+            "async": {
+              "label": "Test Connection",
+              "action": "testConnection"
+            }
+          }
+        }
+      },
+      "propertyOrder": 100
+    },
+    "advanced": {
+      "type": "object",
+      "title": "Advanced Settings",
+      "description": "Advanced performance settings. Adjust these if you experience timeouts or memory issues.",
+      "format": "grid",
+      "propertyOrder": 200,
+      "properties": {
+        "batch_size": {
+          "type": "integer",
+          "title": "Batch Size",
+          "description": "Number of records to request per API page and to flush to CSV in one chunk. Note: Daktela API has a maximum page size of 1000, so values above 1000 will be automatically capped.",
+          "default": 1000,
+          "minimum": 100,
+          "maximum": 1000,
+          "propertyOrder": 1
+        },
+        "max_concurrent_requests": {
+          "type": "integer",
+          "title": "Max Concurrent Requests",
+          "description": "Maximum number of concurrent API requests. Controls how many HTTP calls can run in parallel. Increase for faster extraction, decrease if experiencing rate limiting.",
+          "default": 10,
+          "minimum": 1,
+          "maximum": 50,
+          "propertyOrder": 2
+        }
+      }
+    }
+  }
+}

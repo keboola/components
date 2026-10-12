@@ -1,0 +1,21 @@
+{
+  "storage": {
+    "input": {
+      "tables": [
+        {
+          "source": "in.c-main.orders",
+          "destination": "orders.csv"
+        }
+      ]
+    }
+  },
+  "parameters": {
+    "#connection_string": "DefaultEndpointsProtocol=https;AccountName=myaccount;AccountKey=abc123==;EndpointSuffix=core.windows.net",
+    "azure_table_name": "orders",
+    "partition_key_column": "region",
+    "row_key_column": "order_id",
+    "write_mode": "upsert_merge",
+    "debug": false
+  },
+  "action": "run"
+}

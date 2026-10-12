@@ -1,0 +1,6 @@
+{
+  "parameters": {
+    "gzip": false,
+    "inputSizeThreshold": "0B"
+  }
+}

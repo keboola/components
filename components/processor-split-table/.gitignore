@@ -1,0 +1,6 @@
+!.gitkeep
+.out
+/.idea
+/build/target/*
+/data/*
+/vendor

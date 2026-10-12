@@ -1,0 +1,13 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+.idea
+.project
+.pydevproject
+
+
+# kbc datafolder
+data/
+
+# VS Code settings folder
+.vscode/

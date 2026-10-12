@@ -1,0 +1,54 @@
+{
+    "incremental": false,
+    "columns": [
+        "title-id",
+        "release_date",
+        "missing",
+        "directors"
+    ],
+    "primary_key": [
+        "title-id"
+    ],
+    "column_metadata": {
+        "title-id": [
+            {
+                "key": "KBC.datatype.nullable",
+                "value": true
+            },
+            {
+                "key": "KBC.datatype.basetype",
+                "value": "string"
+            }
+        ],
+        "release_date": [
+            {
+                "key": "KBC.datatype.nullable",
+                "value": true
+            },
+            {
+                "key": "KBC.datatype.basetype",
+                "value": "string"
+            }
+        ],
+        "missing": [
+            {
+                "key": "KBC.datatype.nullable",
+                "value": true
+            },
+            {
+                "key": "KBC.datatype.basetype",
+                "value": "string"
+            }
+        ],
+        "directors": [
+            {
+                "key": "KBC.datatype.nullable",
+                "value": true
+            },
+            {
+                "key": "KBC.datatype.basetype",
+                "value": "string"
+            }
+        ]
+    }
+}

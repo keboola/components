@@ -1,0 +1,11 @@
+{
+  "parameters": {
+    "#apiToken": "<TOKEN>",
+    "domainName": "<DOMAIN_URL>",
+    "domainRegion": "US",
+    "fromName": "Keboola Mailgun Integration",
+    "fromEmail": "postmaster"
+  },
+  "image_parameters": {},
+  "storage": {}
+}

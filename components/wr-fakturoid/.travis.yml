@@ -1,0 +1,85 @@
+sudo: required
+
+env:
+  global:
+    - DP_VENDOR_ID="keboola"
+    - DP_APP_ID="keboola.fakturoid-writer"
+
+language: bash
+
+services:
+  - docker
+
+before_script:
+  - docker -v
+  - docker-compose -v
+  - set -e
+
+jobs:
+  include:
+    - stage: build and test
+      script:
+        - docker-compose build app
+        - docker-compose build app-tests-with-report
+        - >-
+          docker-compose run
+          --rm
+          -e CC_TEST_REPORTER_ID
+          app-tests-with-report
+      if: branch != master AND NOT tag IS present
+
+    - stage: build, test and push
+      script:
+        - docker pull quay.io/keboola/developer-portal-cli-v2:latest
+        - docker-compose build app
+        - docker-compose build app-tests-with-report
+        - >-
+          docker-compose run
+          --rm
+          -e CC_TEST_REPORTER_ID
+          app-tests-with-report
+        - >-
+          export REPOSITORY=`docker run --rm
+          -e KBC_DEVELOPERPORTAL_USERNAME
+          -e KBC_DEVELOPERPORTAL_PASSWORD
+          quay.io/keboola/developer-portal-cli-v2:latest ecr:get-repository $DP_VENDOR_ID $DP_APP_ID`
+        - docker tag keboola/fakturoid-writer $REPOSITORY:$TRAVIS_COMMIT
+        - >-
+          eval $(docker run --rm
+          -e KBC_DEVELOPERPORTAL_USERNAME
+          -e KBC_DEVELOPERPORTAL_PASSWORD
+          quay.io/keboola/developer-portal-cli-v2:latest ecr:get-login $DP_VENDOR_ID $DP_APP_ID)
+        - docker push $REPOSITORY:$TRAVIS_COMMIT
+      if: branch = master OR tag IS present
+
+    - stage: run test job
+      script:
+        - echo "TODO"
+      if: branch = master OR tag IS present
+
+    - stage: pull image, tag and deploy
+      script:
+        - docker pull quay.io/keboola/developer-portal-cli-v2:latest
+        - >-
+          eval $(docker run --rm
+          -e KBC_DEVELOPERPORTAL_USERNAME
+          -e KBC_DEVELOPERPORTAL_PASSWORD
+          quay.io/keboola/developer-portal-cli-v2:latest ecr:get-login $DP_VENDOR_ID $DP_APP_ID)
+        - >-
+          export REPOSITORY=`docker run --rm
+          -e KBC_DEVELOPERPORTAL_USERNAME
+          -e KBC_DEVELOPERPORTAL_PASSWORD
+          quay.io/keboola/developer-portal-cli-v2:latest ecr:get-repository $DP_VENDOR_ID $DP_APP_ID`
+        - docker pull $REPOSITORY:$TRAVIS_COMMIT
+        - docker tag $REPOSITORY:$TRAVIS_COMMIT $REPOSITORY:$TRAVIS_TAG
+        - docker push $REPOSITORY:$TRAVIS_TAG
+        - >-
+          docker run --rm
+          -e KBC_DEVELOPERPORTAL_USERNAME
+          -e KBC_DEVELOPERPORTAL_PASSWORD
+          quay.io/keboola/developer-portal-cli-v2:latest update-app-repository $DP_VENDOR_ID $DP_APP_ID $TRAVIS_TAG
+      if: tag IS present
+
+notifications:
+  slack:
+    secure: sImUwXx2qKwSSTFkzgV6ExOLpcubSYFyTBQB+tokx2YNXmpTjadghhgiO/xa3gFZ573ZJGJgqkRQmhDrPgFykvmMPXZmpgwDk+Z5z3jKe6Zg0EJmzba1bI8WOeLZgFwyFIE3ynbIyG4Lh8uWotgx6MrznmwBbAHKk8/wZZqHzS4ZbLhq2uvvPhjjsy6YiyuDcMe1LC29uybxhKeZ4DsUyk1+Dhx1cChLzxmfkF5w86KKqYeryTZKOMcsgvTOyAQiPNJh1kRbqmctTJSOdqsNK7ixyz/Q6ZsMnu+nMRbLDgHPyaMh13L9smP5Skq0w+CS/DyGGpu5O7slY8Zg6+zzMTAzh723y73ZjcypUnpaEhuxuiKQO3ATf2eVxFsGf05bVvuSscd1OQRRewhSpWq5E7jAPpm3GmHGi/N8dJ1qGxCYn3jBmB6vc3YgbKwVrFkF00oKYkV72ngsKfuVvYAZeF2U4rlEFZbT2GCXm2fTnZKnRtVr3WQLqsoWiBBBvHeBg3nLmC03fRmFbuUmk1WHINcFNcUoIR+H0CmmMOGtUXWR8iPLfWPp7lQh0yxO88C2VkA+PnL58Bqq9k+ZFNTN4uYFc3XuJ8Yn+6OGY49Lq1QGfOKP8YhRKUN2PvwUhS5AiiYhhG005KpBOOF9dZc4QkuZhHdpHGMRONBSYOap9mI=

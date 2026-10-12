@@ -1,0 +1,34 @@
+{
+  "storage": {
+    "input": {
+      "files": [],
+      "tables": [
+        {
+          "source": "in.c-test.test",
+          "destination": "original.csv",
+          "limit": 50,
+          "columns": [],
+          "where_values": [],
+          "where_operator": "eq"
+        },
+        {
+          "source": "in.c-test.test",
+          "destination": "new.csv",
+          "limit": 50,
+          "columns": [],
+          "where_values": [],
+          "where_operator": "eq"
+        }
+      ]
+    },
+    "output": {
+      "files": [],
+      "tables": [
+      ]
+    }
+  },
+  "parameters": {
+    "join_columns": ["id", "name"],
+    "original_table": "original.csv"
+  }
+}

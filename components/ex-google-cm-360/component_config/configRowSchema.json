@@ -1,0 +1,405 @@
+{
+  "title": "DM360 report",
+  "type": "object",
+  "required": [
+    "input_variant",
+    "time_range",
+    "destination"
+  ],
+  "properties": {
+    "profiles": {
+      "type": "array",
+      "title": "Profiles",
+      "propertyOrder": 50,
+      "description": "Select profiles to be used in reporting or extracting metadata.",
+      "items": {
+        "type": "string",
+        "enum": [],
+        "minLength": 1,
+        "title": "Profiles"
+      },
+      "format": "select",
+      "uniqueItems": true,
+      "options": {
+        "async": {
+          "label": "Load available profiles",
+          "action": "load_profiles"
+        }
+      }
+    },
+    "input_variant": {
+      "type": "string",
+      "title": "Data to extract",
+      "propertyOrder": 100,
+      "description": "Select a metadata or which variant of report to extract. You may choose to either create a new report or to enter an existing report ID.",
+      "enum": [
+        "metadata",
+        "report_specification",
+        "report_template_id",
+        "existing_report_ids"
+      ],
+      "options": {
+        "enum_titles": [
+          "Metadata",
+          "Report specification",
+          "Report template",
+          "Existing report ID(s)"
+        ]
+      },
+      "default": "report_specification"
+    },
+        "metadata": {
+      "title": "Metadata",
+      "description": "Which metadata to fetch",
+      "type": "array",
+      "format": "select",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "accountPermissionGroups",
+          "accountPermissions",
+          "accounts",
+          "ads",
+          "advertisers",
+          "browsers",
+          "campaigns",
+          "changeLogs",
+          "cities",
+          "connectionTypes",
+          "contentCategories",
+          "countries",
+          "creativeFields",
+          "creativeGroups",
+          "creatives",
+          "directorySites",
+          "floodlightActivityGroups",
+          "floodlightActivities",
+          "floodlightConfigurations",
+          "inventoryItems",
+          "advertiserInvoices",
+          "advertiserLandingPages",
+          "languages",
+          "metros",
+          "mobileApps",
+          "mobileCarriers",
+          "operatingSystems",
+          "operatingSystemVersions",
+          "sites",
+          "subaccounts",
+          "userRoles",
+          "targetingTemplates",
+          "placements",
+          "placementGroups",
+          "placementStrategies",
+          "platformTypes",
+          "postalCodes",
+          "projects",
+          "regions",
+          "sizes",
+          "userRolePermissionGroups",
+          "userRolePermissions",
+          "videoFormats"
+        ],
+        "minLength": 0,
+        "title": "Metadata"
+      },
+      "options": {
+        "dependencies": {
+          "input_variant": "metadata"
+        }
+          },
+      "propertyOrder": 200
+    },
+    "time_range": {
+      "type": "object",
+      "title": "Time range",
+      "propertyOrder": 450,
+      "properties": {
+        "period": {
+          "type": "string",
+          "title": "Report period",
+          "propertyOrder": 10,
+          "default": "LAST_7_DAYS",
+          "enum": [
+            "CUSTOM_DATES",
+            "TODAY",
+            "YESTERDAY",
+            "WEEK_TO_DATE",
+            "MONTH_TO_DATE",
+            "QUARTER_TO_DATE",
+            "YEAR_TO_DATE",
+            "PREVIOUS_WEEK",
+            "PREVIOUS_MONTH",
+            "PREVIOUS_QUARTER",
+            "PREVIOUS_YEAR",
+            "LAST_7_DAYS",
+            "LAST_14_DAYS",
+            "LAST_30_DAYS",
+            "LAST_60_DAYS",
+            "LAST_90_DAYS",
+            "LAST_365_DAYS",
+            "LAST_24_MONTHS"
+          ],
+          "options": {
+            "enum_titles": [
+              "Custom date range",
+              "Today",
+              "Yesterday",
+              "All days, including the current day, since the most recent Sunday",
+              "All days, including the current day, since the start of the current month",
+              "All days, including the current day, since the start of the current quarter",
+              "All days, including the current day, since the start of the current calendar year",
+              "The previous completed week, beginning from Sunday",
+              "The previous completed calendar month",
+              "The previous completed quarter",
+              "The previous completed calendar year",
+              "The previous 7 days, excluding the current day",
+              "The previous 14 days, excluding the current day",
+              "The previous 30 days, excluding the current day",
+              "The previous 60 days, excluding the current day",
+              "The previous 90 days, excluding the current day",
+              "The previous 365 days, excluding the current day",
+              "The previous 24 months"
+            ]
+          }
+        },
+        "date_from": {
+          "type": "string",
+          "title": "Date from",
+          "propertyOrder": 20,
+          "description": "Start date: either in YYYY-MM-DD format or a relative date string, e.g., 5 days ago, 1 month ago, yesterday, etc.",
+          "options": {
+            "dependencies": {
+              "period": "CUSTOM_DATES"
+            }
+          }
+        },
+        "date_to": {
+          "type": "string",
+          "title": "Date to",
+          "propertyOrder": 30,
+          "description": "End date: either in YYYY-MM-DD format or a relative date string, e.g., 5 days ago, 1 month ago, yesterday, etc.",
+          "options": {
+            "dependencies": {
+              "period": "CUSTOM_DATES"
+            }
+          }
+        }
+      },
+      "options": {
+        "dependencies": {
+          "input_variant": ["report_specification", "report_template_id"]
+        }
+      }
+    },
+    "report_specification": {
+      "type": "object",
+      "title": "Report details",
+      "propertyOrder": 300,
+      "properties": {
+        "report_type": {
+          "title": "Report type",
+          "type": "string",
+          "enum": [
+            "STANDARD",
+            "REACH",
+            "FLOODLIGHT",
+            "PATH",
+            "PATH_ATTRIBUTION"
+          ],
+          "options": {
+            "enum_titles": [
+              "Standard",
+              "Reach",
+              "Floodlight",
+              "Path",
+              "Path attribution"
+            ]
+          },
+          "propertyOrder": 500
+        },
+        "dimensions": {
+          "options": {
+            "async": {
+              "label": "Load available dimensions",
+              "action": "load_dimensions"
+            }
+          },
+          "title": "Dimensions",
+          "type": "array",
+          "format": "select",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [],
+            "minLength": 1,
+            "title": "Dimensions"
+          },
+          "propertyOrder": 600
+        },
+        "metrics": {
+          "options": {
+            "async": {
+              "label": "Load available metrics",
+              "action": "load_metrics"
+            }
+          },
+          "type": "array",
+          "title": "Metrics",
+          "format": "select",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [],
+            "minLength": 1,
+            "title": "Metrics"
+          },
+          "propertyOrder": 700
+        }
+      },
+      "options": {
+        "dependencies": {
+          "input_variant": "report_specification"
+        }
+      }
+    },
+    "report_template_id": {
+      "type": "string",
+      "title": "Report ID as a template",
+      "propertyOrder": 350,
+      "minLength": 1,
+      "description": "Select a report to be used as a template for all profiles.",
+      "enum": [],
+      "options": {
+        "dependencies": {
+          "input_variant": "report_template_id"
+        },
+        "async": {
+          "label": "Load available reports",
+          "action": "load_reports"
+        }
+      }
+    },
+    "existing_report_ids": {
+      "type": "array",
+      "title": "Report ID(s) to be run in parallel",
+      "propertyOrder": 400,
+      "minLength": 1,
+      "description": "Select reports to run in parallel. If reports have a schedule/delivery format defined, it must be in CSV format! Setup details <a href=\"https://support.google.com/campaignmanager/answer/7674615?hl=en#:~:text=Click%20the%20%22-,Delivery,-%22%20toggle%20to%20turn\">here.</a>",
+      "format": "select",
+      "uniqueItems": true,
+      "items": {
+        "title": "Report ID",
+        "type": "string",
+        "enum": [],
+        "minLength": 1
+      },
+      "options": {
+        "tooltip": "**Reports must be in CSV format!**\n Format setup is in the report's schedule/delivery settings.\n If you need to run a report in a different format, please use the 'Report ID as a template' option.",
+        "dependencies": {
+          "input_variant": "existing_report_ids"
+        },
+        "async": {
+          "label": "Load available reports",
+          "action": "load_reports"
+        }
+      }
+    },
+    "destination": {
+      "type": "object",
+      "title": "Destination",
+      "propertyOrder": 600,
+      "options": {
+        "dependencies": {
+          "input_variant": ["report_specification", "report_template_id", "existing_report_ids"]
+        }
+      },
+      "required": [
+        "table_name",
+        "incremental_loading"
+      ],
+      "properties": {
+        "selected_variant": {
+          "type": "string",
+          "title": "Selected variant",
+          "description": "Helper dummy element to render pkeys",
+          "template": "{{var}}",
+          "watch": {
+            "var": "input_variant"
+          },
+          "options": {
+            "hidden": true
+          }
+        },
+        "table_name": {
+          "type": "string",
+          "title": "Storage table name",
+          "propertyOrder": 10,
+          "minLength": 1,
+          "description": "Name of the destination table for this report (e.g., standard_performance_data)"
+        },
+        "primary_key": {
+          "type": "array",
+          "title": "Primary key",
+          "description": "List of columns (from selected dimensions) to be used as the primary key of the resulting table. We recommend using ID columns where possible to avoid ambiguity if the dimension name changes.",
+          "propertyOrder": 20,
+          "format": "select",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "watch": {
+              "dim": "report_specification.dimensions"
+            },
+            "enumSource": "dim"
+          },
+          "options": {
+            "dependencies": {
+              "selected_variant": "report_specification"
+            }
+          }
+        },
+        "primary_key_existing": {
+          "type": "array",
+          "title": "Primary key",
+          "description": "List of columns (loaded from the report) to be used as the primary key of the resulting table. We recommend using ID columns where possible to avoid ambiguity if the dimension name changes.",
+          "propertyOrder": 21,
+          "format": "select",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [],
+            "minLength": 1,
+            "title": "Dimension"
+          },
+          "options": {
+            "async": {
+              "label": "Load available dimensions",
+              "action": "list_report_dimensions"
+            },
+            "dependencies": {
+              "selected_variant": ["report_template_id", "existing_report_ids"]
+            }
+          }
+        },
+        "incremental_loading": {
+          "enum": [
+            false,
+            true
+          ],
+          "type": "boolean",
+          "title": "Load type",
+          "default": true,
+          "options": {
+            "enum_titles": [
+              "Full load",
+              "Incremental load"
+            ]
+          },
+          "description": "If full load is used, the destination table will be overwritten every run. If incremental load is used, data will be upserted into the destination table.",
+          "propertyOrder": 30
+        }
+      }
+    }
+  }
+}

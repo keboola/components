@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "title": "Credentials",
+  "required": [
+    "server",
+    "database",
+    "user_name",
+    "#password"
+  ],
+  "properties": {
+    "server": {
+      "type": "string",
+      "title": "Server",
+      "propertyOrder": 1
+    },
+    "database": {
+      "type": "string",
+      "title": "Database",
+      "propertyOrder": 10
+    },
+    "user_name": {
+      "type": "string",
+      "title": "User Name",
+      "propertyOrder": 20
+    },
+    "#password": {
+      "type": "string",
+      "format": "password",
+      "title": "Password",
+      "propertyOrder": 30
+    }
+  }
+}

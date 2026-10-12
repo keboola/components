@@ -1,0 +1,148 @@
+{
+    "type": "object",
+    "title": "Marketo Database",
+    "required": [
+        "query",
+        "debug"
+    ],
+    "properties": {
+        "query": {
+            "title": "Endpoint",
+            "type": "object",
+            "options": {
+                "keep_oneof_values": false
+            },
+            "anyOf": [
+                {
+                    "title": "Leads",
+                    "additionalProperties": false,
+                    "type": "object",
+                    "required": [
+                        "endpoint",
+                        "desired_fields"
+                    ],
+                    "options": {
+                        "keep_oneof_values": false
+                    },
+                    "description": "Leads endpoint is required to have either [Created At] or [Updated At] parameters configured. The componet will fail if none of them is configured",
+                    "properties": {
+                        "endpoint": {
+                            "type": "string",
+                            "enum": [
+                                "Leads"
+                            ],
+                            "options": {
+                                "hidden": true
+                            }
+                        },
+                        "created_at": {
+                            "type": "object",
+                            "title": "Created At - [Required]",
+                            "properties": {
+                                "type": {
+                                    "title": "Type",
+                                    "type": "string",
+                                    "enum": [
+                                        "month/year",
+                                        "dayspan"
+                                    ],
+                                    "default": "month/year"
+                                },
+                                "value": {
+                                    "title": "Value",
+                                    "type": "string",
+                                    "description": "[month/year] required format: MM YYYY, eg: Oct 2018; [dayspan] - number of days back to fetch 'Created At'."
+                                }
+                            },
+                            "propertyOrder": 100
+                        },
+                        "updated_at": {
+                            "type": "object",
+                            "title": "Updated At - [Optional]",
+                            "properties": {
+                                "type": {
+                                    "title": "Type",
+                                    "type": "string",
+                                    "enum": [
+                                        "month/year",
+                                        "dayspan"
+                                    ],
+                                    "default": "month/year"
+                                },
+                                "value": {
+                                    "title": "Value",
+                                    "type": "string",
+                                    "description": "[month/year] required format: MM YYYY, eg: Oct 2018; [dayspan] - number of days back to fetch 'Updated At'."
+                                }
+                            },
+                            "propertyOrder": 200
+                        },
+                        "desired_fields": {
+                            "type": "string",
+                            "title": "Desired Fields - [Required]",
+                            "description": "Values must be comma separated. Specifying the columns you want to extractor and [id] column needs to be include as it is the primary key. ",
+                            "propertyOrder": 300
+                        }
+                    }
+                },
+                {
+                    "title": "Activities",
+                    "additionalProperties": false,
+                    "type": "object",
+                    "required": [
+                        "endpoint",
+                        "created_at"
+                    ],
+                    "options": {
+                        "keep_oneof_values": false
+                    },
+                    "properties": {
+                        "endpoint": {
+                            "type": "string",
+                            "enum": [
+                                "Activities"
+                            ],
+                            "options": {
+                                "hidden": true
+                            }
+                        },
+                        "created_at": {
+                            "type": "object",
+                            "title": "Created At - [Required]",
+                            "properties": {
+                                "type": {
+                                    "title": "Type",
+                                    "type": "string",
+                                    "enum": [
+                                        "month/year",
+                                        "dayspan"
+                                    ],
+                                    "default": "month/year"
+                                },
+                                "value": {
+                                    "title": "Value",
+                                    "type": "string",
+                                    "description": "[month/year] required format: MM YYYY, eg: Oct 2018; [dayspan] - number of days back to fetch 'Created At'."
+                                }
+                            },
+                            "propertyOrder": 200
+                        },
+                        "desired_activities": {
+                            "type": "string",
+                            "title": "Desired Activities - [Optional]",
+                            "description": "IDs of activities you want to extract and separate them by comma. Note: The “Delete Lead” activity is not supported.",
+                            "propertyOrder": 300
+                        }
+                    }
+                }
+            ],
+            "propertyOrder": 100
+        },
+        "debug": {
+            "type": "boolean",
+            "title": "Debug",
+            "default": false,
+            "propertyOrder": 200
+        }
+    }
+}

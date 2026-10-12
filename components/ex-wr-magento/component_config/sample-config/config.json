@@ -1,0 +1,9 @@
+{
+  "storage": {},
+  "parameters": {
+    "api_url": "https://sk.lab.company.dev",
+    "#token": "API_TOKEN"
+  },
+  "image_parameters": {},
+  "authorization": {}
+}

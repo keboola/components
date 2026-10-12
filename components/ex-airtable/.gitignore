@@ -1,0 +1,18 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+.idea
+.vscode
+.DS_Store
+/example/.project
+/example/.pydevproject
+.devcontainer
+.venv
+.uv-cache
+
+# kbc datafolder
+/data
+/venv
+
+# kcf-tools
+generated

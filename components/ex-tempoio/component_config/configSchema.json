@@ -1,0 +1,104 @@
+{
+  "type": "object",
+  "title": "Extractor configuration",
+  "required": [
+    "#api_token"
+  ],
+  "properties": {
+    "#api_token": {
+      "type": "string",
+      "format": "password",
+      "title": "API token",
+      "propertyOrder": 1
+    },
+    "datasets": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "worklogs",
+          "teams",
+          "team_members"
+        ],
+        "type": "string",
+        "options": {
+          "enum_titles": [
+            "Worklogs",
+            "Teams",
+            "Team members"
+          ]
+        }
+      },
+      "title": "Datasets",
+      "format": "select",
+      "default": [
+        "worklogs",
+        "teams",
+        "team_members"
+      ],
+      "uniqueItems": true,
+      "propertyOrder": 2
+    },
+    "sync_options": {
+      "type": "object",
+      "title": "Sync Options",
+      "properties": {
+        "updated_from": {
+          "title": "Updated From",
+          "type": "string",
+          "description": "Date, since when the data will be downloaded. Can be specified absolutely (e.g. '2020-12-31') or relatively (e.g. '2 days ago', '1 month ago'). Leave empty to disable this filter.",
+          "propertyOrder": 10
+        },
+        "use_additional_filters": {
+  "type": "boolean",
+  "title": "Use Additional Filters",
+  "default": false,
+  "format": "checkbox",
+  "propertyOrder": 20
+},
+        "additional_filters": {
+          "type": "object",
+          "title": "Additional Filters",
+          "options": {
+            "dependencies": {"use_additional_filters": true}
+          },
+          "properties": {
+            "project_id": {
+              "title": "Project ID",
+              "description": "Retrieve only worklogs for the given project id.",
+              "type": "string"
+            },
+            "issue_id": {
+              "title": "Issue ID(s)",
+              "description": "Retrieve only worklogs for the given issue ids. Use a comma separated format (e.g. 123,234,345).",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "propertyOrder": 3
+    },
+    "destination": {
+      "title": "Destination",
+      "type": "object",
+      "properties": {
+        "incremental": {
+          "type": "boolean",
+          "title": "Load Type",
+          "enum": [
+            false,
+            true
+          ],
+          "options": {
+            "enum_titles": [
+              "Full Load",
+              "Incremental Load"
+            ]
+          },
+          "description": "If Full load is used, the destination table will be overwritten every run. If incremental load is used, data will be upserted into the destination table. Tables with a primary key will have rows updated, tables without a primary key will have rows appended.",
+          "default": false,
+          "propertyOrder": 4
+        }
+      }
+    }
+  }
+}

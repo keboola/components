@@ -1,0 +1,1 @@
+A validation tool for GoodData allows to monitor status of each project.

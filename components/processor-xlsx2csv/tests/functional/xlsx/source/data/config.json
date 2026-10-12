@@ -1,0 +1,13 @@
+{
+  "parameters":     {
+        "addFileName": false,
+        "selectSheets": [
+          "List1"
+        ],
+        "ignoreSheets": []
+      },
+  "action": "run",
+  "image_parameters": {
+    "syrup_url": "https://syrup.keboola.com/"
+  }
+}

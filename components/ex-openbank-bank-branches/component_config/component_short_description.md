@@ -1,0 +1,1 @@
+OpenBank is a project that allows banks to innovate and move to new modern API environment of open banking.

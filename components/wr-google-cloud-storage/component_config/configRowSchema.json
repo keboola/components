@@ -1,0 +1,29 @@
+{
+  "type": "object",
+  "title": "Google Cloud Storage Writer",
+  "required": [
+    "bucket_name"
+  ],
+  "properties": {
+    "bucket_name": {
+      "type": "string",
+      "title": "Bucket name",
+      "description": "Google Cloud Storage bucket name, e.g. my_gcs_bucket",
+      "propertyOrder": 10
+    },
+    "folder_name": {
+      "type": "string",
+      "title": "Folder name",
+      "description": "Folder in Google Cloud Storage bucket",
+      "propertyOrder": 20
+    },
+    "append_date": {
+      "type": "boolean",
+      "title": "Append timestamp",
+      "format": "checkbox",
+      "default": false,
+      "description": "Append timestamp to file name test.csv uploaded 01.02.2021 03:44:55 would be test_20210201034455",
+      "propertyOrder": 30
+    }
+  }
+}

@@ -1,0 +1,6 @@
+/vendor
+/.idea
+/data
+/tests/fixtures/.fixturesCatalog
+*.env
+/.phpunit.result.cache

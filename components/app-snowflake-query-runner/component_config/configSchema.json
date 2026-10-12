@@ -1,0 +1,92 @@
+{
+    "title": "Snowflake Connection",
+    "type": "object",
+    "required": [
+        "account",
+        "username",
+        "warehouse"
+    ],
+    "properties": {
+        "auth_type": {
+            "title": "Authentication Type",
+            "type": "string",
+            "enum": [
+                "password",
+                "key_pair"
+            ],
+            "default": "key_pair",
+            "options": {
+                "enum_titles": [
+                    "Password",
+                    "Key Pair"
+                ]
+            },
+            "propertyOrder": 0
+        },
+        "account": {
+            "title": "Account Identifier",
+            "type": "string",
+            "description": "Account identifier of the Snowflake instance. This is a prefix of your Snowflake instance URL, e.g., <strong>keboola.eu-central-1</strong>.</br>See <a href='https://docs.snowflake.com/en/user-guide/connecting.html#your-snowflake-account-name'>the documentation for more information</a>.",
+            "propertyOrder": 100
+        },
+        "username": {
+            "title": "Username",
+            "type": "string",
+            "description": "Snowflake user that will be used to run queries",
+            "propertyOrder": 200
+        },
+        "#password": {
+            "title": "Password",
+            "type": "string",
+            "format": "password",
+            "description": "Password authenticating the Snowflake user",
+            "options": {
+                "dependencies": {
+                  "auth_type": "password"
+                }
+            },
+            "propertyOrder": 300
+        },
+        "#private_key": {
+            "title": "Private Key",
+            "type": "string",
+            "format": "textarea",
+            "description": "Private key used for authentication",
+            "options": {
+                "dependencies": {
+                  "auth_type": "key_pair"
+                }
+            },
+            "propertyOrder": 400
+        },
+        "#private_key_passphrase": {
+            "title": "Private Key Passphrase",
+            "type": "string",
+            "format": "password",
+            "description": "Passphrase for the private key",
+            "options": {
+                "dependencies": {
+                  "auth_type": "key_pair"
+                }
+            },
+            "propertyOrder": 500
+        },
+        "warehouse": {
+            "title": "Warehouse",
+            "type": "string",
+            "description": "Name of the Snowflake warehouse to be used",
+            "propertyOrder": 600
+        },
+        "test_connection": {
+            "type": "button",
+            "format": "sync-action",
+            "options": {
+                "async": {
+                    "label": "TEST CONNECTION",
+                    "action": "testConnection"
+                }
+            },
+            "propertyOrder": 700
+        }
+    }
+}

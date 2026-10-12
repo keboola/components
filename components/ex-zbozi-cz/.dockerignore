@@ -1,0 +1,19 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+
+# IDE files
+.idea
+.vscode
+.devcontainer
+.DS_Store
+/example/.project
+/example/.pydevproject
+
+# Docs and scripts
+docs
+
+# KBC datafolder
+/component_config/sample-config
+data
+/venv

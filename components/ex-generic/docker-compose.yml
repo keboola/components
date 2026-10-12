@@ -1,0 +1,47 @@
+services:
+  app: &app
+    build: .
+    image: keboola/generic-extractor
+
+  ci: &ci
+    << : *app
+    command: composer ci
+    depends_on:
+      - jsontest
+      - toxiproxy
+      - ssh-proxy
+
+  dev:
+    << : *ci
+    command: php /code/src/run.php
+    volumes:
+      - ./:/code
+      - ./data:/data
+    environment:
+      - KBC_DATADIR=/data
+
+  jsontest:
+      build: ./docker/jsontest
+      image: keboola/jsontest
+
+  toxiproxy:
+    image: shopify/toxiproxy
+    depends_on:
+      - ssh-proxy
+
+  ssh-proxy:
+    build:
+      context: .
+      dockerfile: Dockerfile-ssh-proxy
+    links:
+      - jsontest:jsontest-behind-proxy
+
+  server.local:
+    image: nginx:alpine
+    ports:
+      - "443:443"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+      - ./docker/keys/server.crt:/etc/nginx/server.crt
+      - ./docker/keys/server.key:/etc/nginx/server.key
+      - ./docker/keys/rootCA.crt:/etc/nginx/ca.crt

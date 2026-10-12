@@ -1,0 +1,28 @@
+[project]
+name = "money-s3"
+dynamic = ["version"]
+readme = "README.md"
+requires-python = "~=3.13"
+dependencies = [
+    "keboola-component>=1.9.0",
+    "keboola-http-client>=1.0.1",
+    "keboola-utils>=1.1.0",
+    "pydantic>=2.11.7",
+    "requests>=2.32",
+]
+
+[dependency-groups]
+dev = [
+    "keboola.datadirtest>=2.0.0",
+    "pytest>=9.0.2",
+    "pytest-mock>=3.14",
+    "ruff>=0.15.2",
+    "vcrpy>=8.1",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+extend-select = ["I"]

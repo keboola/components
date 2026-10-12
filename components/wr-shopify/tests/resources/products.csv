@@ -1,0 +1,27 @@
+"body_html","handle","images","options__Size","product_type","published_at","published_scope","status","tags","template_suffix","title","variants","vendor","options__Color",innerid
+"It's the small iPod with a big idea: Video.","ipod-nano","[{
+            ""src"": ""http://example.com/burton.jpg""
+        }
+    ]","[""155"", ""159""]","Cult Products","2007-12-31T19:00:00-05:00","global","active","Emotive, Flash Memory, MP3, Music","special","IPod Nano - 8GB","[{
+
+            ""sku"": ""IPOD2008PINK"",
+            ""grams"": 567,
+            ""price"": 199.99,
+            ""title"": ""Pink"",
+            ""weight"": 0.2,
+            ""barcode"": ""1234_pink"",
+            ""option2"": ""Pink"",
+            ""option1"": ""155"",
+            ""taxable"": true,
+            ""product_id"": 632910392,
+            ""weight_unit"": ""kg"",
+            ""inventory_policy"": ""continue"",
+            ""requires_shipping"": true,
+            ""fulfillment_service"": ""manual"",
+            ""inventory_management"": ""shopify""
+        }
+    ]","Apple","[
+                ""Pink"",
+                ""Red"",
+                ""Green"",
+                ""Black""]",111

@@ -1,0 +1,76 @@
+{
+  "type": "object",
+  "title": "Account configuration",
+  "properties": {
+    "account": {
+      "type": "object",
+      "title": "Account",
+      "propertyOrder": 1,
+      "properties": {
+        "account_type": {
+          "type": "string",
+          "title": "Account Type",
+          "enum": [
+            "private_onedrive",
+            "onedrive_for_business",
+            "sharepoint"
+          ],
+          "default": "work_school",
+          "options": {
+            "enum_titles": [
+              "Private OneDrive",
+              "OneDrive for Business",
+              "SharePoint"
+            ]
+          },
+          "propertyOrder": 1
+        },
+        "tenant_id": {
+          "type": "string",
+          "title": "Tenant ID",
+          "description": "You can find the Tenant ID in the <a href='https://portal.azure.com/#home'>Azure Portal</a>. After signing in, click on 'Azure Active Directory' in the left-hand menu. The Tenant ID can be found in the 'Tenant information' section on the 'Azure Active Directory' overview page.",
+          "options": {
+            "dependencies": {
+              "account_type": [
+                "onedrive_for_business",
+                "sharepoint"
+              ]
+            }
+          },
+          "propertyOrder": 2
+        },
+        "site_url": {
+          "type": "string",
+          "title": "Site Url",
+          "description": "Enter the URL of the SharePoint site you want to access. The site URL can be found in your browser's address bar when you visit the SharePoint site (e.g., https://your_domain.sharepoint.com/sites/your_site_name). Make sure to include the full URL, including the 'https://' prefix.",
+          "propertyOrder": 3,
+          "options": {
+            "dependencies": {
+              "account_type": "sharepoint"
+            }
+          }
+        },
+        "library_name": {
+          "type": "string",
+          "title": "Library Name (optional)",
+          "description": "Name of the Document Library to download the data from.",
+          "propertyOrder": 4,
+          "options": {
+            "dependencies": {
+              "account_type": "sharepoint"
+            },
+            "async": {
+              "label": "List Libraries",
+              "action": "listLibraries"
+            }
+          },
+          "items": {
+              "enum": [],
+              "type": "string"
+          },
+          "enum": []
+        }
+      }
+    }
+  }
+}

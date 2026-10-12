@@ -1,0 +1,1 @@
+https://github.com/keboola/component-zendesk/blob/master/README.md

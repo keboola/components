@@ -1,0 +1,1 @@
+How to setup Datahub: https://help.keboola.com/templates/datahub/

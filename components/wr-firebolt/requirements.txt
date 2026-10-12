@@ -1,0 +1,11 @@
+keboola.component==1.2.0
+keboola.utils
+keboola.http-client
+retry~=0.9.2
+boto3~=1.21.42
+mock~=4.0.3
+freezegun~=1.2.1
+https://bitbucket.org/kds_consulting_team/datadirtest/get/1.5.1.zip#egg=datadirtest
+botocore~=1.24.42
+requests~=2.27.1
+datadirtest~=1.5.1

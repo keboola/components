@@ -1,0 +1,89 @@
+{
+	"type": "object",
+	"title": "Marketo Database",
+	"required": [
+		"#munchkin_id",
+		"#client_id",
+		"#client_secret",
+		"method",
+		"since_date",
+		"until_date",
+		"filter_column",
+		"desired_fields",
+		"filter_field",
+		"dayspan"
+	],
+	"properties": {
+		"#munchkin_id": {
+			"type": "string",
+			"title": "Munchkin ID token",
+			"format": "password",
+			"description": "Can be found in Admin > Web Services menu in the REST API section",
+			"propertyOrder": 1
+		},
+		"#client_id": {
+			"type": "string",
+			"title": "Client ID token",
+			"format": "password",
+			"propertyOrder": 2
+		},
+		"#client_secret": {
+			"type": "string",
+			"title": "Client Secret token",
+			"format": "password",
+			"propertyOrder": 3
+		},
+		"desired_fields": {
+			"type": "string",
+			"title": "Desired Fields",
+			"description": "Comma seperated. Column names you want to extract. Relevant to some endpoints only.",
+			"propertyOrder": 4
+		},
+		"method": {
+			"enum": [
+				"extract_leads_by_ids",
+				"extract_leads_by_filter",
+				"get_deleted_leads",
+				"get_lead_changes",
+				"get_lead_activities",
+				"get_companies",
+				"get_campaigns",
+				"get_activity_types"
+			],
+			"type": "string",
+			"title": "Method",
+			"default": "extract_leads_by_ids",
+			"propertyOrder": 5
+		},
+		"since_date": {
+			"type": "string",
+			"title": "Since Date (From)",
+			"description": "Start date for the extraction. Format: YYYY-MM-DD",
+			"propertyOrder": 6
+		},
+		"until_date": {
+			"type": "string",
+			"title": "Until Date (To)",
+			"description": "End date for the extraction. Format: YYYY-MM-DD",
+			"propertyOrder": 7
+		},
+		"filter_column": {
+			"type": "string",
+			"title": "Column with Filter Values",
+			"description": "Denotes the column in the input file that contains the values you want to filter for. Relevant only for [extract_leads_by_filter] and [get_campaigns].",
+			"propertyOrder": 8
+		},
+		"filter_field": {
+			"type": "string",
+			"title": "Field to filter on",
+			"description": "The API fields you want to filter on.",
+			"propertyOrder": 9
+		},
+		"dayspan": {
+			"type": "string",
+			"title": "How many days back you want to go?",
+			"description": "Alternative to Since Date. The Until Date is automatically set to current date if this field is used.",
+			"propertyOrder": 10
+		}
+	}
+}

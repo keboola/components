@@ -1,0 +1,122 @@
+{
+  "type": "object",
+  "title": "Odoo Write Job",
+  "required": [
+    "model",
+    "input_table"
+  ],
+  "properties": {
+    "model": {
+      "type": "string",
+      "title": "Odoo Model",
+      "description": "Odoo model name to write into (e.g., res.partner, sale.order)",
+      "propertyOrder": 10,
+      "enum": [],
+      "options": {
+        "async": {
+          "action": "listModels",
+          "label": "Load Models"
+        }
+      }
+    },
+    "input_table": {
+      "type": "string",
+      "title": "Input Table",
+      "description": "Keboola input table to read records from",
+      "propertyOrder": 20,
+      "enum": [],
+      "options": {
+        "async": {
+          "action": "listInputTables",
+          "label": "Load Tables"
+        }
+      }
+    },
+    "batch_size": {
+      "type": "integer",
+      "title": "Batch Size",
+      "description": "Number of records per create() API call",
+      "default": 100,
+      "minimum": 1,
+      "propertyOrder": 30
+    },
+    "field_mapping": {
+      "type": "array",
+      "title": "Field Mapping",
+      "format": "table",
+      "description": "Map input table columns to Odoo model fields. Use 'Load Field Mapping' to auto-populate.",
+      "propertyOrder": 40,
+      "items": {
+        "type": "object",
+        "required": [
+          "source_column",
+          "destination_field"
+        ],
+        "properties": {
+          "source_column": {
+            "type": "string",
+            "title": "Source Column",
+            "options": {
+              "readOnly": true
+            }
+          },
+          "destination_field": {
+            "type": "string",
+            "title": "Destination Field",
+            "format": "select",
+            "watch": {
+              "api_fields": "_metadata_.api_fields"
+            },
+            "enumSource": [
+              {
+                "source": "api_fields",
+                "value": "{{item.field_name}}",
+                "title": "{{item.label}}"
+              }
+            ],
+            "options": {
+              "tags": true
+            }
+          }
+        }
+      }
+    },
+    "load_mapping": {
+      "type": "button",
+      "title": "Load Field Mapping",
+      "format": "sync-action",
+      "propertyOrder": 50,
+      "options": {
+        "async": {
+          "cache": false,
+          "action": "loadFieldMapping",
+          "label": "Load Field Mapping",
+          "autoload": [
+            "model",
+            "input_table"
+          ]
+        }
+      }
+    },
+    "continue_on_error": {
+      "type": "boolean",
+      "format": "checkbox",
+      "title": "Continue on Error",
+      "description": "If enabled, failed records are written to an output table instead of stopping the job",
+      "default": false,
+      "propertyOrder": 60
+    },
+    "_metadata_": {
+      "type": "object",
+      "propertyOrder": 70,
+      "options": {
+        "hidden": true
+      },
+      "properties": {
+        "api_fields": {
+          "type": "array"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+"emailObject","templateId","params","ccObject","bccObject"
+"[{""email"":""john@doe.com"",""name"":""John Doe""}]","856","{""EVENT"":""BOUGHT""}","[{""email"":""JOHN.DOE@email.com"",""name"":""JD""}]","[{""email"":""Jenny.Doe@email.com""}]"
+"invalidObject@email.com","dasds","{}","",""
+"[{""email"":""john@doe.com"",""name"":""John Doe""}]","dasdgsad","{""EVENT"":""BOUGHT""}","[{""email"":""JOHN.DOE@email.com"",""name"":""JD""}]","[{""email"":""Jenny.Doe@email.com""}]"

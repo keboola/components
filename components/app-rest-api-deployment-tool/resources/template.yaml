@@ -1,0 +1,51 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Generated template for Keboola Python transformation 2 Lambda conversion
+
+# More info about Globals: https://github.com/awslabs/serverless-application-model/blob/master/docs/globals.rst
+Globals:
+  Function:
+    Timeout: 3
+
+Resources:
+  KeboolaBasicAWSApiGateway:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: Keboola AWS Api Gateway
+      MinimumCompressionSize: 5000000
+      BinaryMediaTypes:
+        # In case of gzipped request sent as binary file (to bypass api gtw/lambda payload limits)
+        - application~1x-gzip
+      StageName: kbc
+  KeboolaTr2Lambda:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      CodeUri: tr2lambda/
+      Handler: app.lambda_handler
+      Runtime: python3.7
+      Timeout: 30
+      MemorySize: 256
+      Environment:
+        Variables:
+          api_keys: '[{"name": "key", "secret": "sec"}]'
+      Events:
+        Tr2Lambda:
+          Type: Api # More info about API Event Source: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#api
+          Properties:
+            Path: /keboola-test
+            Method: post
+            RestApiId: !Ref KeboolaBasicAWSApiGateway
+Outputs:
+  KeboolaBasicAWSApiGateway:
+    Description: 'API Gateway endpoint URL for Keboola converted Python transformation'
+    Value: !Sub 'https://${KeboolaBasicAWSApiGateway}.execute-api.${AWS::Region}.amazonaws.com/kbc/%(url_path)s/'
+  KeboolaBasicAWSApiGatewayRestApiId:
+    Description: 'API Gateway ARN for Basic AWS API Gateway'
+    Value: !Ref KeboolaBasicAWSApiGateway
+    Export:
+      Name: BasicAWSApiGateway-RestApiId
+  KeboolaBasicAWSApiGatewayyRootResourceId:
+    Value: !GetAtt KeboolaBasicAWSApiGateway.RootResourceId
+    Export:
+      Name: KeboolaBasicAWSApiGateway-RootResourceId

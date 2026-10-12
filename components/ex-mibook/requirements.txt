@@ -1,0 +1,9 @@
+keboola.component==1.4.3
+keboola.utils
+keboola.http-client
+mock~=5.1.0
+freezegun~=1.2.2
+xmltodict~=0.13.0
+dataconf~=2.3.0
+keboola.json_to_csv
+keboola.csvwriter

@@ -1,0 +1,40 @@
+{
+  "type": "object",
+  "title": "Parameters",
+  "properties": {
+    "credentials": {
+      "type": "object",
+      "title": "Authorization",
+      "description": "Client credentials for OAuth 2.0",
+      "required": [
+        "tenant_id",
+        "client_id",
+        "#client_secret"
+      ],
+      "properties": {
+        "tenant_id": {
+          "type": "string",
+          "title": "Tenant ID",
+          "description": "Tenant ID (X-TenantId) for example: john-bistro.franconnectuat.net",
+          "propertyOrder": 11
+        },
+        "client_id": {
+          "type": "string",
+          "title": "Client ID",
+          "propertyOrder": 12
+        },
+        "#client_secret": {
+          "type": "string",
+          "title": "Client secret",
+          "format": "password",
+          "propertyOrder": 13
+        },
+        "test_connection": {
+          "type": "button",
+          "format": "test-connection"
+        }
+      },
+      "propertyOrder": 1
+    }
+  }
+}

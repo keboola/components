@@ -1,0 +1,31 @@
+{
+    "destination": "in.c-main.tables",
+    "incremental": false,
+    "columns": [
+        "tab_name"
+    ],
+    "column_metadata": {
+        "tab_name": [
+            {
+                "key": "KBC.datatype.nullable",
+                "value": true
+            },
+            {
+                "key": "KBC.datatype.basetype",
+                "value": "STRING"
+            },
+            {
+                "key": "KBC.sourceName",
+                "value": "tab_name"
+            },
+            {
+                "key": "KBC.sanitizedName",
+                "value": "tab_name"
+            },
+            {
+                "key": "KBC.uniqueKey",
+                "value": false
+            }
+        ]
+    }
+}

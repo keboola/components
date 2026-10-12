@@ -1,0 +1,9 @@
+keboola.component==1.4.3
+keboola.utils
+keboola.http-client>=1.2.0
+keboola.csvwriter
+mock
+freezegun
+dataconf
+aiolimiter # not included yet in async client
+certifi==2024.7.4

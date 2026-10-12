@@ -1,0 +1,37 @@
+{
+  "type": "object",
+  "title": "Exasol configuration",
+  "required": [
+    "#personal_access_token",
+    "account_id",
+    "host",
+    "cluster_action"
+  ],
+  "properties": {
+    "#personal_access_token": {
+      "type": "string",
+      "title": "Personal Access Token",
+      "format": "password",
+      "propertyOrder": 10
+    },
+    "account_id": {
+      "type": "string",
+      "title": "Account ID",
+      "propertyOrder": 20
+    },
+    "host": {
+      "type": "string",
+      "title": "Database host",
+      "propertyOrder": 30
+    },
+    "cluster_action": {
+      "type": "string",
+      "enum": [
+        "Start",
+        "Stop"
+      ],
+      "title": "Cluster Action",
+      "propertyOrder": 40
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "title": "Writer configuration",
+  "required": [
+    "writer_type"
+  ],
+  "properties": {
+    "writer_type": {
+      "enum": [
+        "sensors"
+      ],
+      "type": "string",
+      "title": "Writer Type",
+      "propertyOrder": 1,
+      "options": {
+        "enum_titles": [
+          "Sensors"
+        ]
+      }
+    }
+  }
+}

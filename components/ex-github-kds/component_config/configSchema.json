@@ -1,0 +1,43 @@
+{
+  "type": "object",
+  "title": "extractor configuration",
+  "required": [
+    "#token",
+    "owner",
+    "repo"
+  ],
+  "properties": {
+    "#token": {
+      "type": "string",
+      "title": "GitHub Personal Access Token",
+      "description": "Your GitHub personal access token with the required repository permissions.",
+      "propertyOrder": 1
+    },
+    "owner": {
+      "type": "string",
+      "title": "Repository Owner",
+      "description": "The GitHub username or organization that owns the repository.",
+      "propertyOrder": 2
+    },
+    "repo": {
+      "type": "string",
+      "title": "Repository Name",
+      "description": "The name of the repository you want to extract files from.",
+      "propertyOrder": 3
+    },
+    "repo_type": {
+      "type": "string",
+      "title": "Repository Type",
+      "description": "Is the repository public or private?",
+      "enum": ["public", "private"],
+      "propertyOrder": 4
+    },
+    "debug": {
+      "type": "boolean",
+      "title": "Debug Mode",
+      "description": "Enable debug logging for additional information.",
+      "default": false,
+      "propertyOrder": 5
+    }
+  }
+}

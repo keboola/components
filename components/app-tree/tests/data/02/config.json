@@ -1,0 +1,24 @@
+{
+    "storage": {
+        "input": {
+            "tables": [
+                {
+                    "source": "in.c-main.data",
+                    "destination": "tree.csv"
+                }
+            ]
+        },
+        "output": {
+            "tables": [
+                {
+                    "source": "tree.csv",
+                    "destination": "out.c-main.data"
+                }
+            ]
+        }
+    },
+    "parameters": {
+    	"idColumn": "col1",
+    	"parentColumn": "col2"    	
+    }
+}

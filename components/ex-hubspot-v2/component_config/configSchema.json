@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "title": "Authentication Configuration",
+  "required": [
+    "#private_app_token"
+  ],
+  "properties": {
+    "#private_app_token": {
+      "type": "string",
+      "title": "Private App Token",
+      "format": "password",
+      "propertyOrder": 10,
+      "description": "Your private app token created <a href=\"https://developers.hubspot.com/docs/api/migrate-an-api-key-integration-to-a-private-app\">in Hubspot</a>"
+    }
+  }
+}

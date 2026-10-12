@@ -1,0 +1,9 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+.vscode
+.DS_Store
+.python-version
+
+# kbc datafolder
+data/

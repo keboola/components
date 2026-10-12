@@ -1,0 +1,83 @@
+{
+  "type": "object",
+  "title": "extractor configuration",
+  "required": [
+    "#datahub_token",
+    "server_address"
+  ],
+  "properties": {
+    "#datahub_token": {
+      "type": "string",
+      "title": "Datahub Token",
+      "format": "password",
+      "description": "Datahub Token",
+      "propertyOrder": 1
+    },
+    "server_address": {
+      "type": "string",
+      "title": "Datahub server address",
+      "description": "Datahub server address as url or IP in format (http://IP:PORT)",
+      "propertyOrder": 2
+    },
+    "jobs": {
+      "type": "object",
+      "title": "Jobs",
+      "description": "Select which jobs is the component supposed to do.",
+      "properties": {
+        "properties": {
+          "type": "boolean",
+          "format": "checkbox"
+        },
+        "schema": {
+          "type": "boolean",
+          "format": "checkbox"
+        },
+        "tags": {
+          "type": "boolean",
+          "format": "checkbox"
+        },
+        "data_lineage": {
+          "type": "boolean",
+          "format": "checkbox"
+        }
+      },
+      "propertyOrder": 3
+    },
+    "tags": {
+      "type": "array",
+      "title": "Tags",
+      "format": "select",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "is_alias",
+          "is_deprecated",
+          "stage",
+          "component_type"
+        ]
+      },
+      "options": {
+        "dependencies": {
+          "jobs.tags": true
+        }
+      },
+      "description": "Select which tags to emit.",
+      "propertyOrder": 4
+    },
+    "deprecated_in": {
+      "type": "integer",
+      "title": "Deprecates in",
+      "default": 90,
+      "description": "Days after data becomes tagged with deprecated tag (uses last_updated_at value).",
+      "propertyOrder": 5
+    },
+    "exclude_dev_branch_data": {
+      "type": "boolean",
+      "title": "Exclude dev branch data",
+      "default": true,
+      "description": "If set to true, the component does not process data from dev branch.",
+      "propertyOrder": 6
+    }
+  }
+}

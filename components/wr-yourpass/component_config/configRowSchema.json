@@ -1,0 +1,35 @@
+{
+  "title": "YourPass Endpoint Configuration",
+  "type": "object",
+  "required": [
+    "endpoint",
+    "action"
+  ],
+  "properties": {
+    "endpoint": {
+      "title": "Endpoint",
+      "type": "string",
+      "enum": [
+        "Pass"
+      ],
+      "default": "Pass",
+      "propertyOrder": 10
+    },
+    "action": {
+      "title": "Pass action",
+      "type": "string",
+      "enum": [
+        "Create",
+        "Update",
+        "Delete"
+      ],
+      "options": {
+        "dependencies": {
+          "endpoint": "Pass"
+        }
+      },
+      "default": "Create",
+      "propertyOrder": 20
+    }
+  }
+}

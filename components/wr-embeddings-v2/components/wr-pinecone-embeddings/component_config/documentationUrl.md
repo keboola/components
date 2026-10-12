@@ -1,0 +1,1 @@
+https://github.com/keboola/component-embeddings-v2/blob/main/README.md

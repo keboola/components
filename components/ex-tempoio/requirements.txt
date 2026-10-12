@@ -1,0 +1,5 @@
+keboola.component==1.3.5
+keboola.http-client==1.0.0
+mock
+freezegun
+keboola.utils==1.1.0

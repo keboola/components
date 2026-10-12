@@ -1,0 +1,43 @@
+{
+  "type": "object",
+  "title": "YourPass Authentication",
+  "required": [
+    "username",
+    "#password",
+    "client_id"
+  ],
+  "properties": {
+    "username": {
+      "title": "Username",
+      "type": "string",
+      "propertyOrder": 1
+    },
+    "#password": {
+      "title": "Password",
+      "type": "string",
+      "format": "password",
+      "propertyOrder": 2
+    },
+    "client_id": {
+      "title": "Client ID",
+      "type": "string",
+      "description": "YourPass API Client ID",
+      "propertyOrder": 3
+    },
+    "client_secret": {
+      "title": "Client Secret",
+      "type": "string",
+      "format": "password",
+      "description": "YourPass API Client secret",
+      "propertyOrder": 4
+    },
+    "sandbox": {
+      "type": "boolean",
+      "title": "Sandbox",
+      "format": "checkbox",
+      "default": false,
+      "description": "Download data from sandbox environment instead of the production environment.",
+      "propertyOrder": 5
+    }
+  }
+}

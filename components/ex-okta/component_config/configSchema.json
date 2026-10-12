@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "title": "Okta Extractor configuration",
+  "properties": {
+    "credentials": {
+      "title": "Credentials",
+      "type": "object",
+      "required": ["org_url", "#api_token"],
+      "propertyOrder": 10,
+      "properties": {
+        "org_url": {
+          "type": "string",
+          "title": "Organization url",
+          "propertyOrder": 11
+        },
+        "#api_token": {
+          "type": "string",
+          "format": "password",
+          "title": "API Token",
+          "description": "API Key to Authenticate the connection with Octa.",
+          "propertyOrder": 12
+        }
+      }
+    }
+  }
+}

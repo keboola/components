@@ -1,0 +1,143 @@
+{
+  "type": "object",
+  "title": "extractor configuration",
+  "required": [
+    "store_url",
+    "#consumer_key",
+    "#consumer_secret",
+    "load_type",
+    "endpoint"
+  ],
+  "properties": {
+    "store_url": {
+      "type": "string",
+      "title": "Store URL",
+      "description": "Your shop domain name, e.g. https://myshop.com",
+      "propertyOrder": 100
+    },
+    "#consumer_key": {
+      "type": "string",
+      "title": "Consumer Key",
+      "description": "Rest API Consumer Key from WooCommerce Admin panel",
+      "format": "password",
+      "propertyOrder": 200
+    },
+    "#consumer_secret": {
+      "type": "string",
+      "title": "Consumer secret",
+      "description": "Rest API Consumer Secret from WooCommerce Admin panel",
+      "format": "password",
+      "propertyOrder": 300
+    },
+    "query_string_auth": {
+      "type": "boolean",
+      "title": "Include authorization keys in query string",
+      "default": false,
+      "description": "Select this option if you receive 401 errors from your server. Some servers may have issues with standard Authorization header processing.",
+      "format": "checkbox",
+      "propertyOrder": 350
+    },
+    "load_type": {
+      "type": "number",
+      "enum": [
+        0,
+        1
+      ],
+      "options": {
+        "enum_titles": [
+          "Full Load",
+          "Incremental Update"
+        ]
+      },
+      "default": 1,
+      "title": "Load type",
+      "description": "If set to Incremental update, the result tables will be updated based on primary key. Full load overwrites the destination table each time. NOTE: If you wish to remove deleted records, this needs to be set to Full load and the Period from attribute empty.",
+      "propertyOrder": 400
+    },
+    "fetching_mode": {
+      "type": "string",
+      "required": true,
+      "enum": [
+        "Incremental Fetching with publish date",
+        "Incremental Fetching with custom field",
+        "Full Download"
+      ],
+      "default": "Incremental Fetching with publish date",
+      "title": "Fetching mode",
+      "description": "If set to Incremental Fetching with publish date, data will be fetched that has been published in a defined date range. Full Download downloads all data. Incremental Fetching with custom field allows the use of a custom field",
+      "propertyOrder": 400
+    },
+    "date_from": {
+      "type": "string",
+      "title": "From date [inclusive]",
+      "description": "Date from. Date in YYYY-MM-DD format or a string i.e. 5 days ago, 1 month ago, yesterday, etc. If left empty, all records are downloaded.",
+      "default": "1 week ago",
+      "propertyOrder": 500,
+      "options": {
+        "dependencies": {
+          "fetching_mode": "Incremental Fetching with publish date"
+        }
+      }
+    },
+    "date_to": {
+      "type": "string",
+      "title": "To date [exclusive]",
+      "description": "Date to. Date in YYYY-MM-DD format or a string i.e. 5 days ago, 1 month ago, yesterday, etc. If left empty, all records are downloaded.",
+      "default": "now",
+      "propertyOrder": 600,
+      "options": {
+        "dependencies": {
+          "fetching_mode": "Incremental Fetching with publish date"
+        }
+      }
+    },
+    "custom_incremental_field": {
+      "type": "string",
+      "title": "Custom Incremental Parameter",
+      "description": "Custom parameter in WooCommerce for incremental fetching",
+      "default": "modified_after",
+      "propertyOrder": 700,
+      "options": {
+        "dependencies": {
+          "fetching_mode": "Incremental Fetching with custom field"
+        }
+      }
+    },
+    "custom_incremental_value": {
+      "type": "string",
+      "title": "Custom From date",
+      "description": "Date from for the custom incremental fetching parameter. Date in YYYY-MM-DD format or a string i.e. 5 days ago, 1 month ago, yesterday, etc.",
+      "default": "2 days ago",
+      "propertyOrder": 800,
+      "options": {
+        "dependencies": {
+          "fetching_mode": "Incremental Fetching with custom field"
+        }
+      }
+    },
+    "endpoint": {
+      "type": "array",
+      "uniqueItems": true,
+      "format": "select",
+      "options": {
+        "grid_columns": 12
+      },
+      "title": "Endpoint",
+      "description": "To fetch data from selected endpoints i.e. Customers, Orders and Products. Note that the Customers endpoint is not affected by the selected period.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "Customers",
+          "Orders",
+          "Products"
+        ]
+      },
+      "default": [
+        "Customers",
+        "Orders",
+        "Products"
+      ],
+      "propertyOrder": 900
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "type": "object",
+  "title": "Configuration Parameters",
+  "required": [
+    "report_settings"
+  ],
+  "properties": {
+    "report_settings": {
+      "title": "Report Settings",
+      "type": "object",
+      "propertyOrder": 2,
+      "required": [
+        "eshop_id",
+        "date_from",
+        "date_to"
+      ],
+      "properties": {
+        "eshop_id": {
+          "title": "Eshop ID",
+          "type": "string",
+          "required": true,
+          "propertyOrder": 1,
+          "description": "ID of the eshop for which you want to download report."
+        },
+        "date_from": {
+          "type": "string",
+          "title": "Date From",
+          "default": "1 week ago",
+          "description": "Start date of the report. Either date in YYYY-MM-DD format or dateparser string i.e. 5 days ago, 1 month ago, yesterday, etc.",
+          "propertyOrder": 2
+        },
+        "date_to": {
+          "type": "string",
+          "title": "Date to",
+          "default": "now",
+          "description": "End date of the report. Either date in YYYY-MM-DD format or dateparser string i.e. 5 days ago, 1 month ago, yesterday, etc.",
+          "propertyOrder": 3
+        }
+      }
+    },
+    "destination": {
+      "title": "Destination",
+      "type": "object",
+      "propertyOrder": 3,
+      "properties": {
+        "table_name": {
+          "type": "string",
+          "title": "Table name (optional)",
+          "description": "The name of the output table; if empty, it defaults to the shop id.",
+          "propertyOrder": 1
+        },
+        "load_type": {
+          "enum": [
+            "full_load",
+            "incremental_load"
+          ],
+          "type": "string",
+          "title": "Load Type",
+          "format": "checkbox",
+          "default": "full_load",
+          "options": {
+            "enum_titles": [
+              "Full Load",
+              "Incremental Load"
+            ]
+          },
+          "description": "If Full load is used, the destination table will be overwritten every run. If incremental load is used, data will be upserted into the destination table.",
+          "propertyOrder": 2
+        }
+      }
+    }
+  }
+}

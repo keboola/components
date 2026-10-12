@@ -1,0 +1,1 @@
+Invalid mapping configuration: Error writing 'id' column: Cannot write data into column: (object) array(    '$oid' => '%s', )

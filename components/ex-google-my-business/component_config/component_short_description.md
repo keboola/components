@@ -1,0 +1,1 @@
+Allows user to extract their reviews and media related information from their Google My Business location accounts

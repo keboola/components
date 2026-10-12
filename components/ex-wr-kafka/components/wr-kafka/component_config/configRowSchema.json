@@ -1,0 +1,154 @@
+{
+  "type": "object",
+  "title": "Parameters",
+  "required": [
+  ],
+  "properties": {
+    "topic": {
+      "type": "string",
+      "enum": [],
+      "items": {
+        "enum": [],
+        "type": "string"
+      },
+      "title": "Topic to write",
+      "options": {
+        "async": {
+          "cache": false,
+          "label": "Load topics",
+          "action": "list_topics",
+          "autoload": []
+        }
+      },
+      "propertyOrder": 1
+    },
+    "serialize": {
+      "enum": [
+        "text",
+        "avro",
+        "json",
+        "no"
+      ],
+      "type": "string",
+      "title": "Serialize message value",
+      "options": {
+        "enum_titles": [
+          "Text (UTF-8)",
+          "Avro",
+          "JSON",
+          "No serialization (payload in input table is already serialized)"
+        ]
+      },
+      "propertyOrder": 2
+    },
+    "schema_source": {
+      "enum": [
+        "user_defined",
+        "schema_registry"
+      ],
+      "type": "string",
+      "title": "Serialization schema source",
+      "options": {
+        "dependencies": {
+          "serialize": "avro"
+        },
+        "enum_titles": [
+          "User defined",
+          "From schema registry"
+        ]
+      },
+      "propertyOrder": 4
+    },
+    "schema_str": {
+      "type": "string",
+      "title": "Avro schema string",
+      "options": {
+        "dependencies": {
+          "schema_source": "user_defined"
+        }
+      },
+      "propertyOrder": 5
+    },
+    "schema_registry_url": {
+      "type": "string",
+      "title": "Schema registry URL",
+      "description": "Schema registry URL including protocol and port (e.g. http://schema-registry:8081)",
+      "options": {
+        "dependencies": {
+          "schema_source": "schema_registry"
+        }
+      },
+      "propertyOrder": 6
+    },
+    "schema_registry_extra_params": {
+      "type": "string",
+      "title": "Additional Schema Registry parameters",
+      "description": "Dictionary of additional <a href='https://docs.confluent.io/platform/current/schema-registry/installation/config.html'>Schema Registry parameters</a> in the format {\"exporter.retries.wait.ms\": 2000, \"exporter.max.retries\n\": 5\n} ",
+      "options": {
+        "dependencies": {
+          "schema_source": "schema_registry"
+        }
+      },
+      "propertyOrder": 7
+    },
+    "key_source": {
+      "enum": [
+        "input_table",
+        "configuration"
+      ],
+      "type": "string",
+      "title": "Messages Key Source",
+      "default": "from_input_table",
+      "options": {
+        "enum_titles": [
+          "Input Table",
+          "Configuration"
+        ]
+      },
+      "description": "Key of the messages can either be specified for each message in the input table, or defined once for the entire table.",
+      "propertyOrder": 8
+    },
+    "key_column_name": {
+      "type": "string",
+      "title": "Key column name",
+      "watch": {
+        "columns": "_metadata_.table.columns"
+      },
+      "enumSource": "columns",
+      "options": {
+        "dependencies": {
+          "key_source": "input_table"
+        }
+      },
+      "propertyOrder": 9
+    },
+    "key_value": {
+      "type": "string",
+      "title": "Key",
+      "options": {
+        "dependencies": {
+          "key_source": "configuration"
+        }
+      },
+      "propertyOrder": 10
+    },
+    "value_column_names": {
+      "type": "array",
+      "items": {
+        "watch": {
+          "columns": "_metadata_.table.columns"
+        },
+        "enumSource": "columns",
+        "type": "string"
+      },
+      "title": "Message value columns",
+      "description": "Columns to be added to the message value payload, if empty all columns will be added.",
+      "format": "select",
+      "options": {
+        "tags": true
+      },
+      "uniqueItems": true,
+      "propertyOrder": 11
+    }
+  }
+}

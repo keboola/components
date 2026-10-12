@@ -1,0 +1,35 @@
+{
+  "storage": {
+    "input": {
+      "tables": [
+        {
+          "source": "in.c-my-data.customers",
+          "destination": "customers.csv"
+        }
+      ]
+    }
+  },
+  "parameters": {
+    "authorization": {
+      "#client_id": "your_client_id_here",
+      "#client_secret": "your_client_secret_here",
+      "username": "userId@companyId",
+      "entity": "entityId"
+    },
+    "endpoint": "accounts-receivable/customer",
+    "write_mode": "create",
+    "field_mapping": [
+      {
+        "source_column": "name",
+        "destination_field": "name"
+      },
+      {
+        "source_column": "email",
+        "destination_field": "contactInfo.email1"
+      }
+    ],
+    "batch_size": 100,
+    "continue_on_error": false,
+    "debug": false
+  }
+}

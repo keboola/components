@@ -1,0 +1,52 @@
+{
+  "storage": {
+    "input": {
+      "files": [],
+      "tables": [
+        {
+          "source": "in.c-test.test",
+          "destination": "test.csv",
+          "limit": 50,
+          "columns": [],
+          "where_values": [],
+          "where_operator": "eq"
+        }
+      ]
+    },
+    "output": {
+      "files": [],
+      "tables": []
+    }
+  },
+  "parameters": {
+    "objects": {
+      "metrics": true,
+      "folders": false,
+      "tables": false,
+      "facts": false,
+      "users": false,
+      "attributes": false,
+      "projectdashboards": false,
+      "datasets": false,
+      "usergroups": false,
+      "reports": true
+    },
+    "username": "<email>",
+    "#password": "<password>",
+    "projectId": "<pid>",
+    "customDomain": "<custom_domain>",
+    "objects_details": {
+      "facts": false,
+      "tables": false,
+      "folders": false,
+      "metrics": true,
+      "datasets": false,
+      "attributes": false,
+      "projectdashboards": false,
+      "reports": true
+    }
+  },
+  "image_parameters": {
+    "gooddataUrl": "https://keboola.eu.gooddata.com"
+  }
+}

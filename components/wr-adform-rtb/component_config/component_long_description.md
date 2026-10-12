@@ -1,0 +1,1 @@
+Write line items and domain/cookie lists to Adform. Simple writer that expects that the actual api payload is provided.

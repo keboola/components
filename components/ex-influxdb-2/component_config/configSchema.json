@@ -1,0 +1,31 @@
+{
+  "type": "object",
+  "title": "Extractor Configuration",
+  "required": [],
+  "properties": {
+    "url": {
+      "type": "string",
+      "title": "URL",
+      "description": "The URL of the InfluxDB incl. port for example https://db.test.com:8086",
+      "propertyOrder": 1
+    },
+    "#token": {
+      "type": "string",
+      "title": "Token",
+      "format": "password",
+      "propertyOrder": 2
+    },
+    "org": {
+      "type": "string",
+      "title": "Organization",
+      "propertyOrder": 3
+    },
+    "timeout": {
+      "type": "integer",
+      "title": "Request Timeout (ms)",
+      "description": "HTTP request timeout for the InfluxDB client, in milliseconds.",
+      "default": 10000,
+      "propertyOrder": 4
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "storage": {
+    "input": {},
+    "output": {}
+  },
+  "parameters": {
+    "#api_token": "cfcac19823326e43b31b02c8e8ca004d",
+    "period_from": "2019-05-31 12:00:00"
+  },
+  "image_parameters": {},
+  "authorization": {}
+}

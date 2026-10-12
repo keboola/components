@@ -1,0 +1,106 @@
+{
+    "title": "Parameters",
+    "type": "object",
+    "required": [
+        "request_type",
+        "customer_ids",
+        "locations",
+        "network_settings",
+        "incremental"
+    ],
+    "properties": {
+        "request_type": {
+            "type": "string",
+            "description": "Specifies, whether to use endpoint for generating new targeting ideas, or endpoint for fetching historical statistics for keywords.",
+            "enum": [
+                "IDEAS",
+                "STATS"
+            ],
+            "default": "STATS",
+            "title": "Request Type",
+            "propertyOrder": 1000
+        },
+        "customer_ids": {
+            "type": "array",
+            "title": "Customer IDs",
+            "description": "An array of Google Ads customer IDs. You can find you customer ID:<ul><li>in the top right corner in Google Ads,</li><li>or by <a target='_blank' href='https://support.google.com/google-ads/answer/1704344'>following this guide</a>.</li></ul>",
+            "items": {
+                "title": "Customer ID",
+                "type": "string"
+            },
+            "propertyOrder": 2000
+        },
+        "locations": {
+            "type": "array",
+            "title": "Locations",
+            "format": "table",
+            "description": "An array of location IDs, for which the filter should be set.</br>A complete list of all available geotargets can be found in <a target='_blank' href='https://developers.google.com/adwords/api/docs/appendix/geotargeting'>Google Ads developers documentation</a>.",
+            "items": {
+                "title": "Location IDs",
+                "type": "number",
+                "default": ""
+            },
+            "propertyOrder": 3000
+        },
+        "network_settings": {
+            "title": "Network Settings",
+            "description": "Network filters for generating keywords or fetching statistics. This option specifies the <a target='_blank' href='https://developers.google.com/adwords/api/docs/reference/v201809/TargetingIdeaService.NetworkSearchParameter'>NetworkSearchParameter</a>.",
+            "type": "object",
+            "format": "grid-strict",
+            "propertyOrder": 4000,
+            "required": [
+                "targetGoogleSearch",
+                "targetSearchNetwork",
+                "targetContentNetwork",
+                "targetPartnerSearchNetwork"
+            ],
+            "properties": {
+                "targetGoogleSearch": {
+                    "title": "Target Google Search",
+                    "type": "boolean",
+                    "default": true,
+                    "options": {
+                        "grid_columns": 6
+                    }
+                },
+                "targetSearchNetwork": {
+                    "title": "Target Search Network",
+                    "type": "boolean",
+                    "default": false,
+                    "options": {
+                        "grid_columns": 6
+                    }
+                },
+                "targetContentNetwork": {
+                    "title": "Target Content Network",
+                    "type": "boolean",
+                    "default": false,
+                    "options": {
+                        "grid_columns": 6
+                    }
+                },
+                "targetPartnerSearchNetwork": {
+                    "title": "Target Partner Search Network",
+                    "type": "boolean",
+                    "default": false,
+                    "options": {
+                        "grid_columns": 6
+                    }
+                }
+            }
+        },
+        "incremental": {
+            "title": "Load Type",
+            "description": "Whether to load data into storage incrementally, or utilizing the full load.",
+            "type": "boolean",
+            "default": true,
+            "propertyOrder": 5000,
+            "options": {
+                "enum_titles":[
+                    "Incremental Load",
+                    "Full Load"
+                ]
+            }
+        }
+    }
+}

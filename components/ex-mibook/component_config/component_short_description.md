@@ -1,0 +1,1 @@
+Traveltek Travelfusion Direct Connect XML API (MiBook) provides information about bookings.

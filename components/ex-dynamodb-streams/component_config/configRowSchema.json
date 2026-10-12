@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "title": "Dynamo Streams Extractor",
+  "properties": {
+    "table": {
+      "type": "string",
+      "title": "Table Name",
+      "description": "DynamoDB Table Name",
+      "propertyOrder": 10
+    },
+    "attributes": {
+      "type": "string",
+      "title": "Attributes",
+      "description": "Comma separated list of attributes",
+      "propertyOrder": 20
+    }
+  },
+  "required": [
+    "attributes"
+  ]
+}

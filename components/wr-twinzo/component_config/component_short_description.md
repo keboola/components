@@ -1,0 +1,1 @@
+Twinzo is an exact 3D Live Digital Twin of your facility. Whether your home, office, factory or even a whole city. It enables you to have your 3D model on your smartphone, tablet, PC or MAC and gives you access to all your data you desire to see and monitor.

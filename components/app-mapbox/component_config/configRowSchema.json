@@ -1,0 +1,180 @@
+{
+  "type": "object",
+  "title": "Configuration Parameters",
+  "required": [
+    "endpoint",
+    "isochrone_parameters",
+    "matrix_parameters"
+  ],
+  "properties": {
+    "endpoint": {
+      "title": "Endpoint",
+      "description": "Select the endpoint you want to use.",
+      "type": "string",
+      "required": true,
+      "enum": [
+        "isochrone",
+        "directions-matrix"
+      ],
+      "options": {
+        "enum_titles": [
+          "Isochrone",
+          "Directions matrix"
+        ]
+      },
+      "propertyOrder": 1
+    },
+    "routing_profile": {
+      "type": "string",
+      "title": "Routing profile",
+      "default": "driving",
+      "description": "Routing profile used to calculate results",
+      "enum": [
+        "driving",
+        "walking",
+        "cycling"
+      ],
+      "propertyOrder": 2
+    },
+    "coordinates": {
+      "type": "object",
+      "title": "Source coordinates columns",
+      "format": "grid",
+      "description": "Columns in the input table with coordinates in <a href=\"https://en.wikipedia.org/wiki/Decimal_degrees\">decimal degrees</a> format",
+      "required": [
+            "longitude_column",
+            "latitude_column"
+          ],
+      "properties": {
+        "longitude_column": {
+          "type": "string",
+          "title": "Longitude column name",
+          "watch": {
+                "columns": "_metadata_.table.columns"
+              },
+          "enumSource": "columns",
+          "required": true,
+          "propertyOrder": 2
+        },
+        "latitude_column": {
+          "type": "string",
+          "title": "Latitude column name",
+          "watch": {
+                "columns": "_metadata_.table.columns"
+              },
+          "enumSource": "columns",
+          "required": true,
+          "propertyOrder": 1
+        }
+      },
+
+      "propertyOrder": 3
+    },
+
+    "destination_coordinates": {
+      "type": "object",
+      "title": "Destination coordinates column",
+      "description": "Column containing up to 24 coordinates: longitude, latitude separated by semicolon; e.g., 14.538, 50.053; 13.538, 49.053;",
+      "properties": {
+        "destination_coordinates_column": {
+          "type": "string",
+          "title": "Destination coordinates column name",
+          "propertyOrder": 1
+        }
+      },
+      "options": {
+        "dependencies": {
+          "endpoint": "directions-matrix"
+        }
+      },
+      "propertyOrder": 4
+    },
+
+    "isochrone_parameters": {
+      "type": "object",
+      "title": "Isochrone parameters",
+      "properties": {
+        "contours_type": {
+          "type": "string",
+          "title": "Contour type",
+          "default": "meters",
+          "enum": [
+            "meters",
+            "minutes"
+          ],
+          "description": "Type used for each isochrone contour",
+          "propertyOrder": 4
+        },
+        "contours_value": {
+          "type": "string",
+          "title": "Contour value or values separated by comma",
+          "default": "1000, 2000",
+          "description": "Maximum is 60 minutes or 100,000 meters",
+          "propertyOrder": 5
+        },
+        "generalize": {
+          "type": "number",
+          "title": "Generalize",
+          "default": "50.0",
+          "description": "A positive floating point value, in meters, used as the tolerance for Douglas-Peucker generalization",
+          "propertyOrder": 6
+        },
+        "polygons": {
+          "type": "boolean",
+          "title": "Polygons",
+          "default": false,
+          "required": true,
+          "description": "Return GeoJSON polygons (true) or linestrings (false)",
+          "propertyOrder": 7
+        }
+      },
+      "options": {
+        "dependencies": {
+          "endpoint": "isochrone"
+        }
+      },
+      "propertyOrder": 5
+    },
+    "matrix_parameters": {
+      "type": "object",
+      "title": "Matrix parameters",
+      "properties": {
+        "annotations": {
+          "type": "array",
+          "format": "select",
+          "uniqueItems": true,
+          "title": "Annotations",
+          "description": "Annotation of the resulting table",
+          "items": {
+            "enum": [
+              "duration",
+              "distance"
+            ],
+            "type": "string"
+          },
+          "default": "duration",
+          "propertyOrder": 5
+        }
+      },
+      "options": {
+        "dependencies": {
+          "endpoint": "directions-matrix"
+        }
+      },
+      "propertyOrder": 5
+    },
+    "destination": {
+      "title": "Destination",
+      "type": "object",
+      "propertyOrder": 9,
+      "properties": {
+        "table_name": {
+          "type": "string",
+          "title": "Table name (optional)",
+          "description": "The name of the output table; if empty, it defaults to the row configuration ID and the endpoint name.",
+          "propertyOrder": 1
+        }
+      }
+    }
+  }
+}

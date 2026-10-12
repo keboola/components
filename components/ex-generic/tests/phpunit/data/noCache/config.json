@@ -1,0 +1,21 @@
+{
+  "parameters": {
+    "api": {
+      "baseUrl": "http://jsontest",
+      "http": {
+        "Accept": "application/json",
+        "Content-Type": "application/json;charset=UTF-8"
+      }
+    },
+    "config": {
+      "outputBucket": "getPost",
+      "jobs": [
+        {
+          "endpoint": "/date",
+          "dataType": "get",
+          "dataField": "."
+        }
+      ]
+    }
+  }
+}

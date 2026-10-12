@@ -1,0 +1,1 @@
+This component can be used to extract files from Azure Data Lake Gen2 and apply after processors to save them into storage.

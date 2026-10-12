@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Squash-merges one PR once GitHub knows it is mergeable and its checks pass, confirms it is MERGED and only then
+# removes its worktree and local branch. Run it from any checkout of this repo; the rebase and local gates come first.
+#
+# Usage: scripts/merge-pr.sh <pr> [worktree-path]
+set -euo pipefail
+
+pr=${1:?usage: scripts/merge-pr.sh <pr> [worktree-path]}
+wt=${2:-}
+# ship-pr.sh runs a temporary copy of this script from the main checkout, so read the config from the repo root
+source "${SHIP_CONFIG:-$(git rev-parse --show-toplevel)/scripts/ship.config.sh}"
+
+main=""
+if [[ -n $wt ]]; then
+  wt=$(cd "$wt" && pwd)
+  main=$(dirname "$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir)")
+  if git -C "$wt" grep -n '^<<<<<<< '; then
+    echo "conflict markers in $wt (above); resolve them, commit, push, then run this again" >&2
+    exit 1
+  fi
+fi
+
+mergeable=UNKNOWN
+for _ in $(seq 30); do
+  mergeable=$(gh pr view "$pr" --json mergeable --jq .mergeable)
+  [[ $mergeable != UNKNOWN ]] && break
+  sleep 5
+done
+case $mergeable in
+  MERGEABLE) ;;
+  CONFLICTING)
+    echo "PR $pr conflicts with the base branch: rebase it (git fetch origin && git rebase origin/<base>), keep teammates' merged" >&2
+    echo "changes and adapt yours, re-run the gates, git push --force-with-lease, then run this again" >&2
+    exit 1 ;;
+  *) echo "PR $pr mergeable state is still $mergeable after 150 s; try again" >&2; exit 1 ;;
+esac
+
+checks=$(gh pr checks "$pr" 2>&1) || true
+if [[ $checks == *"no checks reported"* ]]; then
+  echo "PR $pr has no CI checks; the local gates are the gate"
+else
+  gh pr checks "$pr" --watch --fail-fast
+fi
+
+branch=$(gh pr view "$pr" --json headRefName --jq .headRefName)
+base=$(gh pr view "$pr" --json baseRefName --jq .baseRefName)
+queue=$(gh api "repos/{owner}/{repo}/rules/branches/$base" --jq 'any(.[]; .type == "merge_queue")' 2>/dev/null || echo false)
+if [[ $queue == true ]]; then
+  # The merge queue owns the strategy and the commit message; gh only enqueues the PR. Required checks run again
+  # on the merged result, and code-owner approval (a release) must already be there.
+  gh pr merge "$pr" || echo "gh pr merge exited non-zero; checking the PR state" >&2
+  tries=$(( ${SHIP_MERGE_WAIT_MIN:-60} * 6 ))
+else
+  # The squash body is the branch's commit messages without co-author trailers.
+  body=$(gh api "repos/{owner}/{repo}/pulls/$pr/commits" --paginate --jq '.[].commit.message + "\n"' \
+    | grep -viE '^co-authored-by:' || true)
+  # --delete-branch can exit non-zero after a successful merge (e.g. the local branch is checked out in a worktree);
+  # the state check below decides.
+  gh pr merge "$pr" --squash --delete-branch --body "$body" \
+    || echo "gh pr merge exited non-zero; checking the PR state" >&2
+  tries=12
+fi
+
+state=""
+for _ in $(seq "$tries"); do
+  state=$(gh pr view "$pr" --json state --jq .state)
+  [[ $state == MERGED || $state == CLOSED ]] && break
+  sleep 10
+done
+if [[ $state != MERGED ]]; then
+  echo "PR $pr is $state, not MERGED; worktree and branch kept." >&2
+  echo "If it left the merge queue, read the failed check or the missing approval on the PR, fix it, run this again." >&2
+  exit 1
+fi
+echo "PR $pr merged"
+
+if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+  git push -q origin --delete "$branch"
+fi
+# Newer gh already removes the local worktree and branch on --delete-branch; clean up whatever is left.
+if [[ -n $wt ]] && git -C "$main" worktree list --porcelain | grep -qx "worktree $wt"; then
+  if ! git -C "$main" worktree remove "$wt"; then
+    echo "worktree $wt has uncommitted changes; look at them, then: git worktree remove --force $wt" >&2
+    exit 1
+  fi
+fi
+if [[ -n $main ]] && git -C "$main" show-ref --verify --quiet "refs/heads/$branch"; then
+  git -C "$main" branch -D "$branch"
+fi

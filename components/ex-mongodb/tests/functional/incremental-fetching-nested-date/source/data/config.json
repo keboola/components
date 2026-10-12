@@ -1,0 +1,25 @@
+{
+  "parameters": {
+    "db": {
+      "host": "mongodb",
+      "port": 27017,
+      "database": "test"
+    },
+    "tableName": "incremental",
+    "collection": "incremental",
+    "incremental": true,
+    "incrementalFetchingColumn": "nested.date",
+    "mapping": {
+      "nested": {
+        "type": "table",
+        "destination": "table_nested",
+        "parentKey": {
+          "disable": true
+        },
+        "tableMapping": {
+          "date.$date": "value"
+        }
+      }
+    }
+  }
+}

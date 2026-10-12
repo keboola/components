@@ -1,0 +1,6 @@
+"PartitionKey","RowKey","name","age","height","credits","has_pet","date","bin"
+"Europe","1","Edm.String:John","Edm.Int32:14","Edm.Int64:150","Edm.Double:1.23","Edm.Boolean:1","Edm.DateTime:2020-01-17T16:07:34","Edm.Binary:bin_blob1"
+"Europe","3","Edm.String:Jacob","Edm.Int32:25","Edm.Int64:182","Edm.Double:0.45","Edm.Boolean:0","Edm.DateTime:2020-04-15T14:47:38","Edm.Binary:bin_blob2"
+"Europe","2","Edm.String:Elizabeth","Edm.Int32:17","Edm.Int64:169","Edm.Double:18.93","Edm.Boolean:1","Edm.DateTime:2020-08-09T15:47:15","Edm.Binary:bin_blob3"
+"Europe","4","Edm.String:Michael","Edm.Int32:27","Edm.Int64:173","Edm.Double:14.2","Edm.Boolean:1","Edm.DateTime:2020-07-17T07:03:57","Edm.Binary:bin_blob4"
+"Europe","5","Edm.String:Oliver","Edm.Int32:37","Edm.Int64:175","Edm.Double:11.89","Edm.Boolean:0","Edm.DateTime:2020-04-01T08:22:49","Edm.Binary:bin_blob5"

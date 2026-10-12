@@ -1,0 +1,23 @@
+version: "2"
+services:
+  # for development purposes
+  dev:
+    build: .
+    volumes:
+        - ./:/code
+        - ./data:/data
+    environment:
+      - KBC_DATADIR=./data
+      - KBC_RUNID=12345.123456
+  test:
+    # Use to run flake8 and unittests checks
+    build: .
+    volumes:
+      - ./:/code
+      - ./data:/data
+    environment:
+      - KBC_DATADIR=./data
+      - KBC_RUNID=12345.123456
+    command:
+      - /bin/sh
+      - /code/scripts/build_n_test.sh

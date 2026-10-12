@@ -1,0 +1,6 @@
+keboola.component==1.6.7
+logging_gelf==0.0.18
+mock==5.1.0
+freezegun==1.5.1
+pyorc==0.9.0
+https://bitbucket.org/kds_consulting_team/datadirtest/get/1.8.2.zip#egg=datadirtest

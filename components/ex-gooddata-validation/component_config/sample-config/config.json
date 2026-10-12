@@ -1,0 +1,20 @@
+{
+  "parameters": {
+    "username": "mail@mail.com",
+    "#password": "p@assw0rd",
+    "projectId": "dsadsfgsadasgsaerfgasde",
+    "customDomain": "",
+    "validationMetrics": [
+      "pdm::pdm_vs_dwh",
+      "pdm::pk_fk_consistency",
+      "pdm::elem_validation",
+      "invalid_objects",
+      "pdm::transitivity",
+      "metric_filter",
+      "ldm"
+    ]
+  },
+  "image_parameters": {
+    "gooddataUrl": "https://keboola.eu.gooddata.com"
+  }
+}

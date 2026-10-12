@@ -1,0 +1,7 @@
+https://bitbucket.org/kds_consulting_team/datadirtest/get/1.8.7.zip#egg=datadirtest
+mock
+freezegun
+keboola.component
+py7zr
+pydantic
+python-snappy

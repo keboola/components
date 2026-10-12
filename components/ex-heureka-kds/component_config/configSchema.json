@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "title": "Component configuration",
+  "required": [
+    "credentials"
+  ],
+  "properties": {
+    "credentials": {
+      "type": "object",
+      "title": "Authorization",
+      "required": [
+        "email",
+        "#password"
+      ],
+      "properties": {
+        "email": {
+          "type": "string",
+          "title": "Email",
+          "propertyOrder": 1
+        },
+        "#password": {
+          "type": "string",
+          "format": "password",
+          "title": "Password",
+          "propertyOrder": 2
+        }
+      },
+      "propertyOrder": 1
+    },
+    "country": {
+      "type": "string",
+      "title": "Heureka Site Country",
+      "propertyOrder": 2,
+      "description": "Select from which Heureka site you want to extract data.",
+      "enum": [
+        "cz",
+        "sk"
+      ],
+      "default": "cz"
+    }
+  }
+}

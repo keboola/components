@@ -1,0 +1,11 @@
+services:
+  dev:
+    build: .
+    volumes:
+      - ./:/code
+      - ./data:/data
+    environment:
+      - ENDPOINT
+      - KEY
+      - DATABASE_ID
+      - KBC_DATA_TYPE_SUPPORT=none

@@ -1,0 +1,5 @@
+"PartitionKey","RowKey","name","age"
+"Europe","1","Edm.String:John","Edm.Int32:14"
+"Europe","2","Edm.String:Jacob","Edm.Int32:25"
+"Europe","3","Edm.String:Elizabeth","Edm.Int32:17"
+"Europe","4","Edm.String:Michael","Edm.Int32:27"

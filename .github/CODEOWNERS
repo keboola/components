@@ -1,0 +1,4 @@
+# Releases need a human (docs/release.md, ADR-0002). A change to a component's release metadata (version bump)
+# needs an approval from one of these teams; the repository ruleset requires code-owner review. Authors cannot
+# approve their own PR, so an agent cannot release alone.
+/components/*/component.yml  @keboola/component-factory @keboola/team-components

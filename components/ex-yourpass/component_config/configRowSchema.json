@@ -1,0 +1,98 @@
+{
+  "title": "YourPass Endpoint Configuration",
+  "type": "object",
+  "required": [
+    "endpoint",
+    "output_name"
+  ],
+  "properties": {
+    "endpoint": {
+      "title": "Endpoint",
+      "type": "string",
+      "enum": [
+        "Pass"
+      ],
+      "default": "Pass",
+      "propertyOrder": 10
+    },
+     "output_name": {
+      "title": "Output name",
+      "type": "string",
+      "description": "Name of output table in Keboola storage",
+      "propertyOrder": 15
+    },
+    "template_id": {
+      "title": "Template Id",
+      "type": "string",
+      "options": {
+        "dependencies": {
+          "endpoint": "Pass"
+        }
+      },
+      "default": "",
+      "propertyOrder": 20
+    },
+    "project_id": {
+      "title": "Project Id",
+      "type": "string",
+      "options": {
+        "dependencies": {
+          "endpoint": "Pass"
+        }
+      },
+      "default": "",
+      "propertyOrder": 20
+    },
+    "loading_options": {
+      "type": "object",
+      "title": "Loading Options",
+      "propertyOrder": 100,
+      "required": [
+        "incremental"
+      ],
+      "properties": {
+        "pkey": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "title": "Primary key column"
+          },
+          "default": [
+            "id"
+          ],
+          "title": "Primary key",
+          "propertyOrder": 5000
+        },
+        "incremental_fetch": {
+          "title": "Incremental fetch",
+          "type": "boolean",
+          "format": "checkbox",
+          "default": false,
+          "description": "Fetch data that has been updated since the last run of the component",
+          "propertyOrder": 250,
+          "options": {
+            "dependencies": {
+              "incremental": 1
+            }
+          }
+        },
+        "incremental": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ],
+          "options": {
+            "enum_titles": [
+              "Full Load",
+              "Incremental Update"
+            ]
+          },
+          "default": 0,
+          "title": "Load type",
+          "description": "If set to Incremental update, the result tables will be updated based on primary key and new records will be fetched. Full load overwrites the destination table each time.",
+          "propertyOrder": 200
+        }
+      }
+    }  }
+}

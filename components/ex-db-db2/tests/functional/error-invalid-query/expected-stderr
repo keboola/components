@@ -1,0 +1,1 @@
+[in.c-main.special]: DB query failed: [IBM][CLI Driver][DB2/LINUXX8664] SQL0206N  "SOMETHING" is not valid in the context where it is used.  SQLSTATE=42703  S0022 Tried 5 times.

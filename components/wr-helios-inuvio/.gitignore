@@ -1,0 +1,24 @@
+__pycache__/
+.DS_Store
+.idea
+.ruff_cache
+.venv
+.vscode
+*.py[cod]
+*.egg-info
+venv
+.claude
+.DS_Store
+
+# kbc datafolder
+/data
+
+# vcr datadirtesting
+secrets.json
+tests/functional/*/source/data/config.secrets.json
+tests/functional/*/source/data/out/
+# NOTE: source/data/in/ is intentionally NOT ignored — for writer run tests the input
+# tables under in/tables/ are committed fixtures the VCR replay needs (CI has no scaffold step).
+
+# datadir test generated outputs
+tests/data/*/out/

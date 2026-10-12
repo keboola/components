@@ -1,0 +1,19 @@
+{
+  "parameters": {
+    "#token": "<TOKEN>",
+    "organization": "keboola",
+    "objects": [
+      "agents",
+      "calls",
+      "tickets",
+      "departments",
+      "tags"
+    ],
+    "date": {
+      "from": "30 days ago",
+      "until": "today"
+    },
+    "incremental_load": 1
+  },
+  "image_parameters": {}
+}

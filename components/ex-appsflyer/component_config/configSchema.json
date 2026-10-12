@@ -1,0 +1,153 @@
+{
+  "type": "object",
+  "title": "AppsFlyer",
+  "required": [
+    "#api_token",
+    "reports"
+  ],
+  "properties": {
+    "reports": {
+      "type": "array",
+      "title": "Reports",
+      "items": {
+        "type": "object",
+        "title": "Report",
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Report Name",
+            "propertyOrder": 10
+          },
+          "Application IDs": {
+            "type": "string",
+            "title": "Applications IDs",
+            "default": "",
+            "propertyOrder": 20
+          },
+          "from_dt": {
+            "type": "string",
+            "title": "Start Date",
+            "default": "-1 days",
+            "description": "API querying date range is limited to past 3 months",
+            "propertyOrder": 30
+          },
+          "to_dt": {
+            "type": "string",
+            "title": "End Date",
+            "default": "-1 days",
+            "description": "API querying date range is limited to past 3 months",
+            "propertyOrder": 40
+          },
+          "Primary Key": {
+            "type": "string",
+            "title": "Primary Key",
+            "default": "",
+            "propertyOrder": 50
+          },
+          "reattr": {
+            "type": "boolean",
+            "title": "Attribute to retargeting campaigns",
+            "default": false,
+            "propertyOrder": 60
+          },
+          "filter_by_event_name": {
+            "type": "array",
+            "maxItems": 1,
+            "format": "table",
+            "title": "Filter by event name",
+            "propertyOrder": 70,
+            "description": "To filter multiple events use a comma separated list of events.",
+            "items": {
+              "type": "object",
+              "title": "Filter by event name",
+              "properties": {
+                "event_name": {
+                  "type": "string",
+                  "title": "Event Names"
+                }
+              }
+            }
+          },
+          "filter_by_media_source": {
+            "type": "array",
+            "maxItems": 1,
+            "format": "table",
+            "title": "Filter by media source",
+            "description": "Configuration Details: https://support.appsflyer.com/hc/en-us/articles/207034346-Pulling-reports-using-Pull-API#raw-data-filter-by-media-source",
+            "propertyOrder": 80,
+            "items": {
+              "type": "object",
+              "title": "Filter by media source",
+              "properties": {
+                "category": {
+                  "type": "string"
+                },
+                "media_source": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "date_intervals": {
+            "type": "integer",
+            "title": "Report intervals",
+            "default": 2,
+            "description": "Intervals in which reports are fetched",
+            "minimum": 1,
+            "propertyOrder": 90
+          }
+        }
+      },
+      "default": [
+        {
+          "name": "1",
+          "to_dt": "today",
+          "from_dt": "7 days ago",
+          "Primary Key": "AppsFlyer_ID, Install_Time, Media_Source, Campaign, Event_Name, Event_Time, Event_Value",
+          "Application IDs": "",
+          "reattr": false,
+          "date_intervals": 1,
+          "filter_by_event_name": [],
+          "filter_by_media_source": []
+        }
+      ],
+      "description": "Report name - report name (i.e. installs_report) ||| Applications IDs - IDs of the apps you want to retrieve the report for ||| Start & End Date - you can use either absolute dates YYYY-MM-DD or relative dates like < today, yesterday, 7 days ago etc. > For complete list of dates the component accepts please refer here: https://github.com/scrapinghub/dateparser",
+      "uniqueItems": true,
+      "propertyOrder": 10
+    },
+    "token_type": {
+      "type": "string",
+      "title": "API token type",
+      "enum": [
+        "v1",
+        "v2"
+      ],
+      "description": "API token V1 will be deprecated on <a href=https://support.appsflyer.com/hc/en-us/articles/12399683708305-Bulletin-API-token-changes>May 31, 2023</a>",
+      "propertyOrder": 1
+    },
+    "#api_token": {
+      "type": "string",
+      "title": "API token v1",
+      "format": "password",
+      "description": "User's external API Authorization Key, account owner API Key should be used",
+      "options": {
+        "dependencies": {
+          "token_type": "v1"
+        }
+      },
+      "propertyOrder": 2
+    },
+    "#api_token_v2": {
+      "type": "string",
+      "title": "API token v2",
+      "format": "password",
+      "description": "User's external API V2 Authorization Key, account owner API V2 Key should be used",
+      "options": {
+        "dependencies": {
+          "token_type": "v2"
+        }
+      },
+      "propertyOrder": 3
+    }
+  }
+}

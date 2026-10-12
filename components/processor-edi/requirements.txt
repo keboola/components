@@ -1,0 +1,8 @@
+keboola.component>=1.11.0
+keboola.utils
+keboola.http-client
+keboola.csvwriter
+freezegun
+mock
+pydantic
+https://bitbucket.org/kds_consulting_team/datadirtest/get/1.8.2.zip#egg=datadirtest

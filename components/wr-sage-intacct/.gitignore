@@ -1,0 +1,20 @@
+__pycache__/
+.DS_Store
+.idea
+.ruff_cache
+.venv
+.vscode
+*.py[cod]
+*.egg-info
+venv
+
+# kbc datafolder
+/data
+
+# VCR secrets - never commit real credentials
+secrets.json
+tests/functional/*/source/data/config.secrets.json
+
+# Test runtime dirs (regenerated during replay)
+tests/functional/*/source/data/out/
+tests/functional/*/source/data/in/state.json

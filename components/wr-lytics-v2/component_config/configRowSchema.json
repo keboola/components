@@ -1,0 +1,176 @@
+{
+  "type": "object",
+  "title": "Streams",
+  "format": "grid",
+  "required": [
+    "stream",
+    "model_type",
+    "raw_query"
+  ],
+  "properties": {
+    "stream": {
+      "options": {
+        "grid_columns": 10
+      },
+      "type": "string",
+      "title": "Stream",
+      "minLength": 1,
+      "description": "Stream path",
+      "propertyOrder": 300
+    },
+    "model_type": {
+      "type": "string",
+      "default": "user",
+      "minLength": 1,
+      "description": "This is USER for all user profiles. (Technically you could create other types, such as \"account\".)",
+      "propertyOrder": 320,
+      "options": {
+        "grid_columns": 10
+      },
+      "title": "Model Type"
+    },
+    "loading_options": {
+      "type": "object",
+      "title": "Loading Options",
+      "propertyOrder": 400,
+      "format": "grid",
+      "properties": {
+        "load_type": {
+          "type": "string",
+          "title": "Load type",
+          "minLength": 1,
+          "propertyOrder": 350,
+          "description": "Data load type",
+          "required": true,
+          "enum": [
+            "UPDATE_MODEL_AND_DATA",
+            "MODEL_ONLY",
+            "DATA_ONLY"
+          ],
+          "options": {
+            "grid_columns": 4,
+            "enum_titles": [
+              "Update Model and Data",
+              "Update Model only",
+              "Update Data Only"
+            ]
+          }
+        },
+        "dryrun": {
+          "title": "Dry run",
+          "description": "Dry run to verify the data and dry run the LQL query (result outputted in the job log).",
+          "type": "boolean",
+          "format": "checkbox",
+          "propertyOrder": 400,
+          "options": {
+            "grid_columns": 6
+          }
+        },
+        "timestamp_field": {
+          "type": "string",
+          "title": "Timestamp Field [Optional]",
+          "description": "The name of the column or field in file that contains event timestamp.",
+          "propertyOrder": 600
+        }
+      }
+    },
+    "lql_blocks": {
+      "type": "array",
+      "format": "tabs-top",
+      "title": "LQL Blocks",
+      "description": "Model column mapping that will generate / update the underlying LQL query.",
+      "minItems": 1,
+      "propertyOrder": 900,
+      "items": {
+        "title": "Block",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Block name",
+            "propertyOrder": 1
+          },
+          "model_mapping": {
+            "type": "array",
+            "title": "Columns",
+            "uniqueItems": true,
+            "propertyOrder": 5,
+            "items": {
+              "format": "grid-strict",
+              "title": "column",
+              "properties": {
+                "src_col": {
+                  "type": "string",
+                  "format": "textarea",
+                  "minLength": 1,
+                  "title": "Column",
+                  "options": {
+                    "grid_columns": 6
+                  },
+                  "description": "Source column",
+                  "propertyOrder": 1
+                },
+                "dst_name": {
+                  "type": "string",
+                  "title": "Column Name",
+                  "format": "textarea",
+                  "minLength": 1,
+                  "description": "Destination column",
+                  "propertyOrder": 2,
+                  "options": {
+                    "grid_columns": 6
+                  }
+                },
+                "short_desc": {
+                  "type": "string",
+                  "format": "textarea",
+                  "title": "Description",
+                  "description": "Short description",
+                  "propertyOrder": 3,
+                  "options": {
+                    "grid_columns": 5
+                  }
+                },
+                "type": {
+                  "type": "string",
+                  "title": "Type",
+                  "description": "Column data type",
+                  "enum": [
+                    "INT",
+                    "NUMBER",
+                    "STRING",
+                    "DATE",
+                    "EMAIL",
+                    "EMAIL_DOMAIN",
+                    "CUSTOM_LQL"
+                  ],
+                  "propertyOrder": 4,
+                  "options": {
+                    "grid_columns": 3
+                  }
+                },
+                "is_by": {
+                  "type": "boolean",
+                  "title": "Is Identifier",
+                  "format": "checkbox",
+                  "propertyOrder": 5,
+                  "options": {
+                    "grid_columns": 2
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "raw_query": {
+                  "type": "string",
+                  "format": "sql",
+                  "title": "Raw query",
+
+                  "description": "Raw LQL query (Hacker Mode), overrides any blocks.",
+                  "propertyOrder": 1000
+                }
+  }
+}
