@@ -12,8 +12,18 @@ them. Verify a change by running the real thing; add a test when the logic is ha
 | The commands a folder will run | `tools/component info <folder>` | before you change anything in it |
 | Image builds | `tools/component build <folder>` | changes to `Dockerfile`, dependencies |
 | Gate before a PR | `scripts/ship-gate.sh <worktree> '<verify>'` | every PR (rebase, format, AGENTS.md check, verify) |
+| No internal markers in public content | `tools/public-check` (`--all` for the whole tree) | every change; the gate runs it |
 | Standards score | `tools/component audit <folder>` | upgrades ([standards](component-standards.md)) |
 | In the platform | push the branch, then run a test configuration with `runtime.tag` = `tools/component test-tag` | behavior that depends on Keboola (state, storage, sync actions); test images are planned |
+
+## Public-content check
+
+This repo is public, so a change must not add customer names, internal hostnames, stack names, chat channel IDs or
+internal repository names. `tools/public-check` fails with `<path>:<line>: <category>` and never prints the match.
+The marker list is secret and lives outside this repo; point `PUBLIC_CHECK_PATTERNS` at it. Without it the check
+skips with a notice (so outside contributors are not blocked); CI sets `PUBLIC_CHECK_REQUIRED=true` to make a
+missing list an error. Accepted exceptions go in `tools/public-check.allow` (`<path-glob> <category>`, no pattern text).
+Exit codes: 0 clean or no patterns, 1 hits, 2 error (bad pattern file, git failure, `REQUIRED` without patterns).
 
 ## How `verify` picks commands
 
