@@ -41,6 +41,26 @@ Source of truth: [`templates/python-component/`](../templates/python-component) 
   the live schema on deploy).
 - No legacy CI files (`.travis.yml`, `bitbucket-pipelines.yml`); the root CI builds and releases.
 
+## Upgrade
+
+`tools/component upgrade <folder> [--python X.Y] [--dry-run]` does the mechanical part of moving a Python component
+to the target. It plans in a scratch copy and changes the folder only when every step worked.
+
+- Legacy (`requirements.txt`): writes `pyproject.toml` and `uv.lock`, the Dockerfile in the template's uv pattern
+  (system package installs and other known steps stay), `scripts/build_n_test.sh`, the compose file, ruff config
+  (flake8 config goes), `commands.verify` in `component.yml` and a CHANGELOG line. The Python minor of the Dockerfile
+  stays unless you give `--python`.
+- Same dependencies: specifiers are copied as written, test-only packages go to the `dev` group, and any version
+  where uv would pick another than pip does today is held with `constraint-dependencies`.
+- A uv component without ruff gets the ruff config, the `ruff` dev dependency and a formatting pass.
+- Ruff findings that need a person are ignored by code in `pyproject.toml` and listed; fix them, then drop the code.
+- It never touches `version` or another folder. A shape it cannot map (other base image, unknown Dockerfile step,
+  `setup.py`) stops it with exit code 1 and no change. A second run changes nothing.
+- It reports, but does not do: unittest to pytest, missing datadir tests, `ty` errors.
+
+After it runs: `tools/component verify <folder>`, check the audit score rose, then open one PR for that folder
+(rule 3).
+
 ## Audit
 
 `tools/component audit <folder>` (or `--all`, `--json`) scores a folder on these points: release metadata,

@@ -15,6 +15,8 @@ each component's *own* checks the way its old CI did, inside its own container, 
                                                    scaffold a Python component from templates/python-component
     tools/component api-versions <folder>... [--json]  is the vendor API version we call still supported?
     tools/component cassettes <folder>... | --changed | --all   fail on secrets or personal data in cassettes and expected outputs
+    tools/component upgrade <folder> [--python X.Y] [--dry-run]
+                                                   move a Python component to uv and ruff (docs/component-standards.md)
 
 Command resolution: `commands:` in the folder's component.yml wins (set it when detection is wrong), otherwise
 the profile is detected from the files in the folder. Exit code is non-zero if any folder fails.
@@ -22,6 +24,7 @@ the profile is detected from the files in the folder. Exit code is non-zero if a
 
 import argparse
 import json
+import os
 import re
 import shlex
 import shutil
@@ -364,6 +367,564 @@ def new_component(folder, app, kind):
     return 0
 
 
+# ---------------------------------------------------------------- upgrade (see docs/component-standards.md, Upgrade)
+#
+# Plan in a scratch copy of the folder; copy back only when every step worked (all or nothing).
+
+
+class CannotMap(Exception):
+    """The folder has a shape `upgrade` does not map; nothing is changed."""
+
+
+SKIP_DIRS = {".git", ".venv", "__pycache__", ".ruff_cache", ".pytest_cache", "node_modules"}
+TEST_ONLY = {
+    "pytest", "mock", "freezegun", "responses", "requests-mock", "coverage", "parameterized", "nose", "nose2",
+    "pre-commit", "unittest-xml-reporting", "vcrpy", "pytest-cov", "pytest-mock", "keboola-datadirtest",
+}
+DEP_FILES = (
+    ("requirements.txt", False),
+    ("requirements-dev.txt", True), ("requirements_dev.txt", True), ("dev-requirements.txt", True),
+    ("requirements-test.txt", True), ("requirements_test.txt", True), ("test-requirements.txt", True),
+)
+UPGRADE_NOTE = "Move to uv and ruff (same dependency versions; Docker image builds with uv)."
+RUFF_NOTE = "Add the standard ruff config and replace flake8 with ruff."
+DEFAULT_VERIFY = "docker compose build --quiet && docker compose run --rm test"
+
+
+def _norm(name):
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def _template_pyproject():
+    text = (TEMPLATE / "pyproject.toml").read_text()
+    blocks = re.split(r"\n(?=\[)", text)
+    ruff = "\n".join(b.strip("\n") + "\n" for b in blocks if b.startswith("[tool.ruff"))
+    ruff = ruff.replace("line-length = 120\n", 'line-length = 120\nextend-exclude = ["*.md"]  # ruff would reformat code in docs\n', 1)
+    ty = "\n".join(b.strip("\n") + "\n" for b in blocks if b.startswith("[tool.ty"))
+    spec = lambda name: re.search(rf'"({name}[<>=~!][^"]*)"', text).group(1)  # noqa: E731
+    return ruff, ty, spec("ruff"), spec("ty")
+
+
+def _read_requirements(path, seen=None):
+    """Yield (name, extras, spec-with-markers, raw) of a requirements file, following -r includes."""
+    seen = seen or set()
+    if path in seen:
+        return
+    seen.add(path)
+    for raw in path.read_text(errors="ignore").splitlines():
+        line = re.sub(r"(^|\s)#.*$", "", raw).strip()
+        if not line:
+            continue
+        m = re.match(r"^(?:-r|--requirement)\s*=?\s*(\S+)$", line)
+        if m:
+            yield from _read_requirements(path.parent / m.group(1), seen)
+            continue
+        if line.startswith("-") or "://" in line or " @ " in line or line.startswith((".", "/")):
+            raise CannotMap(f"{path.name}: line '{line}' (option, URL or local path) has no plain pyproject form")
+        m = re.match(r"^([A-Za-z0-9][A-Za-z0-9._-]*)\s*(\[[^\]]*\])?\s*(.*)$", line)
+        if not m or "--" in m.group(3):
+            raise CannotMap(f"{path.name}: cannot read requirement '{line}'")
+        yield m.group(1), m.group(2) or "", m.group(3).strip(), line
+
+
+def _imports_module(work, name):
+    mod = re.escape(name.replace("-", "_"))
+    for f in (work / "src").rglob("*.py"):
+        if re.search(rf"^\s*(import|from)\s+{mod}\b", f.read_text(errors="ignore"), re.M):
+            return True
+    return False
+
+
+def _collect_dependencies(work):
+    """Main and dev requirement strings, specifiers kept exactly as written (the resolved versions stay)."""
+    found = {}
+    for fname, dev_file in DEP_FILES:
+        if (work / fname).exists():
+            for name, extras, spec, raw in _read_requirements(work / fname):
+                key = _norm(name)
+                if key == "flake8" or key.startswith("flake8-"):
+                    continue  # replaced by ruff
+                entry = (name + extras + (" " + spec if spec and not spec.startswith(("=", "<", ">", "~", "!")) else spec))
+                dev = dev_file or (key in TEST_ONLY or key.startswith("pytest")) and not _imports_module(work, name)
+                if key in found and found[key][0] != entry:
+                    raise CannotMap(f"'{name}' is listed twice with different requirements: {found[key][0]} / {entry}")
+                if key in found and dev is False:
+                    found[key] = (entry, False)
+                else:
+                    found.setdefault(key, (entry, dev))
+    if not found:
+        raise CannotMap("no dependency files (requirements.txt) found")
+    main = [e for e, dev in found.values() if not dev]
+    dev = [e for e, dev in found.values() if dev]
+    return main, dev
+
+
+def _logical_lines(text):
+    """Dockerfile as (comments, instruction) pairs, line continuations joined."""
+    out, comments, buf = [], [], ""
+    for raw in text.splitlines():
+        if not buf and raw.strip().startswith("#"):
+            comments.append(raw.strip())
+            continue
+        if not buf and not raw.strip():
+            continue
+        buf += raw
+        if raw.rstrip().endswith("\\"):
+            buf += "\n"
+            continue
+        out.append((comments, buf.strip()))
+        comments, buf = [], ""
+    if buf:
+        out.append((comments, buf.strip()))
+    return out
+
+
+def _copy_dest_ok(src, dest):
+    d = dest.strip().rstrip("/")
+    d = re.sub(r"^(\./|/)+", "", d)
+    d = re.sub(r"^code(/|$)", "", d)
+    return d in ("", src.strip("/").split("/")[-1])
+
+
+def _map_dockerfile(work, py):
+    """Return the new Dockerfile text and the Python 'X.Y' it keeps; CannotMap on any step it does not know."""
+    old = (work / "Dockerfile").read_text(errors="ignore")
+    env, system, extra_copy, cmd = [], [], [], None
+    from_py = None
+    for comments, line in _logical_lines(old):
+        word = line.split(None, 1)[0].upper()
+        rest = line.split(None, 1)[1] if " " in line or "\n" in line else ""
+        if word == "FROM":
+            if from_py is not None:
+                raise CannotMap("Dockerfile: multi-stage build")
+            m = re.match(r"^python:(\d+)\.(\d+)(?:\.\d+)?-slim(?:-\w+)?(\s+AS\s+\w+)?$", rest.strip(), re.I)
+            if not m:
+                raise CannotMap(f"Dockerfile: base image '{rest.strip()}' is not python:X.Y[.Z]-slim")
+            from_py = f"{m.group(1)}.{m.group(2)}"
+        elif word == "ENV":
+            m = re.match(r"^(\w+)[ =]\s*(.*)$", rest.strip(), re.S)
+            if not m:
+                raise CannotMap(f"Dockerfile: cannot read '{line}'")
+            env.append((comments, f'ENV {m.group(1)}="{m.group(2).strip().strip(chr(34))}"'))
+        elif word == "WORKDIR":
+            if rest.strip().rstrip("/") not in ("/code", "code"):
+                raise CannotMap(f"Dockerfile: WORKDIR {rest.strip()} (expected /code)")
+        elif word == "COPY":
+            parts = rest.split()
+            if len(parts) != 2 or parts[0].startswith("--"):
+                raise CannotMap(f"Dockerfile: COPY form '{line}' is not 'COPY <src> <dest>'")
+            src = parts[0].lstrip("/").removeprefix("./").rstrip("/")
+            if not _copy_dest_ok(src, parts[1]):
+                raise CannotMap(f"Dockerfile: COPY '{line}' puts a file outside /code/{src}")
+            if src in ("src", "tests", "scripts") or re.match(r"requirements.*\.txt$|\.?flake8(\.cfg)?$", src):
+                continue
+            if not (work / src).exists():
+                raise CannotMap(f"Dockerfile: COPY '{line}' names a path that does not exist")
+            extra_copy.append((comments, f"COPY {src}{'/' if (work / src).is_dir() else ''} {src}{'/' if (work / src).is_dir() else ''}"))
+        elif word == "RUN":
+            if re.search(r"\bpip3?\s+install\b", rest):
+                if re.search(r"-r\s*\S*requirements|\bflake8\b", rest) and not re.search(r"&&|;", rest):
+                    continue  # the requirements install is replaced by uv; flake8 by ruff
+                raise CannotMap(f"Dockerfile: '{line}' installs packages outside requirements.txt")
+            if "apt-get" in rest or re.match(r"^apt\b", rest.strip()):
+                system.append((comments, "RUN " + rest.strip()))
+            else:
+                raise CannotMap(f"Dockerfile: step '{line.splitlines()[0]}' is unknown")
+        elif word == "CMD":
+            if cmd is not None:
+                raise CannotMap("Dockerfile: more than one CMD")
+            cmd = line
+        else:
+            raise CannotMap(f"Dockerfile: instruction {word} is not mapped")
+    if from_py is None or cmd is None:
+        raise CannotMap("Dockerfile: no FROM or no CMD")
+    keep = lambda items: "".join("\n".join(c + [i]) + "\n" for c, i in items)  # noqa: E731
+    ver = py or from_py
+    new = (
+        f"FROM python:{ver}-slim AS base\n"
+        "COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/\n"
+        f"{keep(env)}\n"
+        f"{keep(system)}\n"
+        "WORKDIR /code/\n"
+        "COPY pyproject.toml uv.lock ./\n\n"
+        'ENV UV_PROJECT_ENVIRONMENT="/usr/local/"\n'
+        "RUN uv sync --no-dev --frozen\n\n"
+        "COPY src/ src/\n"
+        "COPY scripts/ scripts/\n"
+        f"{keep(extra_copy)}\n"
+        "FROM base AS test\n"
+        "RUN uv sync --all-groups --frozen\n"
+        "COPY tests/ tests/\n"
+        'CMD ["/bin/sh", "/code/scripts/build_n_test.sh"]\n\n'
+        "FROM base AS production\n"
+        f"{cmd}\n"
+    )
+    return re.sub(r"\n{3,}", "\n\n", new), ver
+
+
+def _map_build_script(work):
+    path = work / "scripts" / "build_n_test.sh"
+    if not path.exists():
+        raise CannotMap("scripts/build_n_test.sh is missing (no known test command)")
+    tests = []
+    for line in path.read_text(errors="ignore").splitlines():
+        s = line.strip()
+        if not s or s.startswith("#") or re.match(r"^set\s+-\w+$", s) or s.startswith("flake8"):
+            continue
+        tests.append(s)
+    if not tests:
+        raise CannotMap("scripts/build_n_test.sh has no test command besides flake8")
+    return "#!/bin/sh\n# Lint and test. Any failure stops the run.\nset -e\n\nruff check\nruff format --check\n" + "\n".join(tests) + "\n", tests
+
+
+def _parse_compose(path):
+    """{service: {key: [lines]}} for the shapes a legacy test/dev compose file uses; CannotMap otherwise."""
+    services, svc, key = {}, None, None
+    in_services = False
+    for raw in path.read_text(errors="ignore").splitlines():
+        if not raw.strip() or raw.strip().startswith("#"):
+            continue
+        indent = len(raw) - len(raw.lstrip())
+        if indent == 0:
+            in_services = raw.strip() == "services:"
+            if not in_services and not raw.startswith(("version", "name")):
+                raise CannotMap(f"{path.name}: top-level '{raw.strip()}' is not mapped")
+        elif in_services and indent == 2:
+            svc, key = raw.strip().rstrip(":"), None
+            services[svc] = {}
+        elif in_services and indent == 4:
+            key, _, value = raw.strip().partition(":")
+            services[svc][key] = [value.strip()] if value.strip() else []
+        elif in_services and svc and key:
+            services[svc][key].append(raw.strip())
+    return services
+
+
+def _map_compose(work):
+    path = compose_file(work)
+    template = (TEMPLATE / "docker-compose.yml").read_text()
+    if path is None:
+        return "docker-compose.yml", template
+    services = _parse_compose(path)
+    if set(services) - {"dev", "test"} or "test" not in services:
+        raise CannotMap(f"{path.name}: services {sorted(services)} (expected dev and test)")
+    extra = {}
+    for name, body in services.items():
+        if set(body) - {"build", "volumes", "environment", "command"}:
+            raise CannotMap(f"{path.name}: service {name} has keys {sorted(set(body) - {'build', 'volumes', 'environment', 'command'})}")
+        if body.get("build") not in (None, ["."], ["./"], [], ["context: ."]):
+            raise CannotMap(f"{path.name}: service {name} has a custom build")
+        if name == "dev" and set(body.get("volumes", [])) - {"- ./:/code", "- ./data:/data"}:
+            raise CannotMap(f"{path.name}: dev volumes {body['volumes']} differ from ./ and ./data")
+        for item in body.get("environment", []):
+            if not item.startswith("- "):
+                raise CannotMap(f"{path.name}: environment of {name} is not a list")
+            if not item.startswith("- KBC_DATADIR="):
+                extra.setdefault(name, []).append(item)
+    if "build_n_test.sh" not in " ".join(services["test"].get("command", ["build_n_test.sh"])):
+        raise CannotMap(f"{path.name}: test service runs something other than scripts/build_n_test.sh")
+    text = template
+    if "dev" in extra:
+        marker = "      - KBC_DATADIR=/data\n"
+        text = text.replace(marker, marker + "".join(f"      {i}\n" for i in extra["dev"]))
+    if "test" in extra:
+        text = text.rstrip("\n") + "\n    environment:\n" + "".join(f"      {i}\n" for i in extra["test"])
+    return path.name, text
+
+
+def _set_component_yml(work, notes):
+    path = work / "component.yml"
+    if not path.exists():
+        notes.append("component.yml is missing: add it, then set commands.verify")
+        return
+    text = path.read_text()
+    if re.search(r"^commands:", text, re.M):
+        if "verify" not in read_component_yml_text(text)["commands"]:
+            notes.append("component.yml has `commands:` without verify: add " + DEFAULT_VERIFY)
+        else:
+            notes.append("component.yml keeps its own commands.verify: check it builds and runs the test service")
+        return
+    block = f'commands:\n  verify: "{DEFAULT_VERIFY}"\n'
+    m = re.search(r"^release:.*\n", text, re.M)
+    text = text[: m.end()] + block + text[m.end():] if m else text.rstrip("\n") + "\n" + block
+    path.write_text(text)
+
+
+def read_component_yml_text(text):
+    data = {"commands": {}}
+    in_cmds = False
+    for raw in text.splitlines():
+        if raw.startswith("commands:"):
+            in_cmds = True
+        elif in_cmds and raw.startswith(" ") and ":" in raw:
+            data["commands"][raw.split(":", 1)[0].strip()] = raw.split(":", 1)[1].strip()
+        elif raw and not raw.startswith((" ", "#")):
+            in_cmds = False
+    return data
+
+
+def _changelog(work, line):
+    path = work / "CHANGELOG.md"
+    if not path.exists():
+        path.write_text(f"# Changelog\n\n## Unreleased\n\n- {line}\n")
+        return
+    text = path.read_text()
+    if line in text:
+        return
+    m = re.search(r"^## Unreleased[^\n]*\n", text, re.M | re.I)
+    if m:
+        rest = text[m.end():]
+        rest = rest.lstrip("\n")
+        path.write_text(text[: m.end()] + f"\n- {line}\n" + ("\n" if rest.strip() and not rest.startswith("-") else "") + rest)
+    else:
+        first = re.search(r"^## ", text, re.M)
+        at = first.start() if first else len(text)
+        head = text[:at].rstrip("\n") + "\n\n" if text[:at].strip() else "# Changelog\n\n"
+        path.write_text(head + f"## Unreleased\n\n- {line}\n\n" + text[at:])
+
+
+def _locked_version(work, package):
+    m = re.search(rf'name = "{package}"\nversion = "([^"]+)"', (work / "uv.lock").read_text())
+    return m.group(1) if m else None
+
+
+def _locked_versions(work):
+    return {_norm(n): v for n, v in re.findall(r'\[\[package\]\]\nname = "([^"]+)"\nversion = "([^"]+)"', (work / "uv.lock").read_text())}
+
+
+def _pip_versions(work, ver, requirements):
+    """What pip resolves today for the old requirements, in the image's Python (None if it cannot say).
+
+    uv and pip order their choices differently, so on loose transitive ranges they can land on different
+    versions. pip is what the old image used, so it is the reference."""
+    if not shutil.which("docker"):
+        return None
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "req.txt").write_text("\n".join(requirements) + "\n")
+        cmd = ["docker", "run", "--rm", "-v", f"{tmp}:/r", f"python:{ver}-slim", "sh", "-c",
+               "pip install -q --dry-run --ignore-installed --report /r/out.json -r /r/req.txt >/dev/null 2>&1"]
+        if subprocess.run(cmd, capture_output=True).returncode or not (Path(tmp) / "out.json").exists():
+            return None
+        report = json.loads((Path(tmp) / "out.json").read_text())
+    return {_norm(i["metadata"]["name"]): i["metadata"]["version"] for i in report["install"]}
+
+
+def _ruff(work, *args):
+    version = _locked_version(work, "ruff")
+    return sh(["uv", "tool", "run", "--from", f"ruff=={version}", "ruff", *args, "--no-cache"], cwd=work, capture=True)
+
+
+def _format_with_ruff(work, notes):
+    """Apply ruff's safe fixes and formatting (AST-preserving), then say what is left to a human."""
+    _ruff(work, "check", "--fix", "--quiet")
+    _ruff(work, "format", "--quiet")
+    res = _ruff(work, "check", "--output-format", "concise")
+    left = [ln for ln in (res.stdout or "").splitlines() if re.match(r"^\S+:\d+:\d+: ", ln)]
+    if res.returncode and not left:
+        raise CannotMap("ruff failed: " + ((res.stderr or res.stdout).strip().splitlines() or ["?"])[-1])
+    if left:
+        # findings that need a human: keep verify green, list them, and let the owner remove the codes one by one
+        codes = sorted({ln.split(": ", 1)[1].split()[0] for ln in left})
+        path = work / "pyproject.toml"
+        text = path.read_text()
+        ignore = "# legacy findings: fix them, then remove the code\nignore = [" + ", ".join(f'"{c}"' for c in codes) + "]\n"
+        if "[tool.ruff.lint]\n" in text:
+            text = text.replace("[tool.ruff.lint]\n", "[tool.ruff.lint]\n" + ignore, 1)
+        else:
+            text = text.rstrip("\n") + "\n\n[tool.ruff.lint]\n" + ignore
+        path.write_text(text)
+        notes.append(f"{len(left)} ruff finding(s) are ignored in pyproject.toml ({', '.join(codes)}): fix them and drop the codes")
+        notes.extend("    " + ln for ln in left[:15])
+        if len(left) > 15:
+            notes.append(f"    ... {len(left) - 15} more")
+        if _ruff(work, "check", "--quiet").returncode:
+            raise CannotMap("ruff still fails after ignoring its findings")
+
+
+def _report_only(work, notes, has_ty):
+    script = (work / "scripts" / "build_n_test.sh")
+    runs = script.read_text(errors="ignore") if script.exists() else ""
+    if "unittest" in runs or not (("pytest" in runs) or "pytest" in (work / "pyproject.toml").read_text()):
+        notes.append("tests run with unittest: move them to pytest (a separate step)")
+    if not (work / "tests" / "functional").is_dir():
+        notes.append("no tests/functional datadir tests: add some (docs/testing.md)")
+    if has_ty and shutil.which("uv"):
+        env = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(work.parent / ".ty-env")}
+        res = subprocess.run(["uv", "run", "--frozen", "--quiet", "ty", "check", "--output-format", "concise"],
+                             cwd=work, text=True, capture_output=True, env=env)
+        errors = [ln for ln in res.stdout.splitlines() if "error[" in ln or ": error" in ln]
+        if res.returncode in (0, 1) and (errors or res.returncode == 0):
+            notes.append(f"ty check: {len(errors)} error(s): fix them later (a separate step)")
+        else:
+            notes.append("ty check could not run here: run `uv run ty check` in the folder")
+
+
+def _legacy_upgrade(folder, work, py, notes):
+    for blocker in ("setup.py", "poetry.lock", "Pipfile", "tox.ini"):
+        if (work / blocker).exists():
+            raise CannotMap(f"{blocker} exists: its build logic is not mapped")
+    if (work / "pyproject.toml").exists():
+        raise CannotMap("pyproject.toml exists without uv.lock: another build tool is in use")
+    for need in ("src", "tests"):
+        if not (work / need).is_dir():
+            raise CannotMap(f"{need}/ is missing (the Dockerfile copies it)")
+    main, dev = _collect_dependencies(work)
+    dockerfile, ver = _map_dockerfile(work, py)
+    script, _ = _map_build_script(work)
+    compose_name, compose = _map_compose(work)
+    ruff_cfg, ty_cfg, ruff_spec, ty_spec = _template_pyproject()
+    has_ty = tuple(map(int, ver.split("."))) >= (3, 9)
+
+    constraints = []
+
+    def pyproject(with_ty):
+        deps = "".join(f'    "{d}",\n' for d in main)
+        devs = "".join(f'    "{d}",\n' for d in sorted(dev + [ruff_spec] + ([ty_spec] if with_ty else [])))
+        readme = 'readme = "README.md"\n' if (work / "README.md").exists() else ""
+        return (
+            f'[project]\nname = "{folder}"\nversion = "0.0.0"  # not the release version: that lives in component.yml\n'
+            f'{readme}requires-python = "~={ver}.0"\ndependencies = [\n{deps}]\n\n'
+            f"[dependency-groups]\ndev = [\n{devs}]\n\n{ruff_cfg}" + (f"\n{ty_cfg}" if with_ty else "")
+            + (
+                "\n[tool.uv]\n# versions pip resolved for the old requirements.txt (uv picked others)\n"
+                "constraint-dependencies = [\n" + "".join(f'    "{c}",\n' for c in constraints) + "]\n"
+                if constraints else ""
+            )
+        )
+
+    for with_ty in (True, False) if has_ty else (False,):
+        (work / "pyproject.toml").write_text(pyproject(with_ty))
+        lock = sh(["uv", "lock", "--quiet"], cwd=work, capture=True)
+        if lock.returncode == 0:
+            break
+    else:
+        raise CannotMap("`uv lock` failed: " + ((lock.stderr or "").strip().splitlines() or ["?"])[-1])
+    pip = _pip_versions(work, ver, main + dev)
+    if pip is None:
+        notes.append("could not compare the locked versions with pip's: check the resolved dependencies by hand")
+    else:
+        for _ in range(2):
+            locked = _locked_versions(work)
+            diff = {n: v for n, v in pip.items() if n in locked and locked[n] != v}
+            if not diff:
+                break
+            constraints[:] = sorted({*constraints, *(f"{n}=={v}" for n, v in diff.items())})
+            (work / "pyproject.toml").write_text(pyproject(with_ty))
+            relock = sh(["uv", "lock", "--quiet"], cwd=work, capture=True)
+            if relock.returncode:
+                raise CannotMap("`uv lock` cannot keep pip's versions: " + ((relock.stderr or "").strip().splitlines() or ["?"])[-1])
+        else:
+            locked = _locked_versions(work)
+            diff = {n: v for n, v in pip.items() if n in locked and locked[n] != v}
+            if diff:
+                notes.append("locked versions differ from pip's: " + ", ".join(f"{n} {locked[n]} (pip {v})" for n, v in diff.items()))
+        if constraints:
+            notes.append(f"{len(constraints)} version(s) are held to what pip resolves ([tool.uv] constraint-dependencies): {', '.join(constraints)}")
+    (work / "Dockerfile").write_text(dockerfile)
+    (work / "scripts" / "build_n_test.sh").write_text(script)
+    (work / compose_name).write_text(compose)
+    for f in [p for p, _ in DEP_FILES] + ["flake8.cfg", ".flake8"]:
+        (work / f).unlink(missing_ok=True)
+    _set_component_yml(work, notes)
+    _format_with_ruff(work, notes)
+    _changelog(work, UPGRADE_NOTE)
+    unpinned = [d for d in main + dev if not re.search(r"[=~]=|===", d)]
+    if unpinned:
+        notes.append(f"not pinned in requirements, so they resolve to the newest version today: {', '.join(unpinned)}")
+    if re.match(r"^3\.[0-7]$", ver):
+        notes.append(f"Python {ver} is end of life: bump it with `--python 3.13` once the tests pass on it")
+    _report_only(work, notes, re.search(r'"ty[<>=~]', (work / "pyproject.toml").read_text()) is not None)
+
+
+def _ruff_only_upgrade(work, notes):
+    ruff_cfg, _, ruff_spec, _ = _template_pyproject()
+    path = work / "pyproject.toml"
+    if "[tool.ruff" not in path.read_text() and not (work / "ruff.toml").exists() and not (work / ".ruff.toml").exists():
+        path.write_text(path.read_text().rstrip("\n") + "\n\n" + ruff_cfg)
+    old_versions = _locked_versions(work)
+    add = sh(["uv", "add", "--group", "dev", "--no-sync", "--quiet", ruff_spec], cwd=work, capture=True)
+    if add.returncode:
+        raise CannotMap("`uv add ruff` failed: " + ((add.stderr or "").strip().splitlines() or ["?"])[-1])
+    new_versions = _locked_versions(work)
+    moved = [f"{n} {old_versions[n]} -> {v}" for n, v in sorted(new_versions.items()) if n in old_versions and old_versions[n] != v]
+    if moved:
+        notes.append("uv.lock moved existing versions (review): " + ", ".join(moved))
+    for f in ("flake8.cfg", ".flake8"):
+        (work / f).unlink(missing_ok=True)
+    script = work / "scripts" / "build_n_test.sh"
+    if script.exists():
+        text = script.read_text()
+        new = re.sub(r"^flake8.*$", "ruff check\nruff format --check", text, flags=re.M)
+        script.write_text(new)
+        if "ruff check" not in new:
+            notes.append("scripts/build_n_test.sh does not run `ruff check`: add it")
+    else:
+        notes.append("scripts/build_n_test.sh is missing: add it so verify runs `ruff check`")
+    _format_with_ruff(work, notes)
+    _changelog(work, RUFF_NOTE)
+    _report_only(work, notes, False)
+
+
+def _tree(root):
+    out = {}
+    for p in sorted(root.rglob("*")):
+        rel = p.relative_to(root)
+        if p.is_file() and not (set(rel.parts) & SKIP_DIRS) and not any(x.endswith(".egg-info") for x in rel.parts):
+            out[str(rel)] = p.read_bytes()
+    return out
+
+
+def upgrade(folder, py, dry_run):
+    src = COMPONENTS / folder
+    if not src.is_dir():
+        print(f"upgrade: unknown folder '{folder}'", file=sys.stderr)
+        return 1
+    if py and not re.match(r"^3\.\d+$", py):
+        print("upgrade: --python takes X.Y, for example 3.13", file=sys.stderr)
+        return 1
+    if not shutil.which("uv"):
+        print("upgrade: needs `uv` on PATH", file=sys.stderr)
+        return 1
+    notes = []
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp) / folder
+        shutil.copytree(src, work, ignore=shutil.ignore_patterns(*SKIP_DIRS, "*.egg-info"))
+        try:
+            is_py = (work / "requirements.txt").exists() or (work / "pyproject.toml").exists()
+            if not is_py or (work / "composer.json").exists():
+                raise CannotMap("not a Python component with requirements.txt or pyproject.toml")
+            if (work / "uv.lock").exists() and (work / "pyproject.toml").exists():
+                text = (work / "pyproject.toml").read_text()
+                if "[tool.ruff" in text or (work / "ruff.toml").exists() or (work / ".ruff.toml").exists():
+                    if not (work / "flake8.cfg").exists() and not (work / ".flake8").exists():
+                        print(f"upgrade {folder}: already on uv and ruff, nothing to change")
+                        return 0
+                _ruff_only_upgrade(work, notes)
+            else:
+                _legacy_upgrade(folder, work, py, notes)
+        except CannotMap as why:
+            print(f"upgrade {folder}: cannot map, nothing changed:\n  {why}", file=sys.stderr)
+            return 1
+        before, after = _tree(src), _tree(work)
+        changed = sorted(k for k in set(before) | set(after) if before.get(k) != after.get(k))
+        if not dry_run:
+            for rel in changed:
+                if rel in after:
+                    (src / rel).parent.mkdir(parents=True, exist_ok=True)
+                    (src / rel).write_bytes(after[rel])
+                    shutil.copymode(work / rel, src / rel)
+                else:
+                    (src / rel).unlink()
+    print(f"upgrade {folder}: {'would change' if dry_run else 'changed'} {len(changed)} file(s)")
+    for rel in changed:
+        print(f"  {'M' if rel in before and rel in after else 'A' if rel in after else 'D'} {rel}")
+    if notes:
+        print("needs judgment:")
+        print("\n".join(n if n.startswith("    ") else f"  - {n}" for n in notes))
+    print(f"next: tools/component verify {folder}; then tools/component audit {folder}")
+    return 0
+
+
 # ---------------------------------------------------------------- CLI
 
 
@@ -399,6 +960,10 @@ def main():
     p.add_argument("folder")
     p.add_argument("--app", required=True, help="<vendor>.<app-id>, e.g. keboola.ex-name")
     p.add_argument("--type", required=True, choices=sorted(TYPE_PREFIX), dest="kind")
+    p = sub.add_parser("upgrade")
+    p.add_argument("folder")
+    p.add_argument("--python", help="Python X.Y for the image (default: the Dockerfile's)")
+    p.add_argument("--dry-run", action="store_true", help="show what would change, change nothing")
     args = parser.parse_args()
 
     if args.cmd == "changed":
@@ -431,6 +996,8 @@ def main():
         if args.changed:
             return cassette_check.run(ROOT, files=cassette_check.changed_targets(ROOT, args.base), summary=args.summary)
         return cassette_check.run(ROOT, resolve(args), summary=args.summary)
+    if args.cmd == "upgrade":
+        return upgrade(args.folder, args.python, args.dry_run)
     if not (args.folders or args.changed):
         parser.error(f"{args.cmd}: give folder names or --changed")
     return run_verb(args.cmd, resolve(args), args.base)
