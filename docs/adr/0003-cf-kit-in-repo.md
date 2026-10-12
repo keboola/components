@@ -18,7 +18,7 @@ Inventoried: kit commit `12c37cd` (`origin/main`, 2026-10-12), read with `git sh
 changing any checkout. Later kit changes are not covered; a wave spec must diff the kit again before it moves an item.
 
 Evidence used: the kit's file tree and each item's frontmatter and size; the `evals/` directory, which exists only
-for `component-dev-portal`, `component-fix-pr-comments` and `component-get-started` (the other items have no eval,
+for `component-dev-portal`, `component-fix-pr-comments`, `component-get-started` and `triage-ticket` (the other items have no eval,
 so their verdicts rest on reading them, not on measured behavior); what `tools/component` already does (`verify`,
 `format`, `audit`, `test-tag`) and the existing roles and playbooks in `agents/`. No session mining was run.
 
@@ -38,7 +38,7 @@ of restating them. Internal items are described here only generically; their det
 **Waves** (from the epic): 1 = platform basics, standards and templates, develop, test and VCR; 2 = configuration
 UI and schemas, Developer Portal, review, new-component flow; 3 = debugging and failure-notification flows. Wave 3
 items act on Linear, Slack and Datadog; whether the issue tracker is GitHub or Linear is open in #8, so those
-wave 3 items depend on #8 and must not start before it is decided (`api-version-check` is the exception). "n/a" means the item has no wave because it
+wave 3 items depend on #8 and must not start before it is decided (`api-version-check` only for its alert-ticket part). "n/a" means the item has no wave because it
 stays in the plugin.
 
 **Verdicts:** `move` (rewritten, same purpose), `merge into X`, `check` or `tool` (becomes a mechanism), `drop`
@@ -106,7 +106,7 @@ tool, so wrappers are dropped.
 
 | Item | Does | Verdict | Audience | Target | Wave |
 |---|---|---|---|---|---|
-| `api-version-check` (skill) | Checks whether the third-party API versions a component calls are still supported by the vendor, derived from its source on each run | tool: a `tools/component` verb, because component sources will live in this repo; vendor deprecation data is public, so the per-component data moves with it; not in an epic wave, so scheduled last (my judgment) | public | `tools/component` (api-versions verb) | 3 |
+| `api-version-check` (skill) | Checks whether the third-party API versions a component calls are still supported by the vendor, derived from its source on each run | tool: a `tools/component` verb, because component sources will live in this repo; vendor deprecation data is public, so the per-component data moves with it after a review of each file (some point to personal repos); the part that files a tracker ticket on an alert depends on #8; scheduled last | public | `tools/component` (api-versions verb) | 3 |
 | `five-fifteen` (skill) | Weekly team update from tracker, GitHub and chat activity | stays (team-ops) | plugin | n/a | n/a |
 | `health-check` (skill) | Validates plugin and marketplace structure | stays (concerns the plugin itself) | plugin | n/a | n/a |
 | `mine-sessions` (skill) | Mines past session transcripts for kit improvements | stays (personal transcripts); its output now becomes issues or PRs against this repo | plugin | n/a | n/a |
@@ -157,5 +157,5 @@ depending on a plugin; rules that can be checked become checks.
 
 Harder: 13 items are rewritten in wave 1 alone, and wave 3 now holds 7 items. Items marked "with
 an internal part" need a split and a check that nothing internal leaks into public files (slice S2). Wave 3 is
-blocked on #8, except `api-version-check`. The plugin keeps 13 items, so `AGENTS.md` section 6 and 7 and [standards](../component-standards.md)
+blocked on #8, except the vendor-data check of `api-version-check`. The plugin keeps 13 items, so `AGENTS.md` section 6 and 7 and [standards](../component-standards.md)
 must change from "the plugin defines it" to links into this repo as each wave lands. Estimates: none measured.
