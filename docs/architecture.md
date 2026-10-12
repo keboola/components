@@ -8,7 +8,7 @@ boundaries updates this page and comes with an ADR.
 | Part | Responsibility | Owns (paths) | Talks to | Must not |
 |---|---|---|---|---|
 | Component | One Keboola component (one or more Dev Portal apps): code, tests, `component_config/`, `Dockerfile` | `components/<folder>/` | Keboola platform (Common Interface), its external API | import code from another component folder; change another folder |
-| Release metadata | Version, release kind, apps and vendors of a component | `components/<folder>/component.yml`, `CHANGELOG.md` | root CI | change without a code-owner approval |
+| Release metadata | Version, release kind, apps and vendors of a component | `components/<folder>/component.yml`, `CHANGELOG.md` | root CI | change `version` unless a human asks |
 | Component runner | Runs each component's own checks in its own container | `tools/component` | Docker, uv | impose one toolchain on all components |
 | Root CI (planned) | Build and test changed folders, test images, `ci-ok`, publish on version change | `.github/workflows/` | ECR, Developer Portal | publish from a branch other than `main` |
 | Agent workflow | Roles, playbooks, ship scripts, review bot, triage | `agents/`, `scripts/`, `.github/workflows/agent-review.yml`, `triage.yml` | GitHub | merge without required checks |

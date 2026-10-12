@@ -6,7 +6,7 @@ SHIP_BASE=main                                   # integration branch
 SHIP_WT_SUFFIX=-wt                               # worktrees live in ../<repo-name><suffix>/<issue>-<slug>
 SHIP_PORT_BASE=8101                              # first port handed to a worktree (parallel dev servers)
 SHIP_AUTOMERGE=0                                 # the org ruleset requires a human approval on every PR, so
-                                                 # ship-pr.sh stops at the open PR; releases also need a code owner
+                                                 # ship-pr.sh stops at the open PR
 SHIP_MERGE_WAIT_MIN=60                           # minutes merge-pr.sh waits for the merge queue to land a PR
 
 SHIP_SETUP=""                                    # nothing to install: each component builds in its own container

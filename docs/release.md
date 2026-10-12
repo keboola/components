@@ -1,6 +1,6 @@
 # Release model
 
-Status: `component.yml`, PR-only `main`, the merge queue, the release environments and CODEOWNERS are active.
+Status: `component.yml`, PR-only `main`, the merge queue and the release environments are active.
 The root CI (`ci-ok`), test images, the publish job, the rollback workflow and the drift check are **planned**
 (see the open issues). Until a component's CI moves here, its old repo still deploys it.
 
@@ -26,8 +26,8 @@ These files were generated during the migration; from now on they change only th
 - **Code change:** a PR that changes a component adds a line under `## Unreleased` in its `CHANGELOG.md`. Agents
   merge these PRs themselves after the gate and review.
 - **Release:** a PR that raises `version` in `component.yml` and moves the `## Unreleased` lines under the new
-  version. `CODEOWNERS` makes every `component.yml` change need an approval from `@keboola/component-factory` or
-  `@keboola/team-components`. GitHub never lets authors approve their own PR, so an agent cannot release alone.
+  version. It needs the same one approval as every PR; no code-owner rule applies (removed by decision, 2026-10-12).
+  Agents open a release PR only when a human asks for it.
 - **Test images:** every push builds the changed folders and pushes `<branch>-<short sha>` (never semver) to each
   app's ECR repo. To test in the platform, set `runtime.tag` on a test configuration to `tools/component test-tag`.
 - **Publish (on merge to `main`):** for each folder whose `version` changed and each app with `publish: true`:
@@ -46,7 +46,7 @@ per app and pick `environment: release-<vendor>`, so a folder serving both vendo
 |---|---|
 | Direct push to `main`, force push, branch deletion | Org ruleset `keboola` (PR required) |
 | Two PRs land conflicting changes or the same version | Merge queue: checks run again on the merged result |
-| An agent releases without a human | `CODEOWNERS` on `components/*/component.yml` + code-owner review rule |
+| An agent releases without a human | **Open:** only the org rule of one approval, which the review bot can also give |
 | Code changed without a CHANGELOG line | Required check `ci-ok` (planned) |
 | Version not semver, or not higher than the live Dev Portal tag of every app | `ci-ok` compares against the live Dev Portal (planned) |
 | A version is published twice | Publish job re-checks ECR and the live tag right before it pushes; one publish per component at a time (planned). ECR tags are mutable, so this check is the only block |

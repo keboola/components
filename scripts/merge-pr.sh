@@ -47,7 +47,7 @@ base=$(gh pr view "$pr" --json baseRefName --jq .baseRefName)
 queue=$(gh api "repos/{owner}/{repo}/rules/branches/$base" --jq 'any(.[]; .type == "merge_queue")' 2>/dev/null || echo false)
 if [[ $queue == true ]]; then
   # The merge queue owns the strategy and the commit message; gh only enqueues the PR. Required checks run again
-  # on the merged result, and code-owner approval (a release) must already be there.
+  # on the merged result.
   gh pr merge "$pr" || echo "gh pr merge exited non-zero; checking the PR state" >&2
   tries=$(( ${SHIP_MERGE_WAIT_MIN:-60} * 6 ))
 else

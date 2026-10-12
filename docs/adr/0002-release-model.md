@@ -18,7 +18,7 @@ agents merge their own PRs, but releases are an outward-facing action that needs
 - A merge to `main` that changes `version` publishes that folder's apps. No git tags, no GitHub Releases.
 - Code changes and releases are separate PRs. A code PR adds a line under `## Unreleased` in the folder's
   `CHANGELOG.md`; agents merge it themselves. A release PR raises `version` and moves those lines under it;
-  `CODEOWNERS` requires an approval from `@keboola/component-factory` or `@keboola/team-components`.
+  agents open it only when a human asks, and a human merges it.
 - Test images (`<branch>-<sha>`, never semver) are pushed on every push for platform testing.
 
 ## Considered and rejected
