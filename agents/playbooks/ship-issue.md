@@ -161,7 +161,8 @@ scripts/ship-pr.sh "$WT" "<imperative title>" <body-file>   # push, PR, wait for
 - Rebase conflict: with a teammate's merged change keep their side and adapt; trivial ones the lead resolves,
   others go back to the worker.
 - **Never:** merge with a red gate, skip or weaken a test, `--admin`, push the base branch.
-- `SHIP_AUTOMERGE=0` in `scripts/ship.config.sh`: humans merge. `ship-pr.sh` stops at the open PR; dependent slices
+- `SHIP_AUTOMERGE=0` in `scripts/ship.config.sh`: humans approve. `ship-pr.sh` stops at the open PR; no auto-merge.
+  After the approval run `scripts/merge-pr.sh <n> <worktree>` (enqueues, waits, cleans up). Dependent slices
   wait until it is merged (check with `gh pr view`), and the final report lists the PRs waiting for a human.
 - After each merge: mark the slice merged in `plan.md`; start the slices it unblocked from fresh `origin/<base>`.
 

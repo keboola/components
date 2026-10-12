@@ -50,8 +50,8 @@ Full rules: [workflow](docs/workflow.md). The essentials:
 - **One component per PR**, with a line under `## Unreleased` in its `CHANGELOG.md`.
 - Procedures (any agent): [agents/](agents/README.md). Ship a backlog issue: `agents/playbooks/ship-issue.md`;
   run the architect: `triage.md`; clean drift: `upkeep.md`. Roles: architect, worker, reviewer.
-- Every PR needs one human approval (org rule): open it after the gate (`scripts/ship-gate.sh`) and review, turn on
-  auto-merge; the approval sends it into the merge queue. Release only when asked.
+- Every PR needs one human approval (org rule): open it after the gate (`scripts/ship-gate.sh`) and review; after a
+  human approves, `scripts/merge-pr.sh <n> <worktree>` enqueues, waits and cleans up. Release only when asked.
 - Humans do not read the code: in chat say what a change brings, not file or function names; full PR/issue URLs.
 - Everything you write is a proposal; a decision is recorded only when a human confirms it (label + ADR).
 

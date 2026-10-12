@@ -47,7 +47,19 @@ base=$(gh pr view "$pr" --json baseRefName --jq .baseRefName)
 queue=$(gh api "repos/{owner}/{repo}/rules/branches/$base" --jq 'any(.[]; .type == "merge_queue")' 2>/dev/null || echo false)
 if [[ $queue == true ]]; then
   # The merge queue owns the strategy and the commit message; gh only enqueues the PR. Required checks run again
-  # on the merged result.
+  # on the merged result. Auto-merge set before the approval did not enqueue the PR (unverified why), so it needs
+  # an approval first, then a stale auto-merge is cleared and a fresh `gh pr merge` enqueues.
+  read -r decision auto < <(gh pr view "$pr" --json reviewDecision,autoMergeRequest \
+    --jq '[.reviewDecision, (.autoMergeRequest != null)] | @tsv')
+  if [[ $decision != APPROVED ]]; then
+    echo "PR $pr: waiting for a human approval (review decision: ${decision:-none}); auto-merge not turned on" >&2
+    exit 1
+  fi
+  if [[ $auto == true ]]; then
+    echo "PR $pr: auto-merge is on, turning it off before enqueueing"
+    gh pr merge "$pr" --disable-auto
+  fi
+  echo "PR $pr: approved, enqueueing in the merge queue"
   gh pr merge "$pr" || echo "gh pr merge exited non-zero; checking the PR state" >&2
   tries=$(( ${SHIP_MERGE_WAIT_MIN:-60} * 6 ))
 else
