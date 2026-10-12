@@ -11,6 +11,7 @@ The marker list is sensitive, so it is not in this repo. PUBLIC_CHECK_PATTERNS n
 are ignored. Regexes match case-insensitively with word boundaries added by the tool. Without patterns the check
 prints a notice and exits 0, unless PUBLIC_CHECK_REQUIRED=true (then exit 2).
 
+Exit codes: 0 clean or no patterns, 1 hits, 2 error (bad pattern file, git failure, REQUIRED without patterns).
 Output is `<path>:<line>: <category>` per hit. The matched text and the regex are never printed.
 Accepted exceptions live in tools/public-check.allow as `<path-glob> <category>` (fnmatch on the repo-relative path;
 category `*` allows all). The allowlist must not contain pattern text. Exit code 1 if any hit.
@@ -38,28 +39,61 @@ ROOT = _repo_root()
 ALLOWLIST = Path(__file__).resolve().with_name("public-check.allow")
 
 
+def fail(message):
+    """Errors exit 2; exit 1 is reserved for hits."""
+    print(f"public-check: {message}", file=sys.stderr)
+    sys.exit(2)
+
+
 def git(*args):
-    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.splitlines()
+    """NUL-separated output of a git command. Any git failure is an error, never an empty result."""
+    res = subprocess.run(["git", "-c", "core.quotepath=off", *args], cwd=ROOT, capture_output=True, text=True)
+    if res.returncode:
+        sys.stderr.write(res.stderr)
+        fail(f"git {args[0]} failed")
+    return [item for item in res.stdout.split("\0") if item]
 
 
 def changed_files(base):
     """Paths changed on this branch against base, plus uncommitted and untracked files (repo-relative)."""
-    diff = git("diff", "--name-only", f"{base}...HEAD")
-    dirty = [line[3:].split(" -> ")[-1].strip('"') for line in git("status", "--porcelain", "--untracked-files=all")]
-    return sorted({f for f in diff + dirty if f})
+    diff = git("diff", "--name-only", "-z", f"{base}...HEAD")
+    dirty, skip_next = [], False
+    for item in git("status", "--porcelain", "-z", "--untracked-files=all"):
+        if skip_next:  # a rename or copy lists its old path as a separate entry
+            skip_next = False
+            continue
+        dirty.append(item[3:])
+        skip_next = item[0] in "RC" or item[1] in "RC"
+    return sorted(set(diff + dirty))
+
+
+def with_boundaries(regex):
+    r"""Add \b only at an edge that is a word character; with an alternation or doubt, no boundary at all."""
+    if "|" in regex:
+        return f"(?:{regex})"
+    word = "A-Za-z0-9_"
+    start = r"\b" if re.match(f"[{word}]", regex) else ""
+    end = r"\b" if re.search(f"(?<!\\\\)[{word}]$", regex) else ""
+    return f"{start}(?:{regex}){end}"
 
 
 def load_rules(path):
+    try:
+        lines = Path(path).read_text().splitlines()
+    except (OSError, UnicodeDecodeError):
+        fail("cannot read the patterns file")
     rules = []
-    for number, raw in enumerate(Path(path).read_text().splitlines(), 1):
+    for number, raw in enumerate(lines, 1):
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
-        category, _, regex = line.partition(" ")
+        parts = line.split(None, 1)
+        if len(parts) != 2 or not parts[1].strip():
+            fail(f"line {number} of the patterns file needs '<category> <regex>'")
         try:
-            rules.append((category, re.compile(rf"\b(?:{regex.strip()})\b", re.I)))
+            rules.append((parts[0], re.compile(with_boundaries(parts[1].strip()), re.I)))
         except re.error:
-            sys.exit(f"public-check: invalid regex on line {number} of the patterns file")
+            fail(f"invalid regex on line {number} of the patterns file")
     return rules
 
 
@@ -96,16 +130,15 @@ def main():
     args = parser.parse_args()
 
     patterns = os.environ.get("PUBLIC_CHECK_PATTERNS", "")
-    if not patterns or not Path(patterns).is_file():
+    rules = load_rules(patterns) if patterns and Path(patterns).is_file() else []
+    if not rules:
         if os.environ.get("PUBLIC_CHECK_REQUIRED") == "true":
-            print("public-check: PUBLIC_CHECK_REQUIRED=true but no patterns file (PUBLIC_CHECK_PATTERNS)", file=sys.stderr)
-            return 2
-        print("public-check: no patterns (PUBLIC_CHECK_PATTERNS unset or missing), skipped", file=sys.stderr)
+            fail("PUBLIC_CHECK_REQUIRED=true but no patterns (PUBLIC_CHECK_PATTERNS unset, missing or without rules)")
+        print("public-check: no patterns (PUBLIC_CHECK_PATTERNS unset, missing or empty), skipped", file=sys.stderr)
         return 0
 
-    rules = load_rules(patterns)
     allowed = load_allowlist()
-    files = sorted(git("ls-files")) if args.all else changed_files(args.base)
+    files = sorted(git("ls-files", "-z")) if args.all else changed_files(args.base)
     scanned = hits = 0
     for path in files:
         text = read_text(path)

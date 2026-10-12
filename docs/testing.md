@@ -23,6 +23,7 @@ internal repository names. `tools/public-check` fails with `<path>:<line>: <cate
 The marker list is secret and lives outside this repo; point `PUBLIC_CHECK_PATTERNS` at it. Without it the check
 skips with a notice (so outside contributors are not blocked); CI sets `PUBLIC_CHECK_REQUIRED=true` to make a
 missing list an error. Accepted exceptions go in `tools/public-check.allow` (`<path-glob> <category>`, no pattern text).
+Exit codes: 0 clean or no patterns, 1 hits, 2 error (bad pattern file, git failure, `REQUIRED` without patterns).
 
 ## How `verify` picks commands
 
