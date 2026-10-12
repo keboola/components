@@ -1,0 +1,261 @@
+"""Scan VCR cassettes and expected outputs for unredacted secrets and personal data (AGENTS.md hard rule 4).
+
+Used by `tools/component cassettes`. `--changed` scans only the changed files; otherwise a folder's files: everything under a `cassettes/` directory
+inside `tests/`, and `tests/functional/*/expected/**`.
+
+Categories (output is `<path>:<line>: <category>`, the matched text is never printed):
+  auth-header   Authorization, Cookie, Set-Cookie, API-key header with a value that is not redacted
+  secret-key    access, refresh or id token, client secret, password, API key or signature with a real value
+                (JSON body, query string)
+  private-key   a PEM private key block
+  jwt           a JWT-shaped string
+  email         an email address outside the reserved example domains
+  local-secret  the literal value of a `#` key from the folder's data/config.json or secrets.json (compared only)
+
+A value counts as redacted when it is empty, only mask characters, or a plain placeholder (REDACTED, ***, <token>,
+{{token}}, dummy, ...). Accepted exceptions: tools/cassettes.allow, one `<path-glob> <category>` per line (fnmatch on
+the repo-relative path, category `*` allows all). Never put pattern text or values in it.
+"""
+
+import bisect
+import fnmatch
+import json
+import re
+import subprocess
+import sys
+from collections import Counter
+from pathlib import Path
+
+CATEGORIES = ("auth-header", "secret-key", "private-key", "jwt", "email", "local-secret")
+
+PLACEHOLDER = re.compile(
+    r"^(?:[*xX#._\-\s]*|.*redact.*|<[^>]*>|\{\{.*\}\}|\$\{.*\}|%\w+%|your[_ -].*"
+    r"|dummy|fake|placeholder|changeme|token|secret|password|string|test|example|null|none|true|false)$",
+    re.I,
+)
+SCHEME = re.compile(r"^(?:bearer|basic|token|apikey|digest|oauth|sso-key)\s+", re.I)
+COOKIE_ATTRS = {"path", "domain", "expires", "max-age", "samesite", "secure", "httponly", "version", "priority"}
+
+HEADER_NAMES = r"authorization|proxy-authorization|cookie|set-cookie|[\w-]*-(?:token|api-key|secret)|api-key"
+KEY_NAMES = (
+    r"(?:(?<![a-z])id|access|refresh|auth|session)[_-]?token|(?<![\w-])token|[a-z_]*secret|password|passwd"
+    r"|api[_-]?key|private[_-]?key|x-amz-signature|signature"
+)
+HASH_KEY = r"\#[\w.-]*"  # any `#` key is a Keboola secret by convention
+
+# header, JSON (`"Authorization": ["v"]`, also escaped inside a string) or YAML (`authorization:\n  - v`)
+HEADER_RX = re.compile(
+    rf'(?P<q>\\*["\']?)(?P<name>{HEADER_NAMES})(?P=q)\s*:\s*(?:\[(?P<list>[^\]]*)\]|(?P<one>"(?:[^"\\]|\\.)*"|[^\n]*)'
+    r"(?P<yaml>(?:\n[ \t]*-[ \t]+[^\n]*)*))",
+    re.I,
+)
+STRING_RX = re.compile(r'"((?:[^"\\]|\\.)*)"')
+# key: "value" in JSON (also escaped), key=value in a query string or form body
+KEY_JSON_RX = re.compile(rf'(?P<k>{KEY_NAMES}|{HASH_KEY})\\*["\']\s*:\s*\\*"(?P<v>[^"\\]*)', re.I)
+KEY_YAML_RX = re.compile(
+    rf"^[ \t-]*[\"']?(?P<k>{KEY_NAMES}|{HASH_KEY})[\"']?[ \t]*:[ \t]*[\"']?(?P<v>[^\"'\s#\[{{][^\"'\n]*)", re.I | re.M
+)
+KEY_QUERY_RX = re.compile(rf"(?<![\w-])(?P<k>{KEY_NAMES})=(?P<v>[^&\"'\s\\;]*)", re.I)
+PEM_RX = re.compile(r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----")
+JWT_RX = re.compile(r"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*")
+EMAIL_RX = re.compile(r"(?<![\w.%+-])[\w.%+-]+@(?P<domain>[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})")
+RESERVED_TLDS = {"test", "example", "invalid", "localhost"}
+RESERVED_DOMAINS = {"example.com", "example.org", "example.net"}
+FILE_TLDS = {"png", "jpg", "jpeg", "gif", "svg", "webp", "ico", "css", "js", "json", "html", "txt", "csv", "woff", "woff2"}
+MIN_LOCAL_SECRET = 6
+
+
+def is_redacted(value):
+    value = SCHEME.sub("", value.strip()).strip("\"'\\ ")
+    return bool(PLACEHOLDER.match(value))
+
+
+def header_is_leak(name, value):
+    if name.lower() in ("cookie", "set-cookie"):
+        for part in value.split(";"):
+            key, eq, val = part.strip().partition("=")
+            if eq and key.strip().lower() not in COOKIE_ATTRS and not is_redacted(val):
+                return True
+        return False
+    return not is_redacted(value)
+
+
+def email_is_example(domain):
+    domain = domain.lower()
+    tld = domain.rsplit(".", 1)[-1]
+    if tld in FILE_TLDS:
+        return True
+    return tld in RESERVED_TLDS or any(domain == d or domain.endswith("." + d) for d in RESERVED_DOMAINS)
+
+
+def local_secrets(folder_path):
+    """Literal values of `#` keys in the folder's data/config.json and secrets.json. Held in memory, never printed."""
+    found, errors = set(), []
+
+    def walk(node, secret_ctx):
+        if isinstance(node, dict):
+            for key, val in node.items():
+                walk(val, secret_ctx or str(key).startswith("#"))
+        elif isinstance(node, list):
+            for val in node:
+                walk(val, secret_ctx)
+        elif isinstance(node, str) and secret_ctx and len(node) >= MIN_LOCAL_SECRET and not is_redacted(node):
+            found.add(node)
+
+    for name in ("data/config.json", "secrets.json"):
+        path = folder_path / name
+        if path.is_file():
+            try:
+                walk(json.loads(path.read_text()), False)
+            except (OSError, ValueError):  # fail closed: a broken file must not silently disable the comparison
+                errors.append(path)
+    return found, errors
+
+
+def scan_text(text, secrets=()):
+    """Yield (offset, category) for every finding. Cheap substring checks first: cassettes can be megabytes."""
+    low = text.lower()
+    if any(h in low for h in ("authorization", "cookie", "api-key", "-token", "-secret")):
+        for m in HEADER_RX.finditer(text):
+            if m["list"] is not None:
+                values = STRING_RX.findall(m["list"]) or [m["list"]]
+            elif m["yaml"]:
+                values = [v.strip().lstrip("-").strip() for v in (m["one"] + m["yaml"]).split("\n") if v.strip()]
+            else:
+                values = [m["one"].strip().strip('"')]
+            if any(header_is_leak(m["name"], v) and v.strip() for v in values):
+                yield m.start("name"), "auth-header"
+    if any(k in low for k in ("token", "secret", "password", "passwd", "key", "signature", "#")):
+        for rx in (KEY_JSON_RX, KEY_QUERY_RX, KEY_YAML_RX):
+            for m in rx.finditer(text):
+                if m["v"] and not is_redacted(m["v"]):
+                    yield m.start("v"), "secret-key"
+    if "-----BEGIN" in text:
+        for m in PEM_RX.finditer(text):
+            yield m.start(), "private-key"
+    if "eyJ" in text:
+        for m in JWT_RX.finditer(text):
+            yield m.start(), "jwt"
+    if "@" in text:
+        for m in EMAIL_RX.finditer(text):
+            if not email_is_example(m["domain"]):
+                yield m.start(), "email"
+    for secret in secrets:
+        for variant in {secret, json.dumps(secret)[1:-1]}:
+            start = text.find(variant)
+            while start != -1:
+                yield start, "local-secret"
+                start = text.find(variant, start + len(variant))
+
+
+def is_target(parts):
+    """parts = path below a component's tests/ directory: a cassette or an expected output."""
+    return "cassettes" in parts[:-1] or (len(parts) > 3 and parts[0] == "functional" and parts[2] == "expected")
+
+
+def folder_files(folder_path):
+    """Cassette and expected-output files of one component folder."""
+    tests = folder_path / "tests"
+    if not tests.is_dir():
+        return []
+    return [p for p in sorted(tests.rglob("*")) if p.is_file() and is_target(p.relative_to(tests).parts)]
+
+
+def changed_targets(root, base):
+    """Changed cassette and expected-output files as {folder: [Path]}. Exits 2 when git fails (never an empty result)."""
+
+    def git(*args):
+        res = subprocess.run(["git", "-c", "core.quotepath=off", *args], cwd=root, capture_output=True, text=True)
+        if res.returncode:
+            sys.stderr.write(res.stderr)
+            print(f"cassettes: git {args[0]} failed", file=sys.stderr)
+            sys.exit(2)
+        return [item for item in res.stdout.split("\0") if item]
+
+    names = git("diff", "--name-only", "-z", f"{base}...HEAD")
+    skip_next = False
+    for item in git("status", "--porcelain", "-z", "--untracked-files=all"):
+        if skip_next:  # a rename or copy lists its old path as a separate entry
+            skip_next = False
+            continue
+        names.append(item[3:])
+        skip_next = item[0] in "RC" or item[1] in "RC"
+    out = {}
+    for name in sorted(set(names)):
+        parts = name.split("/")
+        if len(parts) > 4 and parts[0] == "components" and parts[2] == "tests" and is_target(parts[3:]):
+            if (root / name).is_file():
+                out.setdefault(parts[1], []).append(root / name)
+    return out
+
+
+def load_allowlist(root):
+    allowed = []
+    for path in {Path(__file__).resolve().with_name("cassettes.allow"), root / "tools" / "cassettes.allow"}:
+        if path.is_file():
+            for raw in path.read_text().splitlines():
+                line = raw.strip()
+                if line and not line.startswith("#"):
+                    glob, _, category = line.partition(" ")
+                    allowed.append((glob, category.strip() or "*"))
+    return allowed
+
+
+def is_allowed(rel, category, allowed):
+    return any(fnmatch.fnmatch(rel, g) and c in ("*", category) for g, c in allowed)
+
+
+def run(root, folders=(), files=None, summary=False):
+    """Scan whole folders, or only `files` ({folder: [Path]}, for --changed). Exit 0 clean, 1 findings, 2 error."""
+    allowed = load_allowlist(root)
+    counts = Counter()  # (folder, category) -> number of findings
+    scanned, errors = 0, 0
+    targets = files if files is not None else {f: folder_files(root / "components" / f) for f in folders}
+    for folder, paths in targets.items():
+        secrets, bad = local_secrets(root / "components" / folder)
+        for path in bad:
+            print(f"{path.relative_to(root).as_posix()}: unreadable-config")
+            errors += 1
+        for path in paths:
+            rel = path.relative_to(root).as_posix()
+            try:
+                data = path.read_bytes()
+            except OSError:
+                print(f"{rel}: unreadable")
+                errors += 1
+                continue
+            try:
+                text = data.decode("utf-8")
+            except UnicodeDecodeError:  # fail closed: still scan what is there
+                text = data.decode("latin-1")
+            scanned += 1
+            newlines = None
+            seen = set()
+            for offset, category in scan_text(text, secrets):
+                if is_allowed(rel, category, allowed):
+                    continue
+                if newlines is None:
+                    newlines = [m.start() for m in re.finditer("\n", text)]
+                line = bisect.bisect_left(newlines, offset) + 1
+                if (line, category) in seen:
+                    continue
+                seen.add((line, category))
+                counts[(folder, category)] += 1
+                if not summary:
+                    print(f"{rel}:{line}: {category}")
+    total = sum(counts.values())
+    if summary:
+        for (folder, category), n in sorted(counts.items()):
+            print(f"{folder} {category} {n}")
+    if errors:
+        print(f"cassettes ERROR: {errors} unreadable file(s); a file that cannot be scanned is not a pass", file=sys.stderr)
+        return 2
+    if total:
+        print(
+            f"cassettes FAILED: {total} finding(s) in {len({f for f, _ in counts})} folder(s), {scanned} file(s) scanned. "
+            "Redact in the recorder's sanitizers and re-record, or ask a maintainer to allowlist it.",
+            file=sys.stderr if summary else sys.stdout,
+        )
+        return 1
+    print(f"cassettes OK: {len(targets)} folder(s), {scanned} file(s) scanned")
+    return 0
