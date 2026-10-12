@@ -1,0 +1,16 @@
+{
+  "component_id": "keboola.ex-sklik",
+  "watch": {
+    "Seznam Sklik (Drak)": {
+      "find": "api\\.sklik\\.cz/(\\w+)/json",
+      "urls": [
+        {
+          "url": "https://api.sklik.cz/drak/json/api.version",
+          "want": "version"
+        },
+        "https://api.sklik.cz/drak/changelog.html",
+        "https://blog.seznam.cz/tag/sklik/feed/"
+      ]
+    }
+  }
+}
