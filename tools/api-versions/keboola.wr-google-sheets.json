@@ -1,0 +1,20 @@
+{
+  "component_id": "keboola.wr-google-sheets",
+  "watch": {
+    "Google Sheets API": [
+      "https://developers.google.com/workspace/sheets/release-notes",
+      "https://developers.google.com/feeds/sheets-release-notes.xml"
+    ],
+    "Google Drive API": [
+      "https://developers.google.com/workspace/drive/release-notes",
+      "https://developers.google.com/feeds/drive-release-notes.xml"
+    ],
+    "Google OAuth": [
+      {
+        "url": "https://accounts.google.com/.well-known/openid-configuration",
+        "want": "token_endpoint"
+      },
+      "https://developers.google.com/feeds/workspace-release-notes.xml"
+    ]
+  }
+}

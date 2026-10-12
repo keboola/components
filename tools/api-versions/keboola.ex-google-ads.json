@@ -1,0 +1,16 @@
+{
+  "component_id": "keboola.ex-google-ads",
+  "watch": {
+    "Google Ads API": {
+      "find": "GoogleAds\\\\(?:Lib\\\\)?V(\\d+)\\\\",
+      "urls": [
+        {
+          "url": "https://developers.google.com/google-ads/api/docs/sunset-dates",
+          "want": "api version,sunset date"
+        },
+        "https://developers.google.com/google-ads/api/docs/release-notes",
+        "https://ads-developers.googleblog.com/atom.xml"
+      ]
+    }
+  }
+}
