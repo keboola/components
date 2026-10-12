@@ -90,6 +90,12 @@ def composer_scripts(path):
         return {}
 
 
+def ci_runs(path, pattern):
+    """True if the component's own CI or build script runs a command matching pattern."""
+    files = list((path / ".github" / "workflows").glob("*.y*ml")) + [path / "scripts" / "build_n_test.sh"]
+    return any(re.search(pattern, f.read_text(errors="ignore")) for f in files if f.is_file())
+
+
 def detect(folder):
     """Return (profile, {verb: command}) for a folder. Commands run with the folder as working directory."""
     path = COMPONENTS / folder
@@ -107,7 +113,7 @@ def detect(folder):
         steps = ["uv sync --frozen --quiet"]
         if "[tool.ruff" in pyproject or has("ruff.toml") or has(".ruff.toml") or "ruff" in pyproject:
             steps.append("uv run --frozen ruff check")  # what the components' own CI ran; formatting is `format`
-        if "[tool.ty" in pyproject or re.search(r"\bty\b", pyproject):
+        if ci_runs(path, r"\bty check\b"):  # only as strict as the component's own CI (pre-commit may be advisory)
             steps.append("uv run --frozen ty check")
         if "pytest" in pyproject:
             steps.append("uv run --frozen python -m pytest -q")
