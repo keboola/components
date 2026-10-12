@@ -75,9 +75,9 @@ Unit tests and mocks:
 | Does a request change reach the API correctly? | re-record that one case against the live API |
 | Does it work with the platform (state, storage, UI sync actions, OAuth)? | platform run with `runtime.tag` |
 
-A cassette matches a request on method, host, path and query, not on body or headers. After a change to what the
-component sends (a body field, a header), the old cassette still replays green. Re-record the failing case and
-check for a `2xx` with real rows before you call the fix done.
+A cassette matches a request on method, scheme, host, port, path and query, not on body or headers. After a change
+to what the component sends (a body field, a header), the old cassette still replays green. Re-record the failing
+case and check for a `2xx` with real rows before you call the fix done.
 
 Recording needs live credentials that a human holds in the component's `secrets.json` or `.env`, never committed.
 **Only the scaffolder records** (`python -m keboola.datadirtest scaffold`); a hand-written or hand-edited cassette

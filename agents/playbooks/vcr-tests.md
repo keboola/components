@@ -174,6 +174,14 @@ A case that already has a cassette is skipped. To redo one case, delete its fold
 cassette, `logs.json`, `sync_action_result.json` or `expected/` by hand: fix the source (`configs.json`, a
 sanitizer, the component) and record again. Then `uv run python -m pytest` must pass.
 
+**After any scaffolder error or interruption, first delete the affected `tests/functional/<case>/` folders** (or
+restore their `source/data/config.json` from `configs.json`), before anything else. The scaffolder writes the merged
+real credentials into each case's `source/data/config.json` and puts the dummies back only after a successful
+record; on an error the real values stay in the file.
+
+**Do not `git add` or commit cassettes or anything under `tests/functional/` until step 8 returns PASS and
+`tools/component cassettes <folder>` passes.**
+
 ## 8. Validate
 
 ```bash
@@ -181,6 +189,8 @@ tools/component cassettes <folder>
 ```
 
 It fails on secrets (including the literal `#` values from the local `secrets.json`) and personal data it can match.
+It does not scan `source/` yet (a follow-up, #60, extends it), so also check by hand, without printing values, that
+no `tests/functional/*/source/data/config.json` holds a real `#` value: each must equal the dummy from `configs.json`.
 It cannot tell a real person from a made-up one, nor a failed recording from a good one. That is the judgment
 review. Start a fresh read-only sub-agent at tier `standard` (or do it yourself in a separate, deliberate pass, not
 right after recording): it opens the files and does not trust a grep. For each case, read the first interactions of
@@ -210,7 +220,7 @@ tools/component verify <folder>
 tools/component cassettes <folder>
 ```
 
-All three must pass. Add a line under `## Unreleased` in the folder's `CHANGELOG.md`; `version` stays as it is. In
+All three must pass, and only now may cassettes and `tests/functional/` be staged. Add a line under `## Unreleased` in the folder's `CHANGELOG.md`; `version` stays as it is. In
 the PR description say how many cases were recorded, against which account type (never a customer name), what was
 left uncovered and why, and that the cassettes passed the judgment review.
 
