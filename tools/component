@@ -490,17 +490,18 @@ def _map_dockerfile(work, py):
     """Return the new Dockerfile text and the Python 'X.Y' it keeps; CannotMap on any step it does not know."""
     old = (work / "Dockerfile").read_text(errors="ignore")
     env, system, extra_copy, cmd = [], [], [], None
-    from_py = None
+    from_py = base_image = None
     for comments, line in _logical_lines(old):
         word = line.split(None, 1)[0].upper()
         rest = line.split(None, 1)[1] if " " in line or "\n" in line else ""
         if word == "FROM":
             if from_py is not None:
                 raise CannotMap("Dockerfile: multi-stage build")
-            m = re.match(r"^python:(\d+)\.(\d+)(?:\.\d+)?-slim(?:-\w+)?(\s+AS\s+\w+)?$", rest.strip(), re.I)
+            m = re.match(r"^(python:(\d+)\.(\d+)(?:\.\d+)?-slim(?:-\w+)?)(\s+AS\s+\w+)?$", rest.strip(), re.I)
             if not m:
-                raise CannotMap(f"Dockerfile: base image '{rest.strip()}' is not python:X.Y[.Z]-slim")
-            from_py = f"{m.group(1)}.{m.group(2)}"
+                raise CannotMap(f"Dockerfile: base image '{rest.strip()}' is not python:X.Y[.Z]-slim[-suffix]")
+            from_py = f"{m.group(2)}.{m.group(3)}"
+            base_image = m.group(1)
         elif word == "ENV":
             m = re.match(r"^(\w+)[ =]\s*(.*)$", rest.strip(), re.S)
             if not m:
@@ -540,8 +541,9 @@ def _map_dockerfile(work, py):
         raise CannotMap("Dockerfile: no FROM or no CMD")
     keep = lambda items: "".join("\n".join(c + [i]) + "\n" for c, i in items)  # noqa: E731
     ver = py or from_py
+    base_image = f"python:{py}-slim" if py else base_image  # the base image never drifts unless --python is given
     new = (
-        f"FROM python:{ver}-slim AS base\n"
+        f"FROM {base_image} AS base\n"
         "COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/\n"
         f"{keep(env)}\n"
         f"{keep(system)}\n"
@@ -885,6 +887,15 @@ def upgrade(folder, py, dry_run):
     if not shutil.which("uv"):
         print("upgrade: needs `uv` on PATH", file=sys.stderr)
         return 1
+    if not dry_run:
+        status = sh(["git", "status", "--porcelain", "--", f"components/{folder}"], cwd=ROOT, capture=True)
+        if status.returncode:
+            print(f"upgrade: git status failed: {status.stderr.strip()}", file=sys.stderr)
+            return 2
+        if status.stdout.strip():
+            print(f"upgrade {folder}: refused, the folder has uncommitted or untracked changes; commit or "
+                  "discard them first (or use --dry-run)", file=sys.stderr)
+            return 1
     notes = []
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp) / folder
