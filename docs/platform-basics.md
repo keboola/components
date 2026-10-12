@@ -15,8 +15,8 @@ The platform starts your container, mounts `/data`, runs it, and uploads what yo
   exclude `.manifest`, and raise `UserException` on zero or many matches. Never hardcode a file name.
 - Read configuration into a typed model and fail fast on missing required values.
 
-Published: https://developers.keboola.com/extend/common-interface/folders/ and
-https://developers.keboola.com/extend/common-interface/config-file/
+Published: https://help.keboola.com/extend/common-interface/folders/ and
+https://help.keboola.com/extend/common-interface/config-file/
 
 ## Configuration rows
 
@@ -28,8 +28,8 @@ https://developers.keboola.com/extend/common-interface/config-file/
 - Keep `storage.input.tables` on the row. A root-level input mapping is added to every row and taints multi-row runs.
 - A non-empty `configurationRowSchema.json` in `component_config/` marks a row-based component.
 
-Published: https://developers.keboola.com/extend/common-interface/config-file/ and
-https://developers.keboola.com/extend/component/ui-options/configuration-schema/
+Published: https://help.keboola.com/extend/common-interface/config-file/ and
+https://help.keboola.com/extend/component/ui-options/configuration-schema/
 
 ## State and incremental loads
 
@@ -43,7 +43,7 @@ https://developers.keboola.com/extend/component/ui-options/configuration-schema/
   date), log that the config value is ignored. A silent override reads as a platform bug.
 - A forward-only watermark has no re-pull path. Where corrections or backfills matter, use a date window (below).
 
-Published: https://developers.keboola.com/extend/common-interface/config-file/
+Published: https://help.keboola.com/extend/common-interface/config-file/
 
 ## Exit codes and `UserException`
 
@@ -55,8 +55,8 @@ Published: https://developers.keboola.com/extend/common-interface/config-file/
   job with missing data, and loses it for good if state also advances. Raise, or count failures and exit non-zero
   after the loop.
 
-Published: https://developers.keboola.com/extend/common-interface/logging/ and
-https://developers.keboola.com/extend/component/implementation/
+Published: https://help.keboola.com/extend/common-interface/environment/ and
+https://help.keboola.com/extend/component/implementation/
 
 ## Encrypted `#` keys
 
@@ -67,7 +67,7 @@ https://developers.keboola.com/extend/component/implementation/
   can break values of a narrower scope.
 - Name secret fields `#name` in schemas and sample configs. Never log the decrypted value.
 
-Published: https://developers.keboola.com/overview/encryption/
+Published: https://help.keboola.com/overview/encryption/
 
 ## Output mapping and manifests
 
@@ -79,8 +79,8 @@ Published: https://developers.keboola.com/overview/encryption/
   in the manifest or output mapping.
 - Manifests describe each output table (primary key, columns, destination, incremental). Write one per table.
 
-Published: https://developers.keboola.com/extend/common-interface/manifest-files/ and
-https://developers.keboola.com/extend/component/tutorial/output-mapping/
+Published: https://help.keboola.com/extend/common-interface/manifest-files/ and
+https://help.keboola.com/extend/component/tutorial/output-mapping/
 
 ## Default bucket
 
@@ -88,7 +88,7 @@ https://developers.keboola.com/extend/component/tutorial/output-mapping/
   A `destination` in the output mapping or manifest is then silently replaced. Do not rely on a hardcoded one.
 - Debugging "table in the wrong bucket": check the Developer Portal setting first.
 
-Published: https://developers.keboola.com/extend/common-interface/folders/
+Published: https://help.keboola.com/extend/common-interface/folders/
 
 ## Native data types
 
@@ -97,10 +97,6 @@ Published: https://developers.keboola.com/extend/common-interface/folders/
 - Legacy (`none`, `hints`): `columns` plus `column_metadata` with `KBC.datatype.basetype`.
   `authoritative`: a `schema` with `data_type.base.type`. The python-component library picks the format for you; do
   not hand-write only one.
-- `authoritative` is sent only when the component's `dataTypeSupport` property in the Developer Portal says so.
-  Until then a `schema` manifest is downgraded to hints. The property and the code must agree.
-- A `schema` manifest assumes no header row. If you write a header, pass `has_header=True`, or Storage loads the
-  header text as data and fails on typed columns. Local tests diff files and cannot catch this.
 - A source's declared type can lie (`INT` columns holding `N/A`). Emit native numeric or boolean only for types
   checked against real rows. Otherwise use `date` and `timestamp` for dates and `STRING` for the rest.
 - Clamp declared decimal precision and scale to the backend maximum (38 digits); an oversized value fails every
@@ -109,23 +105,23 @@ Published: https://developers.keboola.com/extend/common-interface/folders/
 - Check the manifest, the write path and a real platform run together: only Storage enforces the types.
 
 Published: https://help.keboola.com/storage/tables/data-types/ and
-https://developers.keboola.com/extend/common-interface/manifest-files/
+https://help.keboola.com/extend/common-interface/manifest-files/
 
 ## Environment variables
 
 The platform injects them; the library maps them to `EnvironmentVariables`. Absent means `None`, not empty.
 
-- Always set: `KBC_DATADIR`, `KBC_RUNID`, `KBC_PROJECTID`, `KBC_STACKID`, `KBC_CONFIGID`, `KBC_CONFIGVERSION`,
+- Always set: `KBC_DATADIR`, `KBC_RUNID`, `KBC_PROJECTID`, `KBC_STACKID`, `KBC_CONFIGID`,
   `KBC_COMPONENTID`, `KBC_COMPONENT_RUN_MODE` (`run` or `debug`; use it for verbose logging).
+- `KBC_CONFIGVERSION` is empty for unnamed (inline) configurations.
 - Set only in context: `KBC_CONFIGROWID` (when a row runs), `KBC_BRANCHID`, `KBC_DATA_TYPE_SUPPORT`.
 - Behind Developer Portal flags: `KBC_TOKEN` and `KBC_URL` need `forward_token` (Keboola approves it);
   `KBC_PROJECTNAME`, `KBC_TOKENID`, `KBC_TOKENDESC` need `forward_token_details`; `KBC_LOGGER_ADDR` and
   `KBC_LOGGER_PORT` need GELF logging. Without the flag they are absent: handle `None`.
 - `KBC_CONFIGID` is not always a real id: a job started with inline configuration data gets a hash. Do not pass it
   to the Storage API unchecked.
-- A component cannot tell a development branch from the default branch by `KBC_BRANCHID`. Do not build a guard on it.
 
-Published: https://developers.keboola.com/extend/common-interface/environment/
+Published: https://help.keboola.com/extend/common-interface/environment/
 
 ## Extraction modes: load type and fetch mode (our convention)
 
@@ -167,4 +163,4 @@ source for. New extractors keep merging them into one; do not.
   pickers are separate, that incremental load has a key, and that a delta table is deliberate.
 
 Published (manifest flags behind load type):
-https://developers.keboola.com/extend/common-interface/manifest-files/
+https://help.keboola.com/extend/common-interface/manifest-files/
