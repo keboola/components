@@ -63,6 +63,21 @@ After it runs: `tools/component verify <folder>`, check the audit score rose, th
 
 ## Audit
 
-`tools/component audit <folder>` (or `--all`, `--json`) scores a folder on these points: release metadata,
-changelog, Python on uv, ruff, ty, Python 3.13+, PHP 8.2+, phpstan, tests, datadir tests, config schema, no legacy CI.
-Points that do not apply to a stack count as met. The score is a direction, not a gate for old code.
+`tools/component audit <folder>` (or `--all`, `--json`) scores a folder on these points:
+
+- Release and stack: release metadata, changelog, Python on uv, ruff, ty, Python 3.13+, PHP 8.2+, phpstan, tests,
+  datadir tests, non-empty config schema, no legacy CI.
+- Schema ([config-ui](config-ui.md)): `schema-valid` (parses, `type: object` with `properties`), `schema-required`
+  (every `required` key is in `properties`, array form), `schema-secrets` (`#` keys have `format: password`),
+  `schema-conditions` (`options.dependencies`, not `oneOf` / `allOf` / `dependencies`), `schema-enums`
+  (`enum_titles` as long as `enum`, no `enumNames`), `schema-selects` (async select has `format: select`, `enum`,
+  array `autoload`), `schema-row-keys` (root and row schema share no key), `schema-tooltips` (no bare `<x>`),
+  `schema-actions` (each async action name appears in the source).
+- `component_config/`: `config-descriptions` (filled, not the old scaffold text), `config-urls` (documentation and
+  license URL filled), `config-files` (only files the sync reads, [developer-portal](developer-portal.md)).
+- Image and source: `docker-no-secrets`, `python-consistent` (Dockerfile minor fits `requires-python`),
+  `fixtures-tracked` (`.gitignore` does not hide cassettes), `no-legacy-typing`, `no-print` (both in `src/`),
+  `ruff-up` (ruff selects `UP`).
+
+Points that do not apply to a stack or to a folder without the file count as met. The checks are code in
+`tools/audit_checks.py`; judgment items stay with the reviewer. The score is a direction, not a gate for old code.

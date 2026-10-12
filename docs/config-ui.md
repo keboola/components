@@ -30,7 +30,8 @@ A saved configuration keeps its keys for ever. Users' configurations run every d
   portal may hold a newer schema than the repo: diff before you replace it.
 
 `tools/component compat --changed` enforces removed or renamed keys, new required keys, narrowed types and
-removed enum values against the base; the gate runs it ([testing](testing.md)). The rest the reviewer checks.
+removed enum values against the base; the gate runs it ([testing](testing.md)).
+`tools/component audit` scores the schema as it is (`schema-*` checks). The rest the reviewer checks.
 
 ## Structure
 

@@ -258,6 +258,11 @@ CHECKS = [
     ("no-legacy-ci", "no .travis.yml / bitbucket-pipelines.yml", lambda p, t: not ((p / ".travis.yml").exists() or (p / "bitbucket-pipelines.yml").exists())),
 ]
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import audit_checks  # noqa: E402  schema lint and metadata checks, appended after the old ones
+
+CHECKS += audit_checks.CHECKS
+
 
 def facts(path):
     read = lambda n: (path / n).read_text(errors="ignore") if (path / n).exists() else ""  # noqa: E731
