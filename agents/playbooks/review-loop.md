@@ -16,11 +16,12 @@ churns the PR; dismissing a real one ships a bug. Each finding gets a verdict ba
 ## Authorization
 
 Invoking this playbook **is** the human's request to: commit and push to the PR branch **this session owns**; reply
-to review threads and PR comments; resolve a thread you answered; edit the PR description when it drifted.
+to review threads and PR comments; resolve a thread you answered; edit the PR description when it drifted; open a
+`triage` issue (search first) for each deferred finding.
 
 It does **not** authorize: merging or enabling auto-merge, `--admin`, force-push, editing someone else's branch,
 approving or requesting changes as a review verdict, a `version` change in a `component.yml`, touching secrets.
-On a branch you do not own, write the answers as one PR comment and stop.
+On a branch you do not own: comment-only mode (see Pre-flight).
 
 **Never ask the human.** Take the simplest reading consistent with the code and the accepted ADRs, and say so in
 the reply. Findings that need a decision go to *Hand to a human*, not into a question.
@@ -31,11 +32,19 @@ the reply. Findings that need a decision go to *Hand to a human*, not into a que
 gh auth status
 gh pr view <pr> --json number,state,headRefName,baseRefName,headRefOid,mergeable,body
 git rev-parse --abbrev-ref HEAD && git status --short
+gh api user --jq .login
+gh pr view <pr> --json author,isCrossRepository --jq '{author: .author.login, fork: .isCrossRepository}'
 ```
 
-Stop when the PR is not open, or the local branch is not its head branch. A `CONFLICTING` PR: rebase on
-`origin/<base>` first; a review of a conflicted head is wasted. Uncommitted changes you did not make: leave them
-out of every commit.
+Stop when the PR is not open, or the local branch is not its head branch.
+
+**Ownership check.** You own the branch only when the PR is not from a fork (`fork` is false) **and** its author is
+your `gh api user` login, or the human named this PR as theirs to fix. Otherwise run in **comment-only mode**:
+judge every finding and post the verdicts as one PR comment; never commit, push or resolve a thread.
+
+A `CONFLICTING` or behind PR: merge `origin/<base>` into the branch (`git merge origin/<base>`, resolve, verify,
+plain `git push`); a review of a conflicted head is wasted. Never rebase a pushed branch: that needs a force-push.
+Uncommitted changes you did not make: leave them out of every commit.
 
 ## One round
 
@@ -50,13 +59,19 @@ query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$r
  reviewThreads(first:100){nodes{id isResolved isOutdated path line
   comments(first:20){nodes{body author{login} createdAt}}}}
  reviews(first:50){nodes{state body author{login}}}}}}'
-gh api "repos/$OWNER_REPO/issues/<pr>/comments" --jq '.[] | {id, author: .user.login, body}'
+gh api --paginate "repos/$OWNER_REPO/issues/<pr>/comments" --jq '.[] | {id, author: .user.login, body}'
 ```
 
 1. **Review threads** with `isResolved == false`. Outdated ones count: the concern may still hold.
 2. **Review summaries** (the body of a submitted review) that contain requests.
 3. **PR comments** from bots or humans: a bot report is often one comment with a findings table, not threads.
    Skip rows already struck through or marked done. Dedupe a finding that appears as both thread and table row.
+   A component-review report has the header `| # | Area | Sev | Location | Finding |`, one finding per row; its
+   inline comments start with `**[#N · Sev]**`. Keep `#N` as the finding's handle and cite it in every reply.
+
+**No open feedback** (no unresolved thread, no live finding): say "no unresolved comments", compare the PR
+description with `git log origin/<base>..HEAD` and `git diff origin/<base>...HEAD`, update only the stale parts
+keeping its structure, and stop.
 
 Write each finding down: id, author, `path:line`, the ask. More than 100 threads: page through all of them.
 
@@ -102,7 +117,7 @@ disagree on defaults to Fix.
   in the component's `CHANGELOG.md` if the fix changes behaviour. No `version` change.
 - `git push` (never force). No commit when no finding needed a change.
 - CI red on the new head: classify before acting. Failure in code the diff changed: fix it. In code the diff did
-  not touch: the branch is probably behind `origin/<base>`, rebase. Infrastructure or network flake: rerun the job
+  not touch: the branch is probably behind `origin/<base>`, merge it in. Infrastructure or network flake: rerun the job
   once; an identical second failure is not a flake.
 
 ### 4. Answer and resolve
@@ -146,7 +161,7 @@ never block on a reviewer that is not configured) and start the next round. Neve
 
 ## Never
 
-Merge, enable auto-merge, `--admin`, force-push; delete a reviewer's comment (answer and resolve it); resolve a
+Merge, enable auto-merge, `--admin`, force-push, rebase a pushed branch; delete a reviewer's comment (answer and resolve it); resolve a
 thread you did not answer; weaken or skip a test to satisfy a finding; write customer names, internal hosts or a
 secret value into a reply; claim a fix you did not run.
 
