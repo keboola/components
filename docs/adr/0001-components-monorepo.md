@@ -9,8 +9,8 @@
 
 Components lived in about 500 separate GitHub and Bitbucket repos with different CI systems (GitHub Actions,
 Travis, Bitbucket Pipelines), different toolchains and copies of the same instructions. Agents worked well in a
-repository where all rules, goals and instructions are in the repo itself (the hackathon setup,
-`kuchari/agentic-dev-flow`). Instructions and guardrails had to be repeated per repo and drifted.
+repository where all rules, goals and instructions are in the repo itself (the hackathon setup
+this kit was adapted from). Instructions and guardrails had to be repeated per repo and drifted.
 
 ## Decision
 

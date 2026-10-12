@@ -26,7 +26,7 @@ from pathlib import Path
 
 def _repo_root():
     """The repo you run this from (its components/), so a repo that includes this kit as a submodule
-    (keboola/components-private, kit in public/) works on its own components. Falls back to this kit's repo."""
+    (a private repo with the kit in public/) works on its own components. Falls back to this kit's repo."""
     res = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
     top = Path(res.stdout.strip()) if res.returncode == 0 else None
     return top if top and (top / "components").is_dir() else Path(__file__).resolve().parents[1]
