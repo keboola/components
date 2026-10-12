@@ -39,9 +39,55 @@ Exit codes: 0 clean or no patterns, 1 hits, 2 error (bad pattern file, git failu
 | `docker-only` | only a `Dockerfile` | `docker build` |
 | `none` | nothing to run | skipped; add `commands.verify` |
 
+## Writing tests
+
+Three levels, in this order. Add a test only where running the component does not already prove the behavior.
+
+1. **Functional (datadir) tests** are the main method. Each folder `tests/functional/<case>/` holds `source/data/`
+   (`config.json`, `in/` tables and state) and `expected/data/out/` (tables, manifests, `state.json`). The runner
+   points `KBC_DATADIR` at the case, runs the component and compares the output, as the template does. Use fake
+   credentials (`DUMMY_KEY`); never a real one.
+2. **Unit tests** for logic that is hard to reach through a run: transformations, validation, parsing.
+3. **VCR tests** (functional tests with recorded HTTP) for every component that calls an external API. A cassette
+   replays the real answers in CI without credentials. Prefer it to a mock: a mock only repeats what you assumed.
+
+What the cases must cover: every sync action (one that passes, one that fails for each that depends on a
+selection), every run mode and load type, the missing-credential failure (exit code 1, `UserException`), the
+zero-rows case, and for each extractable object its own response shape (objects that look alike can return
+different shapes).
+
+Unit tests and mocks:
+
+- Assert behavior, not calls. A test that still passes when the code returns `None` (only `assert_called`,
+  `is not None`, a constant restated, the fixture asserting itself) proves nothing; rewrite it or delete it.
+- Build a mocked response from the vendor's published examples (all fields, nested objects and arrays), not from a
+  few hand-picked fields. A thin mock hides the bugs of nested data until the first real run.
+- A test that reads `component_config/` must skip when the file is absent: the test image copies only `src/`,
+  `tests/` and `scripts/`.
+- Run the suite as `python -m pytest`: `unittest discover` cannot find parametrized pytest tests and reports
+  "Ran 0 tests".
+
+### VCR or a platform run
+
+| Question | Use |
+|---|---|
+| Does the component handle the API's real answers (shape, paging, errors)? | VCR cassette, replayed in `verify` |
+| Does a request change reach the API correctly? | re-record that one case against the live API |
+| Does it work with the platform (state, storage, UI sync actions, OAuth)? | platform run with `runtime.tag` |
+
+A cassette matches a request on method, scheme, host, port, path and query, not on body or headers. After a change
+to what the component sends (a body field, a header), the old cassette still replays green. Re-record the failing
+case and check for a `2xx` with real rows before you call the fix done.
+
+Recording needs live credentials that a human holds in the component's `secrets.json` or `.env`, never committed.
+**Only the scaffolder records** (`python -m keboola.datadirtest scaffold`); a hand-written or hand-edited cassette
+drifts from the real API and gives a green test that proves nothing. Fix a stale recording by re-recording.
+The procedure, from no recordings to checked cassettes, is `agents/playbooks/vcr-tests.md`. Published reference:
+https://github.com/keboola/datadirtest.
+
 ## Rules
 
 - Tests that need live credentials or paid services stay out of `verify`. Use VCR cassettes
-  (`component-developer:generate-vcr-tests`) or a platform run.
+  (`agents/playbooks/vcr-tests.md`) or a platform run.
 - Never weaken or skip a check to get green. A component that fails `verify` on `main` gets a `triage` issue.
 - No customer data in tests, cassettes or fixtures.
