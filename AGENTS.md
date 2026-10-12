@@ -31,7 +31,7 @@ fix the cause or stop and ask; never look for another path.
 5. Respect each component's own toolchain; move it toward the target only in a separate PR
    ([standards](docs/component-standards.md)).
 
-Live state: the Developer Portal (`kbagent dev-portal get --app <app-id>`). It wins over anything in this repo.
+Live state: the Developer Portal ([how to read it](docs/developer-portal.md)). It wins over anything in this repo.
 
 ## 2. Direction and architecture
 
@@ -49,7 +49,8 @@ Full rules: [workflow](docs/workflow.md). The essentials:
 - One worktree per task from fresh `origin/main` (`scripts/ship-start.sh <n> <slug>`); never work in the main checkout.
 - **One component per PR**, with a line under `## Unreleased` in its `CHANGELOG.md`.
 - Procedures (any agent): [agents/](agents/README.md). Ship a backlog issue: `agents/playbooks/ship-issue.md`;
-  run the architect: `triage.md`; clean drift: `upkeep.md`. Roles: architect, worker, reviewer.
+  run the architect: `triage.md`; clean drift: `upkeep.md`; answer PR feedback: `review-loop.md`; health review of
+  one component: `review-component.md`; new component: `new-component.md`. Roles: architect, worker, reviewer.
 - Every PR needs one human approval (org rule): open it after the gate (`scripts/ship-gate.sh`) and review; after a
   human approves, `scripts/merge-pr.sh <n> <worktree>` enqueues, waits and cleans up. Release only when asked.
 - Humans do not read the code: in chat say what a change brings, not file or function names; full PR/issue URLs.
@@ -80,10 +81,10 @@ Find a component by its app ID: `grep -l "<app-id>" components/*/component.yml`;
 
 - Python components: [developing Python](docs/developing-python.md) and [platform basics](docs/platform-basics.md)
   define how we build; [testing](docs/testing.md) how we test.
-  Review: the `component-developer:component-review-pr` skill.
+  Review a change: `agents/roles/reviewer.md`; configuration form: [config UI](docs/config-ui.md).
 - Configuration: typed, fail fast on missing required values; user-fixable problems raise `UserException`.
-- Developer Portal: change properties in `component_config/`, not in the portal; diff the repo against the portal
-  before you claim a component has no schema; the portal may hold a newer one.
+- Developer Portal: change properties in `component_config/`, not in the portal; the portal may hold a newer schema
+  ([developer portal](docs/developer-portal.md)).
 - Decisions get an ADR in the same PR (`scripts/next-adr.sh` gives the number).
 - Tests: only what is necessary; verify by running the real thing; HTTP APIs through VCR cassettes, not mocks.
 - Measure, do not estimate: build time, image size, job runtime when relevant.
@@ -91,7 +92,8 @@ Find a component by its app ID: `grep -l "<app-id>" components/*/component.yml`;
 ## 7. Extending
 
 - **New component:** `tools/component new <folder> --app <vendor>.<app-id> --type <type>` copies
-  `templates/python-component/` to the target standard (naming: [migration](docs/migration.md)), `version: 0.0.0`.
+  `templates/python-component/` to the target standard (naming: [migration](docs/migration.md)), `version: 0.0.0`;
+  whole path from idea to reviewed component: `agents/playbooks/new-component.md`.
 - **Upgrade a component** (uv, ruff, Python 3.13, tests): `tools/component upgrade <folder>` (`--dry-run` first);
   one PR per component, audit score must rise.
 - **Tests with recorded HTTP:** `agents/playbooks/vcr-tests.md`.

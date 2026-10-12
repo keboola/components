@@ -7,11 +7,11 @@ One line per directory: what it does. Updated in the same PR as the directory.
 | `components/<folder>/` | one component per folder (one or more Dev Portal apps); its own code, tests, `Dockerfile` |
 | `components/<folder>/component.yml` | release metadata: version, release kind, apps ([release](release.md)) |
 | `catalog.json` | migration record: folder -> source repo, commit, app IDs ([migration](migration.md)) |
-| `tools/component` | runs a component's own checks, audit, test-image tag, `new`, `upgrade`, `cassettes` ([testing](testing.md)) |
+| `tools/component` | runs a component's own checks, audit (with schema checks), `compat` gate, test-image tag, `new`, `upgrade`, `cassettes` ([testing](testing.md)) |
 | `tools/cassette_check.py` | the recordings check behind `tools/component cassettes` |
 | `templates/python-component/` | the target-standard Python component; `tools/component new` copies it |
 | `scripts/` | workflow scripts (ship-*, merge-pr, triage-stale, next-adr, agents-md-check, setup-labels) |
-| `agents/` | tool-neutral roles (architect, worker, reviewer) and playbooks (ship-issue, triage, upkeep, vcr-tests, ...) |
+| `agents/` | tool-neutral roles (architect, worker, reviewer) and playbooks (ship-issue, triage, upkeep, vcr-tests, review-loop, review-component, new-component, ...) |
 | `.claude/`, `.codex/`, `.agents/` | generated tool adapters (`scripts/sync-agent-adapters.sh`); do not edit |
 | `.github/` | review bot, triage, issue template |
-| `docs/` | architecture, ADRs, workflow, testing, release, standards, migration, platform basics, developing Python |
+| `docs/` | architecture, ADRs, workflow, testing, release, standards, migration, platform basics, developing Python, config UI, Developer Portal |
