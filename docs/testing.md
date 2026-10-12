@@ -21,7 +21,7 @@ them. Verify a change by running the real thing; add a test when the logic is ha
 
 | Profile | Detected by | verify |
 |---|---|---|
-| `python-uv` | `uv.lock` | `uv sync --frozen`, then `uv run --frozen`: `ruff check`, `ty check` (if configured), pytest or unittest; `format` runs ruff on the changed files only |
+| `python-uv` | `uv.lock` | `uv sync --frozen`, then `uv run --frozen`: `ruff check`, `ty check` (only if its own CI runs it), pytest or unittest; `format` runs ruff on the changed files only |
 | `python-docker` | compose service `test` | `docker compose build` then `docker compose run --rm test` (its `build_n_test.sh`) |
 | `php-docker` | `composer.json` with a `ci` or `tests` script | `docker compose run --rm <app or dev> composer ci` |
 | `generic-extractor-template` | `release: template` | every JSON file parses |
