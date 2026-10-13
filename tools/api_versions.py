@@ -264,7 +264,7 @@ def lifecycle(page, want, version, today=None):
                                                                          for t in md_tables(text)]
     ranked = [(header_rank([h.lower() for h in t["headers"]], want), i, t) for i, t in enumerate(tables)]
     ranked = sorted([r for r in ranked if r[0]], key=lambda r: (r[0], r[1]))
-    return _pick([r[2] for r in ranked], want, version)
+    return _pick([r[2] for r in ranked], want, version, today)
 
 
 def _pick(tables, want, version, today=None):
