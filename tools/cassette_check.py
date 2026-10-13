@@ -70,6 +70,14 @@ EMAIL_RX = re.compile(r"(?<![\w.%+-])[\w.%+-]+@(?P<domain>[A-Za-z0-9-]+(?:\.[A-Z
 RESERVED_TLDS = {"test", "example", "invalid", "localhost"}
 RESERVED_DOMAINS = {"example.com", "example.org", "example.net"}
 FILE_TLDS = {"png", "jpg", "jpeg", "gif", "svg", "webp", "ico", "css", "js", "json", "html", "txt", "csv", "woff", "woff2"}
+# OData annotation keys such as `Prop@odata.type` look like addresses but are not
+ODATA_ANNOTATIONS = {
+    f"odata.{name}"
+    for name in (
+        "context count nextlink deltalink etag type id editlink readlink mediaeditlink mediareadlink "
+        "mediacontenttype mediaetag navigationlink associationlink"
+    ).split()
+}
 MIN_LOCAL_SECRET = 6
 
 
@@ -116,7 +124,7 @@ def email_is_example(domain):
     tld = domain.rsplit(".", 1)[-1]
     if tld in FILE_TLDS:
         return True
-    return tld in RESERVED_TLDS or domain.startswith("odata.") or any(domain == d or domain.endswith("." + d) for d in RESERVED_DOMAINS)
+    return tld in RESERVED_TLDS or domain in ODATA_ANNOTATIONS or any(domain == d or domain.endswith("." + d) for d in RESERVED_DOMAINS)
 
 
 def local_secrets(folder_path):
