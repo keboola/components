@@ -39,6 +39,10 @@ run date by the stated amount, never rounded away from today, so imprecision can
 A cell that is exactly a status word counts too: `unsupported`, `end of life`, `eol`, `retired`, `sunset`,
 `deprecated` give `alert`; `security`, `bugfix`, `supported`, `stable`, `active`, `current`, `prerelease`, `feature`
 carry no date and need a dated end of life in the same row (else `indeterminate`). Any other word is not understood.
+A page that states a minimum supported version per client instead of a row per version is a floor table
+(see `floor` below). Our version below the minimum is `alert`; at or above, with the row read, `ok` (any dated end of
+life still applies). A minimum that starts later (`3.5.0 (as of January 2, 2027)`) counts as an end of life on that
+date. A table or row that is missing, ambiguous or not a version (`None (preview)`) is `indeterminate`, never `ok`.
 Filing a ticket on `alert` is not part of this tool.
 
 ## Data format
@@ -61,11 +65,15 @@ Filing a ticket on `alert` is not part of this tool.
 ```
 
 - A group per vendor calendar: one constant in our code can sit on two calendars with different dates.
-- `find`: regex, group 1 is the version, searched in the component's tracked source (not tests, docs, lock files).
+- `find`: regex, group 1 is the version, searched in the component's tracked source (not tests, docs, lock files; `requirements*.txt` is searched, other
+  `.txt` files are not).
   Without it the group is `indeterminate`: use that for a version that lives in a library, not in this repo.
 - `urls`: a string (reachability, and feed items that mention our version) or an object with `want`, a comma list of
   table headers or JSON keys that mark the lifecycle table. A row is ours when one of its cells is the version
-  itself (`v25` or `v25.1` for 25), not prose that mentions it.
+  itself (`v25` or `v25.1` for 25), not prose that mentions it. Instead of `want`, an object can carry `floor`: the
+  name of the client row (cell text, case-insensitive) in a table with a "minimum" column, for example
+  `{"url": "https://docs.snowflake.com/en/release-notes/requirements", "floor": "ODBC Driver"}`. It needs a numeric
+  version from `find`.
 - No version field and no repository field: both are derived.
 
 ## Rules
