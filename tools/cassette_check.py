@@ -30,7 +30,8 @@ CATEGORIES = ("auth-header", "secret-key", "private-key", "jwt", "email", "local
 
 PLACEHOLDER = re.compile(
     r"^(?:[*xX#._\-\s]*|[*\[\]_\-\s]*redact(?:ed)?[*\[\]_\-\s]*|<[^>]*>|\{\{.*\}\}|\$\{.*\}|%\w+%"
-    r"|your[_ -][\w -]*|(?:placeholder|dummy|fake|mock|redacted)[_-]\w*"
+    r"|your[_ -][\w -]*|%env\([^)]*\)%|(?-i:\$\{?[A-Z][A-Z0-9_]*\}?)"
+    r"|(?:test|dummy|fake|mock|placeholder|redacted|invalid|bad|wrong|sample|example)[_-]?\w[\w-]*"
     r"|dummy|fake|placeholder|changeme|token|secret|password|string|test|example|null|none|true|false)$",
     re.I,
 )
