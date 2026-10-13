@@ -1,7 +1,7 @@
 """Scan VCR cassettes and expected outputs for unredacted secrets and personal data (AGENTS.md hard rule 4).
 
 Used by `tools/component cassettes`. `--changed` scans only the changed files; otherwise a folder's files: everything under a `cassettes/` directory
-inside `tests/`, and `tests/functional/*/expected/**`.
+inside `tests/`, `tests/functional*/*/expected/**` and the test inputs `tests/functional*/*/source/data/config.json`.
 
 Categories (output is `<path>:<line>: <category>`, the matched text is never printed):
   auth-header   Authorization, Cookie, Set-Cookie, API-key header with a value that is not redacted
@@ -12,8 +12,8 @@ Categories (output is `<path>:<line>: <category>`, the matched text is never pri
   email         an email address outside the reserved example domains
   local-secret  the literal value of a `#` key from the folder's data/config.json or secrets.json (compared only)
 
-A value counts as redacted when it is empty, only mask characters, or a plain placeholder (REDACTED, ***, <token>,
-{{token}}, dummy, ...). Accepted exceptions: tools/cassettes.allow, one `<path-glob> <category>` per line (fnmatch on
+A value counts as redacted when it is empty, only mask characters, or a whole-value placeholder (REDACTED, ***, <token>,
+{{token}}, dummy, PLACEHOLDER_SECRET, your_api_key, ...); a placeholder word inside a longer value does not count. Accepted exceptions: tools/cassettes.allow, one `<path-glob> <category>` per line (fnmatch on
 the repo-relative path, category `*` allows all). Never put pattern text or values in it.
 """
 
@@ -29,9 +29,16 @@ from pathlib import Path
 CATEGORIES = ("auth-header", "secret-key", "private-key", "jwt", "email", "local-secret")
 
 PLACEHOLDER = re.compile(
-    r"^(?:[*xX#._\-\s]*|.*redact.*|<[^>]*>|\{\{.*\}\}|\$\{.*\}|%\w+%|your[_ -].*"
+    r"^(?:[*xX#._\-\s]*|[*\[\]_\-\s]*redact(?:ed)?[*\[\]_\-\s]*|<[^>]*>|\{\{[^{}]*\}\}|\$\{[^{}]*\}|%\w+%"
+    r"|\[[A-Za-z_ -]{1,20}\]|%env\([^)]*\)%|(?-i:\$\{?[A-Z][A-Z0-9_]*\}?)"
     r"|dummy|fake|placeholder|changeme|token|secret|password|string|test|example|null|none|true|false)$",
     re.I,
+)
+# a test word, then at most three short words that are all lower case or all upper case, then up to three digits
+_LEAD = "test|dummy|fake|mock|placeholder|redacted|invalid|bad|wrong|sample|example|your"
+WORDLIKE = re.compile(
+    rf"^(?=.{{1,40}}$)(?:(?:{_LEAD})(?:[_ -]?[a-z]{{1,12}}){{0,3}}|(?:{_LEAD.upper()})(?:[_ -]?[A-Z]{{1,12}}){{0,3}})"
+    r"[_-]?\d{0,3}$"
 )
 SCHEME = re.compile(r"^(?:bearer|basic|token|apikey|digest|oauth|sso-key)\s+", re.I)
 COOKIE_ATTRS = {"path", "domain", "expires", "max-age", "samesite", "secure", "httponly", "version", "priority"}
@@ -50,10 +57,11 @@ HEADER_RX = re.compile(
     re.I,
 )
 STRING_RX = re.compile(r'"((?:[^"\\]|\\.)*)"')
+STRING_TAIL_RX = re.compile(r'((?:[^"\\]|\\.)*)"')
 # key: "value" in JSON (also escaped), key=value in a query string or form body
 KEY_JSON_RX = re.compile(rf'(?P<k>{KEY_NAMES}|{HASH_KEY})\\*["\']\s*:\s*\\*"(?P<v>[^"\\]*)', re.I)
 KEY_YAML_RX = re.compile(
-    rf"^[ \t-]*[\"']?(?P<k>{KEY_NAMES}|{HASH_KEY})[\"']?[ \t]*:[ \t]*[\"']?(?P<v>[^\"'\s#\[{{][^\"'\n]*)", re.I | re.M
+    rf"^[ \t-]*[\"']?(?P<k>{KEY_NAMES}|{HASH_KEY})[\"']?[ \t]*:[ \t]*[\"']?(?P<v>[^\"'\s#][^\"'\n]*)", re.I | re.M
 )
 KEY_QUERY_RX = re.compile(rf"(?<![\w-])(?P<k>{KEY_NAMES})=(?P<v>[^&\"'\s\\;]*)", re.I)
 PEM_RX = re.compile(r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----")
@@ -62,12 +70,43 @@ EMAIL_RX = re.compile(r"(?<![\w.%+-])[\w.%+-]+@(?P<domain>[A-Za-z0-9-]+(?:\.[A-Z
 RESERVED_TLDS = {"test", "example", "invalid", "localhost"}
 RESERVED_DOMAINS = {"example.com", "example.org", "example.net"}
 FILE_TLDS = {"png", "jpg", "jpeg", "gif", "svg", "webp", "ico", "css", "js", "json", "html", "txt", "csv", "woff", "woff2"}
+# OData annotation keys such as `Prop@odata.type` look like addresses but are not
+ODATA_ANNOTATIONS = {
+    f"odata.{name}"
+    for name in (
+        "context count nextlink deltalink etag type id editlink readlink mediaeditlink mediareadlink "
+        "mediacontenttype mediaetag navigationlink associationlink"
+    ).split()
+}
 MIN_LOCAL_SECRET = 6
 
 
 def is_redacted(value):
     value = SCHEME.sub("", value.strip()).strip("\"'\\ ")
-    return bool(PLACEHOLDER.match(value))
+    return bool(PLACEHOLDER.match(value) or WORDLIKE.match(value))
+
+
+def is_container(text):
+    """Text that is a JSON object or array, or opens one that continues on the next lines (inner keys are matched alone)."""
+    text = text.strip().rstrip(",").strip()
+    if text in ("{", "["):
+        return True
+    if re.match(r'[{\[]\s*"[^"\n]*"\s*:', text):
+        return True
+    try:
+        return isinstance(json.loads(text), (dict, list))
+    except ValueError:
+        return False
+
+
+def is_container_string(text, pos):
+    """The JSON string that starts at text[pos] (just after its opening quote) decodes to a JSON object or array."""
+    m = STRING_TAIL_RX.match(text, pos)
+    try:
+        inner = json.loads(f'"{m[1]}"') if m else None
+        return isinstance(inner, str) and isinstance(json.loads(inner), (dict, list))
+    except ValueError:
+        return False
 
 
 def header_is_leak(name, value):
@@ -85,7 +124,7 @@ def email_is_example(domain):
     tld = domain.rsplit(".", 1)[-1]
     if tld in FILE_TLDS:
         return True
-    return tld in RESERVED_TLDS or any(domain == d or domain.endswith("." + d) for d in RESERVED_DOMAINS)
+    return tld in RESERVED_TLDS or domain in ODATA_ANNOTATIONS or any(domain == d or domain.endswith("." + d) for d in RESERVED_DOMAINS)
 
 
 def local_secrets(folder_path):
@@ -118,18 +157,38 @@ def scan_text(text, secrets=()):
     if any(h in low for h in ("authorization", "cookie", "api-key", "-token", "-secret")):
         for m in HEADER_RX.finditer(text):
             if m["list"] is not None:
-                values = STRING_RX.findall(m["list"]) or [m["list"]]
+                try:
+                    items = json.loads(f"[{m['list']}]")
+                except ValueError:
+                    items = None
+                if items and all(isinstance(i, dict) for i in items):  # config objects, not header values
+                    continue
+                if items is not None:
+                    values = [i for i in items if isinstance(i, str)]
+                else:
+                    values = STRING_RX.findall(m["list"]) or [m["list"]]
             elif m["yaml"]:
                 values = [v.strip().lstrip("-").strip() for v in (m["one"] + m["yaml"]).split("\n") if v.strip()]
             else:
-                values = [m["one"].strip().strip('"')]
+                one = m["one"].strip()
+                if one.startswith("{") and is_container(one):  # a config object named `authorization`, not a header
+                    continue
+                values = [one.lstrip("-").strip().strip('"') if one.startswith("- ") else one.strip('"')]
             if any(header_is_leak(m["name"], v) and v.strip() for v in values):
                 yield m.start("name"), "auth-header"
     if any(k in low for k in ("token", "secret", "password", "passwd", "key", "signature", "#")):
         for rx in (KEY_JSON_RX, KEY_QUERY_RX, KEY_YAML_RX):
             for m in rx.finditer(text):
-                if m["v"] and not is_redacted(m["v"]):
-                    yield m.start("v"), "secret-key"
+                if not m["v"] or is_redacted(m["v"]):
+                    continue
+                if m["v"][0] in "{[" and rx is not KEY_QUERY_RX:  # a nested object: its inner keys are matched on their own
+                    if rx is KEY_JSON_RX or text[m.start("v") - 1] in "\"'":
+                        nested = is_container_string(text, m.start("v"))
+                    else:
+                        nested = is_container(text[m.start("v") : text.find("\n", m.start("v")) % (len(text) + 1)])
+                    if nested:
+                        continue
+                yield m.start("v"), "secret-key"
     if "-----BEGIN" in text:
         for m in PEM_RX.finditer(text):
             yield m.start(), "private-key"
@@ -149,8 +208,12 @@ def scan_text(text, secrets=()):
 
 
 def is_target(parts):
-    """parts = path below a component's tests/ directory: a cassette or an expected output."""
-    return "cassettes" in parts[:-1] or (len(parts) > 3 and parts[0] == "functional" and parts[2] == "expected")
+    """parts = path below a component's tests/ directory: a cassette, an expected output or a test input config."""
+    if "cassettes" in parts[:-1]:
+        return True
+    if len(parts) > 3 and parts[0].startswith("functional") and parts[2] == "expected":
+        return True
+    return len(parts) == 5 and parts[0].startswith("functional") and tuple(parts[2:]) == ("source", "data", "config.json")
 
 
 def folder_files(folder_path):
@@ -162,7 +225,7 @@ def folder_files(folder_path):
 
 
 def changed_targets(root, base):
-    """Changed cassette and expected-output files as {folder: [Path]}. Exits 2 when git fails (never an empty result)."""
+    """Changed cassette, expected-output and test-input files as {folder: [Path]}. Exits 2 when git fails (never an empty result)."""
 
     def git(*args):
         res = subprocess.run(["git", "-c", "core.quotepath=off", *args], cwd=root, capture_output=True, text=True)
