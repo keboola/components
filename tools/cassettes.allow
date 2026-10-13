@@ -84,3 +84,8 @@ components/processor-xml2csv/tests/functional/basic-xml-output-json-new-output-m
 components/processor-xml2csv/tests/functional/basic-xml-output-json-old-output-manifest/source/data/config.json secret-key
 components/processor-xml2csv/tests/functional/xml-with-hyphen-namespace-new-output-manifest/source/data/config.json secret-key
 components/processor-xml2csv/tests/functional/xml-with-hyphen-namespace-old-output-manifest/source/data/config.json secret-key
+# Same template sample OAuth values in the components' sample configs (repo owner, 2026-10-13, #60).
+components/processor-rename-headers/component_config/sample-config/config.json secret-key
+components/processor-xlsx-name-ranges-2-csv/component_config/sample-config/config.json secret-key
+components/processor-csv2xls/component_config/sample-config/config.json secret-key
+components/processor-fix-headers/component_config/sample-config/config.json secret-key
