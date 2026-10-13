@@ -16,6 +16,8 @@ FUNCTIONAL_DIR = TESTS_DIR / "functional"
 COMPONENT_SCRIPT = TESTS_DIR.parent / "src" / "component.py"
 
 CASES = sorted(p.name for p in FUNCTIONAL_DIR.iterdir() if p.is_dir() and not p.name.startswith("_"))
+if not CASES:
+    raise RuntimeError(f"No test cases in {FUNCTIONAL_DIR}: add at least one folder, or the suite proves nothing")
 
 
 @pytest.mark.parametrize("case", CASES)

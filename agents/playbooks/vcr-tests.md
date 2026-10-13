@@ -127,7 +127,7 @@ Rules that decide whether a recording is safe and still replays:
   `.gitignore`. Check both and move on. A component scaffolded before that has the plain runner: copy the
   template's `tests/test_functional.py` over it (not `get_test_cases()`: it lists only cases with cassettes and
   would skip the plain ones). A component with moving date parameters adds a request matcher there.
-- `pyproject.toml` dev group: `keboola.datadirtest>=2.2.0`; then `uv lock` and `uv sync`.
+- `pyproject.toml` dev group: `keboola.datadirtest>=2.3.0`; then `uv lock` and `uv sync`.
 - `.gitignore` must contain `secrets.json`, `tests/functional/*/source/data/config.secrets.json` and
   `tests/functional/*/source/data/out/`. Input tables and input state in `source/data/in/` are fixtures: keep them
   tracked, never ignore them.

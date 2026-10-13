@@ -10,7 +10,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "keboola.datadirtest>=2.2.0",
+    "keboola.datadirtest>=2.3.0",
     "pytest>=9.0.2",
     "ruff>=0.15.2,<0.17",  # bump on purpose: new ruff minors enable more default rules
     "ty>=0.0.24",
