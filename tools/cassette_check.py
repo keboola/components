@@ -1,7 +1,7 @@
 """Scan VCR cassettes and expected outputs for unredacted secrets and personal data (AGENTS.md hard rule 4).
 
 Used by `tools/component cassettes`. `--changed` scans only the changed files; otherwise a folder's files: everything under a `cassettes/` directory
-inside `tests/`, and `tests/functional/*/expected/**`.
+inside `tests/`, `tests/functional*/*/expected/**` and the test inputs `tests/functional*/*/source/data/config.json`.
 
 Categories (output is `<path>:<line>: <category>`, the matched text is never printed):
   auth-header   Authorization, Cookie, Set-Cookie, API-key header with a value that is not redacted
@@ -12,8 +12,8 @@ Categories (output is `<path>:<line>: <category>`, the matched text is never pri
   email         an email address outside the reserved example domains
   local-secret  the literal value of a `#` key from the folder's data/config.json or secrets.json (compared only)
 
-A value counts as redacted when it is empty, only mask characters, or a plain placeholder (REDACTED, ***, <token>,
-{{token}}, dummy, ...). Accepted exceptions: tools/cassettes.allow, one `<path-glob> <category>` per line (fnmatch on
+A value counts as redacted when it is empty, only mask characters, or a whole-value placeholder (REDACTED, ***, <token>,
+{{token}}, dummy, PLACEHOLDER_SECRET, your_api_key, ...); a placeholder word inside a longer value does not count. Accepted exceptions: tools/cassettes.allow, one `<path-glob> <category>` per line (fnmatch on
 the repo-relative path, category `*` allows all). Never put pattern text or values in it.
 """
 
@@ -29,7 +29,8 @@ from pathlib import Path
 CATEGORIES = ("auth-header", "secret-key", "private-key", "jwt", "email", "local-secret")
 
 PLACEHOLDER = re.compile(
-    r"^(?:[*xX#._\-\s]*|.*redact.*|<[^>]*>|\{\{.*\}\}|\$\{.*\}|%\w+%|your[_ -].*"
+    r"^(?:[*xX#._\-\s]*|[*\[\]_\-\s]*redact(?:ed)?[*\[\]_\-\s]*|<[^>]*>|\{\{.*\}\}|\$\{.*\}|%\w+%"
+    r"|your[_ -][\w -]*|(?:placeholder|dummy|fake|mock|redacted)[_-]\w*"
     r"|dummy|fake|placeholder|changeme|token|secret|password|string|test|example|null|none|true|false)$",
     re.I,
 )
@@ -149,8 +150,12 @@ def scan_text(text, secrets=()):
 
 
 def is_target(parts):
-    """parts = path below a component's tests/ directory: a cassette or an expected output."""
-    return "cassettes" in parts[:-1] or (len(parts) > 3 and parts[0] == "functional" and parts[2] == "expected")
+    """parts = path below a component's tests/ directory: a cassette, an expected output or a test input config."""
+    if "cassettes" in parts[:-1]:
+        return True
+    if len(parts) > 3 and parts[0].startswith("functional") and parts[2] == "expected":
+        return True
+    return len(parts) == 5 and parts[0].startswith("functional") and tuple(parts[2:]) == ("source", "data", "config.json")
 
 
 def folder_files(folder_path):
@@ -162,7 +167,7 @@ def folder_files(folder_path):
 
 
 def changed_targets(root, base):
-    """Changed cassette and expected-output files as {folder: [Path]}. Exits 2 when git fails (never an empty result)."""
+    """Changed cassette, expected-output and test-input files as {folder: [Path]}. Exits 2 when git fails (never an empty result)."""
 
     def git(*args):
         res = subprocess.run(["git", "-c", "core.quotepath=off", *args], cwd=root, capture_output=True, text=True)
