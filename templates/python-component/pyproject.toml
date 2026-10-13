@@ -2,7 +2,7 @@
 name = "{{folder}}"
 version = "0.0.0"  # not the release version: that lives in component.yml
 readme = "README.md"
-requires-python = "~=3.13.0"
+requires-python = "~=3.14.0"
 dependencies = [
     "keboola-component>=1.10.0",
     "pydantic>=2.11.7",
@@ -23,6 +23,7 @@ line-length = 120
 extend-select = [
     "I",   # import sorting
     "UP",  # modern Python syntax
+    "G",   # lazy %-formatting in logging calls, no f-strings
 ]
 
 [tool.pytest.ini_options]
