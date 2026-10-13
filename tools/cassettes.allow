@@ -1,3 +1,33 @@
 # Accepted exceptions for `tools/component cassettes`, one per line: <path-glob> <category>
 # Decided by a human. Never put pattern text or values here. Categories: auth-header secret-key private-key jwt email
 # local-secret. Example: components/ex-foo/tests/functional/*/expected/** email
+
+# Email addresses in test fixtures of these folders: kept as they are (repo owner, 2026-10-13, #60). The source
+# repos were public and the fixtures come from demo or sandbox data; hand-editing recordings breaks
+# "only the scaffolder records" (docs/testing.md). New recordings in other folders are still checked.
+components/ex-db-hive/tests/* email
+components/ex-github-v2/tests/* email
+components/ex-meta/tests/* email
+components/ex-money-s3/tests/* email
+components/ex-premier/tests/* email
+components/ex-uol/tests/* email
+components/ex-xero-accounting-reports/tests/* email
+components/processor-add-columns/tests/* email
+components/processor-convert-column-case/tests/* email
+components/processor-create-file-manifest/tests/* email
+components/processor-csv-to-json/tests/* email
+components/processor-csv2xls/tests/* email
+components/processor-drop-columns/tests/* email
+components/processor-fix-headers/tests/* email
+components/processor-json-generator-hlidac-shopu/tests/* email
+components/processor-pgp-encrypt-decrypt/tests/* email
+components/processor-rename-files/tests/* email
+components/processor-rename-headers/tests/* email
+components/processor-xlsx-name-ranges-2-csv/tests/* email
+components/processor-xlsx2csv/tests/* email
+components/processor-xml2csv/tests/* email
+components/wr-dynamics-365-business-central/tests/* email
+components/wr-exasol/tests/* email
+components/wr-money-s3/tests/* email
+# Synthetic invalid token of the auth-failure test (repo owner, 2026-10-13, #60).
+components/wr-uol/tests/functional/06_auth_failure/source/data/config.json secret-key
