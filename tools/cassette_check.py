@@ -29,11 +29,16 @@ from pathlib import Path
 CATEGORIES = ("auth-header", "secret-key", "private-key", "jwt", "email", "local-secret")
 
 PLACEHOLDER = re.compile(
-    r"^(?:[*xX#._\-\s]*|[*\[\]_\-\s]*redact(?:ed)?[*\[\]_\-\s]*|<[^>]*>|\{\{.*\}\}|\$\{.*\}|%\w+%"
-    r"|your[_ -][\w -]*|%env\([^)]*\)%|(?-i:\$\{?[A-Z][A-Z0-9_]*\}?)"
-    r"|(?:test|dummy|fake|mock|placeholder|redacted|invalid|bad|wrong|sample|example)[_-]?\w[\w-]*"
+    r"^(?:[*xX#._\-\s]*|[*\[\]_\-\s]*redact(?:ed)?[*\[\]_\-\s]*|<[^>]*>|\{\{[^{}]*\}\}|\$\{[^{}]*\}|%\w+%"
+    r"|\[[A-Za-z_ -]{1,20}\]|%env\([^)]*\)%|(?-i:\$\{?[A-Z][A-Z0-9_]*\}?)"
     r"|dummy|fake|placeholder|changeme|token|secret|password|string|test|example|null|none|true|false)$",
     re.I,
+)
+# a test word, then at most three short words that are all lower case or all upper case, then up to three digits
+_LEAD = "test|dummy|fake|mock|placeholder|redacted|invalid|bad|wrong|sample|example|your"
+WORDLIKE = re.compile(
+    rf"^(?=.{{1,40}}$)(?:(?:{_LEAD})(?:[_ -]?[a-z]{{1,12}}){{0,3}}|(?:{_LEAD.upper()})(?:[_ -]?[A-Z]{{1,12}}){{0,3}})"
+    r"[_-]?\d{0,3}$"
 )
 SCHEME = re.compile(r"^(?:bearer|basic|token|apikey|digest|oauth|sso-key)\s+", re.I)
 COOKIE_ATTRS = {"path", "domain", "expires", "max-age", "samesite", "secure", "httponly", "version", "priority"}
@@ -69,7 +74,12 @@ MIN_LOCAL_SECRET = 6
 
 def is_redacted(value):
     value = SCHEME.sub("", value.strip()).strip("\"'\\ ")
-    return bool(PLACEHOLDER.match(value))
+    return bool(PLACEHOLDER.match(value) or WORDLIKE.match(value))
+
+
+def is_nested(value):
+    """A value that opens a JSON object or array: its inner keys are matched on their own."""
+    return value.lstrip().startswith(("{", "["))
 
 
 def header_is_leak(name, value):
@@ -120,17 +130,22 @@ def scan_text(text, secrets=()):
     if any(h in low for h in ("authorization", "cookie", "api-key", "-token", "-secret")):
         for m in HEADER_RX.finditer(text):
             if m["list"] is not None:
+                if m["list"].lstrip().startswith(("{", "[")):  # an object under an `authorization` key, not a header
+                    continue
                 values = STRING_RX.findall(m["list"]) or [m["list"]]
             elif m["yaml"]:
                 values = [v.strip().lstrip("-").strip() for v in (m["one"] + m["yaml"]).split("\n") if v.strip()]
             else:
-                values = [m["one"].strip().strip('"')]
+                one = m["one"].strip()
+                if one.startswith("{"):  # a config object named `authorization`, not a header
+                    continue
+                values = [one.lstrip("-").strip().strip('"') if one.startswith("- ") else one.strip('"')]
             if any(header_is_leak(m["name"], v) and v.strip() for v in values):
                 yield m.start("name"), "auth-header"
     if any(k in low for k in ("token", "secret", "password", "passwd", "key", "signature", "#")):
         for rx in (KEY_JSON_RX, KEY_QUERY_RX, KEY_YAML_RX):
             for m in rx.finditer(text):
-                if m["v"] and not is_redacted(m["v"]):
+                if m["v"] and not is_nested(m["v"]) and not is_redacted(m["v"]):
                     yield m.start("v"), "secret-key"
     if "-----BEGIN" in text:
         for m in PEM_RX.finditer(text):
