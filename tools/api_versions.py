@@ -26,6 +26,8 @@ RECORD_FIELDS = ("version", "source_hash", "repo_sha", "seen", "since")
 EOL_HEADER = re.compile(r"\b(?:sunset|end(?:s|ing)?|eol|retir\w*|expir\w*|deprecat\w*|until|support\w*)\b", re.I)
 SKIP_DIRS = {"vendor", "node_modules", "tests", "test", "docs", ".github", ".git"}
 SKIP_SUFFIXES = {".lock", ".md", ".txt", ".neon"}
+TERMINAL_WORDS = {"unsupported", "end of life", "end-of-life", "eol", "retired", "sunset", "deprecated"}
+LIVE_WORDS = {"security", "bugfix", "supported", "stable", "active", "current", "prerelease", "feature"}
 
 MONTHS = {m: i for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
@@ -40,7 +42,36 @@ DATE_RES = [
      lambda m: (int(m[3]), MONTHS[m[2].lower()], int(m[1]))),
     (re.compile(_MON + r",?\s+(\d{4})", re.I), lambda m: (int(m[2]), MONTHS[m[1].lower()], 1)),
     (re.compile(r"\bQ([1-4])\s+(\d{4})\b", re.I), lambda m: (int(m[2]), 3 * int(m[1]) - 2, 1)),
+    (re.compile(r"(?<![\d-])(\d{4})-(\d{2})(?![\d-])"), lambda m: (int(m[1]), int(m[2]), 1)),
 ]
+RELATIVE_RE = re.compile(r"\b(?:(in)\s+)?((?:\d+\s+(?:year|month|week|day)s?(?:\s*,\s*|\s+and\s+|\s+)?)+)(ago\b)?", re.I)
+
+
+def _shift(day, months):
+    """`day` moved by whole months, a day that does not exist in the target month clamped to its last day."""
+    y, mo = divmod(day.year * 12 + day.month - 1 + months, 12)
+    mo += 1
+    last = (datetime.date(y + (mo == 12), mo % 12 + 1, 1) - datetime.timedelta(days=1)).day
+    return datetime.date(y, mo, min(day.day, last))
+
+
+def relative_date(cell, today):
+    """`3 years, 10 months ago`, `10 days ago`, `in 2 months` against the run date, or None.
+    The stated amount is used as is, never rounded away from today: the true date is at least that far out,
+    so an imprecise cell can only move a group toward `alert`."""
+    m = RELATIVE_RE.search(cell)
+    if not m or bool(m[1]) == bool(m[3]):  # exactly one of "in" and "ago"
+        return None
+    months = days = 0
+    for n, unit in re.findall(r"(\d+)\s+(year|month|week|day)", m[2], re.I):
+        n, unit = int(n), unit.lower()
+        months += n * 12 if unit == "year" else n if unit == "month" else 0
+        days += n * 7 if unit == "week" else n if unit == "day" else 0
+    sign = 1 if m[1] else -1
+    try:
+        return _shift(today, sign * months) + datetime.timedelta(days=sign * days)
+    except (ValueError, OverflowError):
+        return None
 
 
 def _numeric_date(m):
@@ -147,11 +178,26 @@ def _text(html):
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html)).strip()
 
 
+def _by_span(cells, headers, spans):
+    """A header with colspan 2 covers two cells (php.net: a date and a relative note). Join them into one cell,
+    so cell i belongs to header i. Only when the row has more cells than there are headers."""
+    if len(cells) <= len(headers) or max(spans, default=1) == 1:
+        return cells
+    out, pos = [], 0
+    for k, n in enumerate(spans):
+        take = len(cells) - pos if k == len(spans) - 1 else n
+        out.append(" ".join(cells[pos:pos + take]))
+        pos += take
+    return out + cells[pos:]
+
+
 def html_tables(text):
     out = []
     for t in re.findall(r"<table.*?</table>", text, re.S):
-        headers = [_text(h) for h in re.findall(r"<th[^>]*>(.*?)</th>", t, re.S)]
-        rows = [[_text(c) for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", r, re.S)]
+        ths = re.findall(r"<th([^>]*)>(.*?)</th>", t, re.S)
+        headers = [_text(h) for _, h in ths]
+        spans = [int(m[1]) if (m := re.search(r"colspan=[\"']?(\d+)", a)) else 1 for a, _ in ths]
+        rows = [_by_span([_text(c) for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", r, re.S)], headers, spans)
                 for r in re.findall(r"<tr[^>]*>(.*?)</tr>", t, re.S)]
         out.append({"headers": headers, "rows": [r for r in rows if r and any(r) and r != headers]})
     return out
@@ -180,7 +226,7 @@ def header_rank(headers, want):
     return (-len(hits), sum(len(h) for h in headers)) if hits else None
 
 
-def parse_dates(cell):
+def parse_dates(cell, today=None):
     found = []
     for rx, build in DATE_RES:
         for m in rx.finditer(cell):
@@ -190,10 +236,17 @@ def parse_dates(cell):
                 pass
         if found:
             return found  # the most specific form that matched; "August 19, 2026" must not also yield "August 2026"
-    return found
+    rel = relative_date(cell, today) if today else None
+    return [rel] if rel else found
 
 
-def lifecycle(page, want, version):
+def status_word(cell):
+    """`terminal` or `live` for a cell that is exactly one of the known status words, else None."""
+    word = re.sub(r"[^a-z -]", "", cell.lower()).strip()
+    return "terminal" if word in TERMINAL_WORDS else "live" if word in LIVE_WORDS else None
+
+
+def lifecycle(page, want, version, today=None):
     """Cut a fetched page down to our version's rows. Returns a dict with state
     rows (ours found) | missing (a lifecycle table exists, our version is not in it) | unparsed."""
     text = page["body"].decode("utf-8", "replace")
@@ -206,15 +259,15 @@ def lifecycle(page, want, version):
             tables = [{"headers": ["key", "value"], "rows": [[k, str(v)] for k, v in data.items()
                                                               if any(w in k.lower() for w in want)], "kind": "json"}]
             tables = [t for t in tables if t["rows"]]
-            return _pick(tables, want, version)
+            return _pick(tables, want, version, today)
     tables = [dict(t, kind="html table") for t in html_tables(text)] + [dict(t, kind="markdown table")
                                                                          for t in md_tables(text)]
     ranked = [(header_rank([h.lower() for h in t["headers"]], want), i, t) for i, t in enumerate(tables)]
     ranked = sorted([r for r in ranked if r[0]], key=lambda r: (r[0], r[1]))
-    return _pick([r[2] for r in ranked], want, version)
+    return _pick([r[2] for r in ranked], want, version, today)
 
 
-def _pick(tables, want, version):
+def _pick(tables, want, version, today=None):
     if not tables:
         return {"state": "unparsed", "why": "no table or JSON key matches --want " + ",".join(want)}
     for t in tables:  # best-ranked table that holds our version
@@ -222,18 +275,27 @@ def _pick(tables, want, version):
         if rows:
             headers = [h.lower() for h in t["headers"]]
             cols = [i for i, h in enumerate(headers) if EOL_HEADER.search(h) or any(w in h for w in want)]
-            dates = set()
+            if any(re.search(r"\bsecurity\b", headers[i]) for i in cols):  # the end of life is the security end
+                cols = [i for i in cols if not re.search(r"\b(active|bug\s*fix)", headers[i])]
+            dates, terminal, live = set(), [], []
             for r in rows:
                 for i in cols:
                     cell = r[i].strip() if i < len(r) else ""
                     if not cell or is_our_cell(cell, version):
                         continue
-                    found = parse_dates(cell)
-                    if not found:  # a non-empty end-of-life cell we cannot read must never become "none published"
+                    found = parse_dates(cell, today)
+                    if found:
+                        dates.update(found)
+                    elif status_word(cell) == "terminal":
+                        terminal.append(cell)
+                    elif status_word(cell) == "live":
+                        live.append(cell)
+                    else:  # a non-empty end-of-life cell we cannot read must never become "none published"
                         return {"state": "unparsed", "why": f"end-of-life cell not understood: {cell!r} (row {r[0]!r})"}
-                    dates.update(found)
-            dates = sorted(dates)
-            return {"state": "rows", "kind": t["kind"], "headers": t["headers"], "rows": rows, "dates": dates}
+            if live and not dates and not terminal:  # a live status carries no date; without one nothing is known
+                return {"state": "unparsed", "why": f"status {live[0]!r} has no dated end of life in its row (row {rows[0][0]!r})"}
+            return {"state": "rows", "kind": t["kind"], "headers": t["headers"], "rows": rows, "dates": sorted(dates),
+                    "terminal": terminal}
     return {"state": "missing", "kind": tables[0]["kind"], "why": f"{len(tables)} table(s) match, none lists {version}"}
 
 
@@ -265,11 +327,13 @@ def check_group(root, folder, name, spec, today, cache):
             continue
         want = [w.strip().lower() for w in entry.get("want", "").split(",") if w.strip()]
         if want:
-            lc = lifecycle(page, want, version)
+            lc = lifecycle(page, want, version, today)
             item["lifecycle"] = lc
             if lc["state"] == "rows":
                 parsed = True
                 dates += lc["dates"]
+                if lc["terminal"]:
+                    alert.append(f"{version} is marked {lc['terminal'][0]!r} at {url}")
                 hashes.append(rows_hash(lc["rows"]))
             elif lc["state"] == "missing":
                 alert.append(f"{version} is missing from the vendor list at {url}")

@@ -31,8 +31,14 @@ It reads components and writes nothing outside `.dev/`. `--json` prints the same
 arrives anyway. An end-of-life cell that is not empty but cannot be read as a date ("TBD", an ambiguous `01/02/2026`)
 is `indeterminate`, never "none published". `alert` wins over `indeterminate` when both apply.
 End-of-life dates come from table columns whose header has the word
-sunset, end, retire, expire, deprecate or support (and the `want` terms). A month without a day counts as its first
-day, `Q1 2027` as 1 January, `31.12.2026` is day.month.year, and a slash date only when one side cannot be a month.
+sunset, end, retire, expire, deprecate or support (and the `want` terms). When a table has both an active (bugfix)
+support and a security support column, only the security one counts. A month without a day counts as its first
+day (`Q1 2027` as 1 January, `2028-10` as 1 October 2028), `31.12.2026` is day.month.year, and a slash date only
+when one side cannot be a month. A relative cell (`3 years, 10 months ago`, `in 2 months`) is resolved against the
+run date by the stated amount, never rounded away from today, so imprecision can only move a group toward `alert`.
+A cell that is exactly a status word counts too: `unsupported`, `end of life`, `eol`, `retired`, `sunset`,
+`deprecated` give `alert`; `security`, `bugfix`, `supported`, `stable`, `active`, `current`, `prerelease`, `feature`
+carry no date and need a dated end of life in the same row (else `indeterminate`). Any other word is not understood.
 Filing a ticket on `alert` is not part of this tool.
 
 ## Data format
