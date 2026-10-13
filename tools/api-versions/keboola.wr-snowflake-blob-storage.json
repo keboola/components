@@ -1,13 +1,16 @@
 {
   "component_id": "keboola.wr-snowflake-blob-storage",
   "watch": {
-    "Snowflake ODBC driver": [
-      {
-        "url": "https://docs.snowflake.com/en/release-notes/requirements",
-        "want": "client,minimum supported version,recommended version"
-      },
-      "https://docs.snowflake.com/en/release-notes/clients-drivers/odbc-2026"
-    ],
+    "Snowflake ODBC driver": {
+      "find": "ARG SNOWFLAKE_ODBC_VERSION=(\\d+(?:\\.\\d+)+)",
+      "urls": [
+        {
+          "url": "https://docs.snowflake.com/en/release-notes/requirements",
+          "floor": "ODBC Driver"
+        },
+        "https://docs.snowflake.com/en/release-notes/clients-drivers/odbc-2026"
+      ]
+    },
     "Snowflake authentication": [
       {
         "url": "https://docs.snowflake.com/en/user-guide/security-mfa-rollout",

@@ -1,14 +1,17 @@
 {
   "component_id": "keboola.ex-telemetry-data",
   "watch": {
-    "Snowflake ODBC driver": [
-      {
-        "url": "https://docs.snowflake.com/en/release-notes/requirements",
-        "want": "client,minimum supported version,recommended version"
-      },
-      "https://docs.snowflake.com/en/release-notes/clients-drivers/odbc-2026",
-      "https://docs.snowflake.com/en/release-notes/clients-drivers/odbc-2025"
-    ],
+    "Snowflake ODBC driver": {
+      "find": "ARG SNOWFLAKE_ODBC_VERSION=(\\d+(?:\\.\\d+)+)",
+      "urls": [
+        {
+          "url": "https://docs.snowflake.com/en/release-notes/requirements",
+          "floor": "ODBC Driver"
+        },
+        "https://docs.snowflake.com/en/release-notes/clients-drivers/odbc-2026",
+        "https://docs.snowflake.com/en/release-notes/clients-drivers/odbc-2025"
+      ]
+    },
     "SnowSQL": [
       {
         "url": "https://docs.snowflake.com/en/release-notes/requirements",

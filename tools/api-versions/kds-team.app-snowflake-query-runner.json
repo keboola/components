@@ -1,13 +1,16 @@
 {
   "component_id": "kds-team.app-snowflake-query-runner",
   "watch": {
-    "Snowflake Connector for Python": [
-      {
-        "url": "https://docs.snowflake.com/en/release-notes/requirements",
-        "want": "client,minimum supported version,recommended version"
-      },
-      "https://docs.snowflake.com/en/release-notes/clients-drivers/python-connector-2026"
-    ],
+    "Snowflake Connector for Python": {
+      "find": "^snowflake-connector-python==(\\d+(?:\\.\\d+)+)",
+      "urls": [
+        {
+          "url": "https://docs.snowflake.com/en/release-notes/requirements",
+          "floor": "Snowflake Connector for Python"
+        },
+        "https://docs.snowflake.com/en/release-notes/clients-drivers/python-connector-2026"
+      ]
+    },
     "Snowflake authentication": [
       {
         "url": "https://docs.snowflake.com/en/user-guide/security-mfa-rollout",

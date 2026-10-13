@@ -26,6 +26,7 @@ RECORD_FIELDS = ("version", "source_hash", "repo_sha", "seen", "since")
 EOL_HEADER = re.compile(r"\b(?:sunset|end(?:s|ing)?|eol|retir\w*|expir\w*|deprecat\w*|until|support\w*)\b", re.I)
 SKIP_DIRS = {"vendor", "node_modules", "tests", "test", "docs", ".github", ".git"}
 SKIP_SUFFIXES = {".lock", ".md", ".txt", ".neon"}
+FLOOR_HEADER = "minimum"
 TERMINAL_WORDS = {"unsupported", "end of life", "end-of-life", "eol", "retired", "sunset", "deprecated"}
 LIVE_WORDS = {"security", "bugfix", "supported", "stable", "active", "current", "prerelease", "feature"}
 
@@ -111,8 +112,11 @@ def load_watch(app_id):
             raise ValueError(f"{path.name}: group {name!r} needs `urls` (and optionally `find`)")
         if spec.get("find"):
             re.compile(spec["find"])
-        groups[name] = {"find": spec.get("find"), "urls": [
-            {"url": u} if isinstance(u, str) else u for u in spec["urls"]]}
+        urls = [{"url": u} if isinstance(u, str) else u for u in spec["urls"]]
+        for u in urls:
+            if "floor" in u and not (isinstance(u["floor"], str) and u["floor"].strip()):
+                raise ValueError(f"{path.name}: group {name!r}: `floor` is the name of the client row, a non-empty string")
+        groups[name] = {"find": spec.get("find"), "urls": urls}
     return {"component_id": app_id, "watch": groups}
 
 
@@ -124,7 +128,8 @@ def source_files(root, folder):
     res = subprocess.run(["git", "ls-files", "--", f"components/{folder}"], cwd=root, capture_output=True, text=True)
     for rel in res.stdout.splitlines():
         p = Path(rel)
-        if SKIP_DIRS & set(p.parts) or p.suffix in SKIP_SUFFIXES:
+        requirements = p.suffix == ".txt" and p.name.startswith("requirements")
+        if SKIP_DIRS & set(p.parts) or (p.suffix in SKIP_SUFFIXES and not requirements):
             continue
         full = root / p
         if full.is_file() and full.stat().st_size <= MAX_SOURCE_BYTES:
@@ -299,6 +304,37 @@ def _pick(tables, want, version, today=None):
     return {"state": "missing", "kind": tables[0]["kind"], "why": f"{len(tables)} table(s) match, none lists {version}"}
 
 
+def floor_check(page, client, version, today):
+    """Floor-style page: one row per client with a minimum supported version, not a row per version.
+    Returns state `floor` (row found and its minimum read; `below` says whether ours is under it, `since` the date
+    from which the minimum applies when the cell says `(as of <date>)`) or `unparsed` (anything else)."""
+    text = page["body"].decode("utf-8", "replace")
+    tables = html_tables(text) + md_tables(text)
+    for t in tables:
+        headers = [h.lower() for h in t["headers"]]
+        cols = [i for i, h in enumerate(headers) if FLOOR_HEADER in h]
+        rows = [r for r in t["rows"] if any(c.strip().lower() == client.lower() for c in r)]
+        if not cols or not rows:
+            continue
+        if len(rows) > 1 or len(cols) > 1:
+            return {"state": "unparsed", "why": f"floor table is ambiguous for {client!r} ({len(rows)} rows, {len(cols)} columns)"}
+        row = rows[0]
+        cell = row[cols[0]].strip() if cols[0] < len(row) else ""
+        m = re.match(r"v?(\d+(?:\.\d+)*)\b", cell)
+        if not m:
+            return {"state": "unparsed", "why": f"minimum version cell not understood: {cell!r} (row {client!r})"}
+        rest = cell[m.end():]
+        since = parse_dates(rest, today) if re.search(r"\bas of\b", rest, re.I) else []
+        if rest.strip() and not since and not re.fullmatch(r"\s*(\(?\s*or later\s*\)?)?\s*(\[\d+\]\s*)*", rest, re.I):
+            return {"state": "unparsed", "why": f"minimum version cell not understood: {cell!r} (row {client!r})"}
+        ours, minimum = (tuple(int(x) for x in v.split(".")) for v in (version, m[1]))
+        pad = max(len(ours), len(minimum))
+        below = ours + (0,) * (pad - len(ours)) < minimum + (0,) * (pad - len(minimum))
+        return {"state": "floor", "headers": t["headers"], "rows": [row], "cell": cell, "minimum": m[1],
+                "below": below, "since": since[0] if since else None}
+    return {"state": "unparsed", "why": f"no table with a minimum-version column and a row {client!r}"}
+
+
 def rows_hash(rows):
     s = json.dumps([[re.sub(r"\s+", " ", c).strip() for c in r] for r in rows], separators=(",", ":"))
     return hashlib.sha256(s.encode()).hexdigest()[:16]
@@ -326,7 +362,22 @@ def check_group(root, folder, name, spec, today, cache):
             unsure.append(f"{url}: {item['problem']}")
             continue
         want = [w.strip().lower() for w in entry.get("want", "").split(",") if w.strip()]
-        if want:
+        if entry.get("floor"):
+            if not re.fullmatch(r"\d+(\.\d+)*", version):
+                unsure.append(f"{url}: our version {version!r} is not numeric, cannot compare with a minimum")
+                continue
+            lc = floor_check(page, entry["floor"], version, today)
+            item["lifecycle"] = lc
+            if lc["state"] != "floor":
+                unsure.append(f"{url}: {lc['why']}")
+                continue
+            parsed = True
+            hashes.append(rows_hash(lc["rows"]))
+            if lc["below"] and lc["since"] and lc["since"] > today:  # the minimum is announced, not yet in force
+                dates.append(lc["since"])
+            elif lc["below"]:
+                alert.append(f"{version} is below the minimum supported {lc['cell']!r} at {url}")
+        elif want:
             lc = lifecycle(page, want, version, today)
             item["lifecycle"] = lc
             if lc["state"] == "rows":
@@ -425,8 +476,8 @@ def print_report(report):
             for p in g["pages"]:
                 print(f"  {p['url']} -> {p['status'] or 'no answer'}" + (f" ({p['problem']})" if p.get("problem") else ""))
                 lc = p.get("lifecycle")
-                if lc and lc["state"] == "rows":
-                    print(f"    {lc['kind']}: " + " | ".join(lc["headers"][:4]))
+                if lc and lc["state"] in ("rows", "floor"):
+                    print(f"    {lc.get('kind', 'floor table')}: " + " | ".join(lc["headers"][:4]))
                     for row in lc["rows"]:
                         print("    " + " | ".join(row[:4]))
                 for m in p.get("mentions", []):
