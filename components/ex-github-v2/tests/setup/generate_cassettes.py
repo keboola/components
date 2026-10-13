@@ -174,7 +174,7 @@ COMMITS_PAGE_1 = [
         "node_id": "C_aaa",
         "commit": {
             "message": "first",
-            "author": {"name": "Alice", "email": "a@x.io", "date": "2024-05-01T10:00:00Z"},
+            "author": {"name": "Alice", "email": "user1@example.com", "date": "2024-05-01T10:00:00Z"},
             "committer": {"name": "Alice", "date": "2024-05-01T10:00:00Z"},
         },
         "author": {"login": "alice", "id": 11},
@@ -188,7 +188,7 @@ COMMITS_PAGE_2 = [
         "node_id": "C_bbb",
         "commit": {
             "message": "second",
-            "author": {"name": "Bob", "email": "b@x.io", "date": "2024-04-01T10:00:00Z"},
+            "author": {"name": "Bob", "email": "user2@example.com", "date": "2024-04-01T10:00:00Z"},
             "committer": {"name": "Bob", "date": "2024-04-01T10:00:00Z"},
         },
         "author": {"login": "bob", "id": 12},

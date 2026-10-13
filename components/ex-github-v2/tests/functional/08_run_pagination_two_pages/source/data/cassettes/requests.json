@@ -20,7 +20,7 @@
       },
       "response": {
         "body": {
-          "string": "[{\"sha\": \"aaa111\", \"node_id\": \"C_aaa\", \"commit\": {\"message\": \"first\", \"author\": {\"name\": \"Alice\", \"email\": \"a@x.io\", \"date\": \"2024-05-01T10:00:00Z\"}, \"committer\": {\"name\": \"Alice\", \"date\": \"2024-05-01T10:00:00Z\"}}, \"author\": {\"login\": \"alice\", \"id\": 11}, \"committer\": {\"login\": \"alice\"}, \"html_url\": \"https://github.com/octocat/Spoon-Knife/commit/aaa111\"}]"
+          "string": "[{\"sha\": \"aaa111\", \"node_id\": \"C_aaa\", \"commit\": {\"message\": \"first\", \"author\": {\"name\": \"Alice\", \"email\": \"user1@example.com\", \"date\": \"2024-05-01T10:00:00Z\"}, \"committer\": {\"name\": \"Alice\", \"date\": \"2024-05-01T10:00:00Z\"}}, \"author\": {\"login\": \"alice\", \"id\": 11}, \"committer\": {\"login\": \"alice\"}, \"html_url\": \"https://github.com/octocat/Spoon-Knife/commit/aaa111\"}]"
         },
         "headers": {
           "Content-Type": [
@@ -52,7 +52,7 @@
       },
       "response": {
         "body": {
-          "string": "[{\"sha\": \"bbb222\", \"node_id\": \"C_bbb\", \"commit\": {\"message\": \"second\", \"author\": {\"name\": \"Bob\", \"email\": \"b@x.io\", \"date\": \"2024-04-01T10:00:00Z\"}, \"committer\": {\"name\": \"Bob\", \"date\": \"2024-04-01T10:00:00Z\"}}, \"author\": {\"login\": \"bob\", \"id\": 12}, \"committer\": {\"login\": \"bob\"}, \"html_url\": \"https://github.com/octocat/Spoon-Knife/commit/bbb222\"}]"
+          "string": "[{\"sha\": \"bbb222\", \"node_id\": \"C_bbb\", \"commit\": {\"message\": \"second\", \"author\": {\"name\": \"Bob\", \"email\": \"user2@example.com\", \"date\": \"2024-04-01T10:00:00Z\"}, \"committer\": {\"name\": \"Bob\", \"date\": \"2024-04-01T10:00:00Z\"}}, \"author\": {\"login\": \"bob\", \"id\": 12}, \"committer\": {\"login\": \"bob\"}, \"html_url\": \"https://github.com/octocat/Spoon-Knife/commit/bbb222\"}]"
         },
         "headers": {
           "Content-Type": [
