@@ -57,10 +57,11 @@ HEADER_RX = re.compile(
     re.I,
 )
 STRING_RX = re.compile(r'"((?:[^"\\]|\\.)*)"')
+STRING_TAIL_RX = re.compile(r'((?:[^"\\]|\\.)*)"')
 # key: "value" in JSON (also escaped), key=value in a query string or form body
 KEY_JSON_RX = re.compile(rf'(?P<k>{KEY_NAMES}|{HASH_KEY})\\*["\']\s*:\s*\\*"(?P<v>[^"\\]*)', re.I)
 KEY_YAML_RX = re.compile(
-    rf"^[ \t-]*[\"']?(?P<k>{KEY_NAMES}|{HASH_KEY})[\"']?[ \t]*:[ \t]*[\"']?(?P<v>[^\"'\s#\[{{][^\"'\n]*)", re.I | re.M
+    rf"^[ \t-]*[\"']?(?P<k>{KEY_NAMES}|{HASH_KEY})[\"']?[ \t]*:[ \t]*[\"']?(?P<v>[^\"'\s#][^\"'\n]*)", re.I | re.M
 )
 KEY_QUERY_RX = re.compile(rf"(?<![\w-])(?P<k>{KEY_NAMES})=(?P<v>[^&\"'\s\\;]*)", re.I)
 PEM_RX = re.compile(r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----")
@@ -77,9 +78,27 @@ def is_redacted(value):
     return bool(PLACEHOLDER.match(value) or WORDLIKE.match(value))
 
 
-def is_nested(value):
-    """A value that opens a JSON object or array: its inner keys are matched on their own."""
-    return value.lstrip().startswith(("{", "["))
+def is_container(text):
+    """Text that is a JSON object or array, or opens one that continues on the next lines (inner keys are matched alone)."""
+    text = text.strip().rstrip(",").strip()
+    if text in ("{", "["):
+        return True
+    if re.match(r'[{\[]\s*"[^"\n]*"\s*:', text):
+        return True
+    try:
+        return isinstance(json.loads(text), (dict, list))
+    except ValueError:
+        return False
+
+
+def is_container_string(text, pos):
+    """The JSON string that starts at text[pos] (just after its opening quote) decodes to a JSON object or array."""
+    m = STRING_TAIL_RX.match(text, pos)
+    try:
+        inner = json.loads(f'"{m[1]}"') if m else None
+        return isinstance(inner, str) and isinstance(json.loads(inner), (dict, list))
+    except ValueError:
+        return False
 
 
 def header_is_leak(name, value):
@@ -97,7 +116,7 @@ def email_is_example(domain):
     tld = domain.rsplit(".", 1)[-1]
     if tld in FILE_TLDS:
         return True
-    return tld in RESERVED_TLDS or any(domain == d or domain.endswith("." + d) for d in RESERVED_DOMAINS)
+    return tld in RESERVED_TLDS or domain.startswith("odata.") or any(domain == d or domain.endswith("." + d) for d in RESERVED_DOMAINS)
 
 
 def local_secrets(folder_path):
@@ -130,14 +149,21 @@ def scan_text(text, secrets=()):
     if any(h in low for h in ("authorization", "cookie", "api-key", "-token", "-secret")):
         for m in HEADER_RX.finditer(text):
             if m["list"] is not None:
-                if m["list"].lstrip().startswith(("{", "[")):  # an object under an `authorization` key, not a header
+                try:
+                    items = json.loads(f"[{m['list']}]")
+                except ValueError:
+                    items = None
+                if items and all(isinstance(i, dict) for i in items):  # config objects, not header values
                     continue
-                values = STRING_RX.findall(m["list"]) or [m["list"]]
+                if items is not None:
+                    values = [i for i in items if isinstance(i, str)]
+                else:
+                    values = STRING_RX.findall(m["list"]) or [m["list"]]
             elif m["yaml"]:
                 values = [v.strip().lstrip("-").strip() for v in (m["one"] + m["yaml"]).split("\n") if v.strip()]
             else:
                 one = m["one"].strip()
-                if one.startswith("{"):  # a config object named `authorization`, not a header
+                if one.startswith("{") and is_container(one):  # a config object named `authorization`, not a header
                     continue
                 values = [one.lstrip("-").strip().strip('"') if one.startswith("- ") else one.strip('"')]
             if any(header_is_leak(m["name"], v) and v.strip() for v in values):
@@ -145,8 +171,16 @@ def scan_text(text, secrets=()):
     if any(k in low for k in ("token", "secret", "password", "passwd", "key", "signature", "#")):
         for rx in (KEY_JSON_RX, KEY_QUERY_RX, KEY_YAML_RX):
             for m in rx.finditer(text):
-                if m["v"] and not is_nested(m["v"]) and not is_redacted(m["v"]):
-                    yield m.start("v"), "secret-key"
+                if not m["v"] or is_redacted(m["v"]):
+                    continue
+                if m["v"][0] in "{[" and rx is not KEY_QUERY_RX:  # a nested object: its inner keys are matched on their own
+                    if rx is KEY_JSON_RX or text[m.start("v") - 1] in "\"'":
+                        nested = is_container_string(text, m.start("v"))
+                    else:
+                        nested = is_container(text[m.start("v") : text.find("\n", m.start("v")) % (len(text) + 1)])
+                    if nested:
+                        continue
+                yield m.start("v"), "secret-key"
     if "-----BEGIN" in text:
         for m in PEM_RX.finditer(text):
             yield m.start(), "private-key"
