@@ -2,7 +2,7 @@
   "parameters": {
     "environment": "demo",
     "email": "PLACEHOLDER_EMAIL@example.com",
-    "#api_token": "INVALID_TOKEN_FOR_AUTH_FAILURE_TEST",
+    "#api_token": "REDACTED",
     "endpoint": "contacts",
     "write_mode": "create",
     "column_mapping": [
