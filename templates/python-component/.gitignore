@@ -12,3 +12,4 @@ __pycache__/
 # datadir tests: secrets and run output
 secrets.json
 tests/functional/*/source/data/out/
+tests/functional/*/source/data/config.secrets.json

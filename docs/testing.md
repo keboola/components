@@ -46,7 +46,8 @@ Three levels, in this order. Add a test only where running the component does no
 
 1. **Functional (datadir) tests** are the main method. Each folder `tests/functional/<case>/` holds `source/data/`
    (`config.json`, `in/` tables and state) and `expected/data/out/` (tables, manifests, `state.json`). The runner
-   points `KBC_DATADIR` at the case, runs the component and compares the output, as the template does. Use fake
+   points `KBC_DATADIR` at the case, runs the component and compares the output, as the template does. A case with
+   `source/data/cassettes/` replays it and never records; a case without runs plain. Use fake
    credentials (`DUMMY_KEY`); never a real one.
 2. **Unit tests** for logic that is hard to reach through a run: transformations, validation, parsing.
 3. **VCR tests** (functional tests with recorded HTTP) for every component that calls an external API. A cassette

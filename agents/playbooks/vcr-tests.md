@@ -122,19 +122,15 @@ Rules that decide whether a recording is safe and still replays:
 
 ## 5. Runner and wiring
 
-- `tests/test_functional.py` uses the VCR runner, not the plain datadir runner the template starts with:
-
-  ```python
-  import pytest
-  from keboola.datadirtest.vcr import VCRDataDirTester, get_test_cases
-  ```
-
-  with one parametrized test per case (`get_test_cases(FUNCTIONAL_DIR)`, then
-  `VCRDataDirTester(data_dir=..., component_script=..., selected_tests=[name]).run()`). A component with moving date
-  parameters adds a request matcher here.
-- `pyproject.toml` dev group: `keboola.datadirtest>=2.2.0`; then `uv lock` and `uv sync`.
-- `.gitignore` must contain `secrets.json`, `tests/functional/*/source/data/config.secrets.json`,
-  `tests/functional/*/source/data/out/` and `tests/functional/*/source/data/in/`.
+- A component scaffolded from the template already has the runner (`tests/test_functional.py`: one test per case,
+  replay when the case has `source/data/cassettes/`, never records) and the `config.secrets.json` line in
+  `.gitignore`. Check both and move on. A component scaffolded before that has the plain runner: copy the
+  template's `tests/test_functional.py` over it (not `get_test_cases()`: it lists only cases with cassettes and
+  would skip the plain ones). A component with moving date parameters adds a request matcher there.
+- `pyproject.toml` dev group: `keboola.datadirtest>=2.3.0`; then `uv lock` and `uv sync`.
+- `.gitignore` must contain `secrets.json`, `tests/functional/*/source/data/config.secrets.json` and
+  `tests/functional/*/source/data/out/`. Input tables and input state in `source/data/in/` are fixtures: keep them
+  tracked, never ignore them.
 - The test image copies `tests/` (the template's Dockerfile does) and runs `python -m pytest`.
 - `secrets.json`, for an authenticated API only, as a skeleton with placeholders that the human fills in:
   `{"parameters": {"#api_key": "<put the real key here>"}}`. Never write a real value.
