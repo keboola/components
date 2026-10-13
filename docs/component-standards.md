@@ -9,7 +9,7 @@ at a time, measured by `tools/component audit`.
 1. **Respect the component's own toolchain.** Run its own checks (`tools/component verify <folder>`); never apply
    another stack's linter or formatter to it.
 2. **Ratchet, never regress.** A change must not lower the folder's audit score (`ci-ok` will enforce it; planned).
-3. **Upgrades are their own PR.** Moving a component to the target (uv, ruff, Python 3.13, phpstan, tests) is a
+3. **Upgrades are their own PR.** Moving a component to the target (uv, ruff, Python 3.14, phpstan, tests) is a
    separate PR with its own CHANGELOG line, not a side effect of a feature or fix.
 4. **New components start at the target**: `tools/component new <folder> --app <vendor>.<app-id> --type
    extractor|writer|application` scaffolds one from `templates/python-component/`.
@@ -21,9 +21,9 @@ at a time, measured by `tools/component audit`.
 Source of truth: [`templates/python-component/`](../templates/python-component) (follows the public
 `cookiecutter-python-component`); `tools/component new` copies it. Deviations need a reason in the PR.
 
-- `pyproject.toml` + `uv.lock`, `requires-python = "~=3.13.0"`, Docker base `python:3.13-slim`, uv in the image.
+- `pyproject.toml` + `uv.lock`, `requires-python = "~=3.14.0"`, Docker base `python:3.14-slim`, uv in the image.
 - `keboola-component` for the platform interface; typed configuration (pydantic).
-- `ruff` (line length 120, `extend-select = ["I", "UP"]`) for lint and format;
+- `ruff` (line length 120, `extend-select = ["I", "UP", "G"]`) for lint and format;
   `ty` for types (blocking in a new component).
 - Tests: `pytest` with `keboola.datadirtest` functional tests in `tests/functional`; VCR cassettes for HTTP APIs.
 - `scripts/build_n_test.sh`: `ruff check`, `ruff format --check`, `ty check`, then `pytest`. Compose services `dev`
@@ -65,7 +65,7 @@ After it runs: `tools/component verify <folder>`, check the audit score rose, th
 
 `tools/component audit <folder>` (or `--all`, `--json`) scores a folder on these points:
 
-- Release and stack: release metadata, changelog, Python on uv, ruff, ty, Python 3.13+, PHP 8.2+, phpstan, tests,
+- Release and stack: release metadata, changelog, Python on uv, ruff, ty, Python 3.14+, PHP 8.2+, phpstan, tests,
   datadir tests, non-empty config schema, no legacy CI.
 - Schema ([config-ui](config-ui.md)): `schema-valid` (parses, `type: object` with `properties`), `schema-required`
   (every `required` key is in `properties`, array form), `schema-secrets` (`#` keys have `format: password`),

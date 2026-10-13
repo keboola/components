@@ -95,7 +95,7 @@ Find a component by its app ID: `grep -l "<app-id>" components/*/component.yml`;
 - **New component:** `tools/component new <folder> --app <vendor>.<app-id> --type <type>` copies
   `templates/python-component/` to the target standard (naming: [migration](docs/migration.md)), `version: 0.0.0`;
   whole path from idea to reviewed component: `agents/playbooks/new-component.md`.
-- **Upgrade a component** (uv, ruff, Python 3.13, tests): `tools/component upgrade <folder>` (`--dry-run` first);
+- **Upgrade a component** (uv, ruff, Python 3.14, tests): `tools/component upgrade <folder>` (`--dry-run` first);
   one PR per component, audit score must rise.
 - **Tests with recorded HTTP:** `agents/playbooks/vcr-tests.md`.
 - **Wrong verify command detected:** set `commands.verify` in that folder's `component.yml`.

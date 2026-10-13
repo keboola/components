@@ -249,7 +249,7 @@ CHECKS = [
     ("python-uv", "Python on uv (pyproject.toml + uv.lock)", lambda p, t: t["py"] is False or (p / "uv.lock").exists()),
     ("ruff", "Python linted and formatted by ruff", lambda p, t: t["py"] is False or "ruff" in t["pyproject"]),
     ("ty", "Python type-checked by ty", lambda p, t: t["py"] is False or re.search(r"\bty\b", t["pyproject"]) is not None),
-    ("python>=3.13", "Python 3.13 or newer in the Dockerfile", lambda p, t: t["py"] is False or t["pyver"] >= (3, 13)),
+    ("python>=3.14", "Python 3.14 or newer in the Dockerfile", lambda p, t: t["py"] is False or t["pyver"] >= (3, 14)),
     ("php>=8.2", "PHP 8.2 or newer in the Dockerfile", lambda p, t: t["php"] is False or t["phpver"] >= (8, 2)),
     ("phpstan", "PHP analysed by phpstan", lambda p, t: t["php"] is False or "phpstan" in t["composer"]),
     ("tests", "tests/ directory", lambda p, t: (p / "tests").is_dir()),
@@ -847,7 +847,7 @@ def _legacy_upgrade(folder, work, py, notes):
     if unpinned:
         notes.append(f"not pinned in requirements, so they resolve to the newest version today: {', '.join(unpinned)}")
     if re.match(r"^3\.[0-7]$", ver):
-        notes.append(f"Python {ver} is end of life: bump it with `--python 3.13` once the tests pass on it")
+        notes.append(f"Python {ver} is end of life: bump it with `--python 3.14` once the tests pass on it")
     _report_only(work, notes, re.search(r'"ty[<>=~]', (work / "pyproject.toml").read_text()) is not None)
 
 
@@ -895,7 +895,7 @@ def upgrade(folder, py, dry_run):
         print(f"upgrade: unknown folder '{folder}'", file=sys.stderr)
         return 1
     if py and not re.match(r"^3\.\d+$", py):
-        print("upgrade: --python takes X.Y, for example 3.13", file=sys.stderr)
+        print("upgrade: --python takes X.Y, for example 3.14", file=sys.stderr)
         return 1
     if not shutil.which("uv"):
         print("upgrade: needs `uv` on PATH", file=sys.stderr)
