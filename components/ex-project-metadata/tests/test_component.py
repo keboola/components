@@ -6,6 +6,7 @@ Created on 12. 11. 2018
 import unittest
 import mock
 import os
+import requests
 from freezegun import freeze_time
 
 from component import Component
@@ -89,6 +90,16 @@ class TestNativeTableDefinition(unittest.TestCase):
         tb.detail.reset_mock()
         self.assertEqual({'x': 1}, comp.get_table_definition(tb, {'in.c-main.a': {'x': 1}}, 'in.c-main.a'))
         tb.detail.assert_not_called()
+
+    def test_table_deleted_before_detail_has_no_definition(self):
+        tb = mock.Mock()
+        response = mock.Mock(status_code=404)
+        tb.detail.side_effect = requests.HTTPError(response=response)
+        comp = Component.__new__(Component)
+        self.assertEqual({}, comp.get_table_definition(tb, {}, 'in.c-main.gone'))
+        response.status_code = 500
+        with self.assertRaises(requests.HTTPError):
+            comp.get_table_definition(tb, {}, 'in.c-main.gone')
 
 
 if __name__ == "__main__":

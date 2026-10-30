@@ -601,7 +601,13 @@ class Component(KBCEnvHandler):
         """Definition from the list, or from the table detail when the list has none for the table."""
         if table_id in definitions:
             return definitions[table_id]
-        return tb.detail(table_id).get('definition') or {}
+        try:
+            return tb.detail(table_id).get('definition') or {}
+        except requests.HTTPError as e:
+            # the table was deleted after the table list was read
+            if e.response is not None and e.response.status_code == 404:
+                return {}
+            raise
 
     def write_all_table_details(self, writer, token):
         if REGIONS.get(token['region']):
