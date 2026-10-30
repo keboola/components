@@ -1,0 +1,27 @@
+{
+    "data": [
+        {
+            "id": "in.c-curated.rates",
+            "bucketId": "in.c-curated",
+            "name": "rates",
+            "description": "Currency exchange rates",
+            "metadata": [
+                {"id": "1", "key": "KBC.name", "value": "Exchange rates", "provider": "keboola.ex-curated-data", "timestamp": "2026-10-01T10:00:00+0200"},
+                {"id": "2", "key": "KBC.description", "value": "legacy provider description", "provider": "keboola.ex-curated-data", "timestamp": "2026-10-01T10:00:00+0200"}
+            ]
+        },
+        {
+            "id": "in.c-curated.plain",
+            "bucketId": "in.c-curated",
+            "name": "plain",
+            "description": null,
+            "metadata": []
+        }
+    ],
+    "meta": {"total": 3, "limit": 2},
+    "links": {
+        "self": "https://connection.example.com/v2/storage/branch/default/table-list?include=metadata&page[limit]=2",
+        "first": "https://connection.example.com/v2/storage/branch/default/table-list?include=metadata&page[limit]=2",
+        "next": "https://connection.example.com/v2/storage/branch/default/table-list?include=metadata&page[limit]=2&page[after]=eyJhIjoiYiJ9"
+    }
+}
