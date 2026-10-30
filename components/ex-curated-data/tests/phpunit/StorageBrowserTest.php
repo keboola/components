@@ -61,6 +61,17 @@ class StorageBrowserTest extends TestCase
                 ],
                 [
                     'key' => 'KBC.description',
+                    'value' => 'legacy provider description',
+                ],
+            ]
+        );
+        // The native table description is the effective one; Storage mirrors a user description into it.
+        $metadata->postTableMetadata(
+            'in.c-curated-data-tests.second',
+            'user',
+            [
+                [
+                    'key' => 'KBC.description',
                     'value' => 'some description',
                 ],
             ]
@@ -107,6 +118,17 @@ class StorageBrowserTest extends TestCase
                     'key' => 'KBC.name',
                     'value' => 'test table',
                 ],
+                [
+                    'key' => 'KBC.description',
+                    'value' => 'legacy provider description',
+                ],
+            ]
+        );
+        // The native table description is the effective one; Storage mirrors a user description into it.
+        $metadata->postTableMetadata(
+            'in.c-curated-data-tests.second',
+            'user',
+            [
                 [
                     'key' => 'KBC.description',
                     'value' => 'some description',
