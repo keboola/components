@@ -8,9 +8,9 @@ use Keboola\StorageApi\Client;
 
 class StorageBrowser
 {
-    private const STORAGE_PATH_PREFIX = '/v2/storage/';
+    private const API_PATH_PREFIX = '/v2/';
 
-    private const TABLE_LIST_PATH = 'branch/default/table-list?include=metadata';
+    private const TABLE_LIST_PATH = 'storage/branch/default/table-list?include=metadata';
 
     private const NAME_PROVIDER = 'keboola.ex-curated-data';
 
@@ -60,17 +60,17 @@ class StorageBrowser
     }
 
     /**
-     * Reduces an absolute `links.next` URL to the path and query the client appends to its Storage URL.
+     * Reduces an absolute `links.next` URL to the path and query the client prefixes with its API version.
      */
     private function toStoragePath(string $url) : string
     {
         $path = (string) parse_url($url, PHP_URL_PATH);
         $query = parse_url($url, PHP_URL_QUERY);
-        $position = strpos($path, self::STORAGE_PATH_PREFIX);
+        $position = strpos($path, self::API_PATH_PREFIX);
         if ($position === false) {
             throw new \UnexpectedValueException(sprintf('Unexpected pagination link in the table list: %s', $url));
         }
-        $relative = substr($path, $position + strlen(self::STORAGE_PATH_PREFIX));
+        $relative = substr($path, $position + strlen(self::API_PATH_PREFIX));
         return $query === null ? $relative : $relative . '?' . $query;
     }
 
