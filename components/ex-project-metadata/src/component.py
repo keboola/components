@@ -10,6 +10,7 @@ import os
 import sys
 
 import requests
+from urllib.parse import urlparse
 from kbc.env_handler import KBCEnvHandler
 from kbcstorage.base import Endpoint
 from kbcstorage.tables import Tables
@@ -538,7 +539,7 @@ class Component(KBCEnvHandler):
                 detail_writer.writerows(cfg_details)
                 input_writer.writerows(rowinputs)
 
-    def get_all_table_details_data(self, table_details, region, project_id):
+    def get_all_table_details_data(self, table_details, region, project_id, definition):
         res = []
         data = {
             'project_id': project_id,
@@ -558,24 +559,49 @@ class Component(KBCEnvHandler):
             # isn't this field deprecated?
             'attributes': str(table_details['attributes']),
             'columns': ', '.join(table_details['columns']),
-            'documented_columns': ', '.join(self.get_col_meta_documented_cols(table_details['columnMetadata'])),
-            'description': self.get_meta_description(table_details['metadata'])
+            'documented_columns': ', '.join(self.get_documented_cols(definition)),
+            'description': definition.get('description')
         }
         res.append(data)
 
         return res
 
-    def get_col_meta_documented_cols(self, colmeta):
-        doc_cols = []
-        for c in colmeta:
-            if self.get_meta_description(colmeta[c]):
-                doc_cols.append(c)
-        return doc_cols
+    @staticmethod
+    def get_documented_cols(definition):
+        """Names of the columns with a native description in the table definition."""
+        return [c['name'] for c in definition.get('columns') or []
+                if (c.get('definition') or {}).get('description')]
 
-    def get_meta_description(self, metadata):
-        for m in metadata:
-            if m.get('key', '') == 'KBC.description':
-                return m['value']
+    @staticmethod
+    def _table_list_v2_next_path(next_url):
+        """Reduces an absolute `links.next` URL to its path and query."""
+        parsed = urlparse(next_url)
+        return parsed.path + ('?' + parsed.query if parsed.query else '')
+
+    def list_table_definitions(self, url, token_key):
+        """Native table definitions by table id from the cursor-paginated table list V2.
+
+        Tables whose definition the list leaves null are not in the result.
+        """
+        headers = {'X-StorageApi-Token': token_key}
+        definitions = {}
+        path = '/v2/storage/branch/default/table-list?include=definition'
+        while path:
+            response = requests.get(url + path, headers=headers)
+            response.raise_for_status()
+            page = response.json()
+            for item in page['data']:
+                if item.get('definition'):
+                    definitions[item['id']] = item['definition']
+            next_url = (page.get('links') or {}).get('next')
+            path = self._table_list_v2_next_path(next_url) if next_url else None
+        return definitions
+
+    def get_table_definition(self, tb, definitions, table_id):
+        """Definition from the list, or from the table detail when the list has none for the table."""
+        if table_id in definitions:
+            return definitions[table_id]
+        return tb.detail(table_id).get('definition') or {}
 
     def write_all_table_details(self, writer, token):
         if REGIONS.get(token['region']):
@@ -584,12 +610,14 @@ class Component(KBCEnvHandler):
             raise ValueError('Unsupported region {}'.format(token['region']))
 
         tb = Tables(url, token[KEY_TOKEN_KEY])
-        args = ["attributes", "columns", "metadata", "columnMetadata"]
+        args = ["attributes", "columns"]
         all_tb = tb.list(include=args)
+        definitions = self.list_table_definitions(url, token[KEY_TOKEN_KEY])
 
         for table in all_tb:
+            definition = self.get_table_definition(tb, definitions, table['id'])
             writer.writerows(self.get_all_table_details_data(
-                table, token['project_id'], token['region']))
+                table, token['project_id'], token['region'], definition))
 
     def generate_token(self, decription, token, proj_id, region, expires_in=DEAFAULT_TOKEN_EXPIRATION):
         headers = {
