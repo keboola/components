@@ -12,7 +12,7 @@ class StorageBrowser
 
     private const TABLE_LIST_PATH = 'storage/branch/default/table-list?include=metadata';
 
-    private const NAME_PROVIDER = 'keboola.ex-curated-data';
+    private const METADATA_PROVIDER = 'keboola.ex-curated-data';
 
     /**
      * @var Client
@@ -28,13 +28,14 @@ class StorageBrowser
     {
         $dataSets = [];
         foreach ($this->listTables() as $table) {
-            $name = $this->getMetadataValue($table['metadata'] ?? [], self::NAME_PROVIDER, 'KBC.name');
+            $tableMetadata = $table['metadata'] ?? [];
+            $name = $this->getMetadataValue($tableMetadata, self::METADATA_PROVIDER, 'KBC.name');
+            $description = $this->getMetadataValue($tableMetadata, self::METADATA_PROVIDER, 'KBC.description');
             if ($name) {
-                $description = $table['description'] ?? null;
                 $dataSets[$table['id']] = [
                     'id' => $table['id'],
                     'name' => $name,
-                    'description' => $description === '' ? null : $description,
+                    'description' => $description,
                 ];
             }
         }
@@ -42,7 +43,7 @@ class StorageBrowser
     }
 
     /**
-     * Lists all tables through the cursor-paginated table list; the item `description` is the native table description.
+     * Lists all tables with their metadata through the cursor-paginated table list.
      */
     private function listTables() : array
     {

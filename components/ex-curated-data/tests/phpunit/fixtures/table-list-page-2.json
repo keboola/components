@@ -4,7 +4,7 @@
             "id": "in.c-curated.empty-description",
             "bucketId": "in.c-curated",
             "name": "empty-description",
-            "description": "",
+            "description": "native description of a table without a data set description",
             "metadata": [
                 {"id": "3", "key": "KBC.name", "value": "No description", "provider": "keboola.ex-curated-data", "timestamp": "2026-10-01T10:00:00+0200"}
             ]

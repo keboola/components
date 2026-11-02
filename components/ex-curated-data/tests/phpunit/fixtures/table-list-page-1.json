@@ -4,10 +4,10 @@
             "id": "in.c-curated.rates",
             "bucketId": "in.c-curated",
             "name": "rates",
-            "description": "Currency exchange rates",
+            "description": "native table description",
             "metadata": [
                 {"id": "1", "key": "KBC.name", "value": "Exchange rates", "provider": "keboola.ex-curated-data", "timestamp": "2026-10-01T10:00:00+0200"},
-                {"id": "2", "key": "KBC.description", "value": "legacy provider description", "provider": "keboola.ex-curated-data", "timestamp": "2026-10-01T10:00:00+0200"}
+                {"id": "2", "key": "KBC.description", "value": "Currency exchange rates", "provider": "keboola.ex-curated-data", "timestamp": "2026-10-01T10:00:00+0200"}
             ]
         },
         {

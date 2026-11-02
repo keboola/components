@@ -2,4 +2,4 @@
 
 ## Unreleased
 
-- Read data set descriptions from the native table description instead of `KBC.description` metadata, and list tables with a single table list request instead of one metadata request per table.
+- List tables with their metadata in a single table list request instead of one metadata request per table. Data set names and descriptions are still read from the `keboola.ex-curated-data` metadata.

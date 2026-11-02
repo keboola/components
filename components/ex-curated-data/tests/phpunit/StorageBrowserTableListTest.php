@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
  */
 class StorageBrowserTableListTest extends TestCase
 {
-    public function testGetDataSetsReadsNativeDescriptionAndFollowsPagination() : void
+    public function testGetDataSetsReadsProviderMetadataAndFollowsPagination() : void
     {
         $client = new RecordingClient([
             $this->fixture('table-list-page-1.json'),
