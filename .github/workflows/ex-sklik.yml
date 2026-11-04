@@ -1,0 +1,91 @@
+# ex-sklik tests. Pull requests replay the recorded HTTP traffic offline (no secrets, no network).
+# Record locally first (docs/testing.md, "PHP components"). This workflow's live and record modes, started by hand
+# (Actions > ex-sklik > Run workflow), use the credentials of the GitHub environment ci-ex-sklik, for when they
+# exist nowhere else. Record mode uploads only sanitized cassettes as an artifact; commit them after the cassette
+# check and the validator review.
+name: ex-sklik
+on:
+  pull_request:
+    paths:
+      - components/ex-sklik/**
+      - .github/workflows/ex-sklik.yml
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: replay (offline), live (old live test suite) or record (new cassettes as an artifact)
+        type: choice
+        options: [replay, live, record]
+        default: replay
+  workflow_call:
+    inputs:
+      mode:
+        type: string
+        default: replay
+permissions:
+  contents: read
+concurrency:
+  group: ex-sklik-${{ github.ref }}-${{ inputs.mode || 'replay' }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: components/ex-sklik
+jobs:
+  replay:
+    if: (inputs.mode || 'replay') == 'replay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker compose build --quiet
+      - name: Lint and static analysis
+        run: docker compose run --rm --no-deps tests-vcr sh -c "composer phplint && composer phpcs && composer phpstan"
+      - name: Offline unit tests and datadir tests, replayed offline
+        run: |
+          # no route out: every answer must come from a cassette
+          printf 'networks:\n  default:\n    internal: true\n' > "$RUNNER_TEMP/offline.yml"
+          docker compose -f docker-compose.yml -f "$RUNNER_TEMP/offline.yml" run --rm tests-vcr
+      - name: Replay left the cassettes unchanged
+        run: git diff --exit-code -- tests/
+
+  live:
+    if: inputs.mode == 'live' || inputs.mode == 'record'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ci-ex-sklik
+    env:
+      SKLIK_API_URL: "https://api.sklik.cz/jsonApi/drak/"
+      SKLIK_DATE_FROM: "2018-05-15"
+      SKLIK_DATE_TO: "2018-05-25"
+      SKLIK_API_TOKEN: ${{ secrets.SKLIK_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Live tests
+        if: inputs.mode == 'live'
+        run: |
+          docker build -q -t ex-sklik .
+          docker run --rm -e SKLIK_API_URL -e SKLIK_API_TOKEN -e SKLIK_DATE_FROM -e SKLIK_DATE_TO ex-sklik composer ci
+      - name: Record cassettes through the proxy
+        if: inputs.mode == 'record'
+        run: |
+          rm -f tests/functional/*/source/data/cassettes/requests.json
+          docker compose build --quiet
+          VCR_MODE=record docker compose run --rm tests-vcr sh -c "vendor/bin/vcr-trust-ca && composer tests-datadir"
+      - name: No secret value in the recordings
+        id: leak
+        if: always() && inputs.mode == 'record'
+        run: |
+          # the value is only compared, never printed
+          value=$(printenv SKLIK_API_TOKEN)
+          if [ -n "$value" ] && grep -rqF -e "$value" tests/; then
+            echo "::error::the value of SKLIK_API_TOKEN is in tests/ after recording; no artifact is uploaded"
+            exit 1
+          fi
+      - name: Upload sanitized cassettes
+        if: always() && inputs.mode == 'record' && steps.leak.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ex-sklik-cassettes
+          retention-days: 3
+          if-no-files-found: error
+          path: components/ex-sklik/tests/functional/*/source/data/cassettes/requests.json

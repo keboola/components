@@ -15,3 +15,49 @@ services:
       - SKLIK_API_PASSWORD
       - SKLIK_DATE_FROM
       - SKLIK_DATE_TO
+
+  # Recording proxy (keboola.vcr.proxy) for the datadir tests. Replay (default) is offline and needs no secrets.
+  # Record: VCR_MODE=record with SKLIK_API_TOKEN in the git-ignored .env (see .env.dist). Config: tests/vcr.json.
+  vcr:
+    build:
+      context: tests
+      dockerfile_inline: |
+        FROM python:3.13-slim
+        ARG KEBOOLA_VCR_VERSION
+        RUN pip install --no-cache-dir "keboola.vcr[proxy]==$${KEBOOLA_VCR_VERSION}"
+      args:
+        KEBOOLA_VCR_VERSION: 0.8.0
+    command: python -m keboola.vcr.proxy --config /code/tests/vcr.json --confdir /vcr-ca
+    environment:
+      - VCR_MODE=${VCR_MODE:-replay}
+      - SKLIK_API_TOKEN
+    volumes:
+      - ./tests:/code/tests
+      - vcr-ca:/vcr-ca
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8081/health')"]
+      interval: 2s
+      retries: 30
+
+  # Offline unit tests and the datadir tests through the proxy: `docker compose run --rm tests-vcr`.
+  # SklikApiTest and ExtractorTest call the API from the test process (no cassette): they stay live-only.
+  tests-vcr:
+    build: .
+    depends_on:
+      vcr:
+        condition: service_healthy
+    environment:
+      VCR_MODE: ${VCR_MODE:-replay}
+      VCR_CONTROL_URL: http://vcr:8081
+      HTTPS_PROXY: http://vcr:8080
+      HTTP_PROXY: http://vcr:8080
+      NO_PROXY: vcr,localhost,127.0.0.1
+      # Replay only needs a non-empty placeholder: the cassettes answer every request.
+      SKLIK_API_TOKEN: ${SKLIK_API_TOKEN:-dummy-sklik-token}
+    volumes:
+      - ./tests:/code/tests
+      - vcr-ca:/vcr-ca:ro
+    command: sh -c "vendor/bin/vcr-trust-ca && composer tests-phpunit-offline && composer tests-datadir"
+
+volumes:
+  vcr-ca: {}
