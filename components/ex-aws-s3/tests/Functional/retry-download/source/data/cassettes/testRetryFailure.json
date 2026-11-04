@@ -1,0 +1,144 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.1",
+    "recorded_at": "2026-11-04T15:50:40.249057+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 6
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/file-not-found.csv"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Key>file-not-found.csv</Key><RequestId>534BXKBNWPPEVD0Y</RequestId><HostId>lHTorsWVOLHCEZtKEjCff1xYF2GbM077wFf4CCpHRYgaSE+iCwt1gaDFQZYpQJ0bgXdnX8NuWeG3AXC6/cXWYGobvEGU/g99</HostId></Error>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "status": {
+          "code": 404,
+          "message": "Not Found"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/file-not-found.csv"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Key>file-not-found.csv</Key><RequestId>5342G7MVAY7KEH5D</RequestId><HostId>edbfXTmFmvL2Lry2EMiSar8YGC0GJ9/x74cFIQnE39bsbScR4qUuTmlEHTnnhAWu8o3eNheSITCqYa55oCiGZcVZzB28S5F2</HostId></Error>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "status": {
+          "code": 404,
+          "message": "Not Found"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/file-not-found.csv"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Key>file-not-found.csv</Key><RequestId>QB2SXXTPZXG3WAND</RequestId><HostId>xwv6s+6GkVzuTBxLn6H+G+R7kLuB6mFz/p9jk2OfFY67oz8w1nnqU3XIB1H7m1jPUUAIT9oaydI4iw8T5C3UccTf1HR4YhO+</HostId></Error>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "status": {
+          "code": 404,
+          "message": "Not Found"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/file-not-found.csv"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Key>file-not-found.csv</Key><RequestId>G0J1B85RRWTBHN47</RequestId><HostId>QR+MbTQqU+reEObsHyx9MKSIIT1x+Y+bzmPtmCkCN2Bdw4ja92AUww4VYM6evv0K1J9iOYDSme7rLlYfvtvzQ9I9d2TIHNA2</HostId></Error>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "status": {
+          "code": 404,
+          "message": "Not Found"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/file-not-found.csv"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Key>file-not-found.csv</Key><RequestId>9KYHF5STKCC66C3M</RequestId><HostId>w05XlKN0vJc5PZ0kMckF/ErF9k7Ruyvpt0Ky4yhNjxPgRokpePn+MIRe4oFsnj81Jy1m9e0DNxpgiOO7Bgvb3SYRw+30jsW5</HostId></Error>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "status": {
+          "code": 404,
+          "message": "Not Found"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/file-not-found.csv"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Key>file-not-found.csv</Key><RequestId>T12T1NB6Y3JACF9W</RequestId><HostId>Qe+rzjhrmL3faXWJ+tC0iy+ylnmIhs+z+K1zP5ZjhoG+wfXRj+E08PuXJpQ80eBqKw56UJaEG2oHhr8QxLQiMAq8VgDSVsDH</HostId></Error>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "status": {
+          "code": 404,
+          "message": "Not Found"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

@@ -1,0 +1,62 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.1",
+    "recorded_at": "2026-11-04T15:51:09.724527+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 2
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "HEAD",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.us-west-2.amazonaws.com/"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ],
+          "x-amz-bucket-region": [
+            "eu-central-1"
+          ]
+        },
+        "status": {
+          "code": 301,
+          "message": "Moved Permanently"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/?list-type=2&prefix=nonexiting&max-keys=1000"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Name>aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2</Name><Prefix>nonexiting</Prefix><KeyCount>0</KeyCount><MaxKeys>1000</MaxKeys><IsTruncated>false</IsTruncated></ListBucketResult>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ],
+          "x-amz-bucket-region": [
+            "eu-central-1"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}
