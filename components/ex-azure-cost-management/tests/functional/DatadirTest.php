@@ -8,11 +8,15 @@ use Throwable;
 use Keboola\Component\JsonHelper;
 use Keboola\DatadirTests\DatadirTestCase;
 use Keboola\DatadirTests\DatadirTestSpecificationInterface;
+use Keboola\VcrTests\VcrDatadirTestTrait;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Process\Process;
 
 class DatadirTest extends DatadirTestCase
 {
+    // Each case replays tests/functional/<case>/source/data/cassettes/requests.json through the recording proxy
+    use VcrDatadirTestTrait;
+
     protected function setUp(): void
     {
         parent::setUp();

@@ -10,6 +10,11 @@ use Keboola\AzureCostExtractor\Exception\AccessTokenRefreshException;
 use Keboola\Component\JsonHelper;
 use PHPUnit\Framework\Assert;
 
+/**
+ * Calls the live API from the PHPUnit process, so the recording proxy cannot replay it.
+ *
+ * @group live
+ */
 class OAuthTest extends BaseTest
 {
     public function testEmptyState(): void

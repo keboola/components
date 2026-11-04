@@ -1,0 +1,123 @@
+# ex-azure-cost-management tests. Pull requests replay the recorded HTTP traffic offline (no secrets, no network).
+# Record locally first (docs/testing.md, "PHP components"). This workflow's live and record modes, started by hand
+# (Actions > ex-azure-cost-management > Run workflow), use the credentials of the GitHub environment
+# ci-ex-azure-cost-management, for when they exist nowhere else. Record mode uploads only sanitized cassettes as an
+# artifact; commit them after the cassette check and the validator review.
+# The Azure Cost Management API throttles per tenant, so live and record run each datadir case alone with a pause.
+name: ex-azure-cost-management
+on:
+  pull_request:
+    paths:
+      - components/ex-azure-cost-management/**
+      - .github/workflows/ex-azure-cost-management.yml
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: replay (offline), live (old live test suite) or record (new cassettes as an artifact)
+        type: choice
+        options: [replay, live, record]
+        default: replay
+  workflow_call:
+    inputs:
+      mode:
+        type: string
+        default: replay
+permissions:
+  contents: read
+concurrency:
+  group: ex-azure-cost-management-${{ github.ref }}-${{ inputs.mode || 'replay' }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: components/ex-azure-cost-management
+jobs:
+  replay:
+    if: (inputs.mode || 'replay') == 'replay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker compose build --quiet
+      - name: Lint and static analysis
+        run: docker compose run --rm --no-deps tests-vcr sh -c "composer phplint && composer phpcs && composer phpstan"
+      - name: Unit and datadir tests, replayed offline
+        run: |
+          # no route out: every answer must come from a cassette
+          printf 'networks:\n  default:\n    internal: true\n' > "$RUNNER_TEMP/offline.yml"
+          docker compose -f docker-compose.yml -f "$RUNNER_TEMP/offline.yml" run --rm tests-vcr
+      - name: Replay left the cassettes unchanged
+        run: git diff --exit-code -- tests/
+
+  live:
+    if: inputs.mode == 'live' || inputs.mode == 'record'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ci-ex-azure-cost-management
+    env:
+      KBC_DATA_TYPE_SUPPORT: none
+      OAUTH_APP_NAME: ${{ secrets.OAUTH_APP_NAME }}
+      OAUTH_APP_ID: ${{ secrets.OAUTH_APP_ID }}
+      OAUTH_APP_SECRET: ${{ secrets.OAUTH_APP_SECRET }}
+      OAUTH_ACCESS_TOKEN: ${{ secrets.OAUTH_ACCESS_TOKEN }}
+      OAUTH_REFRESH_TOKEN: ${{ secrets.OAUTH_REFRESH_TOKEN }}
+      SERVICE_PRINCIPAL_TENANT: ${{ secrets.SERVICE_PRINCIPAL_TENANT }}
+      SERVICE_PRINCIPAL_USERNAME: ${{ secrets.SERVICE_PRINCIPAL_USERNAME }}
+      SERVICE_PRINCIPAL_PASSWORD: ${{ secrets.SERVICE_PRINCIPAL_PASSWORD }}
+      TEST_SUBSCRIPTION_ID: ${{ secrets.TEST_SUBSCRIPTION_ID }}
+      PAUSE_SECONDS: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Live tests
+        if: inputs.mode == 'live'
+        run: |
+          docker build -q -t ex-azure-cost-management .
+          envs="-e KBC_DATA_TYPE_SUPPORT -e OAUTH_APP_NAME -e OAUTH_APP_ID -e OAUTH_APP_SECRET -e OAUTH_ACCESS_TOKEN"
+          envs="$envs -e OAUTH_REFRESH_TOKEN -e SERVICE_PRINCIPAL_TENANT -e SERVICE_PRINCIPAL_USERNAME"
+          envs="$envs -e SERVICE_PRINCIPAL_PASSWORD -e TEST_SUBSCRIPTION_ID"
+          docker run --rm $envs ex-azure-cost-management composer tests-phpunit
+          failed=""
+          for case in $(cd tests/functional && ls -d */ | tr -d /); do
+            docker run --rm $envs ex-azure-cost-management \
+              vendor/bin/phpunit tests/functional --filter "testDatadir@$case" || failed="$failed $case"
+            sleep "$PAUSE_SECONDS"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::failed datadir cases:$failed"
+            exit 1
+          fi
+      - name: Record cassettes through the proxy
+        if: inputs.mode == 'record'
+        run: |
+          rm -f tests/functional/*/source/data/cassettes/requests.json
+          docker compose build --quiet
+          # one case per phpunit run, with a pause between them, as the live suite does
+          VCR_MODE=record docker compose run --rm -e PAUSE_SECONDS tests-vcr sh -c '
+            vendor/bin/vcr-trust-ca || exit 1
+            failed=""
+            for case in $(cd tests/functional && ls -d */ | tr -d /); do
+              vendor/bin/phpunit tests/functional --filter "testDatadir@$case" || failed="$failed $case"
+              sleep "$PAUSE_SECONDS"
+            done
+            if [ -n "$failed" ]; then echo "failed datadir cases:$failed"; exit 1; fi'
+      - name: No secret value in the recordings
+        id: leak
+        if: always() && inputs.mode == 'record'
+        run: |
+          # values are only compared, never printed
+          for name in OAUTH_APP_ID OAUTH_APP_SECRET OAUTH_ACCESS_TOKEN OAUTH_REFRESH_TOKEN SERVICE_PRINCIPAL_TENANT \
+            SERVICE_PRINCIPAL_USERNAME SERVICE_PRINCIPAL_PASSWORD TEST_SUBSCRIPTION_ID; do
+            value=$(printenv "$name")
+            if [ -n "$value" ] && grep -rqF -e "$value" tests/; then
+              echo "::error::the value of $name is in tests/ after recording; no artifact is uploaded"
+              exit 1
+            fi
+          done
+      - name: Upload sanitized cassettes
+        if: always() && inputs.mode == 'record' && steps.leak.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ex-azure-cost-management-cassettes
+          retention-days: 3
+          if-no-files-found: error
+          path: components/ex-azure-cost-management/tests/functional/*/source/data/cassettes/requests.json

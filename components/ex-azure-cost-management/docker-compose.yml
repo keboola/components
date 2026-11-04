@@ -15,3 +15,65 @@ services:
       - SERVICE_PRINCIPAL_USERNAME
       - SERVICE_PRINCIPAL_PASSWORD
       - TEST_SUBSCRIPTION_ID
+
+  # Recording proxy (keboola.vcr.proxy) for the datadir tests. Replay (default) is offline and needs no secrets.
+  # Record: VCR_MODE=record with the secrets in the git-ignored .env (see .env.dist). Config: tests/vcr.json.
+  vcr:
+    build:
+      context: tests
+      dockerfile_inline: |
+        FROM python:3.13-slim
+        ARG KEBOOLA_VCR_VERSION
+        RUN pip install --no-cache-dir "keboola.vcr[proxy]==$${KEBOOLA_VCR_VERSION}"
+      args:
+        KEBOOLA_VCR_VERSION: 0.8.0
+    command: python -m keboola.vcr.proxy --config /code/tests/vcr.json --confdir /vcr-ca
+    environment:
+      - VCR_MODE=${VCR_MODE:-replay}
+      - OAUTH_APP_ID
+      - OAUTH_APP_SECRET
+      - OAUTH_ACCESS_TOKEN
+      - OAUTH_REFRESH_TOKEN
+      - SERVICE_PRINCIPAL_TENANT
+      - SERVICE_PRINCIPAL_USERNAME
+      - SERVICE_PRINCIPAL_PASSWORD
+      - TEST_SUBSCRIPTION_ID
+    volumes:
+      - ./tests:/code/tests
+      - vcr-ca:/vcr-ca
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8081/health')"]
+      interval: 2s
+      retries: 30
+
+  # Unit tests (without the live group) and datadir tests through the proxy: `docker compose run --rm tests-vcr`
+  tests-vcr:
+    build: .
+    depends_on:
+      vcr:
+        condition: service_healthy
+    environment:
+      VCR_MODE: ${VCR_MODE:-replay}
+      VCR_CONTROL_URL: http://vcr:8081
+      HTTPS_PROXY: http://vcr:8080
+      HTTP_PROXY: http://vcr:8080
+      NO_PROXY: vcr,localhost,127.0.0.1
+      KBC_DATA_TYPE_SUPPORT: none
+      # Replay only needs non-empty placeholders: the cassettes answer every request. The subscription id and the
+      # tenant are in request paths and were recorded as REDACTED, so replay sends REDACTED.
+      OAUTH_APP_NAME: ex-azure-cost-management-dev-test
+      OAUTH_APP_ID: ${OAUTH_APP_ID:-dummy-app-id}
+      OAUTH_APP_SECRET: ${OAUTH_APP_SECRET:-dummy-app-secret}
+      OAUTH_ACCESS_TOKEN: ${OAUTH_ACCESS_TOKEN:-dummy-access-token}
+      OAUTH_REFRESH_TOKEN: ${OAUTH_REFRESH_TOKEN:-dummy-refresh-token}
+      SERVICE_PRINCIPAL_TENANT: ${SERVICE_PRINCIPAL_TENANT:-REDACTED}
+      SERVICE_PRINCIPAL_USERNAME: ${SERVICE_PRINCIPAL_USERNAME:-dummy-username}
+      SERVICE_PRINCIPAL_PASSWORD: ${SERVICE_PRINCIPAL_PASSWORD:-dummy-password}
+      TEST_SUBSCRIPTION_ID: ${TEST_SUBSCRIPTION_ID:-REDACTED}
+    volumes:
+      - ./tests:/code/tests
+      - vcr-ca:/vcr-ca:ro
+    command: sh -c "vendor/bin/vcr-trust-ca && vendor/bin/phpunit --exclude-group live && composer tests-datadir"
+
+volumes:
+  vcr-ca: {}

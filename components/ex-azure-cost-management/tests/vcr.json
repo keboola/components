@@ -1,0 +1,36 @@
+{
+  "$comment": "Recording proxy config (keboola.vcr.proxy) for tests/functional. secret_env: values redacted and checked before a cassette is written. The subscription id and the service principal tenant are in request paths, so they are recorded as REDACTED and replay runs with REDACTED as their value (docker-compose.yml tests-vcr). sensitive_fields is the default list without 'code': the component reports the Azure error code (error.code) in its error message. The retry-after headers are the ones the component reads on HTTP 429.",
+  "secret_env": [
+    "OAUTH_APP_ID",
+    "OAUTH_APP_SECRET",
+    "OAUTH_ACCESS_TOKEN",
+    "OAUTH_REFRESH_TOKEN",
+    "SERVICE_PRINCIPAL_TENANT",
+    "SERVICE_PRINCIPAL_USERNAME",
+    "SERVICE_PRINCIPAL_PASSWORD",
+    "TEST_SUBSCRIPTION_ID"
+  ],
+  "sanitizers": [
+    {
+      "class": "DefaultSanitizer",
+      "sensitive_fields": [
+        "access_token",
+        "refresh_token",
+        "id_token",
+        "client_id",
+        "client_secret",
+        "client_assertion",
+        "password",
+        "token"
+      ],
+      "additional_safe_headers": [
+        "retry-after",
+        "x-ms-ratelimit-microsoft.costmanagement-entity-retry-after",
+        "x-ms-ratelimit-microsoft.costmanagement-clienttype-retry-after",
+        "x-ms-ratelimit-microsoft.costmanagement-client-retry-after",
+        "x-ms-ratelimit-microsoft.costmanagement-tenant-retry-after",
+        "x-ms-ratelimit-microsoft.costmanagement-qpu-retry-after"
+      ]
+    }
+  ]
+}
