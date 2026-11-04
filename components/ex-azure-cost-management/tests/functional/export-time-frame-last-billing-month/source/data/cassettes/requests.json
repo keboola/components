@@ -1,0 +1,76 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.8.0",
+    "recorded_at": "2026-11-04T15:02:48.047105+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 2
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "client_id=REDACTED&client_secret=REDACTED&grant_type=refresh_token&refresh_token=REDACTED",
+        "headers": {
+          "Content-Length": [
+            "1602"
+          ],
+          "content-type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      },
+      "response": {
+        "body": {
+          "string": "{\"token_type\": \"Bearer\", \"scope\": \"https://management.core.windows.net/user_impersonation\", \"expires_in\": 5384, \"ext_expires_in\": 5384, \"access_token\": \"REDACTED\", \"refresh_token\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "4124"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"type\":\"ActualCost\",\"timeframe\":\"TheLastBillingMonth\",\"dataset\":{\"granularity\":\"Daily\",\"grouping\":[{\"type\":\"Dimension\",\"name\":\"ServiceName\"},{\"type\":\"Dimension\",\"name\":\"ResourceLocation\"}],\"aggregation\":{\"Cost\":{\"name\":\"Cost\",\"function\":\"Sum\"}}}}",
+        "headers": {
+          "Content-Length": [
+            "247"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://management.azure.com/subscriptions/REDACTED/providers/Microsoft.CostManagement/query?api-version=2019-11-01"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\": \"subscriptions/REDACTED/providers/Microsoft.CostManagement/query/73d2df39-7699-47ca-a668-a624be37ba4c\", \"name\": \"73d2df39-7699-47ca-a668-a624be37ba4c\", \"type\": \"Microsoft.CostManagement/query\", \"location\": null, \"sku\": null, \"eTag\": null, \"properties\": {\"nextLink\": null, \"columns\": [{\"name\": \"Cost\", \"type\": \"Number\"}, {\"name\": \"UsageDate\", \"type\": \"Number\"}, {\"name\": \"ServiceName\", \"type\": \"String\"}, {\"name\": \"ResourceLocation\", \"type\": \"String\"}, {\"name\": \"Currency\", \"type\": \"String\"}], \"rows\": [[0.561425275500417, 20261001, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261001, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261001, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261001, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261001, \"Storage\", \"US East\", \"EUR\"], [0.562104825087786, 20261002, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261002, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261002, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261002, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261002, \"Storage\", \"US East\", \"EUR\"], [0.570002765406072, 20261003, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261003, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261003, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261003, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261003, \"Storage\", \"US East\", \"EUR\"], [0.565531577699184, 20261004, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261004, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261004, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261004, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261004, \"Storage\", \"US East\", \"EUR\"], [0.562611822423041, 20261005, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261005, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261005, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261005, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261005, \"Storage\", \"US East\", \"EUR\"], [0.562615620815754, 20261006, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261006, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261006, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261006, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261006, \"Storage\", \"US East\", \"EUR\"], [0.562619419340193, 20261007, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261007, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261007, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261007, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261007, \"Storage\", \"US East\", \"EUR\"], [0.563942863969206, 20261008, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261008, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261008, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261008, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261008, \"Storage\", \"US East\", \"EUR\"], [0.563689818999768, 20261009, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261009, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261009, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261009, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261009, \"Storage\", \"US East\", \"EUR\"], [0.564024357740283, 20261010, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261010, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261010, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261010, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261010, \"Storage\", \"US East\", \"EUR\"], [0.589841853995025, 20261011, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261011, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261011, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261011, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261011, \"Storage\", \"US East\", \"EUR\"], [0.589754420884252, 20261012, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261012, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261012, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261012, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261012, \"Storage\", \"US East\", \"EUR\"], [0.589742058703601, 20261013, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261013, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261013, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261013, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261013, \"Storage\", \"US East\", \"EUR\"], [0.589758288367391, 20261014, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261014, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261014, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261014, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261014, \"Storage\", \"US East\", \"EUR\"], [0.690518542059959, 20261015, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261015, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261015, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261015, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261015, \"Storage\", \"US East\", \"EUR\"], [0.703950369620025, 20261016, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261016, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261016, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261016, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261016, \"Storage\", \"US East\", \"EUR\"], [0.732513721800149, 20261017, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261017, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261017, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261017, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261017, \"Storage\", \"US East\", \"EUR\"], [0.738088101498187, 20261018, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261018, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261018, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261018, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261018, \"Storage\", \"US East\", \"EUR\"], [0.758512576207817, 20261019, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261019, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261019, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261019, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261019, \"Storage\", \"US East\", \"EUR\"], [0.774495641513468, 20261020, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261020, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261020, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261020, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261020, \"Storage\", \"US East\", \"EUR\"], [0.793096037427784, 20261021, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261021, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261021, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261021, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261021, \"Storage\", \"US East\", \"EUR\"], [0.79311551302433, 20261022, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261022, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261022, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261022, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261022, \"Storage\", \"US East\", \"EUR\"], [0.793689146198333, 20261023, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261023, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261023, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261023, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261023, \"Storage\", \"US East\", \"EUR\"], [0.817326684603691, 20261024, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261024, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261024, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261024, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261024, \"Storage\", \"US East\", \"EUR\"], [0.939204731544555, 20261025, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261025, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261025, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261025, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261025, \"Storage\", \"US East\", \"EUR\"], [1.05023996591955, 20261026, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261026, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261026, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261026, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261026, \"Storage\", \"US East\", \"EUR\"], [0.902906241117716, 20261027, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261027, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261027, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261027, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261027, \"Storage\", \"US East\", \"EUR\"], [0.905666600236595, 20261028, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261028, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261028, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261028, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261028, \"Storage\", \"US East\", \"EUR\"], [0.905662801778018, 20261029, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261029, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261029, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261029, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261029, \"Storage\", \"US East\", \"EUR\"], [0.905656171797514, 20261030, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261030, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261030, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261030, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261030, \"Storage\", \"US East\", \"EUR\"], [0.905671641795933, 20261031, \"Dataverse\", \"EU West\", \"EUR\"], [0.273754838709678, 20261031, \"SQL Database\", \"US East\", \"EUR\"], [0.0, 20261031, \"Service Bus\", \"EU West\", \"EUR\"], [0.283968, 20261031, \"Service Bus\", \"global\", \"EUR\"], [0.00302767416, 20261031, \"Storage\", \"US East\", \"EUR\"]]}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "8622"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

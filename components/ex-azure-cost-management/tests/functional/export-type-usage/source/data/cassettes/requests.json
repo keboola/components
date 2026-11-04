@@ -1,0 +1,76 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.8.0",
+    "recorded_at": "2026-11-04T15:04:15.505288+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 2
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "client_id=REDACTED&client_secret=REDACTED&grant_type=refresh_token&refresh_token=REDACTED",
+        "headers": {
+          "Content-Length": [
+            "1602"
+          ],
+          "content-type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      },
+      "response": {
+        "body": {
+          "string": "{\"token_type\": \"Bearer\", \"scope\": \"https://management.core.windows.net/user_impersonation\", \"expires_in\": 4430, \"ext_expires_in\": 4430, \"access_token\": \"REDACTED\", \"refresh_token\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "4122"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"type\":\"Usage\",\"timeframe\":\"TheLastBillingMonth\",\"dataset\":{\"granularity\":\"None\",\"grouping\":[{\"type\":\"Dimension\",\"name\":\"ServiceName\"},{\"type\":\"Dimension\",\"name\":\"Meter\"}],\"aggregation\":{\"UsageQuantity\":{\"name\":\"UsageQuantity\",\"function\":\"Sum\"}}}}",
+        "headers": {
+          "Content-Length": [
+            "248"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://management.azure.com/subscriptions/REDACTED/providers/Microsoft.CostManagement/query?api-version=2019-11-01"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\": \"subscriptions/REDACTED/providers/Microsoft.CostManagement/query/599ac561-4622-4e72-8694-857b469b792c\", \"name\": \"599ac561-4622-4e72-8694-857b469b792c\", \"type\": \"Microsoft.CostManagement/query\", \"location\": null, \"sku\": null, \"eTag\": null, \"properties\": {\"nextLink\": null, \"columns\": [{\"name\": \"UsageQuantity\", \"type\": \"Number\"}, {\"name\": \"ServiceName\", \"type\": \"String\"}, {\"name\": \"Meter\", \"type\": \"String\"}, {\"name\": \"Currency\", \"type\": \"String\"}], \"rows\": [[10.4203761710165, \"Dataverse\", \"File Capacity Data Stored\", \"EUR\"], [1.0310392813e-05, \"Dataverse\", \"Log Capacity Data Stored\", \"EUR\"], [83.2, \"SQL Database\", \"General Purpose Data Stored\", \"EUR\"], [744.0, \"Service Bus\", \"Standard Base Unit\", \"EUR\"], [0.000125, \"Service Bus\", \"Standard Messaging Operations\", \"EUR\"], [0.002232, \"Storage\", \"Hot LRS Data Stored\", \"EUR\"], [0.707544, \"Storage\", \"Premium LRS Data Stored\", \"EUR\"]]}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "865"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

@@ -1,0 +1,76 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.8.0",
+    "recorded_at": "2026-11-04T15:00:01.577649+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 2
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "client_id=REDACTED&client_secret=REDACTED&grant_type=refresh_token&refresh_token=REDACTED",
+        "headers": {
+          "Content-Length": [
+            "1602"
+          ],
+          "content-type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      },
+      "response": {
+        "body": {
+          "string": "{\"token_type\": \"Bearer\", \"scope\": \"https://management.core.windows.net/user_impersonation\", \"expires_in\": 4177, \"ext_expires_in\": 4177, \"access_token\": \"REDACTED\", \"refresh_token\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "4130"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"type\":\"ActualCost\",\"timeframe\":\"WeekToDate\",\"dataset\":{\"granularity\":\"Daily\",\"grouping\":[{\"type\":\"Dimension\",\"name\":\"ServiceName\"}],\"aggregation\":{\"Cost\":{\"name\":\"Cost\",\"function\":\"Sum\"}}}}",
+        "headers": {
+          "Content-Length": [
+            "191"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://management.azure.com/subscriptions/96fd974a-1234-1234-1234-0fd17d33e82d/providers/Microsoft.CostManagement/query?api-version=2019-11-01"
+      },
+      "response": {
+        "body": {
+          "string": "{\"error\":{\"code\":\"SubscriptionNotFound\",\"message\":\"The subscription '96fd974a-1234-1234-1234-0fd17d33e82d' could not be found.\"}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "129"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 404,
+          "message": "Not Found"
+        }
+      }
+    }
+  ],
+  "version": 1
+}
