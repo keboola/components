@@ -3,7 +3,7 @@
     "db": {
       "#connectionString": "%env(string:CONNECTION_STRING)%"
     },
-    "table": "inc-fetching",
+    "table": "incfetching",
     "output": "output",
     "mode": "mapping",
     "mapping": {

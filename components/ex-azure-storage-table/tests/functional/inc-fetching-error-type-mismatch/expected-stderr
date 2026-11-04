@@ -1,1 +1,1 @@
-Incremental column type mismatch: "Edm.Int64" and "Edm.String" types found.
+Incremental column type mismatch: "Edm.Int32" and "Edm.String" types found.

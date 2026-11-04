@@ -135,6 +135,14 @@ The proxy does not freeze time: a request that carries today's date will not mat
 keeps only three response headers: add the ones the client reads (`etag` for S3 multipart, `location` for async
 polls) with `additional_safe_headers`. XML answers (AWS STS) need `BodyPatternSanitizer` (keboola.vcr 0.9+).
 
+### Emulators instead of recordings
+
+When the vendor ships an official emulator, run the tests against it in the folder's Docker Compose stack instead of
+recording: no credentials, and set-up writes (fixture uploads) work too. Pin the emulator image to an exact version
+and run CI on an internal network. Example: `components/ex-azure-storage-table` (Azurite for Azure Table storage,
+service `tests`). Where the emulator differs from the real service, fix the test input or expected output and say
+why in the PR; never change `src/` for it.
+
 ## Rules
 
 - Tests that need live credentials or paid services stay out of `verify`. Use VCR cassettes

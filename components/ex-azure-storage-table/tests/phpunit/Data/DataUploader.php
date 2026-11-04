@@ -12,7 +12,6 @@ use MicrosoftAzure\Storage\Table\Models\EdmType;
 use MicrosoftAzure\Storage\Common\Exceptions\ServiceException;
 use MicrosoftAzure\Storage\Table\Internal\ITable;
 use MicrosoftAzure\Storage\Table\Models\Entity;
-use MicrosoftAzure\Storage\Table\Models\BatchOperations;
 use MicrosoftAzure\Storage\Table\TableRestProxy;
 use Symfony\Component\Finder\Finder;
 use Keboola\Csv\CsvReader;
@@ -46,34 +45,31 @@ class DataUploader
         $header = $csvReader->getHeader();
         $csvIterator->next(); // skip header
 
-        $batch = new BatchOperations();
+        // One request per row, not a batch: the Azurite emulator cannot parse this SDK's batch requests.
         foreach ($csvIterator as $row) {
-            $batch->addInsertOrReplaceEntity($tableName, $this->rowToEntity($row, $header));
+            $this->client->insertOrReplaceEntity($tableName, $this->rowToEntity($row, $header));
         }
-        $this->client->batch($batch);
         echo "OK\n";
     }
 
     public function uploadBigTable(): void
     {
-        $tableName = 'big-table';
+        $tableName = 'bigtable';
         $this->createTable($tableName);
 
         printf('Inserting rows to "%s" ... ', $tableName);
         $entities = $this->generateEntities();
-        $batchSize = 1000;
-        $batchIndex = 1;
+        $rowsPerPartition = 1000;
+        $partitionIndex = 1;
         while ($entities->valid()) {
-            $batch = new BatchOperations();
-            for ($i = 0; $i < $batchSize && $entities->valid(); $i++) {
+            for ($i = 0; $i < $rowsPerPartition && $entities->valid(); $i++) {
                 /** @var Entity $entity */
                 $entity = $entities->current();
-                $entity->setPartitionKey($entity->getPartitionKey() . '_' . $batchIndex);
-                $batch->addInsertOrReplaceEntity($tableName, $entity);
+                $entity->setPartitionKey($entity->getPartitionKey() . '_' . $partitionIndex);
+                $this->client->insertOrReplaceEntity($tableName, $entity);
                 $entities->next();
             }
-            $this->client->batch($batch);
-            $batchIndex++;
+            $partitionIndex++;
             echo '+';
         }
 

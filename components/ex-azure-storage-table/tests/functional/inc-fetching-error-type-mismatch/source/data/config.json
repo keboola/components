@@ -3,7 +3,7 @@
     "db": {
       "#connectionString": "%env(string:CONNECTION_STRING)%"
     },
-    "table": "types-mismatch",
+    "table": "typesmismatch",
     "output": "output",
     "mode": "mapping",
     "mapping": {

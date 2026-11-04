@@ -1,4 +1,3 @@
-version: '3'
 services:
   dev:
     build: .
@@ -7,3 +6,31 @@ services:
     volumes:
       - ./:/code
       - ./data:/data
+
+  # Azure Table storage emulator, so the tests need no Azure account. In memory: every run starts empty.
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.37.0
+    command: azurite-table --tableHost 0.0.0.0 --tablePort 10002 --inMemoryPersistence --disableTelemetry
+    environment:
+      # The SDK folds the batch Content-Type header over two lines; Azure accepts that, Node's strict parser does not.
+      NODE_OPTIONS: --insecure-http-parser
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "10002"]
+      interval: 2s
+      retries: 30
+
+  # Lint, unit and datadir tests against Azurite: `docker compose run --rm tests`
+  # The seed script creates the fixture tables first. A real account: set CONNECTION_STRING (see .env.dist).
+  tests:
+    build: .
+    depends_on:
+      azurite:
+        condition: service_healthy
+    environment:
+      # Azurite's public development account and key (documented by Microsoft, not a secret).
+      CONNECTION_STRING: ${CONNECTION_STRING:-DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;TableEndpoint=http://azurite:10002/devstoreaccount1;}
+      # The emulator's account with a wrong key: the case error-bad-connection-string-2 expects 403 Forbidden.
+      WRONG_KEY_CONNECTION_STRING: DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=INVALID;TableEndpoint=http://azurite:10002/devstoreaccount1;
+    volumes:
+      - ./tests:/code/tests
+    command: sh -c "php tests/phpunit/Data/upload.php && composer ci"
