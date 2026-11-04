@@ -12,7 +12,8 @@ sh tests/install-deps.sh
 scaffold() {
     definitions="$1"
     shift
-    python -m keboola.datadirtest scaffold --definitions "$definitions" --output tests/functional \
+    # Absolute output path: the component reads KBC_DATADIR, which is always absolute on the platform.
+    python -m keboola.datadirtest scaffold --definitions "$definitions" --output "$PWD/tests/functional" \
         --component tests/vcr_entry.py --input-files tests/setup/input_files --db-driver none "$@"
 }
 
