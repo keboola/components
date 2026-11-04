@@ -1,0 +1,27 @@
+{
+  "$comment": "Recording proxy config (keboola.vcr.proxy). secret_env: the Storage tokens of both test stacks. The Storage API 'prepare file' answer carries temporary S3 credentials (AWS stack) or an Azure Blob SAS (Azure stack), and signed file URLs: their secret parts are redacted in requests and answers alike, so replay still matches. The token check answer names the person who created the test token: removed (the component reads only owner and bucketPermissions). Storage error answers keep their 'code'. The S3 multipart upload needs each part's ETag. Uploaded file bodies are gzip with a timestamp, so their bytes are not matched.",
+  "secret_env": ["KBC_TEST_TOKEN_AWS", "KBC_TEST_TOKEN_AZURE"],
+  "sanitizers": [
+    {
+      "class": "DefaultSanitizer",
+      "sensitive_fields": [
+        "access_token", "refresh_token", "id_token", "client_id", "client_secret", "client_assertion", "password",
+        "token", "AccessKeyId", "SecretAccessKey", "SessionToken"
+      ],
+      "additional_safe_headers": ["etag"]
+    },
+    {
+      "class": "BodyFieldSanitizer",
+      "fields": ["adminOwner", "actor", "creatorToken", "email"],
+      "urls": ["connection.*/v2/storage/tokens/verify"]
+    },
+    {
+      "class": "QueryParamSanitizer",
+      "parameters": ["X-Amz-Signature", "X-Amz-Credential", "X-Amz-Security-Token", "sig"],
+      "replacement": "REDACTED"
+    }
+  ],
+  "match": {
+    "ignore_body": ["*.amazonaws.com/*", "*.blob.core.windows.net/*"]
+  }
+}

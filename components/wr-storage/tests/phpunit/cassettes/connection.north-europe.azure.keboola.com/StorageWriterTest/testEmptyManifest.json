@@ -1,0 +1,557 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.1",
+    "recorded_at": "2026-11-04T16:54:03.947117+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 20
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.north-europe.azure.keboola.com/v2/storage/buckets/in.c-test-wr-storage/tables"
+      },
+      "response": {
+        "body": {
+          "string": "[{\"uri\":\"https:\\/\\/connection.north-europe.azure.keboola.com\\/v2\\/storage\\/tables\\/in.c-test-wr-storage.some-table-5\",\"id\":\"in.c-test-wr-storage.some-table-5\",\"name\":\"some-table-5\",\"displayName\":\"some-table-5\",\"transactional\":false,\"primaryKey\":[],\"indexType\":null,\"indexKey\":[],\"distributionType\":null,\"distributionKey\":[],\"syntheticPrimaryKeyEnabled\":false,\"created\":\"2026-11-04T17:53:39+0100\",\"lastImportDate\":\"2026-11-04T17:54:00+0100\",\"lastChangeDate\":\"2026-11-04T17:54:00+0100\",\"rowsCount\":5,\"dataSizeBytes\":1024,\"isAlias\":false,\"isAliasable\":true,\"isTyped\":false,\"isDescriptionSystemManaged\":true,\"timestampType\":\"MANAGED\",\"tableType\":\"table\",\"path\":\"\\/323590-some-table-5\",\"attributes\":[],\"metadata\":[]}]"
+        },
+        "headers": {
+          "Content-Length": [
+            "401"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "DELETE",
+        "uri": "https://connection.north-europe.azure.keboola.com/v2/storage/tables/in.c-test-wr-storage.some-table-5"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {},
+        "status": {
+          "code": 204,
+          "message": "No Content"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.north-europe.azure.keboola.com/v2/storage/tokens/verify"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\": \"13847852\", \"created\": \"2026-11-04T10:20:26+0100\", \"refreshed\": \"2026-11-04T10:20:26+0100\", \"description\": \"CI wr-storage target bucket\", \"uri\": \"https://connection.north-europe.azure.keboola.com/v2/storage/tokens/13847852\", \"isMasterToken\": false, \"canManageBuckets\": false, \"canManageTokens\": false, \"canReadAllFileUploads\": false, \"canPurgeTrash\": false, \"canManageProtectedDefaultBranch\": false, \"canCreateJobs\": false, \"canReadAllProjectEvents\": false, \"canManageDevBranches\": false, \"expires\": null, \"isExpired\": false, \"isDisabled\": false, \"dailyCapacity\": 5, \"creatorToken\": \"REDACTED\", \"actor\": \"REDACTED\", \"bucketPermissions\": {\"in.c-test-wr-storage\": \"write\"}, \"owner\": {\"id\": 3820, \"name\": \"[ci] components testing - snowflake\", \"type\": \"production\", \"region\": \"eu-west-1\", \"created\": \"2021-09-01T11:12:00+0200\", \"expires\": null, \"features\": [\"new-transformations-only\", \"storage-types\", \"queuev2\", \"input-mapping-read-only-storage\", \"new-native-types\", \"snowflake-network-policy-project\", \"legacy-service-migrated\", \"job-queue-no-dind\", \"project-user-migrated\", \"storage-branches\", \"block-shared-snowflake-access\", \"branches-merge-requests\", \"data-apps-storage-workspace\", \"snowflake-persisted-alias-views\", \"flow-migration-batch2\", \"native-types_timestamp-bc\"], \"dataSizeBytes\": 8704, \"rowsCount\": 29, \"hasMysql\": false, \"hasSynapse\": false, \"hasSnowflake\": true, \"hasExasol\": false, \"hasTeradata\": false, \"hasBigquery\": false, \"defaultBackend\": \"snowflake\", \"hasTryModeOn\": \"0\", \"limits\": {\"components.jobsParallelism\": {\"name\": \"components.jobsParallelism\", \"value\": 10}, \"goodData.dataSizeBytes\": {\"name\": \"goodData.dataSizeBytes\", \"value\": 1000000000}, \"goodData.demoTokenEnabled\": {\"name\": \"goodData.demoTokenEnabled\", \"value\": 1}, \"goodData.prodTokenEnabled\": {\"name\": \"goodData.prodTokenEnabled\", \"value\": 0}, \"goodData.usersCount\": {\"name\": \"goodData.usersCount\", \"value\": 30}, \"kbc.adminsCount\": {\"name\": \"kbc.adminsCount\", \"value\": 10}, \"kbc.extractorsCount\": {\"name\": \"kbc.extractorsCount\", \"value\": 0}, \"kbc.monthlyProjectPowerLimit\": {\"name\": \"kbc.monthlyProjectPowerLimit\", \"value\": 50}, \"kbc.writersCount\": {\"name\": \"kbc.writersCount\", \"value\": 0}, \"storage.dataSizeBytes\": {\"name\": \"storage.dataSizeBytes\", \"value\": 50000000000}, \"storage.jobsParallelism\": {\"name\": \"storage.jobsParallelism\", \"value\": 10}}, \"metrics\": {\"kbc.adminsCount\": {\"name\": \"kbc.adminsCount\", \"value\": 1}, \"orchestrations.count\": {\"name\": \"orchestrations.count\", \"value\": 0}, \"storage.dataSizeBytes\": {\"name\": \"storage.dataSizeBytes\", \"value\": 8704}, \"storage.rowsCount\": {\"name\": \"storage.rowsCount\", \"value\": 29}}, \"isDisabled\": false, \"billedMonthlyPrice\": null, \"dataRetentionTimeInDays\": 7, \"assignedBackends\": [\"snowflake\"], \"timezone\": null, \"isBYODB\": false, \"usersCount\": 1, \"fileStorageProvider\": \"azure\"}, \"isBYODB\": false, \"organization\": {\"id\": \"233\", \"created\": \"2020-10-21T11:45:08+02:00\"}, \"adminOwner\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "1266"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.north-europe.azure.keboola.com/v2/storage/tables/in.c-test-wr-storage.some-table-6"
+      },
+      "response": {
+        "body": {
+          "string": "{\"error\":\"The table \\\"some-table-6\\\" was not found in the bucket \\\"in.c-test-wr-storage\\\" in the project \\\"3820\\\"\",\"exceptionId\":\"com-keboola-azure-north-europe-connection-6e019aa87d8dd6efc7864c4f7ff07d12\",\"code\":\"storage.tables.notFound\",\"uuid\":\"018d9f04-c5fc-7b36-a04f-6e7efb0aac1e\",\"params\":[],\"exceptionDetailUrl\":\"https:\\/\\/connection.north-europe.azure.keboola.com\\/exception\\/018d9f04-c5fc-7b36-a04f-6e7efb0aac1e\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "421"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 404,
+          "message": "Not Found"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"isPublic\":false,\"isPermanent\":false,\"isEncrypted\":true,\"isSliced\":false,\"notify\":false,\"name\":\"some-table-6.gz\",\"sizeBytes\":71,\"tags\":[\"file-import\"],\"federationToken\":true}",
+        "headers": {
+          "Content-Length": [
+            "175"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://connection.north-europe.azure.keboola.com/v2/storage/files/prepare"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":184217123,\"created\":\"2026-11-04T17:54:06+0100\",\"isPublic\":false,\"isSliced\":false,\"isEncrypted\":true,\"name\":\"some_table_6.gz\",\"fileType\":\"csv\",\"url\":\"https:\\/\\/kbcfshc7chguaeh2km.blob.core.windows.net\\/exp-15-files-3820-184217123-2026-11-04\\/some_table_6.gz?sv=2017-11-09\\u0026sr=c\\u0026st=2026-11-04T16:54:06Z\\u0026se=2026-11-05T04:54:06Z\\u0026sp=rl\\u0026sig=REDACTED\",\"provider\":\"azure\",\"region\":\"eu-west-1\",\"sizeBytes\":71,\"tags\":[\"file-import\"],\"maxAgeDays\":15,\"runId\":null,\"runIds\":[],\"creatorToken\":{\"id\":13847852,\"description\":\"CI wr-storage target bucket\"},\"absUploadParams\":{\"blobName\":\"some_table_6.gz\",\"accountName\":\"kbcfshc7chguaeh2km\",\"container\":\"exp-15-files-3820-184217123-2026-11-04\",\"absCredentials\":{\"SASConnectionString\":\"BlobEndpoint=https:\\/\\/kbcfshc7chguaeh2km.blob.core.windows.net;SharedAccessSignature=sv=2017-11-09\\u0026sr=c\\u0026st=2026-11-04T16:54:06Z\\u0026se=2026-11-05T04:54:06Z\\u0026sp=rwl\\u0026sig=REDACTED\",\"expiration\":\"2026-11-05T05:54:06+0100\"}}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "639"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "H4sICC1j62oAA3NvbWUtdGFibGUtNgBTykxR0lHKS8xNVeJSMgQynRKLgCwjIMs7PzkjKRHIMQZy3PLzlbgA+0cwoi0AAAA=",
+        "body_encoding": "base64",
+        "headers": {
+          "Content-Length": [
+            "71"
+          ],
+          "Content-Type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "PUT",
+        "uri": "https://kbcfshc7chguaeh2km.blob.core.windows.net/exp-15-files-3820-184217123-2026-11-04/some_table_6.gz?comp=block&blockid=MDAwMDE%3D&sv=2017-11-09&sr=c&st=2026-11-04T16:54:06Z&se=2026-11-05T04:54:06Z&sp=rwl&sig=REDACTED"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {
+          "Content-Length": [
+            "0"
+          ]
+        },
+        "status": {
+          "code": 201,
+          "message": "Created"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<BlockList>\n <Uncommitted>MDAwMDE=</Uncommitted>\n</BlockList>\n",
+        "headers": {
+          "Content-Length": [
+            "101"
+          ],
+          "Content-Type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "PUT",
+        "uri": "https://kbcfshc7chguaeh2km.blob.core.windows.net/exp-15-files-3820-184217123-2026-11-04/some_table_6.gz?comp=blocklist&sv=2017-11-09&sr=c&st=2026-11-04T16:54:06Z&se=2026-11-05T04:54:06Z&sp=rwl&sig=REDACTED"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {
+          "Content-Length": [
+            "0"
+          ],
+          "ETag": [
+            "\"0x8DF3A943DBAFE18\""
+          ]
+        },
+        "status": {
+          "code": 201,
+          "message": "Created"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"bucketId\":\"in.c-test-wr-storage\",\"name\":\"some-table-6\",\"delimiter\":\",\",\"enclosure\":\"\\\"\",\"escapedBy\":\"\",\"primaryKey\":\"\",\"distributionKey\":null,\"transactional\":false,\"columns\":null,\"syntheticPrimaryKeyEnabled\":null,\"dataFileId\":184217123}",
+        "headers": {
+          "Content-Length": [
+            "238"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://connection.north-europe.azure.keboola.com/v2/storage/buckets/in.c-test-wr-storage/tables-async"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":70091638,\"status\":\"waiting\",\"url\":\"https:\\/\\/connection.north-europe.azure.keboola.com\\/v2\\/storage\\/jobs\\/70091638\",\"tableId\":null,\"operationName\":\"tableCreate\",\"operationParams\":{\"queue\":\"main\",\"params\":{\"name\":\"some-table-6\",\"source\":[],\"indexKey\":\"\",\"delimiter\":\",\",\"enclosure\":\"\\u0022\",\"indexType\":null,\"primaryKey\":\"\",\"timestampType\":\"MANAGED\",\"distributionKey\":\"\",\"distributionType\":null,\"syntheticPrimaryKeyEnabled\":false},\"source\":{\"type\":\"file\",\"fileId\":184217123},\"backendConfiguration\":[]},\"createdTime\":\"2026-11-04T17:54:07+0100\",\"startTime\":null,\"endTime\":null,\"runId\":\"01m6kqpwjpk7g2k8zacxz0ntj5\",\"results\":null,\"creatorToken\":{\"id\":\"13847852\",\"description\":\"CI wr-storage target bucket\"},\"actor\":{\"type\":\"token\",\"id\":\"13847852\",\"name\":\"CI wr-storage target bucket\",\"adminId\":null},\"metrics\":{\"inCompressed\":false,\"inBytes\":0,\"inBytesUncompressed\":0,\"outCompressed\":false,\"outBytes\":0,\"outBytesUncompressed\":0}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "543"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 202,
+          "message": "Accepted"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.north-europe.azure.keboola.com/v2/storage/jobs/70091638"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":70091638,\"status\":\"processing\",\"url\":\"https:\\/\\/connection.north-europe.azure.keboola.com\\/v2\\/storage\\/jobs\\/70091638\",\"tableId\":null,\"operationName\":\"tableCreate\",\"operationParams\":{\"queue\":\"main\",\"params\":{\"name\":\"some-table-6\",\"source\":[],\"indexKey\":\"\",\"delimiter\":\",\",\"enclosure\":\"\\u0022\",\"indexType\":null,\"primaryKey\":\"\",\"timestampType\":\"MANAGED\",\"distributionKey\":\"\",\"distributionType\":null,\"syntheticPrimaryKeyEnabled\":false},\"source\":{\"type\":\"file\",\"fileId\":184217123},\"backendConfiguration\":[]},\"createdTime\":\"2026-11-04T17:54:07+0100\",\"startTime\":\"2026-11-04T17:54:07+0100\",\"endTime\":null,\"runId\":\"01m6kqpwjpk7g2k8zacxz0ntj5\",\"results\":null,\"creatorToken\":{\"id\":\"13847852\",\"description\":\"CI wr-storage target bucket\"},\"actor\":{\"type\":\"token\",\"id\":\"13847852\",\"name\":\"CI wr-storage target bucket\",\"adminId\":null},\"metrics\":{\"inCompressed\":false,\"inBytes\":0,\"inBytesUncompressed\":0,\"outCompressed\":false,\"outBytes\":0,\"outBytesUncompressed\":0}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "542"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.north-europe.azure.keboola.com/v2/storage/jobs/70091638"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":70091638,\"status\":\"processing\",\"url\":\"https:\\/\\/connection.north-europe.azure.keboola.com\\/v2\\/storage\\/jobs\\/70091638\",\"tableId\":null,\"operationName\":\"tableCreate\",\"operationParams\":{\"queue\":\"main\",\"params\":{\"name\":\"some-table-6\",\"source\":[],\"indexKey\":\"\",\"delimiter\":\",\",\"enclosure\":\"\\u0022\",\"indexType\":null,\"primaryKey\":\"\",\"timestampType\":\"MANAGED\",\"distributionKey\":\"\",\"distributionType\":null,\"syntheticPrimaryKeyEnabled\":false},\"source\":{\"type\":\"file\",\"fileId\":184217123},\"backendConfiguration\":[]},\"createdTime\":\"2026-11-04T17:54:07+0100\",\"startTime\":\"2026-11-04T17:54:07+0100\",\"endTime\":null,\"runId\":\"01m6kqpwjpk7g2k8zacxz0ntj5\",\"results\":null,\"creatorToken\":{\"id\":\"13847852\",\"description\":\"CI wr-storage target bucket\"},\"actor\":{\"type\":\"token\",\"id\":\"13847852\",\"name\":\"CI wr-storage target bucket\",\"adminId\":null},\"metrics\":{\"inCompressed\":false,\"inBytes\":0,\"inBytesUncompressed\":0,\"outCompressed\":false,\"outBytes\":0,\"outBytesUncompressed\":0}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "542"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.north-europe.azure.keboola.com/v2/storage/jobs/70091638"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":70091638,\"status\":\"success\",\"url\":\"https:\\/\\/connection.north-europe.azure.keboola.com\\/v2\\/storage\\/jobs\\/70091638\",\"tableId\":null,\"operationName\":\"tableCreate\",\"operationParams\":{\"queue\":\"main\",\"params\":{\"name\":\"some-table-6\",\"source\":[],\"indexKey\":\"\",\"delimiter\":\",\",\"enclosure\":\"\\u0022\",\"indexType\":null,\"primaryKey\":\"\",\"timestampType\":\"MANAGED\",\"distributionKey\":\"\",\"distributionType\":null,\"syntheticPrimaryKeyEnabled\":false},\"source\":{\"type\":\"file\",\"fileId\":184217123},\"backendConfiguration\":[]},\"createdTime\":\"2026-11-04T17:54:07+0100\",\"startTime\":\"2026-11-04T17:54:07+0100\",\"endTime\":\"2026-11-04T17:54:14+0100\",\"runId\":\"01m6kqpwjpk7g2k8zacxz0ntj5\",\"results\":{\"id\":\"in.c-test-wr-storage.some-table-6\",\"uri\":\"https:\\/\\/connection.north-europe.azure.keboola.com\\/v2\\/storage\\/tables\\/in.c-test-wr-storage.some-table-6\",\"name\":\"some-table-6\",\"path\":\"\\/323590-some-table-6\",\"columns\":[\"id\",\"name\"],\"created\":\"2026-11-04T17:54:09+0100\",\"isAlias\":false,\"isTyped\":false,\"indexKey\":[],\"indexType\":null,\"rowsCount\":3,\"tableType\":\"table\",\"primaryKey\":[],\"displayName\":\"some-table-6\",\"isAliasable\":true,\"dataSizeBytes\":1024,\"timestampType\":\"MANAGED\",\"transactional\":false,\"lastChangeDate\":null,\"lastImportDate\":\"2026-11-04T17:54:14+0100\",\"distributionKey\":[],\"distributionType\":null,\"isDescriptionSystemManaged\":true,\"syntheticPrimaryKeyEnabled\":false},\"creatorToken\":{\"id\":\"13847852\",\"description\":\"CI wr-storage target bucket\"},\"actor\":{\"type\":\"token\",\"id\":\"13847852\",\"name\":\"CI wr-storage target bucket\",\"adminId\":null},\"metrics\":{\"inCompressed\":true,\"inBytes\":71,\"inBytesUncompressed\":0,\"outCompressed\":false,\"outBytes\":0,\"outBytesUncompressed\":0}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "751"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"isPublic\":false,\"isPermanent\":false,\"isEncrypted\":true,\"isSliced\":false,\"notify\":false,\"name\":\"some-table-6.gz\",\"sizeBytes\":71,\"tags\":[\"table-import\"],\"federationToken\":true}",
+        "headers": {
+          "Content-Length": [
+            "176"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://connection.north-europe.azure.keboola.com/v2/storage/files/prepare"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":184217128,\"created\":\"2026-11-04T17:54:14+0100\",\"isPublic\":false,\"isSliced\":false,\"isEncrypted\":true,\"name\":\"some_table_6.gz\",\"fileType\":\"csv\",\"url\":\"https:\\/\\/kbcfshc7chguaeh2km.blob.core.windows.net\\/exp-15-files-3820-184217128-2026-11-04\\/some_table_6.gz?sv=2017-11-09\\u0026sr=c\\u0026st=2026-11-04T16:54:14Z\\u0026se=2026-11-05T04:54:14Z\\u0026sp=rl\\u0026sig=REDACTED\",\"provider\":\"azure\",\"region\":\"eu-west-1\",\"sizeBytes\":71,\"tags\":[\"table-import\"],\"maxAgeDays\":15,\"runId\":null,\"runIds\":[],\"creatorToken\":{\"id\":13847852,\"description\":\"CI wr-storage target bucket\"},\"absUploadParams\":{\"blobName\":\"some_table_6.gz\",\"accountName\":\"kbcfshc7chguaeh2km\",\"container\":\"exp-15-files-3820-184217128-2026-11-04\",\"absCredentials\":{\"SASConnectionString\":\"BlobEndpoint=https:\\/\\/kbcfshc7chguaeh2km.blob.core.windows.net;SharedAccessSignature=sv=2017-11-09\\u0026sr=c\\u0026st=2026-11-04T16:54:14Z\\u0026se=2026-11-05T04:54:14Z\\u0026sp=rwl\\u0026sig=REDACTED\",\"expiration\":\"2026-11-05T05:54:14+0100\"}}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "647"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "H4sICC1j62oAA3NvbWUtdGFibGUtNgBTykxR0lHKS8xNVeJSMgQynRKLgCwjIMs7PzkjKRHIMQZy3PLzlbgA+0cwoi0AAAA=",
+        "body_encoding": "base64",
+        "headers": {
+          "Content-Length": [
+            "71"
+          ],
+          "Content-Type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "PUT",
+        "uri": "https://kbcfshc7chguaeh2km.blob.core.windows.net/exp-15-files-3820-184217128-2026-11-04/some_table_6.gz?comp=block&blockid=MDAwMDE%3D&sv=2017-11-09&sr=c&st=2026-11-04T16:54:14Z&se=2026-11-05T04:54:14Z&sp=rwl&sig=REDACTED"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {
+          "Content-Length": [
+            "0"
+          ]
+        },
+        "status": {
+          "code": 201,
+          "message": "Created"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<BlockList>\n <Uncommitted>MDAwMDE=</Uncommitted>\n</BlockList>\n",
+        "headers": {
+          "Content-Length": [
+            "101"
+          ],
+          "Content-Type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "PUT",
+        "uri": "https://kbcfshc7chguaeh2km.blob.core.windows.net/exp-15-files-3820-184217128-2026-11-04/some_table_6.gz?comp=blocklist&sv=2017-11-09&sr=c&st=2026-11-04T16:54:14Z&se=2026-11-05T04:54:14Z&sp=rwl&sig=REDACTED"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {
+          "Content-Length": [
+            "0"
+          ],
+          "ETag": [
+            "\"0x8DF3A94425CFD09\""
+          ]
+        },
+        "status": {
+          "code": 201,
+          "message": "Created"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "delimiter=%2C&enclosure=%22&escapedBy=&dataFileId=184217128&incremental=0",
+        "headers": {
+          "Content-Length": [
+            "73"
+          ],
+          "Content-Type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://connection.north-europe.azure.keboola.com/v2/storage/tables/in.c-test-wr-storage.some-table-6/import-async"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":70091640,\"status\":\"waiting\",\"url\":\"https:\\/\\/connection.north-europe.azure.keboola.com\\/v2\\/storage\\/jobs\\/70091640\",\"tableId\":\"in.c-test-wr-storage.some-table-6\",\"operationName\":\"tableImport\",\"operationParams\":{\"queue\":\"main\",\"params\":{\"source\":[],\"columns\":[],\"delimiter\":\",\",\"enclosure\":\"\\u0022\",\"incremental\":false,\"withoutHeaders\":false,\"ignoredLinesCount\":0,\"treatValuesAsNull\":[\"\"],\"useTimestampFromSource\":false},\"source\":{\"type\":\"file\",\"fileId\":184217128}},\"createdTime\":\"2026-11-04T17:54:15+0100\",\"startTime\":null,\"endTime\":null,\"runId\":\"01m6kqq45szvagn1kqvnbtx041\",\"results\":null,\"creatorToken\":{\"id\":\"13847852\",\"description\":\"CI wr-storage target bucket\"},\"actor\":{\"type\":\"token\",\"id\":\"13847852\",\"name\":\"CI wr-storage target bucket\",\"adminId\":null},\"metrics\":{\"inCompressed\":false,\"inBytes\":0,\"inBytesUncompressed\":0,\"outCompressed\":false,\"outBytes\":0,\"outBytesUncompressed\":0}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "921"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 202,
+          "message": "Accepted"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.north-europe.azure.keboola.com/v2/storage/jobs/70091640"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":70091640,\"status\":\"processing\",\"url\":\"https:\\/\\/connection.north-europe.azure.keboola.com\\/v2\\/storage\\/jobs\\/70091640\",\"tableId\":\"in.c-test-wr-storage.some-table-6\",\"operationName\":\"tableImport\",\"operationParams\":{\"queue\":\"main\",\"params\":{\"source\":[],\"columns\":[],\"delimiter\":\",\",\"enclosure\":\"\\u0022\",\"incremental\":false,\"withoutHeaders\":false,\"ignoredLinesCount\":0,\"treatValuesAsNull\":[\"\"],\"useTimestampFromSource\":false},\"source\":{\"type\":\"file\",\"fileId\":184217128}},\"createdTime\":\"2026-11-04T17:54:15+0100\",\"startTime\":\"2026-11-04T17:54:15+0100\",\"endTime\":null,\"runId\":\"01m6kqq45szvagn1kqvnbtx041\",\"results\":null,\"creatorToken\":{\"id\":\"13847852\",\"description\":\"CI wr-storage target bucket\"},\"actor\":{\"type\":\"token\",\"id\":\"13847852\",\"name\":\"CI wr-storage target bucket\",\"adminId\":null},\"metrics\":{\"inCompressed\":false,\"inBytes\":0,\"inBytesUncompressed\":0,\"outCompressed\":false,\"outBytes\":0,\"outBytesUncompressed\":0}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "539"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.north-europe.azure.keboola.com/v2/storage/jobs/70091640"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":70091640,\"status\":\"processing\",\"url\":\"https:\\/\\/connection.north-europe.azure.keboola.com\\/v2\\/storage\\/jobs\\/70091640\",\"tableId\":\"in.c-test-wr-storage.some-table-6\",\"operationName\":\"tableImport\",\"operationParams\":{\"queue\":\"main\",\"params\":{\"source\":[],\"columns\":[],\"delimiter\":\",\",\"enclosure\":\"\\u0022\",\"incremental\":false,\"withoutHeaders\":false,\"ignoredLinesCount\":0,\"treatValuesAsNull\":[\"\"],\"useTimestampFromSource\":false},\"source\":{\"type\":\"file\",\"fileId\":184217128}},\"createdTime\":\"2026-11-04T17:54:15+0100\",\"startTime\":\"2026-11-04T17:54:15+0100\",\"endTime\":null,\"runId\":\"01m6kqq45szvagn1kqvnbtx041\",\"results\":null,\"creatorToken\":{\"id\":\"13847852\",\"description\":\"CI wr-storage target bucket\"},\"actor\":{\"type\":\"token\",\"id\":\"13847852\",\"name\":\"CI wr-storage target bucket\",\"adminId\":null},\"metrics\":{\"inCompressed\":false,\"inBytes\":0,\"inBytesUncompressed\":0,\"outCompressed\":false,\"outBytes\":0,\"outBytesUncompressed\":0}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "539"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.north-europe.azure.keboola.com/v2/storage/jobs/70091640"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":70091640,\"status\":\"success\",\"url\":\"https:\\/\\/connection.north-europe.azure.keboola.com\\/v2\\/storage\\/jobs\\/70091640\",\"tableId\":\"in.c-test-wr-storage.some-table-6\",\"operationName\":\"tableImport\",\"operationParams\":{\"queue\":\"main\",\"params\":{\"source\":[],\"columns\":[],\"delimiter\":\",\",\"enclosure\":\"\\u0022\",\"incremental\":false,\"withoutHeaders\":false,\"ignoredLinesCount\":0,\"treatValuesAsNull\":[\"\"],\"useTimestampFromSource\":false},\"source\":{\"type\":\"file\",\"fileId\":184217128}},\"createdTime\":\"2026-11-04T17:54:15+0100\",\"startTime\":\"2026-11-04T17:54:15+0100\",\"endTime\":\"2026-11-04T17:54:21+0100\",\"runId\":\"01m6kqq45szvagn1kqvnbtx041\",\"results\":{\"warnings\":[],\"newColumns\":[],\"transaction\":null,\"totalRowsCount\":3,\"importedColumns\":[\"id\",\"name\"],\"importedRowsCount\":3,\"totalDataSizeBytes\":1024},\"creatorToken\":{\"id\":\"13847852\",\"description\":\"CI wr-storage target bucket\"},\"actor\":{\"type\":\"token\",\"id\":\"13847852\",\"name\":\"CI wr-storage target bucket\",\"adminId\":null},\"metrics\":{\"inCompressed\":true,\"inBytes\":71,\"inBytesUncompressed\":0,\"outCompressed\":false,\"outBytes\":0,\"outBytesUncompressed\":0}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "666"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.north-europe.azure.keboola.com/v2/storage/tables/in.c-test-wr-storage.some-table-6"
+      },
+      "response": {
+        "body": {
+          "string": "{\"uri\":\"https:\\/\\/connection.north-europe.azure.keboola.com\\/v2\\/storage\\/tables\\/in.c-test-wr-storage.some-table-6\",\"id\":\"in.c-test-wr-storage.some-table-6\",\"name\":\"some-table-6\",\"displayName\":\"some-table-6\",\"transactional\":false,\"primaryKey\":[],\"indexType\":null,\"indexKey\":[],\"distributionType\":null,\"distributionKey\":[],\"syntheticPrimaryKeyEnabled\":false,\"created\":\"2026-11-04T17:54:09+0100\",\"lastImportDate\":\"2026-11-04T17:54:21+0100\",\"lastChangeDate\":\"2026-11-04T17:54:21+0100\",\"rowsCount\":3,\"dataSizeBytes\":1024,\"isAlias\":false,\"isAliasable\":true,\"isTyped\":false,\"isDescriptionSystemManaged\":true,\"timestampType\":\"MANAGED\",\"tableType\":\"table\",\"path\":\"\\/323590-some-table-6\",\"columns\":[\"id\",\"name\"],\"columnMetadata\":{},\"attributes\":[],\"metadata\":[],\"bucket\":{\"uri\":\"https:\\/\\/connection.north-europe.azure.keboola.com\\/v2\\/storage\\/buckets\\/in.c-test-wr-storage\",\"id\":\"in.c-test-wr-storage\",\"name\":\"c-test-wr-storage\",\"displayName\":\"test-wr-storage\",\"idBranch\":4169,\"stage\":\"in\",\"description\":\"\",\"tables\":\"https:\\/\\/connection.north-europe.azure.keboola.com\\/v2\\/storage\\/buckets\\/in.c-test-wr-storage\",\"created\":\"2026-11-04T10:20:23+0100\",\"lastChangeDate\":\"2026-11-04T17:54:21+0100\",\"updated\":null,\"isReadOnly\":false,\"dataSizeBytes\":1024,\"rowsCount\":3,\"isMaintenance\":false,\"backend\":\"snowflake\",\"sharing\":null,\"hasExternalSchema\":false,\"databaseName\":\"\",\"path\":\"in.c-test-wr-storage\",\"isSnowflakeSharedDatabase\":false,\"isLinkedBucket\":false,\"color\":null,\"bucketSharingAllowed\":true,\"sharedByActor\":null,\"owner\":null,\"backendPath\":[\"KEBOOLA_3820\",\"in.c-test-wr-storage\"],\"metadata\":[]},\"definition\":{\"primaryKeysNames\":[],\"columns\":[{\"name\":\"id\",\"definition\":{}},{\"name\":\"name\",\"definition\":{}}]},\"createdBy\":null,\"lastUpdatedBy\":null}"
+        },
+        "headers": {
+          "Content-Length": [
+            "717"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.north-europe.azure.keboola.com/v2/storage/tables/in.c-test-wr-storage.some-table-6"
+      },
+      "response": {
+        "body": {
+          "string": "{\"uri\":\"https:\\/\\/connection.north-europe.azure.keboola.com\\/v2\\/storage\\/tables\\/in.c-test-wr-storage.some-table-6\",\"id\":\"in.c-test-wr-storage.some-table-6\",\"name\":\"some-table-6\",\"displayName\":\"some-table-6\",\"transactional\":false,\"primaryKey\":[],\"indexType\":null,\"indexKey\":[],\"distributionType\":null,\"distributionKey\":[],\"syntheticPrimaryKeyEnabled\":false,\"created\":\"2026-11-04T17:54:09+0100\",\"lastImportDate\":\"2026-11-04T17:54:21+0100\",\"lastChangeDate\":\"2026-11-04T17:54:21+0100\",\"rowsCount\":3,\"dataSizeBytes\":1024,\"isAlias\":false,\"isAliasable\":true,\"isTyped\":false,\"isDescriptionSystemManaged\":true,\"timestampType\":\"MANAGED\",\"tableType\":\"table\",\"path\":\"\\/323590-some-table-6\",\"columns\":[\"id\",\"name\"],\"columnMetadata\":{},\"attributes\":[],\"metadata\":[],\"bucket\":{\"uri\":\"https:\\/\\/connection.north-europe.azure.keboola.com\\/v2\\/storage\\/buckets\\/in.c-test-wr-storage\",\"id\":\"in.c-test-wr-storage\",\"name\":\"c-test-wr-storage\",\"displayName\":\"test-wr-storage\",\"idBranch\":4169,\"stage\":\"in\",\"description\":\"\",\"tables\":\"https:\\/\\/connection.north-europe.azure.keboola.com\\/v2\\/storage\\/buckets\\/in.c-test-wr-storage\",\"created\":\"2026-11-04T10:20:23+0100\",\"lastChangeDate\":\"2026-11-04T17:54:21+0100\",\"updated\":null,\"isReadOnly\":false,\"dataSizeBytes\":1024,\"rowsCount\":3,\"isMaintenance\":false,\"backend\":\"snowflake\",\"sharing\":null,\"hasExternalSchema\":false,\"databaseName\":\"\",\"path\":\"in.c-test-wr-storage\",\"isSnowflakeSharedDatabase\":false,\"isLinkedBucket\":false,\"color\":null,\"bucketSharingAllowed\":true,\"sharedByActor\":null,\"owner\":null,\"backendPath\":[\"KEBOOLA_3820\",\"in.c-test-wr-storage\"],\"metadata\":[]},\"definition\":{\"primaryKeysNames\":[],\"columns\":[{\"name\":\"id\",\"definition\":{}},{\"name\":\"name\",\"definition\":{}}]},\"createdBy\":null,\"lastUpdatedBy\":null}"
+        },
+        "headers": {
+          "Content-Length": [
+            "717"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}
