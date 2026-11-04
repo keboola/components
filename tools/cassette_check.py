@@ -13,7 +13,7 @@ Categories (output is `<path>:<line>: <category>`, the matched text is never pri
   local-secret  the literal value of a `#` key from the folder's data/config.json or secrets.json (compared only)
 
 A value counts as redacted when it is empty, only mask characters, or a whole-value placeholder (REDACTED, ***, <token>,
-{{token}}, dummy, PLACEHOLDER_SECRET, your_api_key, ...); a placeholder word inside a longer value does not count. Accepted exceptions: tools/cassettes.allow, one `<path-glob> <category>` per line (fnmatch on
+{{token}}, ${{ secrets.X }}, dummy, PLACEHOLDER_SECRET, your_api_key, ...); a placeholder word inside a longer value does not count. Accepted exceptions: tools/cassettes.allow, one `<path-glob> <category>` per line (fnmatch on
 the repo-relative path, category `*` allows all). Never put pattern text or values in it.
 """
 
@@ -29,7 +29,7 @@ from pathlib import Path
 CATEGORIES = ("auth-header", "secret-key", "private-key", "jwt", "email", "local-secret")
 
 PLACEHOLDER = re.compile(
-    r"^(?:[*xX#._\-\s]*|[*\[\]_\-\s]*redact(?:ed)?[*\[\]_\-\s]*|<[^>]*>|\{\{[^{}]*\}\}|\$\{[^{}]*\}|%\w+%"
+    r"^(?:[*xX#._\-\s]*|[*\[\]_\-\s]*redact(?:ed)?[*\[\]_\-\s]*|<[^>]*>|\$?\{\{[^{}]*\}\}|\$\{[^{}]*\}|%\w+%"
     r"|\[[A-Za-z_ -]{1,20}\]|%env\([^)]*\)%|(?-i:\$\{?[A-Z][A-Z0-9_]*\}?)"
     r"|dummy|fake|placeholder|changeme|token|secret|password|string|test|example|null|none|true|false)$",
     re.I,
