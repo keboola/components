@@ -1,0 +1,11 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.1",
+    "recorded_at": "2026-11-04T15:50:13.962083+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 0
+  },
+  "interactions": [],
+  "version": 1
+}

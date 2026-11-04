@@ -19,3 +19,65 @@ services:
       - UPLOAD_USER_AWS_SECRET_KEY
       - DOWNLOAD_USER_AWS_ACCESS_KEY
       - DOWNLOAD_USER_AWS_SECRET_KEY
+
+  # Recording proxy (keboola.vcr.proxy) for the functional tests. Replay (default) is offline and needs no secrets.
+  # Record: VCR_MODE=record with the test users' keys in the git-ignored .env (see .env.dist). Config: tests/vcr.json.
+  vcr:
+    build:
+      context: tests
+      dockerfile_inline: |
+        FROM python:3.13-slim
+        ARG KEBOOLA_VCR_VERSION
+        RUN pip install --no-cache-dir "keboola.vcr[proxy]==$${KEBOOLA_VCR_VERSION}"
+      args:
+        KEBOOLA_VCR_VERSION: 0.9.1
+    command: python -m keboola.vcr.proxy --config /code/tests/vcr.json --confdir /vcr-ca
+    environment:
+      - VCR_MODE=${VCR_MODE:-replay}
+      - DOWNLOAD_USER_AWS_ACCESS_KEY
+      - DOWNLOAD_USER_AWS_SECRET_KEY
+      - UPLOAD_USER_AWS_ACCESS_KEY
+      - UPLOAD_USER_AWS_SECRET_KEY
+      - KEBOOLA_USER_AWS_ACCESS_KEY
+      - KEBOOLA_USER_AWS_SECRET_KEY
+    volumes:
+      - ./tests:/code/tests
+      - vcr-ca:/vcr-ca
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8081/health')"]
+      interval: 2s
+      retries: 30
+
+  # Unit tests and functional tests through the proxy: `docker compose run --rm tests-vcr`
+  tests-vcr:
+    build: .
+    depends_on:
+      vcr:
+        condition: service_healthy
+    environment:
+      VCR_MODE: ${VCR_MODE:-replay}
+      VCR_CONTROL_URL: http://vcr:8081
+      HTTPS_PROXY: http://vcr:8080
+      HTTP_PROXY: http://vcr:8080
+      NO_PROXY: vcr,localhost,127.0.0.1
+      # The test bucket and project are part of the recorded URLs and outputs, so replay uses the same values.
+      AWS_S3_BUCKET: aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2
+      AWS_REGION: eu-central-1
+      ACCOUNT_ID: "061240556736"
+      ROLE_NAME: s3-extractor-tests
+      KBC_PROJECTID: "6231"
+      KBC_STACKID: connection.keboola.com
+      # Replay only needs non-empty placeholders: the cassettes answer every request.
+      DOWNLOAD_USER_AWS_ACCESS_KEY: ${DOWNLOAD_USER_AWS_ACCESS_KEY:-dummy-download-key}
+      DOWNLOAD_USER_AWS_SECRET_KEY: ${DOWNLOAD_USER_AWS_SECRET_KEY:-dummy-download-secret}
+      UPLOAD_USER_AWS_ACCESS_KEY: ${UPLOAD_USER_AWS_ACCESS_KEY:-dummy-upload-key}
+      UPLOAD_USER_AWS_SECRET_KEY: ${UPLOAD_USER_AWS_SECRET_KEY:-dummy-upload-secret}
+      KEBOOLA_USER_AWS_ACCESS_KEY: ${KEBOOLA_USER_AWS_ACCESS_KEY:-dummy-keboola-key}
+      KEBOOLA_USER_AWS_SECRET_KEY: ${KEBOOLA_USER_AWS_SECRET_KEY:-dummy-keboola-secret}
+    volumes:
+      - ./tests:/code/tests
+      - vcr-ca:/vcr-ca:ro
+    command: sh -c "vendor/bin/vcr-trust-ca && composer tests-phpunit && composer tests-datadir"
+
+volumes:
+  vcr-ca: {}

@@ -1,0 +1,93 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.1",
+    "recorded_at": "2026-11-04T15:50:29.450048+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 3
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "HEAD",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.us-west-2.amazonaws.com/"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ],
+          "x-amz-bucket-region": [
+            "eu-central-1"
+          ]
+        },
+        "status": {
+          "code": 301,
+          "message": "Moved Permanently"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "HEAD",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/file1.csv"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {
+          "Content-Length": [
+            "97"
+          ],
+          "Content-Type": [
+            "text/csv"
+          ],
+          "Last-Modified": [
+            "Wed, 04 Nov 2026 15:49:52 GMT"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/file1.csv"
+      },
+      "response": {
+        "body": {
+          "string": "col1,col2,col3,col4,col5,col6,val1,val2,file\na,b,c,d,e,f,1,2,file1.csv\na,b,c,d,e,f,3,4,file1.csv\n"
+        },
+        "headers": {
+          "Content-Length": [
+            "97"
+          ],
+          "Content-Type": [
+            "text/csv"
+          ],
+          "Last-Modified": [
+            "Wed, 04 Nov 2026 15:49:52 GMT"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

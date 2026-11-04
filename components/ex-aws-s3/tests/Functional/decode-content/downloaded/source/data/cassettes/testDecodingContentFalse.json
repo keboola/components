@@ -1,0 +1,94 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.1",
+    "recorded_at": "2026-11-04T15:50:11.557790+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 3
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "HEAD",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.us-west-2.amazonaws.com/"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ],
+          "x-amz-bucket-region": [
+            "eu-central-1"
+          ]
+        },
+        "status": {
+          "code": 301,
+          "message": "Moved Permanently"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "HEAD",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/snappy-compressed/snappy_compressed_data.orc"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {
+          "Content-Length": [
+            "51"
+          ],
+          "Content-Type": [
+            "hadoop-snappy"
+          ],
+          "Last-Modified": [
+            "Wed, 04 Nov 2026 15:50:07 GMT"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/snappy-compressed/snappy_compressed_data.orc"
+      },
+      "response": {
+        "body": {
+          "encoding": "base64",
+          "string": "McBTb21lIGRhdGEgdG8gYmUgY29tcHJlc3NlZCB1c2luZyBTbmFwcHkgZW5jb2Rpbmcu"
+        },
+        "headers": {
+          "Content-Length": [
+            "51"
+          ],
+          "Content-Type": [
+            "hadoop-snappy"
+          ],
+          "Last-Modified": [
+            "Wed, 04 Nov 2026 15:50:07 GMT"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

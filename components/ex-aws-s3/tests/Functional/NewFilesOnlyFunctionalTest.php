@@ -2,6 +2,8 @@
 
 namespace Keboola\S3ExtractorTest\Functional;
 
+use Keboola\VcrTests\VcrControlClient;
+
 class NewFilesOnlyFunctionalTest extends FunctionalTestCase
 {
     public function testSuccessfulDownloadFromRoot(): void
@@ -39,11 +41,14 @@ class NewFilesOnlyFunctionalTest extends FunctionalTestCase
     public function testSuccessfulDownloadFromFolderUpdated(): void
     {
         $lastModified = self::getS3FileLastModified('folder2/file1.csv');
-        self::s3Client()->putObject([
-            'Bucket' => getenv(self::UPDATE_AWS_S3_BUCKET),
-            'Key' => 'folder2/file1.csv',
-            'Body' => fopen(__DIR__ . '/../_S3InitData/folder2/file1.csv', 'rb+'),
-        ]);
+        // Offline replay: the cassette already lists the updated file
+        if (!VcrControlClient::isReplay()) {
+            self::s3Client()->putObject([
+                'Bucket' => getenv(self::UPDATE_AWS_S3_BUCKET),
+                'Key' => 'folder2/file1.csv',
+                'Body' => fopen(__DIR__ . '/../_S3InitData/folder2/file1.csv', 'rb+'),
+            ]);
+        }
 
         $testDirectory = __DIR__ . '/new-files-only/download-from-updated';
         self::writeInStateFile($testDirectory, ['folder2/file2.csv'], $lastModified);

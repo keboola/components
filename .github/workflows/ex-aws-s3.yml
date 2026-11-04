@@ -1,0 +1,110 @@
+# ex-aws-s3 tests. Pull requests replay the recorded S3 traffic offline (no secrets, no network).
+# Record locally first (docs/testing.md, "PHP components"). This workflow's live and record modes, started by hand
+# (Actions > ex-aws-s3 > Run workflow), use the credentials of the GitHub environment ci-ex-aws-s3, for when they
+# exist nowhere else. Record mode uploads only sanitized cassettes as an artifact; commit them after the cassette
+# check and the validator review.
+name: ex-aws-s3
+on:
+  pull_request:
+    paths:
+      - components/ex-aws-s3/**
+      - .github/workflows/ex-aws-s3.yml
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: replay (offline), live (old live test suite) or record (new cassettes as an artifact)
+        type: choice
+        options: [replay, live, record]
+        default: replay
+  workflow_call:
+    inputs:
+      mode:
+        type: string
+        default: replay
+permissions:
+  contents: read
+concurrency:
+  group: ex-aws-s3-${{ github.ref }}-${{ inputs.mode || 'replay' }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: components/ex-aws-s3
+jobs:
+  replay:
+    if: (inputs.mode || 'replay') == 'replay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker compose build --quiet
+      - name: Lint and static analysis
+        run: docker compose run --rm --no-deps tests-vcr sh -c "composer phplint && composer phpcs && composer phpstan"
+      - name: Unit and functional tests, replayed offline
+        run: |
+          # no route out: every answer must come from a cassette
+          printf 'networks:\n  default:\n    internal: true\n' > "$RUNNER_TEMP/offline.yml"
+          docker compose -f docker-compose.yml -f "$RUNNER_TEMP/offline.yml" run --rm tests-vcr
+      - name: Replay left the cassettes unchanged
+        run: git diff --exit-code -- tests/
+
+  live:
+    if: inputs.mode == 'live' || inputs.mode == 'record'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ci-ex-aws-s3
+    env:
+      # Test bucket, role and users (not secret; the keys' secret halves come from the environment)
+      AWS_S3_BUCKET: aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2
+      AWS_REGION: eu-central-1
+      ACCOUNT_ID: "061240556736"
+      ROLE_NAME: s3-extractor-tests
+      KBC_PROJECTID: "6231"
+      KBC_STACKID: connection.keboola.com
+      KEBOOLA_USER_AWS_ACCESS_KEY: AKIASE4SHFLW5N4SJEPM
+      KEBOOLA_USER_AWS_SECRET_KEY: ${{ secrets.KEBOOLA_USER_AWS_SECRET_KEY }}
+      UPLOAD_USER_AWS_ACCESS_KEY: AKIAQ4QRYXTAC6YNWCEA
+      UPLOAD_USER_AWS_SECRET_KEY: ${{ secrets.UPLOAD_USER_AWS_SECRET_KEY }}
+      DOWNLOAD_USER_AWS_ACCESS_KEY: AKIAQ4QRYXTAKC6A7R4K
+      DOWNLOAD_USER_AWS_SECRET_KEY: ${{ secrets.DOWNLOAD_USER_AWS_SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Live tests
+        if: inputs.mode == 'live'
+        run: |
+          docker build -q -t ex-aws-s3 .
+          docker run --rm -e AWS_S3_BUCKET -e AWS_REGION -e ACCOUNT_ID -e ROLE_NAME -e KBC_PROJECTID -e KBC_STACKID \
+            -e KEBOOLA_USER_AWS_ACCESS_KEY -e KEBOOLA_USER_AWS_SECRET_KEY \
+            -e UPLOAD_USER_AWS_ACCESS_KEY -e UPLOAD_USER_AWS_SECRET_KEY \
+            -e DOWNLOAD_USER_AWS_ACCESS_KEY -e DOWNLOAD_USER_AWS_SECRET_KEY \
+            ex-aws-s3 composer ci
+      - name: Record cassettes through the proxy
+        if: inputs.mode == 'record'
+        run: |
+          find tests/Functional -path '*/cassettes/*.json' -delete
+          rm -f tests/Functional/vcr-last-modified.json
+          docker compose build --quiet
+          VCR_MODE=record docker compose run --rm tests-vcr sh -c "vendor/bin/vcr-trust-ca && composer tests-datadir"
+      - name: No secret value in the recordings
+        id: leak
+        if: always() && inputs.mode == 'record'
+        run: |
+          # values are only compared, never printed
+          for name in KEBOOLA_USER_AWS_ACCESS_KEY KEBOOLA_USER_AWS_SECRET_KEY UPLOAD_USER_AWS_ACCESS_KEY \
+            UPLOAD_USER_AWS_SECRET_KEY DOWNLOAD_USER_AWS_ACCESS_KEY DOWNLOAD_USER_AWS_SECRET_KEY; do
+            value=$(printenv "$name")
+            if [ -n "$value" ] && grep -rqF -e "$value" tests/; then
+              echo "::error::the value of $name is in tests/ after recording; no artifact is uploaded"
+              exit 1
+            fi
+          done
+      - name: Upload sanitized cassettes
+        if: always() && inputs.mode == 'record' && steps.leak.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ex-aws-s3-cassettes
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            components/ex-aws-s3/tests/Functional/**/cassettes/*.json
+            components/ex-aws-s3/tests/Functional/vcr-last-modified.json

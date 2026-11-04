@@ -1,0 +1,21 @@
+{
+    "ApplicationFunctionalTest::testApplicationStateFileNewFilesOnly #1 file1.csv": "1793807392",
+    "ApplicationFunctionalTest::testApplicationStateFileNewFilesOnly #2 file1.csv": "1793807392",
+    "ApplicationFunctionalTest::testApplicationStateNewFilesOnly #1 file1.csv": "1793807392",
+    "LimitFunctionalTest::testLimitNewFilesOnly #1 file1.csv": "1793807392",
+    "LimitFunctionalTest::testLimitNewFilesOnly #2 folder1/file1.csv": "1793807395",
+    "NewFilesOnlyEqualTimestampFunctionalTest::testSuccessfulDownloadFromFolderContinuousl5 #1 no-unique-timestamps/folder2/collision-file1.csv": "1793807403",
+    "NewFilesOnlyEqualTimestampFunctionalTest::testSuccessfulDownloadFromFolderContinuousl5 #2 no-unique-timestamps/folder2/file3/file1.csv": "1793807406",
+    "NewFilesOnlyEqualTimestampFunctionalTest::testSuccessfulDownloadFromFolderContinuousl6 #1 no-unique-timestamps/folder2/file3/file1.csv": "1793807406",
+    "NewFilesOnlyEqualTimestampFunctionalTest::testSuccessfulDownloadFromFolderContinuousl6 #2 no-unique-timestamps/folder2/file3/file1.csv": "1793807406",
+    "NewFilesOnlyEqualTimestampFunctionalTest::testSuccessfulDownloadFromFolderContinuously1 #1 no-unique-timestamps/folder2/collision-file1.csv": "1793807403",
+    "NewFilesOnlyEqualTimestampFunctionalTest::testSuccessfulDownloadFromFolderContinuously2 #1 no-unique-timestamps/folder2/collision-file1.csv": "1793807403",
+    "NewFilesOnlyEqualTimestampFunctionalTest::testSuccessfulDownloadFromFolderContinuously2 #2 no-unique-timestamps/folder2/collision-file1.csv": "1793807403",
+    "NewFilesOnlyEqualTimestampFunctionalTest::testSuccessfulDownloadFromFolderContinuously3 #1 no-unique-timestamps/folder2/collision-file1.csv": "1793807403",
+    "NewFilesOnlyEqualTimestampFunctionalTest::testSuccessfulDownloadFromFolderContinuously3 #2 no-unique-timestamps/folder2/collision-file1.csv": "1793807403",
+    "NewFilesOnlyEqualTimestampFunctionalTest::testSuccessfulDownloadFromFolderContinuously4 #1 no-unique-timestamps/folder2/collision-file1.csv": "1793807403",
+    "NewFilesOnlyEqualTimestampFunctionalTest::testSuccessfulDownloadFromFolderContinuously4 #2 no-unique-timestamps/folder2/collision-file1.csv": "1793807403",
+    "NewFilesOnlyFunctionalTest::testSuccessfulDownloadFromFolderUpdated #1 folder2/file1.csv": "1793807397",
+    "NewFilesOnlyFunctionalTest::testSuccessfulDownloadFromFolderUpdated #2 folder2/file1.csv": "1793807432",
+    "NewFilesOnlyFunctionalTest::testSuccessfulDownloadFromRoot #1 file1.csv": "1793807392"
+}

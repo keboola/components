@@ -1,0 +1,90 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.1",
+    "recorded_at": "2026-11-04T15:51:12.039783+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 3
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "HEAD",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.us-west-2.amazonaws.com/"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ],
+          "x-amz-bucket-region": [
+            "eu-central-1"
+          ]
+        },
+        "status": {
+          "code": 301,
+          "message": "Moved Permanently"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/?list-type=2&prefix=f&max-keys=1000"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Name>aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2</Name><Prefix>f</Prefix><KeyCount>7</KeyCount><MaxKeys>1000</MaxKeys><IsTruncated>false</IsTruncated><Contents><Key>file1.csv</Key><LastModified>2026-11-04T15:49:52.000Z</LastModified><ETag>&quot;8c06241b48217527c3944a5ea1471010&quot;</ETag><ChecksumAlgorithm>CRC64NVME</ChecksumAlgorithm><ChecksumType>FULL_OBJECT</ChecksumType><Size>97</Size><StorageClass>STANDARD</StorageClass></Contents><Contents><Key>folder1/file1.csv</Key><LastModified>2026-11-04T15:49:55.000Z</LastModified><ETag>&quot;dedacef6df4b7c9e1982e77ffded27ae&quot;</ETag><ChecksumAlgorithm>CRC64NVME</ChecksumAlgorithm><ChecksumType>FULL_OBJECT</ChecksumType><Size>113</Size><StorageClass>STANDARD</StorageClass></Contents><Contents><Key>folder2/collision-file1.csv</Key><LastModified>2026-11-04T15:49:56.000Z</LastModified><ETag>&quot;b28a4feaef39c7fab8a6526574b359ae&quot;</ETag><ChecksumAlgorithm>CRC64NVME</ChecksumAlgorithm><ChecksumType>FULL_OBJECT</ChecksumType><Size>133</Size><StorageClass>STANDARD</StorageClass></Contents><Contents><Key>folder2/collision/file1.csv</Key><LastModified>2026-11-04T15:49:59.000Z</LastModified><ETag>&quot;852d96bc73424c7b43a6a9db34a5ba84&quot;</ETag><ChecksumAlgorithm>CRC64NVME</ChecksumAlgorithm><ChecksumType>FULL_OBJECT</ChecksumType><Size>133</Size><StorageClass>STANDARD</StorageClass></Contents><Contents><Key>folder2/file1.csv</Key><LastModified>2026-11-04T15:50:32.000Z</LastModified><ETag>&quot;fce33a67fe26cf588181bc89a026cf90&quot;</ETag><ChecksumAlgorithm>CRC64NVME</ChecksumAlgorithm><ChecksumType>FULL_OBJECT</ChecksumType><Size>113</Size><StorageClass>STANDARD</StorageClass></Contents><Contents><Key>folder2/file2.csv</Key><LastModified>2026-11-04T15:49:58.000Z</LastModified><ETag>&quot;77ab1035ba83822aea7b36d40a3a5ee7&quot;</ETag><ChecksumAlgorithm>CRC64NVME</ChecksumAlgorithm><ChecksumType>FULL_OBJECT</ChecksumType><Size>113</Size><StorageClass>STANDARD</StorageClass></Contents><Contents><Key>folder2/file3/file1.csv</Key><LastModified>2026-11-04T15:50:01.000Z</LastModified><ETag>&quot;38c94814e478b0fc9a16bfddfcc1d99f&quot;</ETag><ChecksumAlgorithm>CRC64NVME</ChecksumAlgorithm><ChecksumType>FULL_OBJECT</ChecksumType><Size>125</Size><StorageClass>STANDARD</StorageClass></Contents></ListBucketResult>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ],
+          "x-amz-bucket-region": [
+            "eu-central-1"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/file1.csv"
+      },
+      "response": {
+        "body": {
+          "string": "col1,col2,col3,col4,col5,col6,val1,val2,file\na,b,c,d,e,f,1,2,file1.csv\na,b,c,d,e,f,3,4,file1.csv\n"
+        },
+        "headers": {
+          "Content-Length": [
+            "97"
+          ],
+          "Content-Type": [
+            "text/csv"
+          ],
+          "Last-Modified": [
+            "Wed, 04 Nov 2026 15:49:52 GMT"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

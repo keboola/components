@@ -1,0 +1,37 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.1",
+    "recorded_at": "2026-11-04T15:50:13.970536+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 1
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "HEAD",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.us-west-2.amazonaws.com/"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ],
+          "x-amz-bucket-region": [
+            "eu-central-1"
+          ]
+        },
+        "status": {
+          "code": 301,
+          "message": "Moved Permanently"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

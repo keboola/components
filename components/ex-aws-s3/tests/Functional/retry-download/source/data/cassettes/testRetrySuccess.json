@@ -1,0 +1,209 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.1",
+    "recorded_at": "2026-11-04T15:50:36.622057+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 8
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "DELETE",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/retry-file.csv"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {},
+        "status": {
+          "code": 204,
+          "message": "No Content"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/file1.csv"
+      },
+      "response": {
+        "body": {
+          "string": "col1,col2,col3,col4,col5,col6,val1,val2,file\na,b,c,d,e,f,1,2,file1.csv\na,b,c,d,e,f,3,4,file1.csv\n"
+        },
+        "headers": {
+          "Content-Length": [
+            "97"
+          ],
+          "Content-Type": [
+            "text/csv"
+          ],
+          "Last-Modified": [
+            "Wed, 04 Nov 2026 15:49:52 GMT"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/retry-file.csv"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Key>retry-file.csv</Key><RequestId>9MMB0JG2JEF5R4EV</RequestId><HostId>50EiVUMHYCljsOEoAzJ8AuSRBWSHMm4+0tMsDjtCukli/8CLQnwnVYr6Lu5bYzuJsOHdtUIwxYn9zlB60XVg2jwmPtd24KBo</HostId></Error>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "status": {
+          "code": 404,
+          "message": "Not Found"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/collision-file1.csv"
+      },
+      "response": {
+        "body": {
+          "string": "col1,col2,col3,col4,col5,col6,val1,val2,file\na,b,c,d,e,f,1,2,collision-file1.csv\na,b,c,d,e,f,3,4,collision-file1.csv\n"
+        },
+        "headers": {
+          "Content-Length": [
+            "117"
+          ],
+          "Content-Type": [
+            "text/csv"
+          ],
+          "Last-Modified": [
+            "Wed, 04 Nov 2026 15:49:51 GMT"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/retry-file.csv"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Key>retry-file.csv</Key><RequestId>9MMAY7KGYM4YJB3P</RequestId><HostId>7H83XGPAPQJY7LjC1rIdwXl1uN8IACl6VnJmPNMULro4AVJKlCMn2FjCMByxppS70DvZDFIZWp4=</HostId></Error>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "status": {
+          "code": 404,
+          "message": "Not Found"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/retry-file.csv"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Key>retry-file.csv</Key><RequestId>9EJR3DH5W20F5QBN</RequestId><HostId>ZUCAWUFPo1YN3r/Ai6t++d5z5XyQPUjmR0xgcqFknmk14ZHknZX7AvxdLQFHapaVz7IVJ/w79NU=</HostId></Error>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "status": {
+          "code": 404,
+          "message": "Not Found"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "13",
+        "headers": {
+          "Content-Length": [
+            "2"
+          ],
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "method": "PUT",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/retry-file.csv"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {
+          "Content-Length": [
+            "0"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://aws-s3-extractor-gh-actions-s3filesbucket-158v0wxddeqz2.s3.eu-central-1.amazonaws.com/retry-file.csv"
+      },
+      "response": {
+        "body": {
+          "string": "13"
+        },
+        "headers": {
+          "Content-Length": [
+            "2"
+          ],
+          "Content-Type": [
+            "application/octet-stream"
+          ],
+          "Last-Modified": [
+            "Wed, 04 Nov 2026 15:50:40 GMT"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}
