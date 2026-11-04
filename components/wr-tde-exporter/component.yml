@@ -10,3 +10,7 @@ apps:
   - id: tde-exporter
     vendor: keboola
     publish: true
+
+# The Tableau extract library (libs/) is x86-64 only, so the image is built for linux/amd64 on any host.
+commands:
+  verify: "docker build --platform linux/amd64 -q ."
