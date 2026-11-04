@@ -29,6 +29,8 @@ services:
     environment:
       # Azurite's public development account and key (documented by Microsoft, not a secret).
       CONNECTION_STRING: ${CONNECTION_STRING:-DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;TableEndpoint=http://azurite:10002/devstoreaccount1;}
+      # The emulator's account with a wrong key: the case error-bad-connection-string-2 expects 403 Forbidden.
+      WRONG_KEY_CONNECTION_STRING: DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=INVALID;TableEndpoint=http://azurite:10002/devstoreaccount1;
     volumes:
       - ./tests:/code/tests
     command: sh -c "php tests/phpunit/Data/upload.php && composer ci"

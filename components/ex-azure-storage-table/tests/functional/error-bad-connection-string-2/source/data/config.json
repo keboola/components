@@ -2,7 +2,7 @@
   "action": "testConnection",
   "parameters": {
     "db": {
-      "#connectionString": "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=INVALID;TableEndpoint=http://azurite:10002/devstoreaccount1;"
+      "#connectionString": "%env(string:WRONG_KEY_CONNECTION_STRING)%"
     }
   }
 }
