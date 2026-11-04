@@ -1,4 +1,3 @@
-version: '3'
 services:
   dev:
     build: .
@@ -13,3 +12,57 @@ services:
      - OAUTH_REFRESH_TOKEN
      - TEST_SHAREPOINT_SITE
 
+  # Recording proxy (keboola.vcr.proxy) for the datadir tests. Replay (default) is offline and needs no secrets.
+  # Record: VCR_MODE=record with the OAUTH_* secrets in the environment. Config: tests/vcr.json.
+  vcr:
+    build:
+      context: tests
+      dockerfile_inline: |
+        FROM python:3.13-slim
+        ARG VCR_REF
+        RUN pip install --no-cache-dir "keboola.vcr[proxy] @ https://github.com/keboola/python-vcr-tests/archive/$${VCR_REF}.tar.gz"
+      args:
+        # keboola/python-vcr-tests commit (unreleased branch feat/mitmproxy-recording-proxy); pin a tag after release.
+        # A commit, not a branch name: Docker caches the layer by this value.
+        VCR_REF: 5d351fb3f9d9ec9731e4eb2526a93653a575108f
+    command: python -m keboola.vcr.proxy --config /code/tests/vcr.json --confdir /vcr-ca
+    environment:
+      - VCR_MODE=${VCR_MODE:-replay}
+      - OAUTH_APP_ID
+      - OAUTH_APP_SECRET
+      - OAUTH_ACCESS_TOKEN
+      - OAUTH_REFRESH_TOKEN
+    volumes:
+      - ./tests:/code/tests
+      - vcr-ca:/vcr-ca
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8081/health')"]
+      interval: 2s
+      retries: 30
+
+  # Unit tests and datadir tests through the proxy: `docker compose run --rm tests-vcr`
+  tests-vcr:
+    build: .
+    depends_on:
+      vcr:
+        condition: service_healthy
+    environment:
+      VCR_MODE: ${VCR_MODE:-replay}
+      VCR_CONTROL_URL: http://vcr:8081
+      HTTPS_PROXY: http://vcr:8080
+      HTTP_PROXY: http://vcr:8080
+      NO_PROXY: vcr,localhost,127.0.0.1
+      # Replay only needs non-empty placeholders: the cassettes answer every request.
+      OAUTH_APP_NAME: ex-onedrive-dev-test
+      OAUTH_APP_ID: ${OAUTH_APP_ID:-dummy-app-id}
+      OAUTH_APP_SECRET: ${OAUTH_APP_SECRET:-dummy-app-secret}
+      OAUTH_ACCESS_TOKEN: ${OAUTH_ACCESS_TOKEN:-dummy-access-token}
+      OAUTH_REFRESH_TOKEN: ${OAUTH_REFRESH_TOKEN:-dummy-refresh-token}
+      TEST_SHAREPOINT_SITE: Excel Sheets
+    volumes:
+      - ./tests:/code/tests
+      - vcr-ca:/vcr-ca:ro
+    command: sh -c "vendor/bin/vcr-trust-ca && composer tests-phpunit && composer tests-datadir"
+
+volumes:
+  vcr-ca: {}

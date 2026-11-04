@@ -1,0 +1,154 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.0.0",
+    "recorded_at": "2026-11-04T11:30:23.873505+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 5
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "client_id=REDACTED&client_secret=REDACTED&grant_type=refresh_token&refresh_token=REDACTED",
+        "headers": {
+          "Content-Length": [
+            "1595"
+          ],
+          "content-type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      },
+      "response": {
+        "body": {
+          "string": "{\"token_type\": \"Bearer\", \"scope\": \"Files.Read Files.Read.All Files.ReadWrite.All Sites.Read.All Sites.ReadWrite.All User.Read profile openid email\", \"expires_in\": 3979, \"ext_expires_in\": 3979, \"access_token\": \"REDACTED\", \"refresh_token\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "4524"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCNI43QFEZPW7FA2KSNEHWPBSBCR/workbook/worksheets?$select=id,name,position"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCNI43QFEZPW7FA2KSNEHWPBSBCR')/workbook/worksheets(id,name,position)\", \"value\": [{\"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCNI43QFEZPW7FA2KSNEHWPBSBCR')/workbook/worksheets(%27%7B00000000-0001-0000-0000-000000000000%7D%27)\", \"id\": \"{00000000-0001-0000-0000-000000000000}\", \"name\": \"Sheet1\", \"position\": 0}]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"persistChanges\": false}",
+        "headers": {
+          "Content-Length": [
+            "24"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCNI43QFEZPW7FA2KSNEHWPBSBCR/workbook/createSession"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookSessionInfo\", \"persistChanges\": false, \"id\": \"cluster=PUS6&session=15.SN3PEPF0000E5751.A73.1.V25.11234%2b2wzjes5NCY7qIA7OCTR14.5.en-US5.en-US16.10032000932e69381.S1.N16.16.0.20626.4230414.5.en-US5.en-US1.V1.N0.1.S&usid=9492c428-8db7-45b9-b517-db3125e2f1f3\"}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ],
+          "Location": [
+            "https://graph.microsoft.com"
+          ]
+        },
+        "status": {
+          "code": 201,
+          "message": "Created"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCNI43QFEZPW7FA2KSNEHWPBSBCR/workbook/worksheets/%7B00000000-0001-0000-0000-000000000000%7D/usedRange(valuesOnly=true)?$select=address"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookRange\", \"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCNI43QFEZPW7FA2KSNEHWPBSBCR')/workbook/worksheets(%27%7B00000000-0001-0000-0000-000000000000%7D%27)/usedRange(valuesOnly=true)\", \"address\": \"Sheet1!A1\"}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCNI43QFEZPW7FA2KSNEHWPBSBCR/workbook/worksheets/%7B00000000-0001-0000-0000-000000000000%7D/usedRange(valuesOnly=true)/row(row=0)?$select=address,text"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookRange\", \"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCNI43QFEZPW7FA2KSNEHWPBSBCR')/workbook/worksheets(%27%7B00000000-0001-0000-0000-000000000000%7D%27)/usedRange(valuesOnly=true)/row(row=0)\", \"address\": \"Sheet1!A1\", \"text\": [[\"\"]]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

@@ -1,0 +1,73 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.0.0",
+    "recorded_at": "2026-11-04T11:31:46.131474+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 2
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "client_id=REDACTED&client_secret=REDACTED&grant_type=refresh_token&refresh_token=REDACTED",
+        "headers": {
+          "Content-Length": [
+            "1595"
+          ],
+          "content-type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      },
+      "response": {
+        "body": {
+          "string": "{\"token_type\": \"Bearer\", \"scope\": \"Files.Read Files.Read.All Files.ReadWrite.All Sites.Read.All Sites.ReadWrite.All User.Read profile openid email\", \"expires_in\": 4381, \"ext_expires_in\": 4381, \"access_token\": \"REDACTED\", \"refresh_token\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "4524"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"persistChanges\": false}",
+        "headers": {
+          "Content-Length": [
+            "24"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCOY5OYB5SAR7RA3RQB5JQDM4T2F/workbook/createSession"
+      },
+      "response": {
+        "body": {
+          "string": "{\"error\": {\"code\": \"AccessDenied\", \"message\": \"Could not obtain a WAC access token.\", \"innerError\": {\"date\": \"2026-11-04T11:31:47\", \"request-id\": \"60e096e3-3e6a-4648-b55b-3a916d90f0b9\", \"client-request-id\": \"60e096e3-3e6a-4648-b55b-3a916d90f0b9\"}}}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 403,
+          "message": "Forbidden"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

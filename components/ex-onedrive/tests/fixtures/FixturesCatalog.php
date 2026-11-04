@@ -15,6 +15,8 @@ class FixturesCatalog
 {
     public const
         CATALOG_FILE = __DIR__ . '/.fixturesCatalog',
+        // The fixtures the VCR cassettes were recorded with; replay rebuilds the catalog from it, offline.
+        SNAPSHOT_FILE = __DIR__ . '/vcr-fixtures-catalog.json',
         BASE_DIR = '/__ex-onedrive-test-folder',
         // Valid
         FILE_EMPTY = self::BASE_DIR . '/valid/empty.xlsx',
@@ -90,6 +92,41 @@ class FixturesCatalog
 
         FixturesUtils::log('Sleep 300s');
         sleep(300);
+    }
+
+    /**
+     * Replay: rebuild the catalog from the snapshot written when the cassettes were recorded. No OneDrive calls.
+     */
+    public static function initializeFromSnapshot(): void
+    {
+        if (!file_exists(self::SNAPSHOT_FILE)) {
+            throw new RuntimeException(sprintf(
+                'Missing "%s": record the cassettes first (VCR_MODE=record).',
+                self::SNAPSHOT_FILE
+            ));
+        }
+        $data = json_decode((string) file_get_contents(self::SNAPSHOT_FILE), true, 512, JSON_THROW_ON_ERROR);
+        assert(is_array($data));
+        $sharePointDrive = is_array($data['sharePointDrive']) ? Drive::fromArray($data['sharePointDrive']) : null;
+        $siteName = is_string($data['sharePointSiteName']) ? $data['sharePointSiteName'] : null;
+        $catalog = new self(Drive::fromArray((array) $data['meDrive']), $siteName, $sharePointDrive, 'vcr-replay');
+        $catalog->store();
+    }
+
+    /**
+     * Record: keep the uploaded fixtures' ids next to the cassettes that use them.
+     */
+    public function storeSnapshot(): void
+    {
+        $data = [
+            'meDrive' => $this->meDrive->toArray(),
+            'sharePointSiteName' => $this->sharePointSiteName,
+            'sharePointDrive' => $this->sharePointDrive ? $this->sharePointDrive->toArray() : null,
+        ];
+        file_put_contents(
+            self::SNAPSHOT_FILE,
+            json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n"
+        );
     }
 
     public static function load(): self

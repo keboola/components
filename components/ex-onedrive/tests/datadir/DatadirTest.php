@@ -11,10 +11,14 @@ use Keboola\OneDriveExtractor\Fixtures\FixturesCatalog;
 use Keboola\DatadirTests\AbstractDatadirTestCase;
 use Keboola\DatadirTests\DatadirTestSpecificationInterface;
 use Keboola\DatadirTests\DatadirTestsProviderInterface;
+use Keboola\VcrTests\VcrDatadirTestTrait;
 use Symfony\Component\Process\Process;
 
 class DatadirTest extends AbstractDatadirTestCase
 {
+    // Each case replays tests/datadir/<case>/source/data/cassettes/requests.json through the recording proxy
+    use VcrDatadirTestTrait;
+
     protected FixturesCatalog $fixtures;
 
     protected ReflectionClass $fixturesCatalogRef;

@@ -87,6 +87,31 @@ drifts from the real API and gives a green test that proves nothing. Fix a stale
 The procedure, from no recordings to checked cassettes, is `agents/playbooks/vcr-tests.md`. Published reference:
 https://github.com/keboola/datadirtest.
 
+### PHP components: the recording proxy
+
+PHP datadir tests run the component as a separate process, so no in-process VCR library can reach it. Instead a
+proxy sits next to the test container: `keboola.vcr.proxy` ([python-vcr-tests](https://github.com/keboola/python-vcr-tests),
+mitmproxy) records the HTTPS traffic and replays it offline, in the same cassette format and with the same
+sanitizers as Python. The PHP side is [php-vcr-tests](https://github.com/keboola/php-vcr-tests): one trait that
+starts and stops the cassette of each case. The component's `src/` and `Dockerfile` do not change
+([ADR-0005](adr/0005-php-http-tests-recording-proxy.md)). Example folder: `components/ex-onedrive`.
+
+| Piece | Where |
+|---|---|
+| Cassette of a case | `tests/datadir/<case>/source/data/cassettes/requests.json` |
+| Secrets to redact, sanitizers, matching rules | `tests/vcr.json` (the proxy reads it; replaces `VCR_SANITIZERS`) |
+| Hook | `use VcrDatadirTestTrait;` in the datadir test class (`keboola/php-vcr-tests`, dev dependency) |
+| Proxy and test services | `vcr` and `tests-vcr` in the folder's `docker-compose.yml` |
+| CI | `.github/workflows/<folder>.yml`: pull requests replay offline; `live` and `record` only by hand |
+
+Replay locally with `docker compose run --rm tests-vcr`. **Record in CI, never locally with copied secrets:** run
+the folder's workflow with `mode: record`. It uses the folder's GitHub environment `ci-<folder>`, sanitizes inside
+the job, fails if a secret value is still in `tests/`, and uploads only the cassettes as an artifact. Download it,
+run `tools/component cassettes <folder>` and the `component-developer:vcr-cassette-validator` agent, then commit.
+Test set-up that calls the API from the PHPUnit process (fixture uploads) runs outside any case and is not recorded:
+make it read a committed snapshot in replay (ex-onedrive: `tests/fixtures/vcr-fixtures-catalog.json`).
+The proxy does not freeze time: a request that carries today's date will not match on replay.
+
 ## Rules
 
 - Tests that need live credentials or paid services stay out of `verify`. Use VCR cassettes

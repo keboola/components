@@ -1,0 +1,70 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.0.0",
+    "recorded_at": "2026-11-04T11:32:05.953514+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 2
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "client_id=REDACTED&client_secret=REDACTED&grant_type=refresh_token&refresh_token=REDACTED",
+        "headers": {
+          "Content-Length": [
+            "1595"
+          ],
+          "content-type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      },
+      "response": {
+        "body": {
+          "string": "{\"token_type\": \"Bearer\", \"scope\": \"Files.Read Files.Read.All Files.ReadWrite.All Sites.Read.All Sites.ReadWrite.All User.Read profile openid email\", \"expires_in\": 4369, \"ext_expires_in\": 4369, \"access_token\": \"REDACTED\", \"refresh_token\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "4526"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/me/drive/root:/__ex-onedrive-test-folder/valid/one_sheet.xlsx:/?$select=id,name,parentReference,file"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#Collection(driveItem)/$entity\", \"@odata.etag\": \"\\\"{169E7C54-561B-4703-A301-3A2674E4256F},9\\\"\", \"id\": \"01F73JPFSUPSPBMG2WAND2GAJ2EZ2OIJLP\", \"name\": \"one_sheet.xlsx\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFU5GG5PZ4VIWZCITVHEBTIECMFV\", \"name\": \"valid\", \"path\": \"/drive/root:/__ex-onedrive-test-folder/valid\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}, \"file\": {\"fileExtension\": \".xlsx\", \"hashes\": {\"quickXorHash\": \"pZj0xYo5zCf+yjxnd419BFMJZHo=\"}, \"irmEffectivelyEnabled\": false, \"irmEnabled\": false, \"mimeType\": \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\"}}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json; odata.metadata=minimal; odata.streaming=true; IEEE754Compatible=false; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

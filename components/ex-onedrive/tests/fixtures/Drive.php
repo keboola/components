@@ -32,6 +32,23 @@ class Drive
         throw new InvalidArgumentException(sprintf('Fixture file "%s" not found.', $path));
     }
 
+    public function toArray(): array
+    {
+        return [
+            'driveId' => $this->driveId,
+            'files' => array_values(array_map(fn(File $file) => $file->toArray(), $this->files)),
+        ];
+    }
+
+    public static function fromArray(array $data): self
+    {
+        $drive = new self((string) $data['driveId'], []);
+        foreach ((array) $data['files'] as $file) {
+            $drive->addFile(File::fromArray((array) $file));
+        }
+        return $drive;
+    }
+
     public function addFile(File $file): void
     {
         $this->files[$file->getPath()] = $file;

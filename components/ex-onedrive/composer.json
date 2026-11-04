@@ -38,6 +38,7 @@
         "keboola/coding-standard": ">=7.0.2",
         "keboola/datadir-tests": "^5.2",
         "keboola/php-temp": "^2.0",
+        "keboola/php-vcr-tests": "dev-feat/vcr-datadir-trait",
         "phpstan/phpstan": "^0.12.14",
         "phpunit/phpunit": "^9.0",
         "symfony/process": "^5.0"
@@ -70,5 +71,10 @@
     "config": {
         "sort-packages": true,
         "optimize-autoloader": true
-    }
+    },
+    "repositories": [{
+        "name": "php-vcr-tests",
+        "type": "vcs",
+        "url": "https://github.com/keboola/php-vcr-tests"
+    }]
 }
