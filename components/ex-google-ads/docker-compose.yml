@@ -13,3 +13,57 @@ services:
       - CUSTOMER_ID_WITH_DASH
       - CUSTOMER_ID_MANAGER_WITH_SUBACCOUNTS
       - DEVELOPER_TOKEN
+
+  # Recording proxy (keboola.vcr.proxy) for the tests. Replay (default) is offline and needs no secrets.
+  # Record: VCR_MODE=record with the secrets in the git-ignored .env (see .env.dist). Config: tests/vcr.json.
+  vcr:
+    build:
+      context: tests
+      dockerfile_inline: |
+        FROM python:3.13-slim
+        ARG KEBOOLA_VCR_VERSION
+        RUN pip install --no-cache-dir "keboola.vcr[proxy]==$${KEBOOLA_VCR_VERSION}"
+      args:
+        KEBOOLA_VCR_VERSION: 0.9.2
+    command: python -m keboola.vcr.proxy --config /code/tests/vcr.json --confdir /vcr-ca
+    environment:
+      - VCR_MODE=${VCR_MODE:-replay}
+      - CLIENT_SECRET
+      - DEVELOPER_TOKEN
+      - API_DATA_REFRESH_TOKEN
+    volumes:
+      - ./tests:/code/tests
+      - vcr-ca:/vcr-ca
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8081/health')"]
+      interval: 2s
+      retries: 30
+
+  # Unit and datadir tests through the proxy: `docker compose run --rm tests-vcr`
+  tests-vcr:
+    build: .
+    depends_on:
+      vcr:
+        condition: service_healthy
+    environment:
+      VCR_MODE: ${VCR_MODE:-replay}
+      VCR_CONTROL_URL: http://vcr:8081
+      HTTPS_PROXY: http://vcr:8080
+      HTTP_PROXY: http://vcr:8080
+      NO_PROXY: vcr,localhost,127.0.0.1
+      # The Keboola Google Ads test accounts and OAuth client; part of the recorded URLs and outputs.
+      CLIENT_ID: 1025566943657-4s4n2n7ls96df5re7jklko26rhvs5b79.apps.googleusercontent.com
+      CUSTOMER_ID: "9250499593"
+      CUSTOMER_ID_WITH_DASH: 925-049-9593
+      CUSTOMER_ID_MANAGER_WITH_SUBACCOUNTS: "6823200026"
+      # Replay only needs non-empty placeholders: the cassettes answer every request.
+      CLIENT_SECRET: ${CLIENT_SECRET:-dummy-client-secret}
+      DEVELOPER_TOKEN: ${DEVELOPER_TOKEN:-dummy-developer-token}
+      API_DATA: ${API_DATA:-{"refresh_token":"dummy-refresh-token"}}
+    volumes:
+      - ./tests:/code/tests
+      - vcr-ca:/vcr-ca:ro
+    command: sh -c "vendor/bin/vcr-trust-ca && composer tests"
+
+volumes:
+  vcr-ca: {}

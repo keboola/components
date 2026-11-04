@@ -55,6 +55,14 @@ Run the test suite using this command:
 ```shell
 docker-compose run --rm dev composer tests
 ```
+
+Without credentials, replay the recorded Google Ads API traffic offline:
+```shell
+docker compose run --rm tests-vcr
+```
+
+To record again, fill `.env` (including `API_DATA_REFRESH_TOKEN`) and run
+`VCR_MODE=record docker compose run --rm tests-vcr` (see `docs/testing.md` in the monorepo).
  
 # Integration
 

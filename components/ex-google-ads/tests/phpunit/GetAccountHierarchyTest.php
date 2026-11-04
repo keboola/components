@@ -10,10 +10,14 @@ use Google\Ads\GoogleAds\Lib\V25\GoogleAdsClient;
 use Google\Ads\GoogleAds\Lib\V25\GoogleAdsClientBuilder;
 use Google\Auth\Credentials\UserRefreshCredentials;
 use Keboola\GoogleAds\GetAccountHierarchy;
+use Keboola\VcrTests\VcrTestCaseTrait;
 use PHPUnit\Framework\TestCase;
 
 class GetAccountHierarchyTest extends TestCase
 {
+    // One cassette per test: the account hierarchy is read from the Google Ads API in-process
+    use VcrTestCaseTrait;
+
     private GoogleAdsClient $googleAdsClient;
 
     protected function setUp(): void

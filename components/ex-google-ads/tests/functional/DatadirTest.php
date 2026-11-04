@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace Keboola\GoogleAds\FunctionalTests;
 
 use Keboola\DatadirTests\DatadirTestCase;
+use Keboola\VcrTests\VcrDatadirTestTrait;
 use RuntimeException;
 use Symfony\Component\Finder\Finder;
 use Throwable;
 
 class DatadirTest extends DatadirTestCase
 {
+    // Each case replays tests/functional/<case>/source/data/cassettes/requests.json through the recording proxy
+    use VcrDatadirTestTrait;
+
     public function assertDirectoryContentsSame(string $expected, string $actual): void
     {
         $this->prettifyAllManifests($actual);

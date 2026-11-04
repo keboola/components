@@ -1,0 +1,23 @@
+{
+  "$comment": "Recording proxy config (keboola.vcr.proxy). secret_env: the OAuth client secret, the developer token and the refresh token inside API_DATA (the workflow exports it as API_DATA_REFRESH_TOKEN); the token endpoint answers are redacted by DefaultSanitizer and the developer token travels only in a header, which is never recorded. sensitive_fields is the default list without 'code': Google Ads error answers carry error.code, which the client library reads. The component searches with 'segments.date BETWEEN \"<since>\" AND \"<until>\"' and both default to yesterday, so the two dates in the search request body are masked for matching. Customer ids and names are the Keboola Google Ads test accounts (also in the expected outputs), not customer data.",
+  "secret_env": ["CLIENT_SECRET", "DEVELOPER_TOKEN", "API_DATA_REFRESH_TOKEN"],
+  "sanitizers": [
+    {
+      "class": "DefaultSanitizer",
+      "sensitive_fields": [
+        "access_token", "refresh_token", "id_token", "client_id", "client_secret", "client_assertion", "password",
+        "token"
+      ]
+    },
+    {
+      "class": "BodyPatternSanitizer",
+      "patterns": [
+        [
+          "BETWEEN (\\W*)[0-9]{4}-[0-9]{2}-[0-9]{2}(\\W*) AND (\\W*)[0-9]{4}-[0-9]{2}-[0-9]{2}",
+          "BETWEEN \\g<1>0000-00-00\\g<2> AND \\g<3>0000-00-00"
+        ]
+      ],
+      "urls": ["googleads.googleapis.com/*"]
+    }
+  ]
+}
