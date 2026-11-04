@@ -11,6 +11,8 @@ apps:
     vendor: keboola
     publish: true
 
-# The Tableau extract library (libs/) is x86-64 only, so the image is built for linux/amd64 on any host.
+# Offline: the Python, PHP and functional tests replayed from cassettes (no secrets). The test image is built for
+# linux/amd64 on any host (the Tableau extract library in libs/ is x86-64 only). `compose run` leaves the vcr proxy
+# running, so the stack is taken down before and after.
 commands:
-  verify: "docker build --platform linux/amd64 -q ."
+  verify: "docker compose down -v --remove-orphans -t 1 >/dev/null 2>&1; docker compose build --quiet && docker compose run --rm tests-vcr; rc=$?; docker compose down -v --remove-orphans -t 1 >/dev/null 2>&1; exit $rc"

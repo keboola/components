@@ -1,0 +1,91 @@
+# wr-tde-exporter tests. Pull requests replay the recorded HTTP traffic offline (no secrets, no network).
+# Record locally first (docs/testing.md, "PHP components"). This workflow's live and record modes, started by hand
+# (Actions > wr-tde-exporter > Run workflow), use the Storage tokens of the GitHub environment ci-wr-tde-exporter, for
+# when they exist nowhere else. Record mode uploads only sanitized cassettes as an artifact; commit them after the
+# cassette check and the validator review.
+name: wr-tde-exporter
+on:
+  pull_request:
+    paths:
+      - components/wr-tde-exporter/**
+      - .github/workflows/wr-tde-exporter.yml
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: replay (offline), live (old live test suite) or record (new cassettes as an artifact)
+        type: choice
+        options: [replay, live, record]
+        default: replay
+  workflow_call:
+    inputs:
+      mode:
+        type: string
+        default: replay
+permissions:
+  contents: read
+concurrency:
+  group: wr-tde-exporter-${{ github.ref }}-${{ inputs.mode || 'replay' }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: components/wr-tde-exporter
+jobs:
+  replay:
+    if: (inputs.mode || 'replay') == 'replay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker compose build --quiet
+      - name: Python, PHP and functional tests, replayed offline
+        run: |
+          # no route out: every answer must come from a cassette
+          printf 'networks:\n  default:\n    internal: true\n' > "$RUNNER_TEMP/offline.yml"
+          docker compose -f docker-compose.yml -f "$RUNNER_TEMP/offline.yml" run --rm tests-vcr
+      - name: Replay left the cassettes unchanged
+        run: git diff --exit-code -- tests/
+
+  live:
+    if: inputs.mode == 'live' || inputs.mode == 'record'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ci-wr-tde-exporter
+    env:
+      KBC_TOKEN: ${{ secrets.KBC_TOKEN }}
+      STORAGE_API_TOKEN: ${{ secrets.STORAGE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Live tests
+        if: inputs.mode == 'live'
+        run: |
+          # the compose stack would proxy; run the plain image instead
+          docker build -q -t wr-tde-exporter .
+          docker run --rm -e KBC_TOKEN -e STORAGE_API_TOKEN -e KBC_URL=https://connection.keboola.com \
+            -e PYTHONPATH=. -e PYTHONDONTWRITEBYTECODE=1 wr-tde-exporter sh tests/run-all.sh
+      - name: Record cassettes through the proxy
+        if: inputs.mode == 'record'
+        run: |
+          rm -rf tests/cassettes
+          docker compose build --quiet
+          VCR_MODE=record docker compose run --rm tests-vcr
+      - name: No secret value in the recordings
+        id: leak
+        if: always() && inputs.mode == 'record'
+        run: |
+          # values are only compared, never printed
+          for name in KBC_TOKEN STORAGE_API_TOKEN; do
+            value=$(printenv "$name")
+            if [ -n "$value" ] && grep -rqF -e "$value" tests/; then
+              echo "::error::the value of $name is in tests/ after recording; no artifact is uploaded"
+              exit 1
+            fi
+          done
+      - name: Upload sanitized cassettes
+        if: always() && inputs.mode == 'record' && steps.leak.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wr-tde-exporter-cassettes
+          retention-days: 3
+          if-no-files-found: error
+          path: components/wr-tde-exporter/tests/cassettes/

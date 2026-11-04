@@ -1,0 +1,101 @@
+{
+  "$comment": "Recording proxy config (keboola.vcr.proxy). secret_env: the two Storage tokens of the test project. The Storage API 'prepare file' answer carries temporary S3 credentials and signed file URLs: their secret parts are redacted in requests and answers alike, so replay still matches. File listings name the token that created each file: removed (the tests do not read it). Storage error answers keep their 'code'. Uploaded file bodies are not matched (a TDE extract is not byte-stable). The Storage API index (GET /v2/storage) is about 8 MB: its components keep only id, type, name and uri (the code reads only id and uri), and only the three components the tests look up stay in the components list (services stay whole), so each recording is about 2 KB.",
+  "secret_env": [
+    "KBC_TOKEN",
+    "STORAGE_API_TOKEN"
+  ],
+  "sanitizers": [
+    {
+      "class": "DefaultSanitizer",
+      "sensitive_fields": [
+        "access_token",
+        "refresh_token",
+        "id_token",
+        "client_id",
+        "client_secret",
+        "client_assertion",
+        "password",
+        "token",
+        "AccessKeyId",
+        "SecretAccessKey",
+        "SessionToken"
+      ],
+      "additional_safe_headers": [
+        "etag"
+      ]
+    },
+    {
+      "class": "BodyFieldSanitizer",
+      "fields": [
+        "creatorToken",
+        "email"
+      ],
+      "urls": [
+        "connection.keboola.com/v2/storage/files*"
+      ]
+    },
+    {
+      "class": "QueryParamSanitizer",
+      "parameters": [
+        "X-Amz-Signature",
+        "X-Amz-Credential",
+        "X-Amz-Security-Token"
+      ],
+      "replacement": "REDACTED"
+    },
+    {
+      "class": "BodyFieldSanitizer",
+      "fields": [
+        "categories",
+        "complexity",
+        "configurationDescription",
+        "configurationRowSchema",
+        "configurationSchema",
+        "createConfigurationRowSchema",
+        "data",
+        "dataTypesConfiguration",
+        "description",
+        "documentationUrl",
+        "emptyConfiguration",
+        "emptyConfigurationRow",
+        "expiredOn",
+        "features",
+        "flags",
+        "hasRun",
+        "hasUI",
+        "ico128",
+        "ico32",
+        "ico64",
+        "longDescription",
+        "processorConfiguration",
+        "uiOptions",
+        "version"
+      ],
+      "replacement": "",
+      "urls": [
+        "connection.keboola.com/v2/storage"
+      ]
+    },
+    {
+      "class": "BodyPatternSanitizer",
+      "patterns": [
+        [
+          "\\{\"id\": \"(?!(?:wr-google-drive|wr-tableau-server|wr-dropbox)\")[^{}\"]*\", \"type\": [^{}]*\\}, ",
+          ""
+        ],
+        [
+          ", \\{\"id\": \"(?!(?:wr-google-drive|wr-tableau-server|wr-dropbox)\")[^{}\"]*\", \"type\": [^{}]*\\}\\]",
+          "]"
+        ]
+      ],
+      "urls": [
+        "connection.keboola.com/v2/storage"
+      ]
+    }
+  ],
+  "match": {
+    "ignore_body": [
+      "*.amazonaws.com/*"
+    ]
+  }
+}

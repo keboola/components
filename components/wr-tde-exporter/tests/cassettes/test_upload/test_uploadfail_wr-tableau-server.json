@@ -1,0 +1,66 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.2",
+    "recorded_at": "2026-11-04T21:50:53.281771+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 2
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage"
+      },
+      "response": {
+        "body": {
+          "string": "{\"stack\": \"kbc-us-east-1\", \"host\": \"connection-api-77dfcff9-zfsw8\", \"api\": \"storage\", \"version\": \"\", \"revision\": \"ccaf0cc944d89e159a0181c5ca75bb4331a91e7c\", \"documentation\": \"https://api.keboola.com/?service=storage\", \"services\": [{\"id\": \"docker-runner\", \"url\": \"https://docker-runner.keboola.com\"}, {\"id\": \"import\", \"url\": \"https://import.keboola.com\"}, {\"id\": \"syrup\", \"url\": \"https://syrup.keboola.com\"}, {\"id\": \"oauth\", \"url\": \"https://oauth.keboola.com\"}, {\"id\": \"sqldep-analyzer\", \"url\": \"https://sqldep.keboola.com\"}, {\"id\": \"queue\", \"url\": \"https://queue.keboola.com\"}, {\"id\": \"sandboxes\", \"url\": \"https://sandboxes.keboola.com\"}, {\"id\": \"billing\", \"url\": \"https://billing.keboola.com\"}, {\"id\": \"ai\", \"url\": \"https://ai.keboola.com\"}, {\"id\": \"buffer\", \"url\": \"https://buffer.keboola.com\"}, {\"id\": \"components-mcp\", \"url\": \"https://components-mcp.keboola.com\"}, {\"id\": \"data-science\", \"url\": \"https://data-science.keboola.com\"}, {\"id\": \"editor\", \"url\": \"https://editor.keboola.com\"}, {\"id\": \"encryption\", \"url\": \"https://encryption.keboola.com\"}, {\"id\": \"kai-agent\", \"url\": \"https://kai-agent.keboola.com\"}, {\"id\": \"kai-assistant\", \"url\": \"https://kai-assistant.keboola.com\"}, {\"id\": \"metastore\", \"url\": \"https://metastore.keboola.com\"}, {\"id\": \"notification\", \"url\": \"https://notification.keboola.com\"}, {\"id\": \"query\", \"url\": \"https://query.keboola.com\"}, {\"id\": \"scheduler\", \"url\": \"https://scheduler.keboola.com\"}, {\"id\": \"stream\", \"url\": \"https://stream.keboola.com\"}, {\"id\": \"sync-actions\", \"url\": \"https://sync-actions.keboola.com\"}, {\"id\": \"telemetry\", \"url\": \"https://telemetry.keboola.com\"}, {\"id\": \"templates\", \"url\": \"https://templates.keboola.com\"}, {\"id\": \"vault\", \"url\": \"https://vault.keboola.com\"}], \"features\": \"\", \"urlTemplates\": {\"orchestrationJob\": \"/admin/projects/&&projectId&&/orchestrations/&&orchestrationId&&/jobs/&&jobId&&\"}, \"components\": [{\"id\": \"wr-dropbox\", \"type\": \"writer\", \"name\": \"Dropbox\", \"description\": \"\", \"longDescription\": \"\", \"version\": \"\", \"complexity\": \"\", \"categories\": \"\", \"hasUI\": \"\", \"hasRun\": \"\", \"ico32\": \"\", \"ico64\": \"\", \"ico128\": \"\", \"data\": \"\", \"flags\": \"\", \"configurationSchema\": \"\", \"configurationRowSchema\": \"\", \"emptyConfiguration\": \"\", \"emptyConfigurationRow\": \"\", \"createConfigurationRowSchema\": \"\", \"uiOptions\": \"\", \"configurationDescription\": \"\", \"features\": \"\", \"expiredOn\": \"\", \"dataTypesConfiguration\": \"\", \"processorConfiguration\": \"\", \"uri\": \"https://syrup.keboola.com/docker/wr-dropbox\"}, {\"id\": \"wr-google-drive\", \"type\": \"writer\", \"name\": \"Google Drive\", \"description\": \"\", \"longDescription\": \"\", \"version\": \"\", \"complexity\": \"\", \"categories\": \"\", \"hasUI\": \"\", \"hasRun\": \"\", \"ico32\": \"\", \"ico64\": \"\", \"ico128\": \"\", \"data\": \"\", \"flags\": \"\", \"configurationSchema\": \"\", \"configurationRowSchema\": \"\", \"emptyConfiguration\": \"\", \"emptyConfigurationRow\": \"\", \"createConfigurationRowSchema\": \"\", \"uiOptions\": \"\", \"configurationDescription\": \"\", \"features\": \"\", \"expiredOn\": \"\", \"dataTypesConfiguration\": \"\", \"processorConfiguration\": \"\", \"uri\": \"https://syrup.keboola.com/wr-google-drive\"}, {\"id\": \"wr-tableau-server\", \"type\": \"writer\", \"name\": \"Tableau Server\", \"description\": \"\", \"longDescription\": \"\", \"version\": \"\", \"complexity\": \"\", \"categories\": \"\", \"hasUI\": \"\", \"hasRun\": \"\", \"ico32\": \"\", \"ico64\": \"\", \"ico128\": \"\", \"data\": \"\", \"flags\": \"\", \"configurationSchema\": \"\", \"configurationRowSchema\": \"\", \"emptyConfiguration\": \"\", \"emptyConfigurationRow\": \"\", \"createConfigurationRowSchema\": \"\", \"uiOptions\": \"\", \"configurationDescription\": \"\", \"features\": \"\", \"expiredOn\": \"\", \"dataTypesConfiguration\": \"\", \"processorConfiguration\": \"\", \"uri\": \"https://syrup.keboola.com/docker/wr-tableau-server\", \"documentationUrl\": \"\"}]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{}",
+        "headers": {
+          "Content-Length": [
+            "2"
+          ],
+          "content-type": [
+            "application/json; charset=UTF-8"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://syrup.keboola.com/docker/wr-tableau-server/run"
+      },
+      "response": {
+        "body": {
+          "string": "{\"status\":\"error\",\"message\":\"Queue V1 was deprecated. https://changelog.keboola.com/migrating-old-projects-to-queue-v2/\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "121"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 410,
+          "message": "Gone"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

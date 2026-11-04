@@ -1,7 +1,7 @@
-version: "2"
 services:
   app:
     build: .
+    platform: linux/amd64
     image: keboola/tde-exporter
     stdin_open: true
     tty: true
@@ -12,6 +12,7 @@ services:
       - STORAGE_API_TOKEN
   dev:
     build: .
+    platform: linux/amd64
     image: keboola/tde-exporter
     tty: true
     stdin_open: true
@@ -27,3 +28,55 @@ services:
       - STORAGE_API_TOKEN
       - KBC_URL=https://connection.keboola.com
 
+  # Recording proxy (keboola.vcr.proxy) for the tests. Replay (default) is offline and needs no secrets.
+  # Record: VCR_MODE=record with KBC_TOKEN and STORAGE_API_TOKEN in the git-ignored .env. Config: tests/vcr.json.
+  vcr:
+    build:
+      context: tests
+      dockerfile_inline: |
+        FROM python:3.13-slim
+        ARG KEBOOLA_VCR_VERSION
+        RUN pip install --no-cache-dir "keboola.vcr[proxy]==$${KEBOOLA_VCR_VERSION}"
+      args:
+        KEBOOLA_VCR_VERSION: 0.9.2
+    command: python -m keboola.vcr.proxy --config /home/tests/vcr.json --confdir /vcr-ca
+    environment:
+      - VCR_MODE=${VCR_MODE:-replay}
+      - KBC_TOKEN
+      - STORAGE_API_TOKEN
+    volumes:
+      - ./tests:/home/tests
+      - vcr-ca:/vcr-ca
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8081/health')"]
+      interval: 2s
+      retries: 30
+
+  # Python, PHP and functional tests through the proxy: `docker compose run --rm tests-vcr`
+  tests-vcr:
+    build: .
+    platform: linux/amd64
+    depends_on:
+      vcr:
+        condition: service_healthy
+    environment:
+      VCR_MODE: ${VCR_MODE:-replay}
+      VCR_CONTROL_URL: http://vcr:8081
+      HTTPS_PROXY: http://vcr:8080
+      HTTP_PROXY: http://vcr:8080
+      NO_PROXY: vcr,localhost,127.0.0.1
+      # httplib2 (Python 2) has its own CA list; point it at the system store, which trusts the proxy CA
+      HTTPLIB2_CA_CERTS: /etc/ssl/certs/ca-certificates.crt
+      PYTHONPATH: .
+      PYTHONDONTWRITEBYTECODE: "1"
+      KBC_URL: https://connection.keboola.com
+      # Replay only needs non-empty placeholders: the cassettes answer every request.
+      KBC_TOKEN: ${KBC_TOKEN:-dummy-kbc-token}
+      STORAGE_API_TOKEN: ${STORAGE_API_TOKEN:-dummy-storage-api-token}
+    volumes:
+      - ./tests:/home/tests
+      - vcr-ca:/vcr-ca:ro
+    command: sh tests/run-all.sh
+
+volumes:
+  vcr-ca: {}
