@@ -35,8 +35,8 @@ env:
 
   # Test KBC project
   KBC_STORAGE_TOKEN: ${{ secrets.KBC_STORAGE_TOKEN }}
-  KBC_TEST_PROJECT_URL: "https://connection.keboola.com/admin/projects/4994"
-  KBC_TEST_PROJECT_CONFIGS: "484738015" # space separated list
+  KBC_TEST_PROJECT_URL: "https://connection.keboola.com/admin/projects/2703"
+  KBC_TEST_PROJECT_CONFIGS: "01m6h5c677jabj4a1pcgpt6x0r" # space separated list
 jobs:
   build:
     runs-on: ubuntu-latest
