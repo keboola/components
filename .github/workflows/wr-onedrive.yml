@@ -1,0 +1,121 @@
+# wr-onedrive tests. Pull requests replay the recorded HTTP traffic offline (no secrets, no network).
+# Record locally first (docs/testing.md, "PHP components"). This workflow's live and record modes, started by hand
+# (Actions > wr-onedrive > Run workflow), use the credentials of the GitHub environment ci-wr-onedrive, for when they
+# exist nowhere else. Record mode uploads only sanitized cassettes as an artifact; commit them after the cassette
+# check and the validator review.
+# Live and record share one OneDrive test account, so they never run in parallel. Microsoft Graph answers a transient
+# 5xx now and then: live retries the whole suite, record retries a failed case (its cassette is written again).
+name: wr-onedrive
+on:
+  pull_request:
+    paths:
+      - components/wr-onedrive/**
+      - .github/workflows/wr-onedrive.yml
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: replay (offline), live (old live test suite) or record (new cassettes as an artifact)
+        type: choice
+        options: [replay, live, record]
+        default: replay
+  workflow_call:
+    inputs:
+      mode:
+        type: string
+        default: replay
+permissions:
+  contents: read
+concurrency:
+  group: wr-onedrive-${{ github.ref }}-${{ inputs.mode || 'replay' }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: components/wr-onedrive
+jobs:
+  replay:
+    if: (inputs.mode || 'replay') == 'replay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker compose build --quiet
+      - name: Lint and static analysis
+        run: docker compose run --rm --no-deps tests-vcr sh -c "composer phplint && composer phpcs && composer phpstan"
+      - name: Unit and datadir tests, replayed offline
+        run: |
+          # no route out: every answer must come from a cassette
+          printf 'networks:\n  default:\n    internal: true\n' > "$RUNNER_TEMP/offline.yml"
+          docker compose -f docker-compose.yml -f "$RUNNER_TEMP/offline.yml" run --rm tests-vcr
+      - name: Replay left the cassettes unchanged
+        run: git diff --exit-code -- tests/
+
+  live:
+    if: inputs.mode == 'live' || inputs.mode == 'record'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: ci-wr-onedrive
+    concurrency:
+      group: wr-onedrive-test-account
+      cancel-in-progress: false
+    env:
+      OAUTH_APP_NAME: wr-onedrive-dev-test
+      OAUTH_APP_ID: ${{ secrets.OAUTH_APP_ID }}
+      OAUTH_APP_SECRET: ${{ secrets.OAUTH_APP_SECRET }}
+      OAUTH_ACCESS_TOKEN: ${{ secrets.OAUTH_ACCESS_TOKEN }}
+      OAUTH_REFRESH_TOKEN: ${{ secrets.OAUTH_REFRESH_TOKEN }}
+      TEST_SHAREPOINT_SITE: Excel Sheets
+    steps:
+      - uses: actions/checkout@v4
+      - name: Live tests
+        if: inputs.mode == 'live'
+        run: |
+          docker build -q -t wr-onedrive .
+          for attempt in 1 2 3; do
+            if docker run --rm -e OAUTH_APP_NAME -e OAUTH_APP_ID -e OAUTH_APP_SECRET -e OAUTH_ACCESS_TOKEN \
+              -e OAUTH_REFRESH_TOKEN -e TEST_SHAREPOINT_SITE wr-onedrive composer ci; then
+              exit 0
+            fi
+            echo "attempt $attempt failed"
+          done
+          exit 1
+      - name: Record cassettes through the proxy
+        if: inputs.mode == 'record'
+        run: |
+          rm -f tests/datadir/*/source/data/cassettes/requests.json tests/fixtures/vcr-fixtures-catalog.json
+          docker compose build --quiet
+          # one case per phpunit run (the first one uploads the fixtures), up to three attempts per case
+          VCR_MODE=record docker compose run --rm tests-vcr sh -c '
+            vendor/bin/vcr-trust-ca || exit 1
+            failed=""
+            for case in $(cd tests/datadir && ls -d */ | tr -d /); do
+              ok=""
+              for attempt in 1 2 3; do
+                if vendor/bin/phpunit tests/datadir --filter "testDatadir@$case"; then ok=1; break; fi
+                echo "case $case: attempt $attempt failed"
+              done
+              [ -n "$ok" ] || failed="$failed $case"
+            done
+            if [ -n "$failed" ]; then echo "failed datadir cases:$failed"; exit 1; fi'
+      - name: No secret value in the recordings
+        id: leak
+        if: always() && inputs.mode == 'record'
+        run: |
+          # values are only compared, never printed
+          for name in OAUTH_APP_ID OAUTH_APP_SECRET OAUTH_ACCESS_TOKEN OAUTH_REFRESH_TOKEN; do
+            value=$(printenv "$name")
+            if [ -n "$value" ] && grep -rqF -e "$value" tests/; then
+              echo "::error::the value of $name is in tests/ after recording; no artifact is uploaded"
+              exit 1
+            fi
+          done
+      - name: Upload sanitized cassettes
+        if: always() && inputs.mode == 'record' && steps.leak.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wr-onedrive-cassettes
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            components/wr-onedrive/tests/datadir/*/source/data/cassettes/requests.json
+            components/wr-onedrive/tests/fixtures/vcr-fixtures-catalog.json

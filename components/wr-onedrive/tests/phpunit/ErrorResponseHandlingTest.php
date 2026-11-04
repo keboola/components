@@ -4,20 +4,15 @@ declare(strict_types=1);
 
 namespace Keboola\OneDriveWriter\Tests;
 
-use ArrayObject;
 use Generator;
 use GuzzleHttp\Psr7\Response;
 use Keboola\OneDriveWriter\Api\Api;
-use Keboola\OneDriveWriter\Api\GraphApiFactory;
-use Keboola\OneDriveWriter\Auth\RefreshTokenProvider;
-use Keboola\OneDriveWriter\Auth\TokenDataManager;
 use Keboola\OneDriveWriter\Exception\BatchRequestException;
 use Keboola\OneDriveWriter\Exception\GatewayTimeoutException;
 use Keboola\OneDriveWriter\Exception\UserException;
 use Microsoft\Graph\Graph;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\LoggerInterface;
 use Psr\Log\Test\TestLogger;
 use Throwable;
 
@@ -35,7 +30,7 @@ class ErrorResponseHandlingTest extends TestCase
 
         $logger = new TestLogger();
         try {
-            $graphApi = $this->createGraphApi($logger);
+            $graphApi = $this->createGraphApi();
             $api = new Api($graphApi, $logger);
             $httpClient = HttpClientMockBuilder::create()->setResponses($responses)->getHttpClient();
             $api->setHttpClient($httpClient);
@@ -139,7 +134,7 @@ class ErrorResponseHandlingTest extends TestCase
         bool $checkIfRetries
     ): void {
         $logger = new TestLogger();
-        $graphApi = $this->createGraphApi($logger);
+        $graphApi = $this->createGraphApi();
         $api = new Api($graphApi, $logger);
         $httpClient = HttpClientMockBuilder::create()->setResponses($responses)->getHttpClient();
         $api->setHttpClient($httpClient);
@@ -158,20 +153,14 @@ class ErrorResponseHandlingTest extends TestCase
         }
     }
 
-    private function createGraphApi(LoggerInterface $logger): Graph
+    /**
+     * The HTTP client is mocked, so the token is never sent: no live token refresh, the test runs offline.
+     */
+    private function createGraphApi(): Graph
     {
-        $appId = (string) getenv('OAUTH_APP_ID');
-        $appSecret = (string) getenv('OAUTH_APP_SECRET');
-        $accessToken = (string) getenv('OAUTH_ACCESS_TOKEN');
-        $refreshToken = (string) getenv('OAUTH_REFRESH_TOKEN');
-        $oauthData = [
-            'access_token' => $accessToken,
-            'refresh_token' => $refreshToken,
-        ];
-        $dataManager = new TokenDataManager($oauthData, new ArrayObject());
-        $tokenProvider = new RefreshTokenProvider($appId, $appSecret, null, $dataManager, $logger);
-        $apiFactory = new GraphApiFactory();
-        return $apiFactory->create($tokenProvider->get());
+        $graphApi = new Graph();
+        $graphApi->setAccessToken('dummy-token');
+        return $graphApi;
     }
 
     /**
