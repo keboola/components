@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "bfe3d98626eda77bc8e13c80d8337f1e",
+    "content-hash": "60ebb548278c0631e7e7349f994331ed",
     "packages": [
         {
             "name": "guzzlehttp/guzzle",
@@ -1847,16 +1847,16 @@
         },
         {
             "name": "keboola/php-vcr-tests",
-            "version": "dev-feat/vcr-datadir-trait",
+            "version": "0.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/keboola/php-vcr-tests.git",
-                "reference": "c067ecd672f5521421544481c470c6119469244a"
+                "reference": "6692743186698cb733f021f6d577f110c1e2891c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/keboola/php-vcr-tests/zipball/c067ecd672f5521421544481c470c6119469244a",
-                "reference": "c067ecd672f5521421544481c470c6119469244a",
+                "url": "https://api.github.com/repos/keboola/php-vcr-tests/zipball/6692743186698cb733f021f6d577f110c1e2891c",
+                "reference": "6692743186698cb733f021f6d577f110c1e2891c",
                 "shasum": ""
             },
             "require": {
@@ -1910,10 +1910,10 @@
                 "vcr"
             ],
             "support": {
-                "source": "https://github.com/keboola/php-vcr-tests/tree/feat/vcr-datadir-trait",
+                "source": "https://github.com/keboola/php-vcr-tests/tree/0.1.0",
                 "issues": "https://github.com/keboola/php-vcr-tests/issues"
             },
-            "time": "2026-11-04T10:55:29+00:00"
+            "time": "2026-11-04T13:47:24+00:00"
         },
         {
             "name": "myclabs/deep-copy",
@@ -4082,9 +4082,7 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {
-        "keboola/php-vcr-tests": 20
-    },
+    "stability-flags": {},
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {

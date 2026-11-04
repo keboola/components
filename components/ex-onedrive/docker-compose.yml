@@ -19,12 +19,10 @@ services:
       context: tests
       dockerfile_inline: |
         FROM python:3.13-slim
-        ARG VCR_REF
-        RUN pip install --no-cache-dir "keboola.vcr[proxy] @ https://github.com/keboola/python-vcr-tests/archive/$${VCR_REF}.tar.gz"
+        ARG KEBOOLA_VCR_VERSION
+        RUN pip install --no-cache-dir "keboola.vcr[proxy]==$${KEBOOLA_VCR_VERSION}"
       args:
-        # keboola/python-vcr-tests commit (unreleased branch feat/mitmproxy-recording-proxy); pin a tag after release.
-        # A commit, not a branch name: Docker caches the layer by this value.
-        VCR_REF: 5d351fb3f9d9ec9731e4eb2526a93653a575108f
+        KEBOOLA_VCR_VERSION: 0.8.0
     command: python -m keboola.vcr.proxy --config /code/tests/vcr.json --confdir /vcr-ca
     environment:
       - VCR_MODE=${VCR_MODE:-replay}
