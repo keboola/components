@@ -4,6 +4,9 @@ Tool-neutral definitions of how agents work in this repository. Any coding agent
 them (Claude Code, Codex, Cursor, Gemini CLI, ...). Tool-specific files are thin adapters generated from these by
 `scripts/sync-agent-adapters.sh`; edit only the files here and re-run it.
 Adapters resolve roles and playbooks from `public/agents/` when it exists at the repo root (kit used as a submodule), otherwise from `agents/`.
+A repository with the kit in `public/` does not generate its own copies: `public/scripts/link-agent-adapters.sh` links
+each kit adapter into it, one symlink per item, so its own roles and playbooks can sit next to the links; `--check`
+fails when `public/` is behind the kit's `main` or a link is missing.
 
 | Path | What |
 |---|---|

@@ -6,7 +6,7 @@
 # playbook, or after changing agents/tiers.conf. Generated files carry a header; do not edit them.
 #
 # Usage: scripts/sync-agent-adapters.sh [claude] [codex]      (default: both)
-#        AGENTS_DIR=public/agents public/scripts/sync-agent-adapters.sh   (kit used as a submodule in public/)
+# A repository with this kit as the submodule public/ links these adapters instead: scripts/link-agent-adapters.sh.
 set -euo pipefail
 root=$(git rev-parse --show-toplevel)
 cd "$root"
