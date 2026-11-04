@@ -1,0 +1,76 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.8.0",
+    "recorded_at": "2026-11-04T15:00:17.726324+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 2
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "client_id=REDACTED&client_secret=REDACTED&grant_type=refresh_token&refresh_token=REDACTED",
+        "headers": {
+          "Content-Length": [
+            "1602"
+          ],
+          "content-type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      },
+      "response": {
+        "body": {
+          "string": "{\"token_type\": \"Bearer\", \"scope\": \"https://management.core.windows.net/user_impersonation\", \"expires_in\": 4127, \"ext_expires_in\": 4127, \"access_token\": \"REDACTED\", \"refresh_token\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "4126"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"type\":\"ActualCost\",\"timeframe\":\"Custom\",\"dataset\":{\"granularity\":\"Daily\",\"grouping\":[{\"type\":\"Dimension\",\"name\":\"ServiceName\"},{\"type\":\"Dimension\",\"name\":\"ResourceLocation\"}],\"aggregation\":{\"Cost\":{\"name\":\"Cost\",\"function\":\"Sum\"}}},\"timePeriod\":{\"from\":\"2025-08-01\",\"to\":\"2025-08-10\"}}",
+        "headers": {
+          "Content-Length": [
+            "287"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://management.azure.com/subscriptions/REDACTED/providers/Microsoft.CostManagement/query?api-version=2019-11-01"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\": \"subscriptions/REDACTED/providers/Microsoft.CostManagement/query/90ed5e53-066f-4ff2-9127-874be1636589\", \"name\": \"90ed5e53-066f-4ff2-9127-874be1636589\", \"type\": \"Microsoft.CostManagement/query\", \"location\": null, \"sku\": null, \"eTag\": null, \"properties\": {\"nextLink\": null, \"columns\": [{\"name\": \"Cost\", \"type\": \"Number\"}, {\"name\": \"UsageDate\", \"type\": \"Number\"}, {\"name\": \"ServiceName\", \"type\": \"String\"}, {\"name\": \"ResourceLocation\", \"type\": \"String\"}, {\"name\": \"Currency\", \"type\": \"String\"}], \"rows\": [[6.8776689574476, 20250801, \"Storage\", \"US East\", \"EUR\"], [6.8776704476676, 20250802, \"Storage\", \"US East\", \"EUR\"], [6.8776704476676, 20250803, \"Storage\", \"US East\", \"EUR\"], [6.8776674672276, 20250804, \"Storage\", \"US East\", \"EUR\"], [0.00043011972, 20250805, \"Bandwidth\", \"US East\", \"EUR\"], [6.8778345342516, 20250805, \"Storage\", \"US East\", \"EUR\"], [3.3048e-07, 20250806, \"Bandwidth\", \"US East\", \"EUR\"], [6.8778340443456, 20250806, \"Storage\", \"US East\", \"EUR\"], [7.402752e-05, 20250807, \"Bandwidth\", \"US East\", \"EUR\"], [1.29671833849969, 20250807, \"SQL Database\", \"US East\", \"EUR\"], [6.8784577909716, 20250807, \"Storage\", \"US East\", \"EUR\"], [5.7834e-07, 20250808, \"Bandwidth\", \"US East\", \"EUR\"], [1.21006961643663, 20250808, \"SQL Database\", \"US East\", \"EUR\"], [6.8776815549576, 20250808, \"Storage\", \"US East\", \"EUR\"], [0.147827612903226, 20250809, \"SQL Database\", \"US East\", \"EUR\"], [6.8776716586116, 20250809, \"Storage\", \"US East\", \"EUR\"], [0.147827612903226, 20250810, \"SQL Database\", \"US East\", \"EUR\"], [6.8776698899316, 20250810, \"Storage\", \"US East\", \"EUR\"]]}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "1482"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

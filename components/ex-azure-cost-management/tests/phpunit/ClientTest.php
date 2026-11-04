@@ -7,6 +7,11 @@ namespace Keboola\AzureCostExtractor\Tests;
 use Keboola\Component\JsonHelper;
 use PHPUnit\Framework\Assert;
 
+/**
+ * Calls the live API from the PHPUnit process, so the recording proxy cannot replay it.
+ *
+ * @group live
+ */
 class ClientTest extends BaseTest
 {
     public function testClient(): void

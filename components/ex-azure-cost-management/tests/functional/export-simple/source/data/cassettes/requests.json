@@ -1,0 +1,76 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.8.0",
+    "recorded_at": "2026-11-04T15:02:11.855799+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 2
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "client_id=REDACTED&client_secret=REDACTED&grant_type=refresh_token&refresh_token=REDACTED",
+        "headers": {
+          "Content-Length": [
+            "1602"
+          ],
+          "content-type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      },
+      "response": {
+        "body": {
+          "string": "{\"token_type\": \"Bearer\", \"scope\": \"https://management.core.windows.net/user_impersonation\", \"expires_in\": 4380, \"ext_expires_in\": 4380, \"access_token\": \"REDACTED\", \"refresh_token\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "4122"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"type\":\"ActualCost\",\"timeframe\":\"MonthToDate\",\"dataset\":{\"granularity\":\"Daily\",\"grouping\":[{\"type\":\"Dimension\",\"name\":\"ServiceName\"}],\"aggregation\":{\"Cost\":{\"name\":\"Cost\",\"function\":\"Sum\"}}}}",
+        "headers": {
+          "Content-Length": [
+            "192"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://management.azure.com/subscriptions/REDACTED/providers/Microsoft.CostManagement/query?api-version=2019-11-01"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\": \"subscriptions/REDACTED/providers/Microsoft.CostManagement/query/e38e8b2d-c9cf-43b4-aa86-1df3fff71f54\", \"name\": \"e38e8b2d-c9cf-43b4-aa86-1df3fff71f54\", \"type\": \"Microsoft.CostManagement/query\", \"location\": null, \"sku\": null, \"eTag\": null, \"properties\": {\"nextLink\": null, \"columns\": [{\"name\": \"Cost\", \"type\": \"Number\"}, {\"name\": \"UsageDate\", \"type\": \"Number\"}, {\"name\": \"ServiceName\", \"type\": \"String\"}, {\"name\": \"Currency\", \"type\": \"String\"}], \"rows\": [[0.930824687718154, 20261101, \"Dataverse\", \"EUR\"], [0.282880000000001, 20261101, \"SQL Database\", \"EUR\"], [0.283968, 20261101, \"Service Bus\", \"EUR\"], [0.00312951096, 20261101, \"Storage\", \"EUR\"], [0.927578681127727, 20261102, \"Dataverse\", \"EUR\"], [0.282880000000001, 20261102, \"SQL Database\", \"EUR\"], [0.283968, 20261102, \"Service Bus\", \"EUR\"], [0.00312951096, 20261102, \"Storage\", \"EUR\"], [1.07391997774661, 20261103, \"Dataverse\", \"EUR\"], [0.282880000000001, 20261103, \"SQL Database\", \"EUR\"], [0.283968, 20261103, \"Service Bus\", \"EUR\"], [0.00312951096, 20261103, \"Storage\", \"EUR\"], [0.0471466666666664, 20261104, \"SQL Database\", \"EUR\"], [0.05916, 20261104, \"Service Bus\", \"EUR\"], [0.00078237774, 20261104, \"Storage\", \"EUR\"]]}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "1122"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

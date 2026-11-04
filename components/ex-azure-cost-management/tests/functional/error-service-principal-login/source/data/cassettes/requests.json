@@ -1,0 +1,44 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.8.0",
+    "recorded_at": "2026-11-04T14:59:46.132648+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 1
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "client_id=REDACTED&client_secret=REDACTED&grant_type=client_credentials&scope=https%3A%2F%2Fmanagement.core.windows.net%2F.default",
+        "headers": {
+          "Content-Length": [
+            "153"
+          ],
+          "content-type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://login.microsoftonline.com/REDACTED/oauth2/v2.0/token"
+      },
+      "response": {
+        "body": {
+          "string": "{\"error\": \"invalid_client\", \"error_description\": \"AADSTS7000215: Invalid client secret provided. Ensure the secret being sent in the request is the client secret value, not the client secret ID, for a secret added to app 'REDACTED'. Trace ID: 20abf6ef-dd25-4472-b2e6-14492b633200 Correlation ID: 862ddd5e-c65b-40e6-80ef-c5956a22c03b Timestamp: 2026-11-04 14:59:46Z\", \"error_codes\": [7000215], \"timestamp\": \"2026-11-04 14:59:46Z\", \"trace_id\": \"20abf6ef-dd25-4472-b2e6-14492b633200\", \"correlation_id\": \"862ddd5e-c65b-40e6-80ef-c5956a22c03b\", \"error_uri\": \"https://login.microsoftonline.com/error?code=7000215\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "623"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 401,
+          "message": "Unauthorized"
+        }
+      }
+    }
+  ],
+  "version": 1
+}
