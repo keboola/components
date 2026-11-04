@@ -30,7 +30,7 @@ env:
   KBC_STORAGE_TOKEN: ${{ secrets.KBC_STORAGE_TOKEN }}
   KBC_URL: 'connection.europe-west3.gcp.keboola.com'
   KBC_TEST_PROJECT_URL: 'https://connection.europe-west3.gcp.keboola.com/admin/projects/123/'
-  KBC_TEST_PROJECT_CONFIGS: '164792'
+  KBC_TEST_PROJECT_CONFIGS: '01m6jxv94btcfnwskm97y6eqga'
 jobs:
   build:
     runs-on: ubuntu-latest
