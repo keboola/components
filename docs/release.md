@@ -1,7 +1,8 @@
 # Release model
 
 Status: `component.yml`, PR-only `main`, the merge queue and the release environments are active.
-The root CI (`ci-ok`), test images, the publish job and the drift check are **planned**. Until a component's CI moves here, its old repo still deploys it.
+The drift check (`release-drift` workflow, weekly) is active. The root CI (`ci-ok`), test images and the publish job are
+**planned**. Until a component's CI moves here, its old repo still deploys it.
 
 Same idea as the Airbyte connector monorepo: each component carries its own version in its folder, and a merge to
 `main` publishes only the components whose version changed. No git tags, no GitHub Releases. The Dev Portal shows
@@ -15,7 +16,7 @@ Every folder has one (`components/<folder>/component.yml`):
 |---|---|
 | `version` | Last released semver. It started as the highest semver from the live Dev Portal tags and the old repo's git tags (`0.0.0` if none), so the next release can never reuse an image tag that already exists in ECR. |
 | `release` | `image` (build and publish the image), `template` (Generic Extractor template: sync config only, the image tag stays `latest`), `external` (released by its owners outside this repo, e.g. `tr-dbt-transformation`). |
-| `apps[]` | `id`, `vendor`, `publish`. `publish: false` marks an app that runs another app's image (e.g. `keboola.flow` and `keboola.orchestrator` on the end-of-life image); a release never changes its tag, `liveTag` records it. |
+| `apps[]` | `id`, `vendor`, `publish`. `publish: false` marks an app that runs another app's image (e.g. `keboola.flow` and `keboola.orchestrator` on the end-of-life image); a release never changes its tag, `liveTag` records it. Optional `dockerfile` and `config` (paths in the folder, default `Dockerfile` and `component_config`) for folders that build each app from its own subfolder. |
 | `commands` | Optional `verify`, `format`, `build` overrides for `tools/component` when detection picks the wrong command. |
 
 These files were generated during the migration; from now on they change only through PRs.
@@ -39,6 +40,32 @@ names inside: variable `KBC_DEVELOPERPORTAL_USERNAME`, secret `KBC_DEVELOPERPORT
 per app and pick `environment: release-<vendor>`, so a folder serving both vendors (`ex-netsuite`, `ex-reddit-ads`,
 `processor-unzip`, `wr-db-pgsql`) uses the right credentials per app. A job on any other branch gets no password.
 
+## Tools
+
+`tools/release` reads the live Developer Portal and compares it with this repo. It never writes to the portal.
+
+| Command | What it does |
+|---|---|
+| `drift` | Live tag of every app against `version`, and `component_config/` files that differ from the live properties (what the first publish would overwrite) |
+| `version-sync [--apply]` | Raises `version` where a live tag is higher (the old repo released after the snapshot) |
+| `catch-up [<folder>...] [--check] [--apply]` | Old-repo commits after the snapshot in `catalog.json`, up to the highest semver tag; `--check` tests that they apply, `--apply` imports them and moves the snapshot |
+| `archive-plan [--apply]` | Old GitHub repos to archive, with open PRs and the repos a human must decide on |
+| `credentials` | Portal login and ECR access for every app we publish (needs the `release-<vendor>` credentials) |
+| `publish-plan`, `publish-check`, `properties` | The steps the publish job runs |
+
+Without `KBC_DEVELOPERPORTAL_USERNAME` and `KBC_DEVELOPERPORTAL_PASSWORD` it reads only public apps; the rest show as
+`unknown`. The `release-drift` workflow runs `drift` and `credentials` with the vendor credentials on `main`.
+
+## Cutover from the old repos
+
+Run on one day, in this order; every step has a dry run first:
+
+1. Freeze the old repos: no merges, no tags. Handle their open PRs (`tools/release archive-plan` lists them).
+2. `tools/release catch-up --check`, then `--apply`: import what the old repos changed after the snapshot.
+3. `tools/release version-sync --apply`: no `version` lower than its live tag.
+4. Merge both, then archive the old repos (`tools/release archive-plan --apply`), so none can deploy over this repo.
+5. Turn on the publish job (planned).
+
 ## Guardrails
 
 | Risk | Enforced by |
@@ -50,7 +77,7 @@ per app and pick `environment: release-<vendor>`, so a folder serving both vendo
 | Version not semver, or not higher than the live Dev Portal tag of every app | `ci-ok` compares against the live Dev Portal (planned) |
 | A version is published twice | Publish job re-checks ECR and the live tag right before it pushes; one publish per component at a time (planned). ECR tags are mutable, so this check is the only block |
 | Release from a branch through CI | Credentials exist only in environments limited to `main` |
-| Manual Dev Portal tag change | Vendor credentials stay on developer machines on purpose. `kbagent dev-portal` writes need a human TTY confirmation; a scheduled drift check reports live tags that differ from `main` (planned) |
+| Manual Dev Portal tag change | Vendor credentials stay on developer machines on purpose. `kbagent dev-portal` writes need a human TTY confirmation; the weekly `release-drift` workflow reports live tags and properties that differ from `main` |
 | Old repo deploys over the monorepo | The old repo is archived when its component's CI moves here |
 | A test tag becomes the default | Only the `main` publish job creates semver tags |
 

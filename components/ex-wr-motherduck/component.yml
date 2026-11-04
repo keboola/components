@@ -10,6 +10,10 @@ apps:
   - id: keboola.ex-motherduck
     vendor: keboola
     publish: true
+    dockerfile: components/ex-motherduck/Dockerfile
+    config: components/ex-motherduck/component_config
   - id: keboola.wr-motherduck
     vendor: keboola
     publish: true
+    dockerfile: components/wr-motherduck/Dockerfile
+    config: components/wr-motherduck/component_config

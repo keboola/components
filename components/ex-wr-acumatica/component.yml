@@ -10,6 +10,10 @@ apps:
   - id: keboola.ex-acumatica
     vendor: keboola
     publish: true
+    dockerfile: extractor/Dockerfile
+    config: extractor/component_config
   - id: keboola.wr-acumatica
     vendor: keboola
     publish: true
+    dockerfile: writer/Dockerfile
+    config: writer/component_config

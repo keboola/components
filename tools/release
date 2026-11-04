@@ -1,0 +1,599 @@
+#!/usr/bin/env python3
+"""Release and cutover tools: what is live in the Developer Portal, compared with this repo.
+
+    tools/release drift [--vendor V] [--markdown|--json]    live tag of every app vs `version` in component.yml,
+                                                            plus component_config/ files that differ from live
+    tools/release version-sync [--apply]                    raise `version` where a live tag is higher (dry run
+                                                            without --apply)
+    tools/release catch-up [<folder>...] [--check] [--apply]  commits in the old repo after the snapshot in
+                                                            catalog.json; --check tests that they apply,
+                                                            --apply imports them and moves the snapshot
+    tools/release archive-plan [--apply]                    old GitHub repos to archive at the cutover
+    tools/release credentials [--vendor V]                  portal login and ECR access of every app we publish
+    tools/release publish-plan --before SHA [--after SHA]   apps to publish: folders whose version changed (JSON)
+    tools/release publish-check <vendor> <app-id> <version>  image tag to push; fails if the version is not
+                                                            higher than the live tag
+    tools/release properties <folder> <app-id>              component_config/ files a publish syncs (TSV)
+
+Live data: with KBC_DEVELOPERPORTAL_USERNAME and KBC_DEVELOPERPORTAL_PASSWORD set, the vendor API of that account
+(every app of its vendor). Without them, the public API: public apps only, the rest show as `unknown`.
+Nothing here writes to the Developer Portal. Writes happen only in the publish workflow on `main`.
+"""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+PORTAL = os.environ.get("KBC_DEVELOPERPORTAL_URL", "https://apps-api.keboola.com").rstrip("/")
+SEMVER = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
+
+# component_config/ file -> Developer Portal property, the same map as the old update_properties.sh scripts
+PROPERTY_FILES = [
+    ("longDescription", "component_long_description.md"),
+    ("shortDescription", "component_short_description.md"),
+    ("configurationSchema", "configSchema.json"),
+    ("configurationRowSchema", "configRowSchema.json"),
+    ("configurationDescription", "configuration_description.md"),
+    ("logger", "logger"),
+    ("loggerConfiguration", "loggerConfiguration.json"),
+    ("licenseUrl", "licenseUrl.md"),
+    ("documentationUrl", "documentationUrl.md"),
+    ("sourceCodeUrl", "sourceCodeUrl.md"),
+    ("uiOptions", "uiOptions.md"),
+    ("actions", "actions.md"),
+]
+JSON_PROPERTIES = {"configurationSchema", "configurationRowSchema", "loggerConfiguration", "uiOptions", "actions"}
+
+
+def _repo_root():
+    """The repo you run this from, so the private repo (kit in public/) works on its own components."""
+    res = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    top = Path(res.stdout.strip()) if res.returncode == 0 else None
+    return top if top and (top / "components").is_dir() else Path(__file__).resolve().parents[1]
+
+
+ROOT = _repo_root()
+COMPONENTS = ROOT / "components"
+
+
+def die(msg, code=2):
+    print(msg, file=sys.stderr)
+    sys.exit(code)
+
+
+def semver(tag):
+    m = SEMVER.match(tag or "")
+    return tuple(int(x) for x in m.groups()) if m else None
+
+
+# ---------------------------------------------------------------- component.yml
+
+
+def parse_component_yml(text):
+    """version, release and apps[] (id, vendor, publish, dockerfile, config) of one component.yml."""
+    data = {"version": "", "release": "", "apps": []}
+    section, app = None, None
+    for raw in text.splitlines():
+        line = raw.split(" #", 1)[0].rstrip() if not raw.lstrip().startswith("#") else ""
+        if not line:
+            continue
+        if not line.startswith(" ") and not line.startswith("-"):
+            key, _, value = line.partition(":")
+            section = key.strip()
+            if section in ("version", "release"):
+                data[section] = value.strip().strip('"').strip("'")
+            continue
+        if section != "apps":
+            continue
+        stripped = line.strip()
+        if stripped.startswith("- "):
+            app = {}
+            data["apps"].append(app)
+            stripped = stripped[2:]
+        key, _, value = stripped.partition(":")
+        if app is not None and value.strip():
+            app[key.strip()] = value.strip().strip('"').strip("'")
+    for app in data["apps"]:
+        app["publish"] = app.get("publish", "true") == "true"
+    return data
+
+
+def folders():
+    return sorted(p.parent.name for p in COMPONENTS.glob("*/component.yml"))
+
+
+def component(folder, text=None):
+    if text is None:
+        text = (COMPONENTS / folder / "component.yml").read_text()
+    data = parse_component_yml(text)
+    data["folder"] = folder
+    for app in data["apps"]:
+        app["dockerfile"] = app.get("dockerfile", "Dockerfile")
+        default_config = "component_config" if (COMPONENTS / folder / "component_config").is_dir() else ""
+        app["config"] = app.get("config", default_config)
+    return data
+
+
+def all_apps(vendor=None):
+    rows = []
+    for folder in folders():
+        comp = component(folder)
+        for app in comp["apps"]:
+            if vendor and app.get("vendor") != vendor:
+                continue
+            rows.append({"folder": folder, "version": comp["version"], "release": comp["release"], **app})
+    return rows
+
+
+# ---------------------------------------------------------------- Developer Portal (read only)
+
+
+class Portal:
+    def __init__(self):
+        self.user = os.environ.get("KBC_DEVELOPERPORTAL_USERNAME", "")
+        password = os.environ.get("KBC_DEVELOPERPORTAL_PASSWORD", "")
+        self.vendor = self.user.split("+", 1)[0] if self.user else ""
+        self.token = self._login(self.user, password) if self.user and password else ""
+
+    def _request(self, method, path, body=None, auth=True):
+        headers = {"Accept": "application/json"}
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode()
+            headers["Content-Type"] = "application/json"
+        if auth and self.token:
+            headers["Authorization"] = self.token
+        req = urllib.request.Request(PORTAL + path, data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                return resp.status, json.loads(resp.read() or b"null")
+        except urllib.error.HTTPError as err:
+            return err.code, None
+
+    def _login(self, user, password):
+        status, payload = self._request("POST", "/auth/login", {"email": user, "password": password}, auth=False)
+        if status != 200 or not isinstance(payload, dict) or not payload.get("token"):
+            die(f"Developer Portal login failed for {user} (HTTP {status})")
+        return payload["token"]
+
+    def app(self, vendor, app_id):
+        """The app's live entry, or None when this reader cannot see it."""
+        if self.token and vendor == self.vendor:
+            status, payload = self._request("GET", f"/vendors/{vendor}/apps/{app_id}")
+        else:
+            status, payload = self._request("GET", f"/apps/{app_id}", auth=False)
+        return payload if status == 200 and isinstance(payload, dict) else None
+
+    def repository_access(self, vendor, app_id):
+        """HTTP status of the ECR login the publish job uses. The answer holds credentials: never print it."""
+        status, _ = self._request("GET", f"/vendors/{vendor}/apps/{app_id}/repository")
+        return status
+
+
+def live_rows(vendor=None):
+    portal = Portal()
+    rows = all_apps(vendor)
+
+    def fetch(row):
+        live = portal.app(row["vendor"], row["id"])
+        row["live"] = live
+        row["tag"] = ((live or {}).get("repository") or {}).get("tag") or ""
+        return row
+
+    with ThreadPoolExecutor(8) as pool:
+        return list(pool.map(fetch, rows))
+
+
+def drift_state(row):
+    if row["release"] != "image" or not row["publish"]:
+        return "not released here"
+    if row["live"] is None:
+        return "unknown"
+    live, repo = semver(row["tag"]), semver(row["version"])
+    if not row["tag"]:
+        return "no live tag"
+    if live is None:
+        return "live tag not semver"
+    if live == repo:
+        return "same"
+    return "live ahead" if repo is None or live > repo else "repo ahead"
+
+
+def property_value(path, prop):
+    text = path.read_text().strip()
+    if prop in JSON_PROPERTIES and text:
+        try:
+            return json.loads(text)
+        except json.JSONDecodeError:
+            return text
+    return text
+
+
+def property_files(folder, app):
+    """(property, path) a publish syncs for one app: present, not empty, and never an empty `{}` schema."""
+    if not app.get("config"):
+        return []
+    base = COMPONENTS / folder / app["config"]
+    out = []
+    for prop, name in PROPERTY_FILES:
+        path = base / name
+        if not path.is_file():
+            continue
+        value = property_value(path, prop)
+        if value in ("", {}, []):
+            continue
+        out.append((prop, path))
+    return out
+
+
+def differing_properties(row):
+    live = row["live"] or {}
+    if not live:
+        return []
+    out = []
+    for prop, path in property_files(row["folder"], row):
+        if prop not in live:
+            continue  # the public API leaves out some properties
+        repo, current = property_value(path, prop), live.get(prop)
+        if isinstance(repo, str) and isinstance(current, str):
+            repo, current = repo.strip(), current.strip()
+        if repo != current:
+            out.append(prop)
+    return out
+
+
+# ---------------------------------------------------------------- commands
+
+
+def cmd_drift(args):
+    rows = live_rows(args.vendor)
+    for row in rows:
+        row["state"] = drift_state(row)
+        row["props"] = differing_properties(row)
+    shown = [r for r in rows if r["state"] not in ("same", "not released here") or r["props"]]
+    counts = {}
+    for row in rows:
+        counts[row["state"]] = counts.get(row["state"], 0) + 1
+    if args.json:
+        print(json.dumps([{k: r[k] for k in ("folder", "id", "vendor", "version", "tag", "state", "props")}
+                          for r in rows], indent=1))
+        return 0
+    summary = ", ".join(f"{n} {s}" for s, n in sorted(counts.items(), key=lambda x: -x[1]))
+    if args.markdown:
+        print(f"## Drift: {len(rows)} apps ({summary})\n")
+        print("| Folder | App | component.yml | Live tag | State | Properties that differ |")
+        print("|---|---|---|---|---|---|")
+        for r in shown:
+            print(f"| {r['folder']} | {r['id']} | {r['version']} | {r['tag']} | {r['state']} | "
+                  f"{', '.join(r['props'])} |")
+    else:
+        print(f"{len(rows)} apps: {summary}")
+        for r in shown:
+            props = f"  props: {','.join(r['props'])}" if r["props"] else ""
+            print(f"{r['state']:<20} {r['folder']:<40} {r['id']:<50} yml {r['version']:<9} live {r['tag']}{props}")
+    return 0
+
+
+def cmd_version_sync(args):
+    rows = live_rows()
+    by_folder = {}
+    for row in rows:
+        if row["release"] == "image" and row["publish"] and semver(row["tag"]):
+            by_folder.setdefault(row["folder"], []).append(row)
+    changes = []
+    for folder, apps in sorted(by_folder.items()):
+        highest = max(apps, key=lambda r: semver(r["tag"]))
+        current = semver(apps[0]["version"])
+        if current is None or semver(highest["tag"]) > current:
+            new = ".".join(str(x) for x in semver(highest["tag"]))
+            changes.append((folder, apps[0]["version"], new, highest["id"]))
+    unknown = sorted({r["folder"] for r in rows if r["live"] is None and r["release"] == "image" and r["publish"]})
+    for folder, old, new, app in changes:
+        print(f"{folder}: {old} -> {new} (live tag of {app})")
+        if args.apply:
+            path = COMPONENTS / folder / "component.yml"
+            text = path.read_text()
+            text, n = re.subn(r'^version:.*$', f'version: "{new}"', text, count=1, flags=re.M)
+            if n != 1:
+                die(f"{path}: no version line")
+            path.write_text(text)
+    print(f"{len(changes)} folders {'changed' if args.apply else 'to change (dry run; --apply writes)'}")
+    if unknown:
+        print(f"{len(unknown)} folders not checked: their apps are not public and no portal credentials are set "
+              f"({', '.join(unknown[:10])}{' ...' if len(unknown) > 10 else ''})")
+    return 0
+
+
+def load_catalog():
+    path = ROOT / "catalog.json"
+    if not path.exists():
+        die(f"{path} not found")
+    return path, json.loads(path.read_text())
+
+
+def gh_json(*args):
+    res = subprocess.run(["gh", "api", *args], capture_output=True, text=True)
+    if res.returncode:
+        return None
+    return json.loads(res.stdout or "null")
+
+
+def github_repo(entry):
+    repo = entry["source"]["repo"]
+    return repo.removeprefix("github.com/") if repo.startswith("github.com/") else None
+
+
+def latest_semver_tag(repo):
+    tags = gh_json(f"repos/{repo}/tags?per_page=100") or []
+    semvers = [(semver(t["name"]), t["name"], t["commit"]["sha"]) for t in tags if semver(t["name"])]
+    return max(semvers)[1:] if semvers else (None, None)
+
+
+def catch_up_target(entry):
+    """What to import: the highest semver tag of the old repo (what its CI deployed), else the default branch."""
+    repo = github_repo(entry)
+    info = gh_json(f"repos/{repo}")
+    if not info:
+        return None
+    if not entry["source"]["path"]:
+        tag, sha = latest_semver_tag(repo)
+        if tag:
+            return {"ref": tag, "sha": sha, "archived": info.get("archived", False)}
+    branch = info["default_branch"]
+    head = gh_json(f"repos/{repo}/commits/{branch}")
+    return {"ref": branch, "sha": head["sha"] if head else None, "archived": info.get("archived", False)}
+
+
+def compare(entry, target):
+    repo, path = github_repo(entry), entry["source"]["path"].strip("/")
+    cmp = gh_json(f"repos/{repo}/compare/{entry['commit']}...{target['sha']}")
+    if cmp is None:
+        return None
+    files = [f["filename"] for f in cmp.get("files", []) if not path or f["filename"].startswith(path + "/")]
+    return {"ahead": cmp.get("ahead_by", 0), "behind": cmp.get("behind_by", 0), "files": files,
+            "truncated": len(cmp.get("files", [])) >= 300}
+
+
+def apply_catch_up(entry, target, check_only):
+    """Import the old repo's diff from the snapshot to the target into components/<folder>/."""
+    repo, path = github_repo(entry), entry["source"]["path"].strip("/")
+    folder = entry["folder"]
+    with tempfile.TemporaryDirectory() as tmp:
+        clone = Path(tmp) / "repo"
+        res = subprocess.run(["gh", "repo", "clone", repo, str(clone), "--", "--filter=blob:none", "--no-checkout",
+                              "--quiet"], capture_output=True, text=True)
+        if res.returncode:
+            return f"clone failed: {res.stderr.strip()[:200]}"
+        subprocess.run(["git", "-C", str(clone), "fetch", "--quiet", "origin", target["sha"]], capture_output=True)
+        diff_cmd = ["git", "-C", str(clone), "diff", "--binary", entry["commit"], target["sha"]]
+        if path:
+            diff_cmd += [f"--relative={path}"]
+        diff = subprocess.run(diff_cmd, capture_output=True)
+        if diff.returncode:
+            return f"diff failed: {diff.stderr.decode()[:200]}"
+        if not diff.stdout.strip():
+            return "nothing to import"
+        patch = Path(tmp) / "catch-up.patch"
+        patch.write_bytes(diff.stdout)
+        apply = ["git", "-C", str(ROOT), "apply", f"--directory=components/{folder}", str(patch)]
+        res = subprocess.run(apply + ["--check"], capture_output=True, text=True)
+        if res.returncode:
+            if check_only:
+                return "does not apply cleanly: " + res.stderr.strip().splitlines()[0][:160]
+            res = subprocess.run(apply + ["--reject"], capture_output=True, text=True)
+            return "applied with conflicts: resolve the .rej files in the folder"
+        if check_only:
+            return "applies cleanly"
+        subprocess.run(apply, check=True)
+        return "imported"
+
+
+def cmd_catch_up(args):
+    catalog_path, catalog = load_catalog()
+    entries = [e for e in catalog["components"] if github_repo(e)]
+    if args.folders:
+        entries = [e for e in entries if e["folder"] in args.folders]
+        missing = set(args.folders) - {e["folder"] for e in entries}
+        if missing:
+            die(f"not in catalog.json or not from GitHub: {', '.join(sorted(missing))}")
+
+    def plan(entry):
+        target = catch_up_target(entry)
+        return entry, target, compare(entry, target) if target and target["sha"] else None
+
+    with ThreadPoolExecutor(8) as pool:
+        plans = list(pool.map(plan, entries))
+    behind, failed = [], []
+    for entry, target, diff in plans:
+        if diff is None:
+            failed.append(entry["folder"])
+        elif diff["files"]:
+            behind.append((entry, target, diff))
+    for entry, target, diff in behind:
+        trunc = " (file list truncated)" if diff["truncated"] else ""
+        print(f"{entry['folder']}: {diff['ahead']} commits to {target['ref']}, {len(diff['files'])} files{trunc}")
+        if diff["behind"]:
+            # the snapshot has commits the target lacks: a plain diff would revert them, so a human picks the target
+            print(f"    diverged: the snapshot is {diff['behind']} commits ahead of {target['ref']}; import by hand")
+            continue
+        if args.check or args.apply:
+            result = apply_catch_up(entry, target, check_only=not args.apply)
+            print(f"    {result}")
+            if args.apply and result == "imported":
+                entry["commit"] = target["sha"]
+    if failed:
+        print(f"could not read {len(failed)} old repos: {', '.join(failed)}")
+    print(f"{len(behind)} of {len(entries)} GitHub folders have changes after the snapshot"
+          f"{'' if args.apply else ' (dry run; --apply imports them)'}")
+    if args.apply:
+        catalog_path.write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n")
+    return 0
+
+
+def cmd_archive_plan(args):
+    _, catalog = load_catalog()
+    repos = {}
+    for entry in catalog["components"]:
+        repo = github_repo(entry)
+        if repo:
+            repos.setdefault(repo, []).append(entry)
+
+    def inspect(item):
+        repo, entries = item
+        info = gh_json(f"repos/{repo}") or {}
+        prs = gh_json(f"repos/{repo}/pulls?state=open&per_page=100") or []
+        reasons = []
+        if not repo.startswith("keboola/"):
+            reasons.append("not in the keboola org")
+        if any(e["kind"] != "repo" for e in entries):
+            reasons.append("shared templates repo")
+        if any(e["source"]["path"] for e in entries):
+            reasons.append("only a path was imported; check the rest of the repo")
+        if not info:
+            reasons.append("cannot read the repo")
+        return {"repo": repo, "folders": [e["folder"] for e in entries], "archived": info.get("archived", False),
+                "open_prs": len(prs), "pushed_at": info.get("pushed_at", ""), "skip": reasons}
+
+    with ThreadPoolExecutor(8) as pool:
+        rows = list(pool.map(inspect, sorted(repos.items())))
+    todo = [r for r in rows if not r["archived"] and not r["skip"]]
+    for r in rows:
+        state = "archived" if r["archived"] else ("skip: " + "; ".join(r["skip"]) if r["skip"] else "archive")
+        prs = f", {r['open_prs']} open PRs" if r["open_prs"] else ""
+        print(f"{r['repo']:<60} {state}{prs}  ({', '.join(r['folders'])})")
+    print(f"{len(todo)} repos to archive, {sum(1 for r in rows if r['archived'])} already archived, "
+          f"{sum(1 for r in rows if r['skip'] and not r['archived'])} need a human decision"
+          f"{'' if args.apply else ' (dry run; --apply archives)'}")
+    if args.apply:
+        for r in todo:
+            res = subprocess.run(["gh", "repo", "archive", r["repo"], "--yes"], capture_output=True, text=True)
+            print(f"{r['repo']}: {'archived' if res.returncode == 0 else 'FAILED ' + res.stderr.strip()[:200]}")
+    return 0
+
+
+def cmd_credentials(args):
+    portal = Portal()
+    if not portal.token:
+        die("set KBC_DEVELOPERPORTAL_USERNAME and KBC_DEVELOPERPORTAL_PASSWORD (the release-<vendor> environment)")
+    vendor = args.vendor or portal.vendor
+    rows = [r for r in all_apps(vendor) if r["publish"] and r["release"] == "image"]
+
+    def check(row):
+        return row, portal.repository_access(row["vendor"], row["id"])
+
+    with ThreadPoolExecutor(8) as pool:
+        results = list(pool.map(check, rows))
+    bad = [(r, s) for r, s in results if s != 200]
+    for row, status in bad:
+        print(f"FAIL {row['folder']}/{row['id']}: ECR login HTTP {status}")
+    print(f"{portal.user}: login OK, ECR access OK for {len(results) - len(bad)} of {len(results)} {vendor} apps")
+    return 1 if bad else 0
+
+
+def git_show(ref, path):
+    res = subprocess.run(["git", "-C", str(ROOT), "show", f"{ref}:{path}"], capture_output=True, text=True)
+    return res.stdout if res.returncode == 0 else None
+
+
+def cmd_publish_plan(args):
+    res = subprocess.run(["git", "-C", str(ROOT), "diff", "--name-only", args.before, args.after, "--",
+                          "components/*/component.yml"], capture_output=True, text=True)
+    if res.returncode:
+        die(res.stderr.strip())
+    matrix, notes = [], []
+    for path in res.stdout.split():
+        folder = path.split("/")[1]
+        after_text = git_show(args.after, path)
+        if after_text is None:
+            continue
+        before_text = git_show(args.before, path)
+        old = parse_component_yml(before_text)["version"] if before_text else ""
+        comp = component(folder, after_text)
+        if comp["version"] == old:
+            continue
+        if comp["release"] != "image":
+            notes.append(f"{folder}: release {comp['release']}, not published by this job")
+            continue
+        for app in comp["apps"]:
+            if app["publish"]:
+                matrix.append({"folder": folder, "app": app["id"], "vendor": app["vendor"],
+                               "version": comp["version"], "dockerfile": app["dockerfile"],
+                               "config": app["config"]})
+    for note in notes:
+        print(note, file=sys.stderr)
+    print(json.dumps({"include": matrix}))
+    return 0
+
+
+def cmd_publish_check(args):
+    if not semver(args.version) or args.version.startswith("v"):
+        die(f"version {args.version} is not semver X.Y.Z", 1)
+    portal = Portal()
+    live = portal.app(args.vendor, args.app)
+    if live is None:
+        die(f"cannot read {args.app} in the Developer Portal", 1)
+    tag = ((live.get("repository") or {}).get("tag")) or ""
+    if semver(tag) and semver(args.version) <= semver(tag):
+        die(f"{args.app}: version {args.version} is not higher than the live tag {tag}", 1)
+    prefix = "v" if tag.startswith("v") and semver(tag) else ""
+    print(prefix + args.version)
+    return 0
+
+
+def cmd_properties(args):
+    comp = component(args.folder)
+    app = next((a for a in comp["apps"] if a["id"] == args.app), None)
+    if app is None:
+        die(f"{args.app} is not an app of {args.folder}")
+    for prop, path in property_files(args.folder, app):
+        print(f"{prop}\t{path.relative_to(ROOT)}")
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="tools/release", description=__doc__.split("\n\n")[0])
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("drift")
+    p.add_argument("--vendor")
+    p.add_argument("--markdown", action="store_true")
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("version-sync")
+    p.add_argument("--apply", action="store_true")
+    p = sub.add_parser("catch-up")
+    p.add_argument("folders", nargs="*")
+    p.add_argument("--check", action="store_true")
+    p.add_argument("--apply", action="store_true")
+    p = sub.add_parser("archive-plan")
+    p.add_argument("--apply", action="store_true")
+    p = sub.add_parser("credentials")
+    p.add_argument("--vendor")
+    p = sub.add_parser("publish-plan")
+    p.add_argument("--before", required=True)
+    p.add_argument("--after", default="HEAD")
+    p = sub.add_parser("publish-check")
+    p.add_argument("vendor")
+    p.add_argument("app")
+    p.add_argument("version")
+    p = sub.add_parser("properties")
+    p.add_argument("folder")
+    p.add_argument("app")
+    args = parser.parse_args()
+    if args.cmd in ("catch-up", "archive-plan") and not shutil.which("gh"):
+        die("this command needs the GitHub CLI (gh)")
+    handler = {"drift": cmd_drift, "version-sync": cmd_version_sync, "catch-up": cmd_catch_up,
+               "archive-plan": cmd_archive_plan, "credentials": cmd_credentials, "publish-plan": cmd_publish_plan,
+               "publish-check": cmd_publish_check, "properties": cmd_properties}[args.cmd]
+    sys.exit(handler(args))
+
+
+if __name__ == "__main__":
+    main()

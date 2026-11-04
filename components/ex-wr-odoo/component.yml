@@ -10,6 +10,10 @@ apps:
   - id: keboola.ex-odoo
     vendor: keboola
     publish: true
+    dockerfile: extractor/Dockerfile
+    config: extractor/component_config
   - id: keboola.wr-odoo
     vendor: keboola
     publish: true
+    dockerfile: writer/Dockerfile
+    config: writer/component_config

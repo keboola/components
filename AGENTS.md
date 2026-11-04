@@ -66,6 +66,7 @@ tools/component format --changed    # autofix where the stack has one (ruff on u
 tools/component audit <folder>      # score against the target standard
 tools/component cassettes <folder>  # check VCR recordings for secrets and personal data (the gate runs it)
 tools/component test-tag            # image tag to test this branch in the platform (runtime.tag)
+tools/release drift                 # live Developer Portal tags and properties against this repo (read only)
 scripts/ship-gate.sh <worktree> '<verify command>'   # gate before a PR
 ```
 

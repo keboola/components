@@ -10,9 +10,15 @@ apps:
   - id: keboola.wr-pgvector-embeddings
     vendor: keboola
     publish: true
+    dockerfile: components/wr-pgvector-embeddings/Dockerfile
+    config: components/wr-pgvector-embeddings/component_config
   - id: keboola.wr-pinecone-embeddings
     vendor: keboola
     publish: true
+    dockerfile: components/wr-pinecone-embeddings/Dockerfile
+    config: components/wr-pinecone-embeddings/component_config
   - id: keboola.wr-qdrant-embeddings
     vendor: keboola
     publish: true
+    dockerfile: components/wr-qdrant-embeddings/Dockerfile
+    config: components/wr-qdrant-embeddings/component_config
