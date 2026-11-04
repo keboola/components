@@ -1,4 +1,3 @@
-version: '2'
 services:
   dev: &default
     build:
@@ -24,3 +23,57 @@ services:
       - dev
     build:
       context: docker/xdebug
+
+  # Recording proxy (keboola.vcr.proxy) for the datadir tests. Replay (default) is offline and needs no secrets.
+  # Record: VCR_MODE=record with KBC_TOKEN, SNOWFLAKE_BACKEND_DB_PASSWORD and BIGQUERY_BACKEND_PRIVATE_KEY in the
+  # git-ignored .env (see .env.dist). Config: tests/vcr.json.
+  vcr:
+    build:
+      context: tests
+      dockerfile_inline: |
+        FROM python:3.13-slim
+        ARG KEBOOLA_VCR_VERSION
+        RUN pip install --no-cache-dir "keboola.vcr[proxy]==$${KEBOOLA_VCR_VERSION}"
+      args:
+        KEBOOLA_VCR_VERSION: 0.9.1
+    command: python -m keboola.vcr.proxy --config /code/tests/vcr.json --confdir /vcr-ca
+    environment:
+      - VCR_MODE=${VCR_MODE:-replay}
+      - KBC_TOKEN
+      - SNOWFLAKE_BACKEND_DB_PASSWORD
+      - BIGQUERY_BACKEND_PRIVATE_KEY
+    volumes:
+      - ./tests:/code/tests
+      - vcr-ca:/vcr-ca
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8081/health')"]
+      interval: 2s
+      retries: 30
+
+  # Unit tests and datadir tests through the proxy: `docker compose run --rm tests-vcr`.
+  tests-vcr:
+    build: .
+    depends_on:
+      vcr:
+        condition: service_healthy
+    environment:
+      VCR_MODE: ${VCR_MODE:-replay}
+      VCR_CONTROL_URL: http://vcr:8081
+      HTTPS_PROXY: http://vcr:8080
+      HTTP_PROXY: http://vcr:8080
+      NO_PROXY: vcr,localhost,127.0.0.1
+      KBC_URL: https://connection.keboola.com/
+      # The config ids are part of the recorded URLs (CI test project 2703)
+      SNOWFLAKE_BACKEND_CONFIG_ID: 01m6h56s5hcx83sacjxwse26d2
+      BIGQUERY_BACKEND_CONFIG_ID: 01m6h56sw5d8vadj0n4zshsvx6
+      # Replay only needs non-empty placeholders: the cassettes answer every request.
+      KBC_TOKEN: ${KBC_TOKEN:-dummy-storage-token}
+      SNOWFLAKE_BACKEND_DB_PASSWORD: ${SNOWFLAKE_BACKEND_DB_PASSWORD:-dummy-password}
+      BIGQUERY_BACKEND_PRIVATE_KEY: ${BIGQUERY_BACKEND_PRIVATE_KEY:-dummy-private-key}
+    volumes:
+      - ./tests:/code/tests
+      - vcr-ca:/vcr-ca:ro
+    command: sh -c "vendor/bin/vcr-trust-ca && composer tests-phpunit && composer tests-datadir"
+
+volumes:
+  vcr-ca: {}

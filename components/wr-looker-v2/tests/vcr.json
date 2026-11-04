@@ -1,0 +1,37 @@
+{
+  "$comment": "Recording proxy config (keboola.vcr.proxy) for tests/functional. secret_env: values redacted and checked before a cassette is written. '#password' and '#private_key' are redacted by field name too: setUp() puts the env values into the test config, and in replay the dummy values must look like the recorded ones (the request bodies are sanitized before matching). The Storage configs read in setUp() carry the token that last changed them (creatorToken, with a person's name) and the service account e-mail: not needed by the tests. The Storage index answer is ~8 MB because of the component list: the component reads only 'services' from it, so the rest is redacted.",
+  "secret_env": [
+    "KBC_TOKEN",
+    "SNOWFLAKE_BACKEND_DB_PASSWORD",
+    "BIGQUERY_BACKEND_PRIVATE_KEY"
+  ],
+  "sanitizers": [
+    {
+      "class": "DefaultSanitizer",
+      "additional_sensitive_fields": [
+        "#password",
+        "#private_key",
+        "private_key_id"
+      ]
+    },
+    {
+      "class": "BodyFieldSanitizer",
+      "fields": [
+        "creatorToken",
+        "client_email"
+      ]
+    },
+    {
+      "class": "BodyFieldSanitizer",
+      "fields": [
+        "components",
+        "features",
+        "urlTemplates"
+      ],
+      "urls": [
+        "connection.keboola.com/v2/storage",
+        "connection.keboola.com/v2/storage/"
+      ]
+    }
+  ]
+}

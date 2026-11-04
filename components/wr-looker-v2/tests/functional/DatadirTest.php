@@ -7,11 +7,15 @@ namespace Keboola\LookerWriter\FunctionalTests;
 use Keboola\DatadirTests\DatadirTestCase;
 use Keboola\DatadirTests\Exception\DatadirTestsException;
 use Keboola\StorageApi\Client;
+use Keboola\VcrTests\VcrTestCaseTrait;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 
 class DatadirTest extends DatadirTestCase
 {
+    // One cassette per case, started before setUp(): the Storage calls of setUp() are recorded with the case
+    use VcrTestCaseTrait;
+
     public const COMPONENT_ID = 'keboola.wr-looker-v2';
 
     private Client $client;
@@ -76,6 +80,11 @@ class DatadirTest extends DatadirTestCase
         putenv('BIGQUERY_SA_TOKEN_URI=' . $bigQueryDb['service_account']['token_uri']);
         putenv('BIGQUERY_SA_AUTH_X509_CERT_URL=' . $bigQueryDb['service_account']['auth_provider_x509_cert_url']);
         putenv('BIGQUERY_SA_CLIENT_X509_CERT_URL=' . $bigQueryDb['service_account']['client_x509_cert_url']);
+    }
+
+    protected function vcrCassettePathForTest(): string
+    {
+        return sprintf('%s/%s/source/data/cassettes/requests.json', __DIR__, (string) $this->dataName());
     }
 
     protected function runScript(string $datadirPath, ?string $runId = null): Process
