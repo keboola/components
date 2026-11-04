@@ -1,0 +1,73 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.1",
+    "recorded_at": "2026-11-04T16:40:49.369739+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 2
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "client_id=REDACTED&client_secret=REDACTED&grant_type=refresh_token&refresh_token=REDACTED",
+        "headers": {
+          "Content-Length": [
+            "1599"
+          ],
+          "content-type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      },
+      "response": {
+        "body": {
+          "string": "{\"token_type\": \"Bearer\", \"scope\": \"Files.Read.All Files.ReadWrite.All Sites.Read.All Sites.ReadWrite.All User.Read profile openid email\", \"expires_in\": 3612, \"ext_expires_in\": 3612, \"access_token\": \"REDACTED\", \"refresh_token\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "4462"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"persistChanges\": true}",
+        "headers": {
+          "Content-Length": [
+            "23"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://graph.microsoft.com/v1.0/drives/invalid_drive_id/items/01GQDMCCPINZAXEZMNMVHKWHUPSBSLKPOZ/workbook/createSession"
+      },
+      "response": {
+        "body": {
+          "string": "{\"error\": {\"code\": \"invalidRequest\", \"message\": \"The provided drive id appears to be malformed, or does not represent a valid drive.\", \"innerError\": {\"date\": \"2026-11-04T16:40:50\", \"request-id\": \"655c600e-28ed-425a-b66e-5901b0004565\", \"client-request-id\": \"655c600e-28ed-425a-b66e-5901b0004565\"}}}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 400,
+          "message": "Bad Request"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

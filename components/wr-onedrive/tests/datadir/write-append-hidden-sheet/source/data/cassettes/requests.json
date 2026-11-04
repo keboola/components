@@ -1,0 +1,412 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.1",
+    "recorded_at": "2026-11-04T16:42:55.829485+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 14
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "client_id=REDACTED&client_secret=REDACTED&grant_type=refresh_token&refresh_token=REDACTED",
+        "headers": {
+          "Content-Length": [
+            "1599"
+          ],
+          "content-type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      },
+      "response": {
+        "body": {
+          "string": "{\"token_type\": \"Bearer\", \"scope\": \"Files.Read.All Files.ReadWrite.All Sites.Read.All Sites.ReadWrite.All User.Read profile openid email\", \"expires_in\": 4993, \"ext_expires_in\": 4993, \"access_token\": \"REDACTED\", \"refresh_token\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "4469"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"@microsoft.graph.conflictBehavior\": \"replace\"}",
+        "headers": {
+          "Content-Length": [
+            "47"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/root:/__wr-onedrive-test-folder/tmp/tmp_fd9debacebe4236f.xlsx:/createUploadSession"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.uploadSession\", \"expirationDateTime\": \"2026-11-04T16:57:56.791Z\", \"nextExpectedRanges\": [\"0-\"], \"uploadUrl\": \"https://keboolads.sharepoint.com/sites/KeboolaExtraction/Excel/_api/v2.0/drives/b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD/uploadSession?guid='975c88dd-01e6-4599-a340-4e71b7e2593c'&overwrite=True&rename=False&dc=0&tempauth=REDACTED\"}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ],
+          "Location": [
+            "https://graph.microsoft.com"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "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",
+        "body_encoding": "base64",
+        "headers": {
+          "Content-Length": [
+            "13473"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "PUT",
+        "uri": "https://keboolads.sharepoint.com/sites/KeboolaExtraction/Excel/_api/v2.0/drives/b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD/uploadSession?guid='975c88dd-01e6-4599-a340-4e71b7e2593c'&overwrite=True&rename=False&dc=0&tempauth=REDACTED"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://keboolads.sharepoint.com/sites/KeboolaExtraction/Excel/_api/v2.0/$metadata#items/$entity\", \"@content.downloadUrl\": \"https://keboolads.sharepoint.com/sites/KeboolaExtraction/Excel/_layouts/15/download.aspx?UniqueId=6a68cf75-b8b5-4520-b09b-ab03ab44e303&Translate=false&tempauth=REDACTED&ApiVersion=2.0\", \"@content.downloadUrlNoAuth\": \"https://keboolads.sharepoint.com/sites/KeboolaExtraction/Excel/_layouts/15/download.aspx?UniqueId=6a68cf75-b8b5-4520-b09b-ab03ab44e303&Translate=false&ApiVersion=2.0\", \"createdBy\": {\"application\": {\"id\": \"REDACTED\", \"displayName\": \"wr-onedrive-dev-test\"}, \"user\": {\"email\": \"REDACTED\", \"id\": \"8559e643-76d4-4a32-8915-ef899427267a\", \"displayName\": \"data ca\"}}, \"createdDateTime\": \"2026-11-04T16:42:58Z\", \"eTag\": \"\\\"{6A68CF75-B8B5-4520-B09B-AB03AB44E303},2\\\"\", \"id\": \"01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD\", \"lastModifiedBy\": {\"application\": {\"id\": \"REDACTED\", \"displayName\": \"wr-onedrive-dev-test\"}, \"user\": {\"email\": \"REDACTED\", \"id\": \"8559e643-76d4-4a32-8915-ef899427267a\", \"displayName\": \"data ca\"}}, \"lastModifiedDateTime\": \"2026-11-04T16:42:59Z\", \"name\": \"tmp_fd9debacebe4236f.xlsx\", \"parentReference\": {\"driveType\": \"documentLibrary\", \"driveId\": \"b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q\", \"id\": \"01GQDMCCO4BBXKMAZ6WZAYRSGQAXL7QQFJ\", \"name\": \"tmp\", \"path\": \"/drives/b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/root:/__wr-onedrive-test-folder/tmp\", \"siteId\": \"8e2c989d-d19d-462b-9116-9d353d95a329\"}, \"webUrl\": \"https://keboolads.sharepoint.com/sites/KeboolaExtraction/Excel/_layouts/15/Doc.aspx?sourcedoc=%7B6A68CF75-B8B5-4520-B09B-AB03AB44E303%7D&file=tmp_fd9debacebe4236f.xlsx&action=default&mobileredirect=true\", \"cTag\": \"\\\"c:{6A68CF75-B8B5-4520-B09B-AB03AB44E303},3\\\"\", \"file\": {\"fileExtension\": \".xlsx\", \"hashes\": {\"quickXorHash\": \"6bvuHFfJrRzOmWRrDzj4+77PZwY=\"}, \"irmEffectivelyEnabled\": false, \"irmEnabled\": false, \"mimeType\": \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\"}, \"fileSystemInfo\": {\"createdDateTime\": \"2026-11-04T16:42:58Z\", \"lastModifiedDateTime\": \"2026-11-04T16:42:59Z\"}, \"isAuthoritative\": false, \"shared\": {\"effectiveRoles\": [\"write\"], \"scope\": \"users\"}, \"size\": 20962}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 201,
+          "message": "Created"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Length": [
+            "0"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/root:/__wr-onedrive-test-folder/tmp/tmp_fd9debacebe4236f.xlsx:/createLink"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.permission\", \"id\": \"c6c5a4e8-c54e-4152-b36a-68ec14642eab\", \"roles\": [\"write\"], \"shareId\": \"u!aHR0cHM6Ly9rZWJvb2xhZHMuc2hhcmVwb2ludC5jb20vOng6L3MvS2Vib29sYUV4dHJhY3Rpb24vRXhjZWwvSVFCMXoyaHF0YmdnUmJDYnF3T3JST01EQWE2bEcwNnY3Nkx6VGl6Nk9RaEZOVHM\", \"hasPassword\": false, \"link\": {\"scope\": \"organization\", \"type\": \"edit\", \"webUrl\": \"https://keboolads.sharepoint.com/:x:/s/KeboolaExtraction/Excel/IQB1z2hqtbggRbCbqwOrROMDAa6lG06v76LzTiz6OQhFNTs\", \"preventsDownload\": false}}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ],
+          "Location": [
+            "https://keboolads.sharepoint.com/_api/v2.0/drives('b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('root')/permissions('c6c5a4e8-c54e-4152-b36a-68ec14642eab')"
+          ]
+        },
+        "status": {
+          "code": 201,
+          "message": "Created"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD/workbook/worksheets?$select=id,position"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD')/workbook/worksheets(id,position)\", \"value\": [{\"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD')/workbook/worksheets(%27%7B00000000-0001-0000-0000-000000000000%7D%27)\", \"id\": \"{00000000-0001-0000-0000-000000000000}\", \"position\": 0}, {\"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD')/workbook/worksheets(%27%7B00000000-0001-0000-0100-000000000000%7D%27)\", \"id\": \"{00000000-0001-0000-0100-000000000000}\", \"position\": 1}, {\"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD')/workbook/worksheets(%27%7B00000000-0001-0000-0200-000000000000%7D%27)\", \"id\": \"{00000000-0001-0000-0200-000000000000}\", \"position\": 2}, {\"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD')/workbook/worksheets(%27%7B00000000-0001-0000-0300-000000000000%7D%27)\", \"id\": \"{00000000-0001-0000-0300-000000000000}\", \"position\": 3}]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "client_id=REDACTED&client_secret=REDACTED&grant_type=refresh_token&refresh_token=REDACTED",
+        "headers": {
+          "Content-Length": [
+            "1599"
+          ],
+          "content-type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      },
+      "response": {
+        "body": {
+          "string": "{\"token_type\": \"Bearer\", \"scope\": \"Files.Read.All Files.ReadWrite.All Sites.Read.All Sites.ReadWrite.All User.Read profile openid email\", \"expires_in\": 4084, \"ext_expires_in\": 4084, \"access_token\": \"REDACTED\", \"refresh_token\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "4462"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/root:/__wr-onedrive-test-folder/tmp/tmp_fd9debacebe4236f.xlsx:/?$select=id,name,parentReference,file"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#Collection(driveItem)/$entity\", \"@odata.etag\": \"\\\"{6A68CF75-B8B5-4520-B09B-AB03AB44E303},2\\\"\", \"id\": \"01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD\", \"name\": \"tmp_fd9debacebe4236f.xlsx\", \"parentReference\": {\"driveType\": \"documentLibrary\", \"driveId\": \"b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q\", \"id\": \"01GQDMCCO4BBXKMAZ6WZAYRSGQAXL7QQFJ\", \"name\": \"tmp\", \"path\": \"/drives/b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/root:/__wr-onedrive-test-folder/tmp\", \"siteId\": \"8e2c989d-d19d-462b-9116-9d353d95a329\"}, \"file\": {\"fileExtension\": \".xlsx\", \"hashes\": {\"quickXorHash\": \"6bvuHFfJrRzOmWRrDzj4+77PZwY=\"}, \"irmEffectivelyEnabled\": false, \"irmEnabled\": false, \"mimeType\": \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\"}}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json; odata.metadata=minimal; odata.streaming=true; IEEE754Compatible=false; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"persistChanges\": true}",
+        "headers": {
+          "Content-Length": [
+            "23"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD/workbook/createSession"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookSessionInfo\", \"persistChanges\": true, \"id\": \"cluster=GJP1&session=15.OS1PEPF00040C241.A108.1.U36.2ab6e33a-734b-442a-a6c8-2abff57bc15614.5.en-US5.en-US16.10032000932e69381.S24.c8AKnM8v70yRno2cpvn93w%3d%3d16.16.0.20701.4230214.5.en-US5.en-US1.M1.N0.1.S&usid=a58febc5-e6af-48b8-97c4-037ff2663c66\"}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ],
+          "Location": [
+            "https://graph.microsoft.com"
+          ]
+        },
+        "status": {
+          "code": 201,
+          "message": "Created"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD/workbook/worksheets?$select=id,name,position"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD')/workbook/worksheets(id,name,position)\", \"value\": [{\"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD')/workbook/worksheets(%27%7B00000000-0001-0000-0000-000000000000%7D%27)\", \"id\": \"{00000000-0001-0000-0000-000000000000}\", \"name\": \"Sheet1\", \"position\": 0}, {\"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD')/workbook/worksheets(%27%7B00000000-0001-0000-0100-000000000000%7D%27)\", \"id\": \"{00000000-0001-0000-0100-000000000000}\", \"name\": \"Zo\\u0161it 2\", \"position\": 1}, {\"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD')/workbook/worksheets(%27%7B00000000-0001-0000-0200-000000000000%7D%27)\", \"id\": \"{00000000-0001-0000-0200-000000000000}\", \"name\": \"Hidden Sheet 3\", \"position\": 2}, {\"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD')/workbook/worksheets(%27%7B00000000-0001-0000-0300-000000000000%7D%27)\", \"id\": \"{00000000-0001-0000-0300-000000000000}\", \"name\": \"sheet=4\", \"position\": 3}]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD/workbook/worksheets/%7B00000000-0001-0000-0200-000000000000%7D?$select=name"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD')/workbook/worksheets(name)/$entity\", \"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD')/workbook/worksheets(%27%7B00000000-0001-0000-0200-000000000000%7D%27)\", \"id\": \"{00000000-0001-0000-0200-000000000000}\", \"name\": \"Hidden Sheet 3\"}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD/workbook/worksheets/%7B00000000-0001-0000-0200-000000000000%7D/usedRange(valuesOnly=true)?$select=address"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookRange\", \"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD')/workbook/worksheets(%27%7B00000000-0001-0000-0200-000000000000%7D%27)/usedRange(valuesOnly=true)\", \"address\": \"'Hidden Sheet 3'!A48:C50\"}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD/workbook/worksheets/%7B00000000-0001-0000-0200-000000000000%7D/usedRange(valuesOnly=true)/row(row=0)?$select=address,text"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookRange\", \"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD')/workbook/worksheets(%27%7B00000000-0001-0000-0200-000000000000%7D%27)/usedRange(valuesOnly=true)/row(row=0)\", \"address\": \"'Hidden Sheet 3'!A48:C48\", \"text\": [[\"Col 4\", \"Col 5\", \"Col 6\"]]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"values\": [[\"a\", \"b\", \"c\"], [\"1\", \"2\", \"3\"]]}",
+        "headers": {
+          "Content-Length": [
+            "40"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "PATCH",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD/workbook/worksheets/%7B00000000-0001-0000-0200-000000000000%7D/range(address='A51:C52')"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookRange\", \"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD')/workbook/worksheets(%27%7B00000000-0001-0000-0200-000000000000%7D%27)/range(address=%27A51:C52%27)\", \"address\": \"'Hidden Sheet 3'!A51:C52\", \"addressLocal\": \"'Hidden Sheet 3'!A51:C52\", \"columnCount\": 3, \"cellCount\": 6, \"columnHidden\": false, \"rowHidden\": false, \"numberFormat\": [[\"General\", \"General\", \"General\"], [\"General\", \"General\", \"General\"]], \"columnIndex\": 0, \"text\": [[\"a\", \"b\", \"c\"], [\"1\", \"2\", \"3\"]], \"formulas\": [[\"a\", \"b\", \"c\"], [1, 2, 3]], \"formulasLocal\": [[\"a\", \"b\", \"c\"], [1, 2, 3]], \"formulasR1C1\": [[\"a\", \"b\", \"c\"], [1, 2, 3]], \"hidden\": false, \"rowCount\": 2, \"rowIndex\": 50, \"valueTypes\": [[\"String\", \"String\", \"String\"], [\"Double\", \"Double\", \"Double\"]], \"values\": [[\"a\", \"b\", \"c\"], [1, 2, 3]]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Length": [
+            "0"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCLVZ5UGVNNYEBC3BG5LAOVUJYYD/workbook/closeSession"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {},
+        "status": {
+          "code": 204,
+          "message": "No Content"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

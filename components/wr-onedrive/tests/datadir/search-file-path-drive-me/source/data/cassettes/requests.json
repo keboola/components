@@ -1,0 +1,127 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.1",
+    "recorded_at": "2026-11-04T16:41:58.561793+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 4
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "client_id=REDACTED&client_secret=REDACTED&grant_type=refresh_token&refresh_token=REDACTED",
+        "headers": {
+          "Content-Length": [
+            "1599"
+          ],
+          "content-type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      },
+      "response": {
+        "body": {
+          "string": "{\"token_type\": \"Bearer\", \"scope\": \"Files.Read.All Files.ReadWrite.All Sites.Read.All Sites.ReadWrite.All User.Read profile openid email\", \"expires_in\": 5249, \"ext_expires_in\": 5249, \"access_token\": \"REDACTED\", \"refresh_token\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "4467"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/me/drive/root:/__wr-onedrive-test-folder/valid/one_sheet.xlsx:/?$select=id,name,parentReference,file"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#Collection(driveItem)/$entity\", \"@odata.etag\": \"\\\"{19C7EF9C-569A-4449-8CCD-CDB6389F86D4},246\\\"\", \"id\": \"01F73JPFU457DRTGSWJFCIZTONWY4J7BWU\", \"name\": \"one_sheet.xlsx\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFVT5FGRZM4RFZDJV7HMXKYGKTBJ\", \"name\": \"valid\", \"path\": \"/drive/root:/__wr-onedrive-test-folder/valid\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}, \"file\": {\"fileExtension\": \".xlsx\", \"hashes\": {\"quickXorHash\": \"pZj0xYo5zCf+yjxnd419BFMJZHo=\"}, \"irmEffectivelyEnabled\": false, \"irmEnabled\": false, \"mimeType\": \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\"}}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json; odata.metadata=minimal; odata.streaming=true; IEEE754Compatible=false; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"persistChanges\": true}",
+        "headers": {
+          "Content-Length": [
+            "23"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r/items/01F73JPFU457DRTGSWJFCIZTONWY4J7BWU/workbook/createSession"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookSessionInfo\", \"persistChanges\": true, \"id\": \"cluster=PUS13&session=15.BL6PEPF000199FB1.A108.1.U36.e664d428-5a40-4a0a-89d2-80a6d8be8a5914.5.en-US5.en-US16.10032000932e69381.S24.TDw0Se3CgUS2QD1WhEv7kQ%3d%3d16.16.0.20701.4230214.5.en-US5.en-US1.M1.N0.1.S&usid=5f1e0b96-80e3-4867-a033-d5bdab29f940\"}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ],
+          "Location": [
+            "https://graph.microsoft.com"
+          ]
+        },
+        "status": {
+          "code": 201,
+          "message": "Created"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Length": [
+            "0"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r/items/01F73JPFU457DRTGSWJFCIZTONWY4J7BWU/workbook/closeSession"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {},
+        "status": {
+          "code": 204,
+          "message": "No Content"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

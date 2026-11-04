@@ -1,0 +1,267 @@
+{
+    "meDrive": {
+        "driveId": "b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r",
+        "files": [
+            {
+                "path": "/__wr-onedrive-test-folder/valid/only_header.xlsx",
+                "driveId": "b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r",
+                "fileId": "01F73JPFRGGIA364HOLVHICNBPCZNVU3BI",
+                "sharingLink": "https://keboolads-my.sharepoint.com/:x:/g/personal/data_ca_keboolads_onmicrosoft_com/IQAmMgG_cO5dToE0LxZbWmwoAf6OYhmRkWLB6m6jxLdLBJ4",
+                "worksheetIds": [
+                    "{00000000-0001-0000-0000-000000000000}"
+                ]
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/valid/many_sheets.xlsx",
+                "driveId": "b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r",
+                "fileId": "01F73JPFW2Z7L7TKBFXBBIGVJONFA7QLZQ",
+                "sharingLink": "https://keboolads-my.sharepoint.com/:x:/g/personal/data_ca_keboolads_onmicrosoft_com/IQDaz9f5qCW4QoNVLmlB-C8wAdZJCk_MUi8qdBYP_bsvnvE",
+                "worksheetIds": [
+                    "{00000000-0001-0000-0000-000000000000}",
+                    "{00000000-0001-0000-0100-000000000000}",
+                    "{00000000-0001-0000-0200-000000000000}",
+                    "{00000000-0001-0000-0300-000000000000}",
+                    "{00000000-0001-0000-0400-000000000000}",
+                    "{00000000-0001-0000-0500-000000000000}",
+                    "{00000000-0001-0000-0600-000000000000}",
+                    "{00000000-0001-0000-0700-000000000000}",
+                    "{00000000-0001-0000-0800-000000000000}",
+                    "{00000000-0001-0000-0900-000000000000}",
+                    "{00000000-0001-0000-0A00-000000000000}",
+                    "{00000000-0001-0000-0B00-000000000000}",
+                    "{00000000-0001-0000-0C00-000000000000}",
+                    "{00000000-0001-0000-0D00-000000000000}",
+                    "{00000000-0001-0000-0E00-000000000000}",
+                    "{00000000-0001-0000-0F00-000000000000}",
+                    "{00000000-0001-0000-1000-000000000000}",
+                    "{00000000-0001-0000-1100-000000000000}",
+                    "{00000000-0001-0000-1200-000000000000}",
+                    "{00000000-0001-0000-1300-000000000000}",
+                    "{00000000-0001-0000-1400-000000000000}",
+                    "{00000000-0001-0000-1500-000000000000}",
+                    "{00000000-0001-0000-1600-000000000000}",
+                    "{00000000-0001-0000-1700-000000000000}",
+                    "{00000000-0001-0000-1800-000000000000}"
+                ]
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/valid/hidden_sheet.xlsx",
+                "driveId": "b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r",
+                "fileId": "01F73JPFT6SBQQGYF4NBELXJGCV5CTAMYJ",
+                "sharingLink": "https://keboolads-my.sharepoint.com/:x:/g/personal/data_ca_keboolads_onmicrosoft_com/IQB-kGEDYLxoSLukwq9FMDMJAR9kUnyjy0_yOXDfMGdlUE4",
+                "worksheetIds": [
+                    "{00000000-0001-0000-0000-000000000000}",
+                    "{00000000-0001-0000-0100-000000000000}",
+                    "{00000000-0001-0000-0200-000000000000}",
+                    "{00000000-0001-0000-0300-000000000000}"
+                ]
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/valid/only_one_column.xlsx",
+                "driveId": "b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r",
+                "fileId": "01F73JPFW7FD6WVT2GQZGKZTPW2LK63BP4",
+                "sharingLink": "https://keboolads-my.sharepoint.com/:x:/g/personal/data_ca_keboolads_onmicrosoft_com/IQDfKP1qz0aGTKzN9tLV7YX8AaaoV9aJldvGC7IptnjGRGA",
+                "worksheetIds": [
+                    "{00000000-0001-0000-0000-000000000000}"
+                ]
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/valid/empty.xlsx",
+                "driveId": "b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r",
+                "fileId": "01F73JPFUBASRFVGOUT5GJI4NXFWBOZ5RL",
+                "sharingLink": "https://keboolads-my.sharepoint.com/:x:/g/personal/data_ca_keboolads_onmicrosoft_com/IQCBBKJamdSfTJRxty2C7PYrAR120sFugx9vy9CrI7yylvM",
+                "worksheetIds": [
+                    "{00000000-0001-0000-0000-000000000000}"
+                ]
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/valid/table_offset.xlsx",
+                "driveId": "b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r",
+                "fileId": "01F73JPFU5MELIMSCGANFZSBP6WJCISFB7",
+                "sharingLink": "https://keboolads-my.sharepoint.com/:x:/g/personal/data_ca_keboolads_onmicrosoft_com/IQCdYRaGSEYDS5kF_rJEiRQ_AWpt-yLmQA5m6-JDZ1bSIbU",
+                "worksheetIds": [
+                    "{00000000-0001-0000-0000-000000000000}"
+                ]
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/valid/one_sheet.xlsx",
+                "driveId": "b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r",
+                "fileId": "01F73JPFU457DRTGSWJFCIZTONWY4J7BWU",
+                "sharingLink": "https://keboolads-my.sharepoint.com/:x:/g/personal/data_ca_keboolads_onmicrosoft_com/IQCc78cZmlZJRIzNzbY4n4bUASiY1oxMoG3-rZ2MPVeMoXE",
+                "worksheetIds": [
+                    "{00000000-0001-0000-0000-000000000000}"
+                ]
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/valid/special_cases.xlsx",
+                "driveId": "b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r",
+                "fileId": "01F73JPFTJGBZZEEEK5NAJWPOUVSDW22PA",
+                "sharingLink": "https://keboolads-my.sharepoint.com/:x:/g/personal/data_ca_keboolads_onmicrosoft_com/IQBpMHOSEIrrQJs91KyHbWngASFCwF5mMH7_kg2C-iD8glk",
+                "worksheetIds": [
+                    "{00000000-0001-0000-0000-000000000000}"
+                ]
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/invalid/csv_type.csv",
+                "driveId": "b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r",
+                "fileId": "01F73JPFW3GZSEHEJTFZHK44EJ5VI2CR6T",
+                "sharingLink": "https://keboolads-my.sharepoint.com/:x:/g/personal/data_ca_keboolads_onmicrosoft_com/IQDbNmRDkTMuTq5wie1RoUfTAYo7tZzl7lwQktLpd0Pd--w",
+                "worksheetIds": []
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/invalid/ods_type.ods",
+                "driveId": "b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r",
+                "fileId": "01F73JPFSPHJCBSJZVW5FKKXBFL2QVQQCQ",
+                "sharingLink": "https://keboolads-my.sharepoint.com/:x:/g/personal/data_ca_keboolads_onmicrosoft_com/IQBPOkQZJzW3SqVcJV6hWEBQAWWQ5Sxk7nbewxuoq2Xku-4",
+                "worksheetIds": []
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/invalid/odt_type.odt",
+                "driveId": "b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r",
+                "fileId": "01F73JPFSMARMY3IZCSBC3LAHIIR3O7LIH",
+                "sharingLink": "https://keboolads-my.sharepoint.com/:w:/g/personal/data_ca_keboolads_onmicrosoft_com/IQBMBFmNoyKQRbWA6ER2760HAbd107kZeOpeI1NyteO6z7Y",
+                "worksheetIds": []
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/invalid/xls_type.xls",
+                "driveId": "b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r",
+                "fileId": "01F73JPFV7YQ3WZB6NRBAKO3IDO4W7TCIA",
+                "sharingLink": "https://keboolads-my.sharepoint.com/:x:/g/personal/data_ca_keboolads_onmicrosoft_com/IQC_xDdsh82IQKdtA3ct-YkAATLzrGcKE3IfQ6VrrWksulQ",
+                "worksheetIds": []
+            }
+        ]
+    },
+    "sharePointSiteName": "Excel Sheets",
+    "sharePointDrive": {
+        "driveId": "b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q",
+        "files": [
+            {
+                "path": "/__wr-onedrive-test-folder/valid/only_header.xlsx",
+                "driveId": "b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q",
+                "fileId": "01GQDMCCPAXFDUZO2MSVDYRWEZC2PRR7U4",
+                "sharingLink": "https://keboolads.sharepoint.com/:x:/s/KeboolaExtraction/Excel/IQDguUdMu0yVR4jYmRafGP6cAbKRKHh_AeHbdOcDk5R-9Gc",
+                "worksheetIds": [
+                    "{00000000-0001-0000-0000-000000000000}"
+                ]
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/valid/many_sheets.xlsx",
+                "driveId": "b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q",
+                "fileId": "01GQDMCCLH5KH4IDFK5RBKHIA5W5P3Q6UX",
+                "sharingLink": "https://keboolads.sharepoint.com/:x:/s/KeboolaExtraction/Excel/IQBn6o_EDKrsQqOgHbdfuHqXARb85AOXkYKsdfXq3HRAaiA",
+                "worksheetIds": [
+                    "{00000000-0001-0000-0000-000000000000}",
+                    "{00000000-0001-0000-0100-000000000000}",
+                    "{00000000-0001-0000-0200-000000000000}",
+                    "{00000000-0001-0000-0300-000000000000}",
+                    "{00000000-0001-0000-0400-000000000000}",
+                    "{00000000-0001-0000-0500-000000000000}",
+                    "{00000000-0001-0000-0600-000000000000}",
+                    "{00000000-0001-0000-0700-000000000000}",
+                    "{00000000-0001-0000-0800-000000000000}",
+                    "{00000000-0001-0000-0900-000000000000}",
+                    "{00000000-0001-0000-0A00-000000000000}",
+                    "{00000000-0001-0000-0B00-000000000000}",
+                    "{00000000-0001-0000-0C00-000000000000}",
+                    "{00000000-0001-0000-0D00-000000000000}",
+                    "{00000000-0001-0000-0E00-000000000000}",
+                    "{00000000-0001-0000-0F00-000000000000}",
+                    "{00000000-0001-0000-1000-000000000000}",
+                    "{00000000-0001-0000-1100-000000000000}",
+                    "{00000000-0001-0000-1200-000000000000}",
+                    "{00000000-0001-0000-1300-000000000000}",
+                    "{00000000-0001-0000-1400-000000000000}",
+                    "{00000000-0001-0000-1500-000000000000}",
+                    "{00000000-0001-0000-1600-000000000000}",
+                    "{00000000-0001-0000-1700-000000000000}",
+                    "{00000000-0001-0000-1800-000000000000}"
+                ]
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/valid/hidden_sheet.xlsx",
+                "driveId": "b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q",
+                "fileId": "01GQDMCCM5YU7A3ZPHAVA2Y4HOD2AI55NU",
+                "sharingLink": "https://keboolads.sharepoint.com/:x:/s/KeboolaExtraction/Excel/IQCdxT4N5ecFQaxw7h6AjvW0AdHchstMQasLTiAi6g9ColA",
+                "worksheetIds": [
+                    "{00000000-0001-0000-0000-000000000000}",
+                    "{00000000-0001-0000-0100-000000000000}",
+                    "{00000000-0001-0000-0200-000000000000}",
+                    "{00000000-0001-0000-0300-000000000000}"
+                ]
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/valid/only_one_column.xlsx",
+                "driveId": "b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q",
+                "fileId": "01GQDMCCNPH6QRRHWGENAYZQ4GE7G2SM4F",
+                "sharingLink": "https://keboolads.sharepoint.com/:x:/s/KeboolaExtraction/Excel/IQCvP6EYnsYjQYzDhifNqTOFAUpodAlrFtGtGcIqRk9qiJs",
+                "worksheetIds": [
+                    "{00000000-0001-0000-0000-000000000000}"
+                ]
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/valid/empty.xlsx",
+                "driveId": "b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q",
+                "fileId": "01GQDMCCPINZAXEZMNMVHKWHUPSBSLKPOZ",
+                "sharingLink": "https://keboolads.sharepoint.com/:x:/s/KeboolaExtraction/Excel/IQDobkFyZY1lTqsej5BktT3ZAcue7qANsf9JbUKtvhBAMZI",
+                "worksheetIds": [
+                    "{00000000-0001-0000-0000-000000000000}"
+                ]
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/valid/table_offset.xlsx",
+                "driveId": "b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q",
+                "fileId": "01GQDMCCNNQDFEKIZWLRF2HGTJBWCYUNMR",
+                "sharingLink": "https://keboolads.sharepoint.com/:x:/s/KeboolaExtraction/Excel/IQCtgMpFIzZcS6OaaQ2FijWRAUJJO3bUpgLxWyGDJ_PhTVY",
+                "worksheetIds": [
+                    "{00000000-0001-0000-0000-000000000000}"
+                ]
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/valid/one_sheet.xlsx",
+                "driveId": "b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q",
+                "fileId": "01GQDMCCOULCHLF6PJD5FI3CH4OWOP4ZLR",
+                "sharingLink": "https://keboolads.sharepoint.com/:x:/s/KeboolaExtraction/Excel/IQDUWI6y-ekfSo2I_HWc_mVxAW6uMshMwlvoRjM0QevnX2A",
+                "worksheetIds": [
+                    "{00000000-0001-0000-0000-000000000000}"
+                ]
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/valid/special_cases.xlsx",
+                "driveId": "b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q",
+                "fileId": "01GQDMCCJU27IQFSHCNZALTZ36L4MGVPER",
+                "sharingLink": "https://keboolads.sharepoint.com/:x:/s/KeboolaExtraction/Excel/IQA019ECyOJuQLnnfl8YaryRAW7UAA_ZtcSM6pKvpoHizdA",
+                "worksheetIds": [
+                    "{00000000-0001-0000-0000-000000000000}"
+                ]
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/invalid/csv_type.csv",
+                "driveId": "b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q",
+                "fileId": "01GQDMCCMYWR46MMVWSZCYN2ZMAVGLSNAI",
+                "sharingLink": "https://keboolads.sharepoint.com/:x:/s/KeboolaExtraction/Excel/IQCYtHnmMraWRYbrLAVMuTQIAbZ_wqq06GnD-TvpYY_p-tw",
+                "worksheetIds": []
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/invalid/ods_type.ods",
+                "driveId": "b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q",
+                "fileId": "01GQDMCCK2E2UE6466VBAZUMPBZPGDRMNT",
+                "sharingLink": "https://keboolads.sharepoint.com/:x:/s/KeboolaExtraction/Excel/IQBaJqhPc96oQZox4cvMOLGzAVv6mUk29TI681itxsafwho",
+                "worksheetIds": []
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/invalid/odt_type.odt",
+                "driveId": "b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q",
+                "fileId": "01GQDMCCLC6O76ZIAHZZCIW54HVUQA67K4",
+                "sharingLink": "https://keboolads.sharepoint.com/:w:/s/KeboolaExtraction/Excel/IQBi87_soAfORIt3h60gD31cATPosi8lhiXjvPHRyhf7w80",
+                "worksheetIds": []
+            },
+            {
+                "path": "/__wr-onedrive-test-folder/invalid/xls_type.xls",
+                "driveId": "b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q",
+                "fileId": "01GQDMCCJ6YQMSDIQLQFAI4YLGEIXNO6PA",
+                "sharingLink": "https://keboolads.sharepoint.com/:x:/s/KeboolaExtraction/Excel/IQA-xBkhoguBQI5hZiIu13ngAS4XVx1H9cGMSSBSHxJhfFk",
+                "worksheetIds": []
+            }
+        ]
+    }
+}
