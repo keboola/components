@@ -13,8 +13,10 @@ Categories (output is `<path>:<line>: <category>`, the matched text is never pri
   local-secret  the literal value of a `#` key from the folder's data/config.json or secrets.json (compared only)
 
 A value counts as redacted when it is empty, only mask characters, or a whole-value placeholder (REDACTED, ***, <token>,
-{{token}}, ${{ secrets.X }}, dummy, PLACEHOLDER_SECRET, your_api_key, ...); a placeholder word inside a longer value does not count. Accepted exceptions: tools/cassettes.allow, one `<path-glob> <category>` per line (fnmatch on
-the repo-relative path, category `*` allows all). Never put pattern text or values in it.
+{{token}}, ${{ secrets.X }}, dummy, demo, PLACEHOLDER_SECRET, your_api_key, my_secret, ...); a placeholder word
+inside a longer value does not count. `is_redacted` is the one placeholder rule: `tools/component compat`
+(tools/diff_secrets.py) uses it too. Accepted exceptions: tools/cassettes.allow, one `<path-glob> <category>` per
+line (fnmatch on the repo-relative path, category `*` allows all). Never put pattern text or values in it.
 """
 
 import bisect
@@ -35,7 +37,7 @@ PLACEHOLDER = re.compile(
     re.I,
 )
 # a test word, then at most three short words that are all lower case or all upper case, then up to three digits
-_LEAD = "test|dummy|fake|mock|placeholder|redacted|invalid|bad|wrong|sample|example|your"
+_LEAD = "test|dummy|fake|mock|placeholder|redacted|invalid|bad|wrong|sample|example|demo|your|my"
 WORDLIKE = re.compile(
     rf"^(?=.{{1,40}}$)(?:(?:{_LEAD})(?:[_ -]?[a-z]{{1,12}}){{0,3}}|(?:{_LEAD.upper()})(?:[_ -]?[A-Z]{{1,12}}){{0,3}})"
     r"[_-]?\d{0,3}$"

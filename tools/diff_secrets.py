@@ -1,7 +1,8 @@
 """Scan the lines a branch adds, in every changed file, for secrets (AGENTS.md hard rule 4).
 
-Used by `tools/component compat`. Reuses the scanner and the allow file of `tools/component cassettes`
-(tools/cassette_check.py, tools/cassettes.allow). Only added lines are scanned (committed, uncommitted and untracked
+Used by `tools/component compat`. Reuses the scanner, its placeholder rule (`is_redacted`: `demo`, `dummy`, `<token>`
+... are not secrets) and the allow file of `tools/component cassettes` (tools/cassette_check.py, tools/cassettes.allow);
+keep no second placeholder list here. Only added lines are scanned (committed, uncommitted and untracked
 files, against the merge base), so legacy content never fails a branch that does not touch it.
 
 Output is `<path>:<line>: <category>`; the matched text is never printed. Categories: private-key, jwt,
