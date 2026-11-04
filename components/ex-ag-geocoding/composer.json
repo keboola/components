@@ -29,8 +29,14 @@
         "phpunit/phpunit": "^8.1",
         "symfony/process": "^4.2",
         "keboola/php-temp": "^2.0",
+        "keboola/php-vcr-tests": "^0.2.1",
         "squizlabs/php_codesniffer": "^3.4"
     },
+    "repositories": [{
+        "name": "php-vcr-tests",
+        "type": "vcs",
+        "url": "https://github.com/keboola/php-vcr-tests"
+    }],
     "minimum-stability": "stable",
     "autoload": {
         "psr-4": {

@@ -2,11 +2,14 @@
 namespace Keboola\GeocodingAugmentation\Tests;
 
 use Keboola\Temp\Temp;
+use Keboola\VcrTests\VcrTestCaseTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
 class FunctionalTest extends TestCase
 {
+    // One cassette per test; the component runs in a subprocess that inherits HTTPS_PROXY
+    use VcrTestCaseTrait;
 
     public function testFunctional()
     {

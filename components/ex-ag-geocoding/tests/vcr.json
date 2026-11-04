@@ -1,0 +1,7 @@
+{
+  "$comment": "Recording proxy config (keboola.vcr.proxy). The Google Maps API key travels in the query string (key=); QueryParamSanitizer replaces it on record and on the incoming replay request, so a dummy key matches. Nominatim needs no key.",
+  "secret_env": ["GOOGLE_MAPS_API_KEY"],
+  "sanitizers": [
+    {"class": "QueryParamSanitizer", "parameters": ["key"], "replacement": "REDACTED"}
+  ]
+}

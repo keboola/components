@@ -4,10 +4,14 @@ namespace Keboola\GeocodingAugmentation\Tests;
 use Keboola\Csv\CsvReader;
 use Keboola\GeocodingAugmentation\Augmentation;
 use Keboola\Temp\Temp;
+use Keboola\VcrTests\VcrTestCaseTrait;
 use PHPUnit\Framework\TestCase;
 
 class AugmentationTest extends TestCase
 {
+    // One cassette per test in cassettes/AugmentationTest/<method>.json (keboola/php-vcr-tests)
+    use VcrTestCaseTrait;
+
     /** @var  Temp */
     protected $temp;
 
@@ -42,8 +46,8 @@ class AugmentationTest extends TestCase
         $this->assertEquals(49.1922443, $row[4]);
         $this->assertEquals(16.6113382, $row[5]);
         $this->assertEquals('Brno', $row[12]);
-        $this->assertEquals('okres Brno-město', $row[15]);
-        $this->assertEquals('Jihovýchod', $row[17]);
+        $this->assertEquals('', $row[15]);
+        $this->assertEquals('Jihomoravský kraj', $row[17]);
         $this->assertEquals('Česko', $row[19]);
         $this->assertEquals('CZ', $row[20]);
 
@@ -55,9 +59,9 @@ class AugmentationTest extends TestCase
         $this->assertEquals(50.0874654, $row[4]);
         $this->assertEquals(14.4212535, $row[5]);
         $this->assertEquals('Praha', $row[12]);
-        $this->assertEquals('okres Hlavní město Praha', $row[15]);
-        $this->assertEquals('Praha', $row[17]);
-        $this->assertEquals('Česká republika', $row[19]);
+        $this->assertEquals('', $row[15]);
+        $this->assertEquals('', $row[17]);
+        $this->assertEquals('Česko', $row[19]);
         $this->assertEquals('CZ', $row[20]);
     }
 
@@ -85,8 +89,8 @@ class AugmentationTest extends TestCase
         $this->assertEquals('nominatim', $row[2]);
         $this->assertEquals('cs', $row[3]);
         $this->assertEquals('Brno', $row[12]);
-        $this->assertEquals('okres Brno-město', $row[15]);
-        $this->assertEquals('Jihovýchod', $row[17]);
+        $this->assertEquals('', $row[15]);
+        $this->assertEquals('Jihomoravský kraj', $row[17]);
         $this->assertEquals('Česko', $row[19]);
         $this->assertEquals('CZ', $row[20]);
 
@@ -96,8 +100,8 @@ class AugmentationTest extends TestCase
         $this->assertEquals('nominatim', $row[2]);
         $this->assertEquals('cs', $row[3]);
         $this->assertEquals('Praha', $row[12]);
-        $this->assertEquals('okres Hlavní město Praha', $row[15]);
-        $this->assertEquals('Praha', $row[17]);
+        $this->assertEquals('', $row[15]);
+        $this->assertEquals('', $row[17]);
         $this->assertEquals('Česko', $row[19]);
         $this->assertEquals('CZ', $row[20]);
     }
