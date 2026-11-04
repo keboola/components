@@ -1,0 +1,53 @@
+{
+  "$comment": "Recording proxy config (keboola.vcr.proxy) for tests/functional. secret_env: values redacted and checked before a cassette is written. sensitive_fields is the default list without 'code' (Sklik error answers carry their status there). Every Sklik answer carries a fresh session id that the next request sends back: it is redacted in requests and answers alike, so replay sends the placeholder and still matches. The login body holds only the API token, so it is not compared. testRun asks for the last 9 days: dateFrom/dateTo are not compared. Account names, wallet and budget amounts, and report rows (search queries, campaign names) are not needed by the tests, which only check that the tables exist.",
+  "secret_env": [
+    "SKLIK_API_TOKEN"
+  ],
+  "sanitizers": [
+    {
+      "class": "DefaultSanitizer",
+      "sensitive_fields": [
+        "access_token",
+        "refresh_token",
+        "id_token",
+        "client_id",
+        "client_secret",
+        "client_assertion",
+        "password",
+        "token"
+      ]
+    },
+    {
+      "class": "BodyFieldSanitizer",
+      "fields": [
+        "session",
+        "username",
+        "email",
+        "relationName",
+        "walletCredit",
+        "walletCreditWithVat",
+        "dayBudgetSum",
+        "accountLimit"
+      ]
+    },
+    {
+      "class": "BodyFieldSanitizer",
+      "fields": [
+        "query",
+        "name"
+      ],
+      "urls": [
+        "api.sklik.cz/*.readReport"
+      ]
+    }
+  ],
+  "match": {
+    "ignore_body": [
+      "api.sklik.cz/*/client.loginByToken"
+    ],
+    "ignore_body_fields": [
+      "dateFrom",
+      "dateTo"
+    ]
+  }
+}

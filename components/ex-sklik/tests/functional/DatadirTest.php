@@ -7,10 +7,14 @@ namespace Keboola\SklikExtractor\Tests\Functional;
 use Exception;
 use Keboola\DatadirTests\AbstractDatadirTestCase;
 use Keboola\DatadirTests\DatadirTestSpecification;
+use Keboola\VcrTests\VcrDatadirTestTrait;
 use function GuzzleHttp\json_encode;
 
 class DatadirTest extends AbstractDatadirTestCase
 {
+    // Each case replays tests/functional/<case>/source/data/cassettes/requests.json through the recording proxy
+    use VcrDatadirTestTrait;
+
     protected function setUp(): void
     {
         parent::setUp();
