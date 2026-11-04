@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace Keboola\S3Writer\Tests\Functional;
 
 use Aws\S3\S3Client;
+use Keboola\VcrTests\VcrTestCaseTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
 abstract class FunctionalTestCase extends TestCase
 {
+    // One cassette per test in functional/cassettes/<Class>/<method>@<data set>.json, including tearDown's purge
+    use VcrTestCaseTrait;
+
     protected const string AWS_S3_BUCKET_ENV = 'AWS_S3_BUCKET';
     protected const string AWS_S3_ACCESS_KEY_ID_ENV = 'WRITER_AWS_ACCESS_KEY_ID';
     protected const string FIXTURES_AWS_S3_ACCESS_KEY_ID_ENV = 'FIXTURES_AWS_ACCESS_KEY_ID';

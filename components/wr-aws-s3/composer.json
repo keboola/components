@@ -7,6 +7,7 @@
     "require-dev": {
         "keboola/coding-standard": ">=7.0.2",
         "keboola/php-temp": "^1.0",
+        "keboola/php-vcr-tests": "^0.2",
         "php-parallel-lint/php-parallel-lint": "^1.2",
         "phpstan/phpstan": "^1.8",
         "phpunit/phpunit": "^9.0",
@@ -51,5 +52,10 @@
         }
     },
     "name": "keboola/aws-s3-writer",
-    "description": "S3 Writer"
+    "description": "S3 Writer",
+    "repositories": [{
+        "name": "php-vcr-tests",
+        "type": "vcs",
+        "url": "https://github.com/keboola/php-vcr-tests"
+    }]
 }
