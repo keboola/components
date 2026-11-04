@@ -1,0 +1,5 @@
+{
+  "exit_code": 1,
+  "stderr": "There are no tables specified in the configuration.\nTraceback (most recent call last):\n  File \"/home/main.py\", line 11, in main\n    application.run()\n  File \"/home/google_bigquery_writer/app.py\", line 124, in run\n    self.action_run()\n  File \"/home/google_bigquery_writer/app.py\", line 139, in action_run\n    raise UserException('There are no tables specified in the configuration.')\ngoogle_bigquery_writer.exceptions.UserException: There are no tables specified in the configuration.\n",
+  "logs": []
+}

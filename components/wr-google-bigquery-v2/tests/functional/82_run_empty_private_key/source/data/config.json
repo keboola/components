@@ -1,0 +1,139 @@
+{
+  "action": "run",
+  "parameters": {
+    "service_account": {
+      "#private_key": "",
+      "client_email": "vcr-dummy@example.com",
+      "token_uri": "https://oauth2.googleapis.com/token",
+      "project_id": "syrup-components"
+    },
+    "dataset": "wr_google_bigquery_v2_vcr",
+    "tables": [
+      {
+        "dbName": "table1",
+        "export": true,
+        "tableId": "in.c-bucket.table1",
+        "items": [
+          {
+            "name": "string",
+            "dbName": "string",
+            "type": "STRING"
+          },
+          {
+            "name": "integer",
+            "dbName": "integer",
+            "type": "INTEGER"
+          },
+          {
+            "name": "float",
+            "dbName": "float",
+            "type": "FLOAT"
+          },
+          {
+            "name": "boolean",
+            "dbName": "boolean",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "timestamp",
+            "dbName": "timestamp",
+            "type": "TIMESTAMP"
+          }
+        ]
+      },
+      {
+        "dbName": "table2",
+        "export": true,
+        "tableId": "in.c-bucket.table2",
+        "incremental": true,
+        "items": [
+          {
+            "name": "string",
+            "dbName": "string",
+            "type": "STRING"
+          },
+          {
+            "name": "integer",
+            "dbName": "integer",
+            "type": "INTEGER"
+          },
+          {
+            "name": "float",
+            "dbName": "float",
+            "type": "FLOAT"
+          },
+          {
+            "name": "boolean",
+            "dbName": "boolean",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "timestamp",
+            "dbName": "timestamp",
+            "type": "TIMESTAMP"
+          }
+        ]
+      },
+      {
+        "dbName": "table3",
+        "export": false,
+        "tableId": "in.c-bucket.table3",
+        "items": [
+          {
+            "name": "string",
+            "dbName": "string",
+            "type": "STRING"
+          },
+          {
+            "name": "integer",
+            "dbName": "integer",
+            "type": "INTEGER"
+          },
+          {
+            "name": "float",
+            "dbName": "float",
+            "type": "FLOAT"
+          },
+          {
+            "name": "boolean",
+            "dbName": "boolean",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "timestamp",
+            "dbName": "timestamp",
+            "type": "TIMESTAMP"
+          }
+        ]
+      }
+    ]
+  },
+  "storage": {
+    "input": {
+      "tables": [
+        {
+          "source": "in.c-bucket.table1",
+          "destination": "in.c-bucket.table1.csv",
+          "columns": [
+            "string",
+            "integer",
+            "float",
+            "boolean",
+            "timestamp"
+          ]
+        },
+        {
+          "source": "in.c-bucket.table2",
+          "destination": "in.c-bucket.table2.csv",
+          "columns": [
+            "string",
+            "integer",
+            "float",
+            "boolean",
+            "timestamp"
+          ]
+        }
+      ]
+    }
+  }
+}

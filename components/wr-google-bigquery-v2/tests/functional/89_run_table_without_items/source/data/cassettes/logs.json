@@ -1,0 +1,5 @@
+{
+  "exit_code": 1,
+  "stderr": "Key 'items' not defined in 'in.c-bucket.table1' table definition.\nTraceback (most recent call last):\n  File \"/home/main.py\", line 11, in main\n    application.run()\n  File \"/home/google_bigquery_writer/app.py\", line 124, in run\n    self.action_run()\n  File \"/home/google_bigquery_writer/app.py\", line 149, in action_run\n    raise UserException(message)\ngoogle_bigquery_writer.exceptions.UserException: Key 'items' not defined in 'in.c-bucket.table1' table definition.\n",
+  "logs": []
+}

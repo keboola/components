@@ -1,0 +1,62 @@
+{
+  "action": "run",
+  "parameters": {
+    "service_account": {
+      "#private_key": "DUMMY_PRIVATE_KEY",
+      "client_email": "vcr-dummy@example.com",
+      "token_uri": "https://oauth2.googleapis.com/token",
+      "project_id": "syrup-components"
+    },
+    "dataset": "wr_google_bigquery_v2_vcr",
+    "tables": [
+      {
+        "dbName": "header_mismatch",
+        "tableId": "in.c-bucket.table1",
+        "items": [
+          {
+            "name": "integer",
+            "dbName": "integer",
+            "type": "INTEGER"
+          },
+          {
+            "name": "string",
+            "dbName": "string",
+            "type": "STRING"
+          },
+          {
+            "name": "float",
+            "dbName": "float",
+            "type": "FLOAT"
+          },
+          {
+            "name": "boolean",
+            "dbName": "boolean",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "timestamp",
+            "dbName": "timestamp",
+            "type": "TIMESTAMP"
+          }
+        ]
+      }
+    ]
+  },
+  "storage": {
+    "input": {
+      "tables": [
+        {
+          "source": "in.c-bucket.table1",
+          "destination": "in.c-bucket.table1.csv",
+          "columns": [
+            "string",
+            "integer",
+            "float",
+            "boolean",
+            "timestamp"
+          ]
+        }
+      ]
+    }
+  }
+}

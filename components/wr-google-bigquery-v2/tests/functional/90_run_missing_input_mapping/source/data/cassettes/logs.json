@@ -1,0 +1,5 @@
+{
+  "exit_code": 1,
+  "stderr": "Missing input mapping for table in.c-bucket.table1.\nTraceback (most recent call last):\n  File \"/home/main.py\", line 11, in main\n    application.run()\n  File \"/home/google_bigquery_writer/app.py\", line 124, in run\n    self.action_run()\n  File \"/home/google_bigquery_writer/app.py\", line 151, in action_run\n    input_table_mapping = schema_mapper.get_input_table_mapping(\n                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/google_bigquery_writer/schema_mapper.py\", line 37, in get_input_table_mapping\n    raise UserException(message)\ngoogle_bigquery_writer.exceptions.UserException: Missing input mapping for table in.c-bucket.table1.\n",
+  "logs": []
+}

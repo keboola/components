@@ -1,0 +1,5 @@
+{
+  "exit_code": 1,
+  "stderr": "Configuration is empty.\nTraceback (most recent call last):\n  File \"/home/main.py\", line 11, in main\n    application.run()\n  File \"/home/google_bigquery_writer/app.py\", line 104, in run\n    raise UserException(message)\ngoogle_bigquery_writer.exceptions.UserException: Configuration is empty.\n",
+  "logs": []
+}

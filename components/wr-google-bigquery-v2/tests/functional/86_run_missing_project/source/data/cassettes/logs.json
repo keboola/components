@@ -1,0 +1,5 @@
+{
+  "exit_code": 1,
+  "stderr": "Service account project id missing.\nTraceback (most recent call last):\n  File \"/home/main.py\", line 11, in main\n    application.run()\n  File \"/home/google_bigquery_writer/app.py\", line 106, in run\n    self.validate_credentials()\n  File \"/home/google_bigquery_writer/app.py\", line 42, in validate_credentials\n    raise UserException('Service account project id missing.')\ngoogle_bigquery_writer.exceptions.UserException: Service account project id missing.\n",
+  "logs": []
+}

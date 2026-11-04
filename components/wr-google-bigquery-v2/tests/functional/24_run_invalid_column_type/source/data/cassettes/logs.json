@@ -1,0 +1,18 @@
+{
+  "exit_code": 1,
+  "stderr": "Cannot create table invalid_type: 400 POST https://bigquery.googleapis.com/bigquery/v2/projects/syrup-components/datasets/wr_google_bigquery_v2_vcr/tables?prettyPrint=false: Invalid value for type: INVALID-DATATYPE is not a valid value\nTraceback (most recent call last):\n  File \"/home/google_bigquery_writer/writer.py\", line 129, in prepare_table\n    self.bigquery_client.create_table(table, timeout=self.REQUEST_TIMEOUT)\n  File \"/usr/local/lib/python3.12/site-packages/google/cloud/bigquery/client.py\", line 799, in create_table\n    api_response = self._call_api(\n                   ^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/google/cloud/bigquery/client.py\", line 833, in _call_api\n    return call()\n           ^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/google/api_core/retry/retry_unary.py\", line 293, in retry_wrapped_func\n    return retry_target(\n           ^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/google/api_core/retry/retry_unary.py\", line 153, in retry_target\n    _retry_error_helper(\n  File \"/usr/local/lib/python3.12/site-packages/google/api_core/retry/retry_base.py\", line 212, in _retry_error_helper\n    raise final_exc from source_exc\n  File \"/usr/local/lib/python3.12/site-packages/google/api_core/retry/retry_unary.py\", line 144, in retry_target\n    result = target()\n             ^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/google/cloud/_http/__init__.py\", line 494, in api_request\n    raise exceptions.from_http_response(response)\ngoogle.api_core.exceptions.BadRequest: 400 POST https://bigquery.googleapis.com/bigquery/v2/projects/syrup-components/datasets/wr_google_bigquery_v2_vcr/tables?prettyPrint=false: Invalid value for type: INVALID-DATATYPE is not a valid value\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"/home/main.py\", line 11, in main\n    application.run()\n  File \"/home/google_bigquery_writer/app.py\", line 124, in run\n    self.action_run()\n  File \"/home/google_bigquery_writer/app.py\", line 169, in action_run\n    self._process_upload(csv_file_path, parameters, table, incremental)\n  File \"/home/google_bigquery_writer/app.py\", line 175, in _process_upload\n    self.get_writer().write_table_sync(\n  File \"/usr/local/lib/python3.12/site-packages/backoff/_sync.py\", line 105, in retry\n    ret = target(*args, **kwargs)\n          ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/google_bigquery_writer/writer.py\", line 226, in write_table_sync\n    jobs = self.write_table(\n           ^^^^^^^^^^^^^^^^^\n  File \"/home/google_bigquery_writer/writer.py\", line 166, in write_table\n    table_reference = self.prepare_table(\n                      ^^^^^^^^^^^^^^^^^^^\n  File \"/home/google_bigquery_writer/writer.py\", line 135, in prepare_table\n    raise UserException(message)\ngoogle_bigquery_writer.exceptions.UserException: Cannot create table invalid_type: 400 POST https://bigquery.googleapis.com/bigquery/v2/projects/syrup-components/datasets/wr_google_bigquery_v2_vcr/tables?prettyPrint=false: Invalid value for type: INVALID-DATATYPE is not a valid value\n",
+  "logs": [
+    {
+      "level": "INFO",
+      "logger": "root",
+      "message": "Chunk size not specified, using default value: 1000",
+      "timestamp": "2026-11-04T10:53:54.000Z"
+    },
+    {
+      "level": "DEBUG",
+      "logger": "google.auth.transport.requests",
+      "message": "Making request: POST https://oauth2.googleapis.com/token",
+      "timestamp": "2026-11-04T10:53:54.000Z"
+    }
+  ]
+}
