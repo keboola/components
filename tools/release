@@ -563,6 +563,7 @@ def cmd_publish_check(args):
     return 0
 
 
+NO_CHANGELOG = re.compile(r"^(component\.yml|(.*/)?component_config/(sourceCodeUrl|documentationUrl|licenseUrl)\.md)$")
 METADATA_ONLY = re.compile(r"^(component\.yml|CHANGELOG\.md|(.*/)?component_config/.*|[^/]*\.md)$")
 
 
@@ -611,8 +612,8 @@ def cmd_ci_check(args):
     for folder, files in sorted(changed.items()):
         if not (COMPONENTS / folder).is_dir():
             continue  # the folder was removed
-        if all(p == "component.yml" for p in files):
-            continue  # release metadata only (apps, dockerfile, config): nothing for users to read
+        if all(NO_CHANGELOG.match(p) for p in files):
+            continue  # release metadata and portal links only: nothing for users to read
         log = COMPONENTS / folder / "CHANGELOG.md"
         if "CHANGELOG.md" not in files or not log.is_file():
             errors.append(f"{folder}: add a line under `## Unreleased` in components/{folder}/CHANGELOG.md")
