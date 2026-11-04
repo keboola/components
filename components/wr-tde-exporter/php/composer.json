@@ -10,11 +10,17 @@
     },
     "require-dev": {
       "phpunit/phpunit": "~4.8",
-      "keboola/php-temp": "~0.1.1"
+      "keboola/php-temp": "~0.1.1",
+      "keboola/php-vcr-tests": "^0.2"
     },
     "autoload": {
         "psr-4": {
             "Keboola\\": "src/Keboola/"
         }
-    }
+    },
+    "repositories": [{
+        "name": "php-vcr-tests",
+        "type": "vcs",
+        "url": "https://github.com/keboola/php-vcr-tests"
+    }]
 }

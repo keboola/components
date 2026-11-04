@@ -8,9 +8,12 @@ use Symfony\Component\Filesystem\Filesystem;
 use Keboola\StorageApi\Client;
 use Keboola\StorageApi\Options\FileUploadOptions;
 use Keboola\StorageApi\Options\ListFilesOptions;
+use Keboola\VcrTests\VcrTestCaseTrait;
 
 class UploaderTest extends \PHPUnit_Framework_TestCase
 {
+    use VcrTestCaseTrait;
+
     /**
      * @var Client
      */
@@ -49,6 +52,15 @@ class UploaderTest extends \PHPUnit_Framework_TestCase
         }
     }
     /**
+     * The cassettes live next to the Python ones in the folder's tests/cassettes/, which the cassette check scans.
+     * The path is built here because PHPUnit 4.8 has no dataName(), which the trait's default needs.
+     */
+    protected function vcrCassettePathForTest(): string
+    {
+        return dirname(__DIR__, 2) . '/tests/cassettes/UploaderTest/' . $this->getName(false) . '.json';
+    }
+
+    /**
      *
      */
     public function setUp()
@@ -61,8 +73,12 @@ class UploaderTest extends \PHPUnit_Framework_TestCase
         $fs->mkdir($root . DIRECTORY_SEPARATOR . "upload");
         $fs->mkdir($root . DIRECTORY_SEPARATOR . "download");
         $this->client = new Client(array('url' => getenv('KBC_URL'), "token" => STORAGE_API_TOKEN));
-        $this->clearBucket();
-        $this->clearFileUploads();
+        // PHPUnit 4.8 starts the test's cassette after setUp(): this clean-up runs live, unrecorded, and is skipped
+        // in replay. tearDown() runs inside the cassette, so the clean-up there is recorded.
+        if (!$this->vcrIsReplay()) {
+            $this->clearBucket();
+            $this->clearFileUploads();
+        }
     }
     /**
      *

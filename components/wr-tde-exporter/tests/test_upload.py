@@ -14,6 +14,7 @@ import json
 def test_answer():
     assert 1 == 1
 
+@pytest.mark.vcr
 def test_loadIndex():
     index = loadConnectionIndex()
     header = index['header']
@@ -25,6 +26,7 @@ def test_loadIndex():
 def kbc_componentId(request):
     return request.param
 
+@pytest.mark.vcr
 def test_getComponentUri(kbc_componentId):
    uri = getComponentUri(kbc_componentId)
    assert len(uri) > 1
@@ -34,6 +36,7 @@ def test_request500Fail():
         postRequest('www.asdasd.dd', {}, '')
     assert 'Error' in str(exc)
 
+@pytest.mark.vcr
 def test_request400Fail():
     with pytest.raises(Exceptions.UploadException) as exc:
         postRequest(connectionIndexUrl, {}, '')
@@ -44,6 +47,7 @@ def test_retrying():
         postRequest('www.asdasd.dd', {}, '')
     assert '5 retrying' in str(exc)
 
+@pytest.mark.vcr
 def test_uploadfail(kbc_componentId):
     params = {}
     token = ''
@@ -51,6 +55,7 @@ def test_uploadfail(kbc_componentId):
         runTaskQueueV1(kbc_componentId, params, token)
     assert 'UploadException' in str(exc)
 
+@pytest.mark.vcr
 def test_uploadfailRunId(kbc_componentId):
     params = {}
     token = ''
@@ -59,6 +64,7 @@ def test_uploadfailRunId(kbc_componentId):
     assert 'UploadException' in str(exc)
 
 
+@pytest.mark.vcr
 def test_runUnknownComponentFail():
     with pytest.raises(Exceptions.UploadException) as exc:
         runTaskQueueV1('asdasd', {}, '')

@@ -1,0 +1,223 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.2",
+    "recorded_at": "2026-11-04T21:51:05.740845+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 8
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "isPublic=0&isPermanent=0&isEncrypted=1&isSliced=0&notify=0&name=file1&sizeBytes=4&tags%5B0%5D=tde-exporter-php-test&federationToken=1",
+        "headers": {
+          "Content-Length": [
+            "133"
+          ],
+          "Content-Type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://connection.keboola.com/v2/storage/files/prepare"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\": 1340466328, \"created\": \"2026-11-04T22:51:05+0100\", \"isPublic\": false, \"isSliced\": false, \"isEncrypted\": true, \"name\": \"file1\", \"fileType\": \"csv\", \"url\": \"https://kbc-sapi-files.s3.amazonaws.com/exp-15/2703/files/2026/11/04/1340466328.file1?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=REDACTED&X-Amz-Date=20261104T215105Z&X-Amz-SignedHeaders=host&X-Amz-Expires=3600&X-Amz-Signature=REDACTED\", \"provider\": \"aws\", \"region\": \"us-east-1\", \"sizeBytes\": 4, \"tags\": [\"tde-exporter-php-test\"], \"maxAgeDays\": 15, \"runId\": null, \"runIds\": [], \"creatorToken\": \"REDACTED\", \"uploadParams\": {\"key\": \"exp-15/2703/files/2026/11/04/1340466328.file1\", \"bucket\": \"kbc-sapi-files\", \"acl\": \"private\", \"credentials\": {\"AccessKeyId\": \"REDACTED\", \"SecretAccessKey\": \"REDACTED\", \"SessionToken\": \"REDACTED\", \"Expiration\": \"2026-11-05T09:51:05+00:00\"}, \"x-amz-server-side-encryption\": \"AES256\"}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "1583"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Length": [
+            "0"
+          ],
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://kbc-sapi-files.s3.amazonaws.com/exp-15/2703/files/2026/11/04/1340466328.file1?uploads"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<InitiateMultipartUploadResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Bucket>kbc-sapi-files</Bucket><Key>exp-15/2703/files/2026/11/04/1340466328.file1</Key><UploadId>Aeg2wTqpRFvJLNzfyFcvX_zBddHRntdwLT0yGJ1X7C_qV77yscIZL5._lRsH2xBNVdefUwIGGibUjXx8NfdwDBcua5xL5rNx_UUyRdmvicVb0yPOTZhsARf2EhLpx3L6</UploadId></InitiateMultipartUploadResult>"
+        },
+        "headers": {},
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "test",
+        "headers": {
+          "Content-Length": [
+            "4"
+          ],
+          "Content-Type": [
+            "application/octet-stream"
+          ]
+        },
+        "method": "PUT",
+        "uri": "https://kbc-sapi-files.s3.amazonaws.com/exp-15/2703/files/2026/11/04/1340466328.file1?partNumber=1&uploadId=Aeg2wTqpRFvJLNzfyFcvX_zBddHRntdwLT0yGJ1X7C_qV77yscIZL5._lRsH2xBNVdefUwIGGibUjXx8NfdwDBcua5xL5rNx_UUyRdmvicVb0yPOTZhsARf2EhLpx3L6"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {
+          "Content-Length": [
+            "0"
+          ],
+          "ETag": [
+            "\"098f6bcd4621d373cade4e832627b4f6\""
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<CompleteMultipartUpload xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Part><PartNumber>1</PartNumber><ETag>&quot;098f6bcd4621d373cade4e832627b4f6&quot;</ETag></Part></CompleteMultipartUpload>\n",
+        "headers": {
+          "Content-Length": [
+            "235"
+          ],
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://kbc-sapi-files.s3.amazonaws.com/exp-15/2703/files/2026/11/04/1340466328.file1?uploadId=Aeg2wTqpRFvJLNzfyFcvX_zBddHRntdwLT0yGJ1X7C_qV77yscIZL5._lRsH2xBNVdefUwIGGibUjXx8NfdwDBcua5xL5rNx_UUyRdmvicVb0yPOTZhsARf2EhLpx3L6"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\n<CompleteMultipartUploadResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Location>https://kbc-sapi-files.s3.amazonaws.com/exp-15%2F2703%2Ffiles%2F2026%2F11%2F04%2F1340466328.file1</Location><Bucket>kbc-sapi-files</Bucket><Key>exp-15/2703/files/2026/11/04/1340466328.file1</Key><ETag>\"60cd54a928cbbcbb6e7b5595bab46a9e-1\"</ETag><ChecksumCRC64NVME>+bu+zv66sUM=</ChecksumCRC64NVME><ChecksumType>FULL_OBJECT</ChecksumType></CompleteMultipartUploadResult>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/files?limit=100&offset=0&tags%5B0%5D=tde-exporter-php-test&showExpired=0"
+      },
+      "response": {
+        "body": {
+          "string": "[{\"id\": 1340466328, \"created\": \"2026-11-04T22:51:05+0100\", \"isPublic\": false, \"isSliced\": false, \"isEncrypted\": true, \"name\": \"file1\", \"fileType\": \"csv\", \"url\": \"https://kbc-sapi-files.s3.amazonaws.com/exp-15/2703/files/2026/11/04/1340466328.file1?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=REDACTED&X-Amz-Date=20261104T215107Z&X-Amz-SignedHeaders=host&X-Amz-Expires=3600&X-Amz-Signature=REDACTED\", \"provider\": \"aws\", \"region\": \"us-east-1\", \"sizeBytes\": 4, \"tags\": [\"tde-exporter-php-test\"], \"maxAgeDays\": 15, \"runId\": null, \"runIds\": [], \"creatorToken\": \"REDACTED\"}]"
+        },
+        "headers": {
+          "Content-Length": [
+            "576"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/buckets/out.c-tde-test"
+      },
+      "response": {
+        "body": {
+          "string": "{\"error\":\"The bucket \\\"out.c-tde-test\\\" was not found in the project \\\"2703\\\"\",\"exceptionId\":\"kbc-us-east-1-connection-3c5d9f316650e176898d1cacc9f6912c\",\"code\":\"storage.buckets.notFound\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "187"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 404,
+          "message": "Not Found"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/files?limit=100&offset=0&tags%5B0%5D=tde-exporter-php-test&showExpired=0"
+      },
+      "response": {
+        "body": {
+          "string": "[{\"id\": 1340466328, \"created\": \"2026-11-04T22:51:05+0100\", \"isPublic\": false, \"isSliced\": false, \"isEncrypted\": true, \"name\": \"file1\", \"fileType\": \"csv\", \"url\": \"https://kbc-sapi-files.s3.amazonaws.com/exp-15/2703/files/2026/11/04/1340466328.file1?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=REDACTED&X-Amz-Date=20261104T215108Z&X-Amz-SignedHeaders=host&X-Amz-Expires=3600&X-Amz-Signature=REDACTED\", \"provider\": \"aws\", \"region\": \"us-east-1\", \"sizeBytes\": 4, \"tags\": [\"tde-exporter-php-test\"], \"maxAgeDays\": 15, \"runId\": null, \"runIds\": [], \"creatorToken\": \"REDACTED\"}]"
+        },
+        "headers": {
+          "Content-Length": [
+            "576"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "DELETE",
+        "uri": "https://connection.keboola.com/v2/storage/files/1340466328"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {},
+        "status": {
+          "code": 204,
+          "message": "No Content"
+        }
+      }
+    }
+  ],
+  "version": 1
+}
