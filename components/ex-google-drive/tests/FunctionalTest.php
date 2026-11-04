@@ -6,6 +6,7 @@ namespace Keboola\GoogleDriveExtractor\Tests;
 
 use Exception;
 use Keboola\Csv\CsvWriter;
+use Keboola\VcrTests\VcrControlClient;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 use Symfony\Component\Yaml\Yaml;
@@ -206,6 +207,10 @@ YAML;
 
     public function testServiceAccountAuthentication(): void
     {
+        if (VcrControlClient::fromEnvironment() !== null) {
+            // The service-account key is not recorded: it signs a time-based JWT, and the CI key is no longer valid.
+            $this->markTestSkipped('Live-only: service-account authentication is not recorded.');
+        }
         if (!getenv('SERVICE_ACCOUNT_JSON')) {
             $this->fail('SERVICE_ACCOUNT_JSON environment variable not set');
         }

@@ -1,0 +1,95 @@
+# ex-google-drive tests. Pull requests replay the recorded HTTP traffic offline (no secrets, no network).
+# Record locally first (docs/testing.md, "PHP components"). This workflow's live and record modes, started by hand
+# (Actions > ex-google-drive > Run workflow), use the credentials of the GitHub environment ci-ex-google-drive, for
+# when they exist nowhere else. Record mode uploads only sanitized cassettes as an artifact; commit them after the
+# cassette check and the validator review.
+name: ex-google-drive
+on:
+  pull_request:
+    paths:
+      - components/ex-google-drive/**
+      - .github/workflows/ex-google-drive.yml
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: replay (offline), live (old live test suite) or record (new cassettes as an artifact)
+        type: choice
+        options: [replay, live, record]
+        default: replay
+  workflow_call:
+    inputs:
+      mode:
+        type: string
+        default: replay
+permissions:
+  contents: read
+concurrency:
+  group: ex-google-drive-${{ github.ref }}-${{ inputs.mode || 'replay' }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: components/ex-google-drive
+jobs:
+  replay:
+    if: (inputs.mode || 'replay') == 'replay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker compose build --quiet
+      - name: Lint and static analysis
+        run: docker compose run --rm --no-deps tests-vcr sh -c "composer phplint && composer phpcs && composer phpstan"
+      - name: Tests, replayed offline
+        run: |
+          # no route out: every answer must come from a cassette
+          printf 'networks:\n  default:\n    internal: true\n' > "$RUNNER_TEMP/offline.yml"
+          docker compose -f docker-compose.yml -f "$RUNNER_TEMP/offline.yml" run --rm tests-vcr
+      - name: Replay left the cassettes unchanged
+        run: git diff --exit-code -- tests/
+
+  live:
+    if: inputs.mode == 'live' || inputs.mode == 'record'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ci-ex-google-drive
+    env:
+      CLIENT_ID: 1025566943657-mkjqnet3p7bb5s2b9nvkauvl69lsboe0.apps.googleusercontent.com
+      CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
+      ACCESS_TOKEN: ${{ secrets.ACCESS_TOKEN }}
+      REFRESH_TOKEN: ${{ secrets.REFRESH_TOKEN }}
+      SERVICE_ACCOUNT_JSON: ${{ secrets.SERVICE_ACCOUNT_JSON }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Live tests
+        if: inputs.mode == 'live'
+        run: |
+          docker build -q -t ex-google-drive .
+          docker run --rm -e CLIENT_ID -e CLIENT_SECRET -e ACCESS_TOKEN -e REFRESH_TOKEN -e SERVICE_ACCOUNT_JSON \
+            ex-google-drive composer ci
+      - name: Record cassettes through the proxy
+        if: inputs.mode == 'record'
+        run: |
+          rm -rf tests/cassettes
+          docker compose build --quiet
+          VCR_MODE=record docker compose run --rm tests-vcr
+      - name: No secret value in the recordings
+        id: leak
+        if: always() && inputs.mode == 'record'
+        run: |
+          # values are only compared, never printed
+          for name in CLIENT_SECRET ACCESS_TOKEN REFRESH_TOKEN; do
+            value=$(printenv "$name")
+            if [ -n "$value" ] && grep -rqF -e "$value" tests/; then
+              echo "::error::the value of $name is in tests/ after recording; no artifact is uploaded"
+              exit 1
+            fi
+          done
+      - name: Upload sanitized cassettes
+        if: always() && inputs.mode == 'record' && steps.leak.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ex-google-drive-cassettes
+          retention-days: 3
+          if-no-files-found: error
+          path: components/ex-google-drive/tests/cassettes/

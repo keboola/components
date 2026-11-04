@@ -1,0 +1,7 @@
+{
+  "$comment": "Recording proxy config (keboola.vcr.proxy). secret_env: values redacted and checked before a cassette is written. Drive file metadata names the owner of the test account; the component never reads it.",
+  "secret_env": ["CLIENT_SECRET", "ACCESS_TOKEN", "REFRESH_TOKEN"],
+  "sanitizers": [
+    {"class": "BodyFieldSanitizer", "fields": ["emailAddress", "displayName", "photoLink", "me"]}
+  ]
+}
