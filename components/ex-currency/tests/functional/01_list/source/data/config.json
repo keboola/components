@@ -1,0 +1,8 @@
+{
+  "action": "list",
+  "parameters": {},
+  "image_parameters": {
+    "storage_url": "https://connection.keboola.com/",
+    "#storage_token": "DUMMY_TOKEN"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "exit_code": 1,
+  "stderr": "Dataset in.c-other.table is not a known dataset.\n",
+  "logs": [
+    {
+      "level": "ERROR",
+      "logger": "__main__",
+      "message": "Dataset in.c-other.table is not a known dataset.",
+      "timestamp": "2026-11-04T15:48:55.958Z"
+    }
+  ]
+}

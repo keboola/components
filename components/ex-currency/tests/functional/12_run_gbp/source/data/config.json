@@ -1,0 +1,10 @@
+{
+  "action": "run",
+  "parameters": {
+    "dataset": "in.c-ex-currency.rates-gbp"
+  },
+  "image_parameters": {
+    "storage_url": "https://connection.keboola.com/",
+    "#storage_token": "DUMMY_TOKEN"
+  }
+}

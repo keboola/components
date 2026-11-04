@@ -1,0 +1,13 @@
+{
+  "storage": {
+    "input": {"files": [], "tables": []},
+    "output": {"files": [], "tables": []}
+  },
+  "parameters": {
+    "dataset": "in.c-ex-currency.rates"
+  },
+  "image_parameters": {
+    "storage_url": "https://connection.keboola.com/",
+    "#storage_token": "<read token of the shared data project>"
+  }
+}

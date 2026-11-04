@@ -2078,7 +2078,7 @@
       "language": "python"
     },
     {
-      "folder": "ex-curated-data",
+      "folder": "ex-currency",
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/curated-data-extractor",
@@ -2089,22 +2089,15 @@
       ],
       "apps": [
         {
-          "id": "keboola.ex-curated-data",
-          "name": "Curated Data",
-          "type": "extractor",
-          "public": false,
-          "sourceCodeUrl": "https://github.com/keboola/curated-data-extractor"
-        },
-        {
           "id": "keboola.ex-currency",
           "name": "ECB Currency Rates",
           "type": "extractor",
           "public": true,
-          "sourceCodeUrl": "https://github.com/keboola/curated-data-extractor"
+          "sourceCodeUrl": "https://github.com/keboola/components/tree/main/components/ex-currency"
         }
       ],
       "commit": "2f7869c4af3b1ee5afbc62b990585afa342648e2",
-      "language": "php"
+      "language": "python"
     },
     {
       "folder": "ex-customer-io",

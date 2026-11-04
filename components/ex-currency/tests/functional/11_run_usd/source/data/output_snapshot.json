@@ -1,0 +1,13 @@
+{
+  "files": {},
+  "hash_algorithm": "sha256",
+  "tables": {
+    "rates-usd": {
+      "columns": null,
+      "hash": "sha256:2febcff9e281362370c44f214d336ee0ed6d1944d9ffa8503e86ba5391c61c06",
+      "row_count": null,
+      "size_bytes": 1275
+    }
+  },
+  "version": "1.0"
+}
