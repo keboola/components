@@ -27,7 +27,8 @@
     "phpstan/phpstan": "^1.4",
     "phpunit/phpunit": "^8.0",
     "keboola/coding-standard": ">=7.0.2",
-    "squizlabs/php_codesniffer": "~3.2"
+    "squizlabs/php_codesniffer": "~3.2",
+    "keboola/php-vcr-tests": "^0.2"
   },
   "autoload": {
     "psr-4": {
@@ -53,5 +54,10 @@
     "allow-plugins": {
       "dealerdirect/phpcodesniffer-composer-installer": true
     }
-  }
+  },
+  "repositories": [{
+    "name": "php-vcr-tests",
+    "type": "vcs",
+    "url": "https://github.com/keboola/php-vcr-tests"
+  }]
 }

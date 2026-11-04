@@ -8,10 +8,9 @@ use Keboola\Csv\CsvFile;
 use Keboola\GoogleSheetsClient\Client;
 use Keboola\GoogleSheetsWriter\Configuration\ConfigDefinition;
 use Keboola\GoogleSheetsWriter\Logger\HandlerFactory;
-use Keboola\GoogleSheetsWriter\Test\BaseTest;
 use Monolog\Logger;
 
-class SheetTest extends BaseTest
+class SheetTest extends VcrTestCase
 {
     public function testProcessSheetNotFound(): void
     {

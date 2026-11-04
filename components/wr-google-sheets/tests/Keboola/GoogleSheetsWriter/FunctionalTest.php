@@ -9,11 +9,10 @@ use Keboola\Csv\CsvFile;
 use Keboola\Google\ClientBundle\Google\RestApi;
 use Keboola\GoogleSheetsClient\Client;
 use Keboola\GoogleSheetsWriter\Configuration\ConfigDefinition;
-use Keboola\GoogleSheetsWriter\Test\BaseTest;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 
-class FunctionalTest extends BaseTest
+class FunctionalTest extends VcrTestCase
 {
     public function setUp(): void
     {
@@ -194,7 +193,9 @@ class FunctionalTest extends BaseTest
             'enabled' => false,
         ];
 
-        sleep(5);
+        if (!$this->vcrIsReplay()) {
+            sleep(5);
+        }
 
         $process = $this->runProcess($config);
         $this->assertEquals(0, $process->getExitCode(), $process->getErrorOutput());
@@ -226,8 +227,9 @@ class FunctionalTest extends BaseTest
         touch($inputCsvPath);
         $inputCsv = new CsvFile($inputCsvPath);
         $inputCsv->writeRow(['id', 'random']);
-        for ($i = 0; $i < 200000; $i++) {
-            $inputCsv->writeRow([$i, uniqid()]);
+        $rowCount = $this->rowCount(200000, 12000);
+        for ($i = 0; $i < $rowCount; $i++) {
+            $inputCsv->writeRow([$i, self::cellValue($i)]);
         }
 
         // update sheet
@@ -293,30 +295,13 @@ class FunctionalTest extends BaseTest
                 '21', '22', '23', '24', '25', '26', '27', '28', '29', '30',
                 '31', '32', '33', '34', '35', '36', '37', '38', '39', '40',
             ]);
-        for ($i = 0; $i < 5000; $i++) {
-            $inputCsv->writeRow([
-                $i,
-                uniqid(), uniqid(),
-                uniqid(), uniqid(),
-                uniqid(), uniqid(),
-                uniqid(), uniqid(),
-                uniqid(), uniqid(),
-                uniqid(), uniqid(),
-                uniqid(), uniqid(),
-                uniqid(), uniqid(),
-                uniqid(), uniqid(),
-                uniqid(), uniqid(),
-                uniqid(), uniqid(),
-                uniqid(), uniqid(),
-                uniqid(), uniqid(),
-                uniqid(), uniqid(),
-                uniqid(), uniqid(),
-                uniqid(), uniqid(),
-                uniqid(), uniqid(),
-                uniqid(), uniqid(),
-                uniqid(), uniqid(),
-                uniqid(), uniqid(),
-            ]);
+        $rowCount = $this->rowCount(5000, 1000);
+        for ($i = 0; $i < $rowCount; $i++) {
+            $row = [$i];
+            for ($column = 1; $column <= 40; $column++) {
+                $row[] = self::cellValue($i, $column);
+            }
+            $inputCsv->writeRow($row);
         }
 
         // update sheet
@@ -426,7 +411,7 @@ class FunctionalTest extends BaseTest
         $inputCsv = new CsvFile($inputCsvPath);
         $inputCsv->writeRow(['id', 'random_string']);
         for ($i = 0; $i < 1000; $i++) {
-            $inputCsv->writeRow([$i, uniqid()]);
+            $inputCsv->writeRow([$i, self::cellValue($i)]);
         }
 
         // update sheet
@@ -789,7 +774,7 @@ class FunctionalTest extends BaseTest
         $gdSpreadsheet = $this->client->getSpreadsheet($gdFile['id']);
         $originalSheetTitle = $gdSpreadsheet['sheets'][0]['properties']['title'];
 
-        $newSheetTitle = 'new-sheet-' . uniqid();
+        $newSheetTitle = 'new-sheet';
         $config = $this->prepareConfig();
         $config['parameters']['tables'][] = [
             'id' => 0,
@@ -887,7 +872,7 @@ class FunctionalTest extends BaseTest
             ],
         );
 
-        $newSheetTitle = 'append-sheet-' . uniqid();
+        $newSheetTitle = 'append-sheet';
         $config = $this->prepareConfig();
         $config['parameters']['tables'][] = [
             'id' => 0,
@@ -1004,6 +989,10 @@ class FunctionalTest extends BaseTest
 
     public function testServiceAccountAuthentication(): void
     {
+        if ($this->isBehindVcrProxy()) {
+            // Not recorded: the service-account flow signs a time-based JWT with the key's private key.
+            $this->markTestSkipped('Live-only: service-account authentication is not recorded.');
+        }
         $this->assertNotFalse(getenv('SERVICE_ACCOUNT_JSON'), 'SERVICE_ACCOUNT_JSON environment variable must be set');
 
         $this->prepareDataFiles();
