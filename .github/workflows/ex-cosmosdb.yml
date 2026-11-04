@@ -74,6 +74,18 @@ jobs:
           find tests/functional -path '*/cassettes/*.json' -delete
           docker compose build --quiet
           VCR_MODE=record docker compose run --rm tests-vcr sh -c "vendor/bin/vcr-trust-ca && composer tests-datadir"
+          # The SDK sends a query-plan request in parallel with each query. In this case the component exits on
+          # the query's error before the plan answer arrives, so a recording can miss it and replay then fails.
+          case=error-bad-custom-query-no-retry
+          for attempt in 1 2 3 4 5; do
+            posts=$(jq '[.interactions[] | select(.request.method == "POST")] | length' \
+              "tests/functional/$case/source/data/cassettes/requests.json")
+            [ "$posts" -ge 2 ] && break
+            echo "$case: the query-plan request was not recorded, recording the case again"
+            VCR_MODE=record docker compose run --rm tests-vcr sh -c \
+              "vendor/bin/vcr-trust-ca && vendor/bin/phpunit tests/functional --filter '@$case'"
+          done
+          [ "$posts" -ge 2 ] || { echo "::error::$case: the query-plan request was never recorded"; exit 1; }
       - name: No secret value in the recordings
         id: leak
         if: always() && inputs.mode == 'record'

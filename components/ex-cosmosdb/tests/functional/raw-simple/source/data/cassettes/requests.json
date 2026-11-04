@@ -1,0 +1,178 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.10.0",
+    "recorded_at": "2026-11-04T21:22:09.732122+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 5
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Accept": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://ex-cosmosdb-dev-ci.documents.azure.com/"
+      },
+      "response": {
+        "body": {
+          "string": "{\"_self\":\"\",\"id\":\"ex-cosmosdb-dev-ci\",\"_rid\":\"ex-cosmosdb-dev-ci-northeurope.sql.cosmos.azure.com\",\"media\":\"//media/\",\"addresses\":\"//addresses/\",\"_dbs\":\"//dbs/\",\"writableLocations\":[{\"name\":\"North Europe\",\"databaseAccountEndpoint\":\"https://ex-cosmosdb-dev-ci-northeurope.documents.azure.com:443/\"}],\"readableLocations\":[{\"name\":\"North Europe\",\"databaseAccountEndpoint\":\"https://ex-cosmosdb-dev-ci-northeurope.documents.azure.com:443/\"}],\"enableMultipleWriteLocations\":false,\"continuousBackupEnabled\":false,\"enableNRegionSynchronousCommit\":false,\"enablePerPartitionFailoverBehavior\":false,\"disableCrossRegionalHedging\":false,\"userReplicationPolicy\":{\"asyncReplication\":false,\"minReplicaSetSize\":3,\"maxReplicasetSize\":4},\"userConsistencyPolicy\":{\"defaultConsistencyLevel\":\"Session\"},\"systemReplicationPolicy\":{\"minReplicaSetSize\":3,\"maxReplicasetSize\":4},\"readPolicy\":{\"primaryReadCoefficient\":1,\"secondaryReadCoefficient\":1},\"queryEngineConfiguration\":\"{\\\"allowNewKeywords\\\":true,\\\"maxJoinsPerSqlQuery\\\":10,\\\"maxQueryRequestTimeoutFraction\\\":0.9,\\\"maxSqlQueryInputLength\\\":524288,\\\"maxUdfRefPerSqlQuery\\\":10,\\\"queryMaxInMemorySortDocumentCount\\\":-1000,\\\"spatialMaxGeometryPointCount\\\":256,\\\"sqlAllowNonFiniteNumbers\\\":false,\\\"sqlDisableOptimizationFlags\\\":0,\\\"sqlQueryILDisableOptimizationFlags\\\":0,\\\"clientDisableOptimisticDirectExecution\\\":false,\\\"queryEnableFullText\\\":true,\\\"queryEnableFullTextPreviewFeatures\\\":false,\\\"queryMaxFullTextScoreSearchTerms\\\":30,\\\"queryMaxRrfArgumentCount\\\":100,\\\"enableSpatialIndexing\\\":true,\\\"maxInExpressionItemsCount\\\":2147483647,\\\"maxLogicalAndPerSqlQuery\\\":2147483647,\\\"maxLogicalOrPerSqlQuery\\\":2147483647,\\\"maxSpatialQueryCells\\\":2147483647,\\\"sqlAllowAggregateFunctions\\\":true,\\\"sqlAllowGroupByClause\\\":true,\\\"sqlAllowLike\\\":true,\\\"sqlAllowSubQuery\\\":true,\\\"sqlAllowScalarSubQuery\\\":true,\\\"sqlAllowTop\\\":true}\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "1851"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "Ok"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Accept": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://ex-cosmosdb-dev-ci-northeurope.documents.azure.com/dbs/dev-ci-database"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":\"dev-ci-database\",\"_rid\":\"mCc3AA==\",\"_self\":\"dbs\\/mCc3AA==\\/\",\"_etag\":\"\\\"00001c03-0000-0c00-0000-5f9c06b30000\\\"\",\"_colls\":\"colls\\/\",\"_users\":\"users\\/\",\"_ts\":1604060851}"
+        },
+        "headers": {
+          "Content-Length": [
+            "174"
+          ],
+          "Content-Type": [
+            "application/json"
+          ],
+          "etag": [
+            "\"00001c03-0000-0c00-0000-5f9c06b30000\""
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "Ok"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Accept": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://ex-cosmosdb-dev-ci-northeurope.documents.azure.com/dbs/dev-ci-database/colls/simple"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":\"simple\",\"indexingPolicy\":{\"indexingMode\":\"consistent\",\"automatic\":true,\"includedPaths\":[{\"path\":\"/*\"}],\"excludedPaths\":[{\"path\":\"/\\\"_etag\\\"/?\"}],\"fullTextIndexes\":[]},\"partitionKey\":{\"paths\":[\"/_partitionKey\"],\"kind\":\"Hash\"},\"conflictResolutionPolicy\":{\"mode\":\"LastWriterWins\",\"conflictResolutionPath\":\"/_ts\",\"conflictResolutionProcedure\":\"\"},\"geospatialConfig\":{\"type\":\"Geography\"},\"_rid\":\"mCc3AOwbdaU=\",\"_ts\":1750547872,\"_self\":\"dbs/mCc3AA==/colls/mCc3AOwbdaU=/\",\"_etag\":\"\\\"00003f08-0000-0c00-0000-68573da00000\\\"\",\"_docs\":\"docs/\",\"_sprocs\":\"sprocs/\",\"_triggers\":\"triggers/\",\"_udfs\":\"udfs/\",\"_conflicts\":\"conflicts/\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "625"
+          ],
+          "Content-Type": [
+            "application/json"
+          ],
+          "etag": [
+            "\"00003f08-0000-0c00-0000-68573da00000\""
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "Ok"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"query\":\"SELECT * FROM c\"}",
+        "headers": {
+          "Accept": [
+            "application/json"
+          ],
+          "Content-Length": [
+            "27"
+          ],
+          "Content-Type": [
+            "application/query+json"
+          ],
+          "x-ms-cosmos-is-query-plan-request": [
+            "True"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://ex-cosmosdb-dev-ci-northeurope.documents.azure.com/dbs/dev-ci-database/colls/simple/docs"
+      },
+      "response": {
+        "body": {
+          "string": "{\"partitionedQueryExecutionInfoVersion\":2,\"queryInfo\":{\"distinctType\":\"None\",\"top\":null,\"offset\":null,\"limit\":null,\"orderBy\":[],\"orderByExpressions\":[],\"groupByExpressions\":[],\"groupByAliases\":[],\"aggregates\":[],\"groupByAliasToAggregateType\":{},\"rewrittenQuery\":\"\",\"hasSelectValue\":false,\"dCountInfo\":null,\"hasNonStreamingOrderBy\":false},\"queryRanges\":[{\"min\":\"\",\"max\":\"FF\",\"isMinInclusive\":true,\"isMaxInclusive\":false}],\"hybridSearchQueryInfo\":null}"
+        },
+        "headers": {
+          "Content-Length": [
+            "450"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "Ok"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"query\":\"SELECT * FROM c\"}",
+        "headers": {
+          "Accept": [
+            "application/json"
+          ],
+          "Content-Length": [
+            "27"
+          ],
+          "Content-Type": [
+            "application/query+json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://ex-cosmosdb-dev-ci-northeurope.documents.azure.com/dbs/dev-ci-database/colls/simple/docs"
+      },
+      "response": {
+        "body": {
+          "string": "{\"_rid\":\"mCc3AOwbdaU=\",\"Documents\":[{\"id\":\"1\",\"name\":\"Erika Harrell\",\"age\":18,\"_rid\":\"mCc3AOwbdaUBAAAAAAAAAA==\",\"_self\":\"dbs/mCc3AA==/colls/mCc3AOwbdaU=/docs/mCc3AOwbdaUBAAAAAAAAAA==/\",\"_etag\":\"\\\"2600e1c9-0000-0c00-0000-5f9c0adb0000\\\"\",\"_attachments\":\"attachments/\",\"_ts\":1604061915},{\"id\":\"2\",\"name\":\"Nahla Nunez\",\"age\":20,\"_rid\":\"mCc3AOwbdaUCAAAAAAAAAA==\",\"_self\":\"dbs/mCc3AA==/colls/mCc3AOwbdaU=/docs/mCc3AOwbdaUCAAAAAAAAAA==/\",\"_etag\":\"\\\"2600e7c9-0000-0c00-0000-5f9c0adb0000\\\"\",\"_attachments\":\"attachments/\",\"_ts\":1604061915},{\"id\":\"3\",\"name\":\"Jaeden Escobar\",\"age\":14,\"_rid\":\"mCc3AOwbdaUDAAAAAAAAAA==\",\"_self\":\"dbs/mCc3AA==/colls/mCc3AOwbdaU=/docs/mCc3AOwbdaUDAAAAAAAAAA==/\",\"_etag\":\"\\\"2600eac9-0000-0c00-0000-5f9c0adc0000\\\"\",\"_attachments\":\"attachments/\",\"_ts\":1604061916},{\"id\":\"4\",\"name\":\"Zane Craft\",\"age\":13,\"_rid\":\"mCc3AOwbdaUEAAAAAAAAAA==\",\"_self\":\"dbs/mCc3AA==/colls/mCc3AOwbdaU=/docs/mCc3AOwbdaUEAAAAAAAAAA==/\",\"_etag\":\"\\\"2600eec9-0000-0c00-0000-5f9c0adc0000\\\"\",\"_attachments\":\"attachments/\",\"_ts\":1604061916},{\"id\":\"5\",\"name\":\"Sebastien Mora\",\"age\":32,\"_rid\":\"mCc3AOwbdaUFAAAAAAAAAA==\",\"_self\":\"dbs/mCc3AA==/colls/mCc3AOwbdaU=/docs/mCc3AOwbdaUFAAAAAAAAAA==/\",\"_etag\":\"\\\"2600f1c9-0000-0c00-0000-5f9c0adc0000\\\"\",\"_attachments\":\"attachments/\",\"_ts\":1604061916}],\"_count\":5}"
+        },
+        "headers": {
+          "Content-Length": [
+            "1285"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "Ok"
+        }
+      }
+    }
+  ],
+  "version": 1
+}
