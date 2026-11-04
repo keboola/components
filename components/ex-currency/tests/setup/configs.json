@@ -1,0 +1,20 @@
+[
+  {"name": "01_list", "description": "list sync action -> the three data sets, no HTTP call",
+   "config": {"action": "list", "parameters": {},
+              "image_parameters": {"storage_url": "https://connection.keboola.com/", "#storage_token": "DUMMY_TOKEN"}}},
+  {"name": "10_run_eur", "description": "export of the EUR table (20-row fixture) -> out/tables/rates with header, no manifest, exit 0",
+   "config": {"action": "run", "parameters": {"dataset": "in.c-ex-currency.rates"},
+              "image_parameters": {"storage_url": "https://connection.keboola.com/", "#storage_token": "DUMMY_TOKEN"}}},
+  {"name": "11_run_usd", "description": "export of the USD table (20-row fixture) -> out/tables/rates-usd, exit 0",
+   "config": {"action": "run", "parameters": {"dataset": "in.c-ex-currency.rates-usd"},
+              "image_parameters": {"storage_url": "https://connection.keboola.com/", "#storage_token": "DUMMY_TOKEN"}}},
+  {"name": "12_run_gbp", "description": "export of the GBP table (20-row fixture) -> out/tables/rates-gbp, exit 0",
+   "config": {"action": "run", "parameters": {"dataset": "in.c-ex-currency.rates-gbp"},
+              "image_parameters": {"storage_url": "https://connection.keboola.com/", "#storage_token": "DUMMY_TOKEN"}}},
+  {"name": "90_run_unknown_dataset", "description": "dataset outside the three -> must fail with 'not a known dataset', exit 1, no HTTP call",
+   "config": {"action": "run", "parameters": {"dataset": "in.c-other.table"},
+              "image_parameters": {"storage_url": "https://connection.keboola.com/", "#storage_token": "DUMMY_TOKEN"}}},
+  {"name": "91_run_empty_dataset", "description": "empty dataset (the form's blank option) -> must fail, exit 1, no HTTP call",
+   "config": {"action": "run", "parameters": {"dataset": ""},
+              "image_parameters": {"storage_url": "https://connection.keboola.com/", "#storage_token": "DUMMY_TOKEN"}}}
+]

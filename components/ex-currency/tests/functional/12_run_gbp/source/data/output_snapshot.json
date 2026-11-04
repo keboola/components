@@ -1,0 +1,13 @@
+{
+  "files": {},
+  "hash_algorithm": "sha256",
+  "tables": {
+    "rates-gbp": {
+      "columns": null,
+      "hash": "sha256:f10ab442fadde8b13bf7b25ffdd269ee32aae936b50dde8fedef0f76272e151a",
+      "row_count": null,
+      "size_bytes": 1296
+    }
+  },
+  "version": "1.0"
+}

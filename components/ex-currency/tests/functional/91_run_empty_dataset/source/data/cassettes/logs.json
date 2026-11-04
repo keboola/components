@@ -1,0 +1,12 @@
+{
+  "exit_code": 1,
+  "stderr": "Invalid configuration: dataset: String should have at least 1 character\n",
+  "logs": [
+    {
+      "level": "ERROR",
+      "logger": "__main__",
+      "message": "Invalid configuration: dataset: String should have at least 1 character",
+      "timestamp": "2026-11-04T15:34:45.635Z"
+    }
+  ]
+}

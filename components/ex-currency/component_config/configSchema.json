@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "title": "Configuration schema",
+  "required": [
+    "dataset"
+  ],
+  "properties": {
+    "dataset": {
+      "enum": [
+        "",
+        "in.c-ex-currency.rates",
+        "in.c-ex-currency.rates-usd",
+        "in.c-ex-currency.rates-gbp"
+      ],
+      "type": "string",
+      "title": "Source Currency:",
+      "options": {
+        "enum_titles": [
+          "",
+          "EUR",
+          "USD",
+          "GBP"
+        ]
+      }
+    }
+  }
+}

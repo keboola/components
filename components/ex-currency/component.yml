@@ -1,0 +1,16 @@
+# Release metadata for this component ([docs/release.md] in the repo root).
+# version  last released version (semver). A release PR raises it; never raise it in a feature PR.
+# release  image: build and publish the Docker image
+# apps     Dev Portal apps served by this folder.
+# commands verify runs the checks in the image, the way the platform builds it.
+
+# 1.1.1 is the live tag of keboola.ex-currency (the PHP image of keboola.ex-curated-data, folder ex-curated-data
+# before keboola/components#135); the next release must be higher.
+version: "1.1.1"
+release: image
+commands:
+  verify: "docker compose build --quiet && docker compose run --rm test"
+apps:
+  - id: keboola.ex-currency
+    vendor: keboola
+    publish: true

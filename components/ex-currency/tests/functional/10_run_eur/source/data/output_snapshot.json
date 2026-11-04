@@ -1,0 +1,13 @@
+{
+  "files": {},
+  "hash_algorithm": "sha256",
+  "tables": {
+    "rates": {
+      "columns": null,
+      "hash": "sha256:48a8a93e16c79577267ad22ad0db28ff00a76707e25f716cec8b0c09ee2877ac",
+      "row_count": null,
+      "size_bytes": 1286
+    }
+  },
+  "version": "1.0"
+}
