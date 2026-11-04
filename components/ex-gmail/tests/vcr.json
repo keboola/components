@@ -1,0 +1,18 @@
+{
+  "$comment": "Recording proxy config (keboola.vcr.proxy). secret_env: values redacted and checked before a cassette is written (the workflow derives the two token values from ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN_JSON); the token endpoint body and answer are redacted by DefaultSanitizer (client_id, client_secret, refresh_token, access_token). Messages are read with format=full, which returns every mail header (sender, relays, IP addresses, DKIM). The tests save only To, Subject and Date, so the value of every other header is redacted. Record from the dedicated test mailbox only.",
+  "secret_env": [
+    "ENV_GMAIL_EXTRACTOR_APP_KEY",
+    "ENV_GMAIL_EXTRACTOR_APP_SECRET",
+    "ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN",
+    "ENV_GMAIL_EXTRACTOR_REFRESH_TOKEN"
+  ],
+  "sanitizers": [
+    {
+      "class": "BodyPatternSanitizer",
+      "patterns": [
+        ["(\"name\":\\s*\"(?!(?:To|Subject|Date|Content-Type)\")[^\"]*\",\\s*\"value\":\\s*\")(?:[^\"\\\\]|\\\\.)*(\")", "\\1REDACTED\\2"]
+      ]
+    },
+    {"class": "BodyFieldSanitizer", "fields": ["emailAddress"]}
+  ]
+}
