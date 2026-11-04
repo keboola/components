@@ -38,8 +38,8 @@ queue: GitHub issues are not used for component work, and agents never open them
   reviews pass: `scripts/ship-pr.sh` (push, PR, stops: `SHIP_AUTOMERGE=0`). Do not turn on auto-merge: it did not
   enqueue the PR after a later approval. After the approval, run `scripts/merge-pr.sh <n> <worktree>`: it checks the
   approval, clears a stale auto-merge, enqueues, waits for MERGED and removes the worktree. Never `--admin`, never push main, never weaken a test.
-- **Releases need a human.** Open a PR that changes `version` in `components/*/component.yml` only when asked
-  ([release](release.md)). Say what it releases and stop; a human merges it.
+- **Releases need a human's request.** Open a PR that changes `version` in `components/*/component.yml` only when a
+  human asks ([release](release.md)). It needs the same one approval as every PR; say what it releases.
 - PRs by other coding agents (bots) follow the same rules; a lead (human or agent) merges them, never the author.
 - **Release only when asked;** after the publish, verify with a platform job on the new tag.
 - **After a task is done:** the final report says what it brings in plain words; offer a ticket comment.

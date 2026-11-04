@@ -115,7 +115,7 @@ a fetch mode the API cannot answer. Default to flagging when unsure. Fold every 
 sub-agents, do the pass yourself in a separate, deliberate read; do not rely on memory.
 
 **Save it** to `.dev/tasks/<folder>/spec.md` in the main checkout, with the research (inventory, facts with URLs) in
-`.dev/tasks/<folder>/research.md`, and run `agents/playbooks/triage.md` on it: the architect gives the verdict. Build
+`.dev/tasks/<folder>/research.md`, and run `agents/playbooks/triage.md` on it with `slug=<folder>`: the architect gives the verdict. Build
 only on Build. A dry run stops here.
 
 ## 4. Human step: the Developer Portal app

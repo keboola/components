@@ -7,8 +7,9 @@ argument-hint: <ticket key | ticket URL | slug> [worker=standard] [reviewer=stan
 # ship-task: triaged task to the base branch
 
 Arguments: `$ARGUMENTS`. The first token is the task: a ticket key or URL, or the slug of a spec in
-`.dev/tasks/<slug>/spec.md` (written by `agents/playbooks/triage.md`). Optional `key=value` tokens set the tiers and
-the parallelism.
+`.dev/tasks/<slug>/spec.md` (written by `agents/playbooks/triage.md`). The slug is the ticket key in lower case
+(`CFTL-123` -> `cftl-123`; for a URL, the key in it), else the slug as given. Optional `key=value` tokens set the
+tiers and the parallelism.
 Defaults: `worker=standard reviewer=standard escalate=strong parallel=4`. How your tool starts, resumes and
 runs sub-agents in parallel, and which model each tier is: `agents/README.md`. Always set the tier explicitly.
 
@@ -175,7 +176,7 @@ scripts/ship-pr.sh "$WT" "<imperative title>" <body-file>   # push, open the PR,
 1. Verify the spec's *Done when* on fresh `origin/<base>` with its *Verify with* commands.
 2. Write `$MAIN/.dev/ship/<slug>/result.md`: a table *Done when -> evidence*, merged PRs, assumptions, follow-ups,
    parked slices.
-3. Offer the human a short comment for the ticket from step 2; post it only on a yes.
+3. Offer the human a short comment for the ticket, built from `result.md`; post it only on a yes.
 4. `git worktree prune`.
 5. Final report to the human, in their language, no code names: one line per merged PR (full link + what it
    brings); one line per stop, parked slice or unverified item; after a bigger unit, 2-5 bullets "what the product

@@ -51,7 +51,7 @@ if [[ $queue == true ]]; then
   # 2026-11-04 a plain `gh pr merge` exited without enqueueing either, so the PR is enqueued with the GraphQL
   # `enqueuePullRequest` mutation after the approval; `gh pr merge` is only the fallback.
   read -r decision auto < <(gh pr view "$pr" --json reviewDecision,autoMergeRequest \
-    --jq '[.reviewDecision, (.autoMergeRequest != null)] | @tsv')
+    --jq '[(.reviewDecision // "" | if . == "" then "NONE" else . end), (.autoMergeRequest != null)] | @tsv')
   if [[ $decision != APPROVED ]]; then
     echo "PR $pr: waiting for an approval (review decision: ${decision:-none}); auto-merge not turned on" >&2
     exit 1
