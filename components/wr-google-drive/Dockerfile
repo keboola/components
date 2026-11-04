@@ -4,6 +4,15 @@ MAINTAINER Miro Cillik <miro@keboola.com>
 ENV COMPOSER_PROCESS_TIMEOUT=600
 
 # Deps
+# Debian 10/11 (buster/bullseye) reached end of life, so their packages moved from deb.debian.org to
+# archive.debian.org. Without this the image does not build ("404 Not Found" on apt-get). Same packages, frozen.
+RUN sed -i \
+        -e 's|http://deb.debian.org/debian-security|http://archive.debian.org/debian-security|g' \
+        -e 's|http://security.debian.org/debian-security|http://archive.debian.org/debian-security|g' \
+        -e 's|http://deb.debian.org/debian|http://archive.debian.org/debian|g' \
+        /etc/apt/sources.list \
+    && echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/99no-check-valid-until
+
 RUN apt-get update
 RUN apt-get install -y wget curl make git bzip2 time libzip-dev zip unzip libssl-dev openssl vim
 
