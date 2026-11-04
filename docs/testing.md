@@ -133,5 +133,5 @@ The proxy does not freeze time: a request that carries today's date will not mat
 
 - Tests that need live credentials or paid services stay out of `verify`. Use VCR cassettes
   (`agents/playbooks/vcr-tests.md`) or a platform run.
-- Never weaken or skip a check to get green. A component that fails `verify` on `main` gets a `triage` issue.
+- Never weaken or skip a check to get green. A component that fails `verify` on `main` is reported to the human as a follow-up.
 - No customer data in tests, cassettes or fixtures.

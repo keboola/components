@@ -1,60 +1,51 @@
 ---
 name: triage
-description: Run the architect over the issue queue - every open `triage` issue is assessed against the architecture and accepted ADRs and becomes a `backlog` spec, `needs-decision` or closed; stale `backlog` issues go back to triage first. Use for "triage", "triage #42", "triage the queue", and from a scheduled job.
-argument-hint: "[issue#...] [stale-only] [architect=strong] [parallel=3]"
+description: Judge a task before anyone builds it - a Linear or Jira ticket (key or URL) or a task stated in chat. Runs the architect on the real need, the architecture and the accepted ADRs, and returns a verdict (Build, Solve differently, Don't build, Needs a decision) with a spec ready for ship-task. Use for "triage CFTL-123", "should we build this", "is this worth doing", and before ship-task on any task without a spec.
+argument-hint: "<ticket key | ticket URL | task text> [architect=strong]"
 ---
 
-# triage: issues to backlog specs
+# triage: is this worth doing, and how
 
-Arguments: `$ARGUMENTS`. Issue numbers limit the run to those issues. `stale-only` only runs the staleness check.
-`architect` is the tier of the architect sub-agents (default `strong`, see `agents/README.md`), `parallel` how many run at once (default 3).
+Arguments: `$ARGUMENTS`. The first token is a ticket key (`CFTL-123`), a ticket URL, or the task in plain words.
+`architect` is the tier of the architect sub-agent (default `strong`, see `agents/README.md`).
+
+**Why.** A ticket says what someone asked for, not always what they need. Work that starts from the literal ask, or
+from a patch someone attached, ships the wrong change or a change that breaks other configurations. Triage is the
+one place where the task is challenged before code is written.
 
 ## Authorization
 
-Invoking this playbook is the human's request to edit issue bodies, labels and relations, comment, close issues that
-are duplicates, done or out of scope, and open PRs with Proposed ADRs. It never authorizes code changes, merging,
-or setting an ADR to Accepted.
+Invoking this playbook is the human's request to read the ticket and its comments with the tracker tools you have,
+and to write the spec to a local file. It never authorizes code changes, writing to the ticket, or setting an ADR
+to Accepted. Post the verdict to the ticket only when the human asks for it.
 
-## 1. Stale backlog back to triage
+## 1. Read the task
 
-```bash
-scripts/triage-stale.sh --backlog --relabel
-```
+- **Ticket:** read it with the tracker tools of your session (Linear or Jira). Include comments, linked tickets and
+  attachments. No tracker access: ask the human to paste the text.
+- **Task in chat:** use the human's words as they are.
+- Slug: the ticket key in lower case (`cftl-123`), else a short name from the task (`ex-foo-retry`).
+- Earlier triage of the same task: `.dev/tasks/<slug>/spec.md` in the main checkout. When it exists, give it to the
+  architect with the instruction to re-triage: what changed since its fingerprint.
 
-Issues without a fingerprint (`NO-FINGERPRINT`) were approved before this flow or by hand: relabel them to
-`triage` as well, so the architect writes a fingerprint.
+## 2. Architect
 
-`stale-only` ends here: report the counts.
-
-## 2. Queue
-
-```bash
-gh issue list --state open --label triage --limit 200 --json number,title,assignees,labels,updatedAt \
-  --jq 'sort_by(.updatedAt)'
-```
-
-Oldest first. Skip issues labelled `needs-decision` unless a human commented after the architect's last comment
-(then the decision is in: re-assess).
-
-## 3. Architect agents
-
-Start up to `parallel` sub-agents with role `architect` at tier `<architect>` at once, one batch of
-issues each (5-10 issues; related issues in the same batch so one architect sees them together):
+Start one sub-agent with role `architect` at tier `<architect>`:
 
 ```
-Triage these issues: #a, #b, #c.
-Base branch: <base> at <origin/base short sha>.
-Follow agents/roles/architect.md. Report the counts and one line per issue: outcome and why.
+Your role file: <abs path>/agents/roles/architect.md (read and follow it)
+Task: <ticket key/URL or "stated in chat">
+Task text: <title, description, comments, linked tickets; verbatim>
+Base branch: <base> at <origin/base short sha>
+[Previous spec: <path>; re-triage it.]
 ```
 
-Two architects must never get the same issue.
+Without sub-agents, do the assessment yourself in a separate, deliberate pass with the role file as instructions.
 
-## 4. Report
+## 3. Save and report
 
-To the human (their language, plain words): how many issues were approved into the backlog, sent to a decision
-(with links and the question in one line each), closed, re-validated without change, rewritten after going stale.
-Decisions waiting for a human go first.
+Save the architect's report to `.dev/tasks/<slug>/spec.md` in the main checkout (gitignored; `ship-task` reads it).
 
-Append the counts to `.dev/triage/log.tsv` (`date  seen  approved  unchanged  rewritten  decision  closed`): the
-team tunes the staleness thresholds in `scripts/ship.config.sh` from it (many `unchanged` re-triages: raise them;
-workers reporting wrong premises on backlog issues: lower them).
+To the human, in their language and plain words: the verdict, the real need in one sentence, why, and for Build the
+size and the next step (`ship-task <slug>`). For Needs a decision: the question, the options and the recommendation.
+Offer a short comment for the ticket; post it only on a yes.

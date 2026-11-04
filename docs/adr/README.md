@@ -1,7 +1,7 @@
 # Architecture decision records (ADRs)
 
 An ADR records one important architectural decision: what we chose, why, and what we considered and rejected.
-It lets a teammate or a newcomer agent understand a choice without the original issue, PR or chat.
+It lets a teammate or a newcomer agent understand a choice without the original ticket, PR or chat.
 
 ## When to write one
 
@@ -27,8 +27,8 @@ Small, local, easy-to-change choices do not need one; the PR description is enou
   rewrite an accepted ADR; history is the point. One exception: redacting an internal name without
   changing the decision is allowed.
 - **Status follows the team rule on decisions:** an agent writes `Proposed`. It becomes `Accepted` only when
-  the human confirms the team agreed (the same moment the issue gets the `decision` label). The architect agent triages issues against Accepted ADRs only.
-- Link evidence: the product spec (quote it), issues, PRs, measurements. Mark estimates as estimates.
+  the human confirms the team agreed. The architect agent triages tasks against Accepted ADRs only.
+- Link evidence: the product spec (quote it), tickets, PRs, measurements. Mark estimates as estimates.
 
 ## Template
 
@@ -37,7 +37,7 @@ Small, local, easy-to-change choices do not need one; the PR description is enou
 
 - **Status:** Proposed | Accepted | Superseded by ADR-NNNN
 - **Date:** YYYY-MM-DD
-- **Issue / PR:** #<n>
+- **Ticket / PR:** <ticket key or URL>, <PR URL>
 - **Supersedes:** ADR-NNNN (or "none")
 
 ## Context

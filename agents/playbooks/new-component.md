@@ -1,6 +1,6 @@
 ---
 name: new-component
-description: Take a new component from "we want one for system X" to a reviewed, unreleased component in components/. Researches the system's public API, writes the result as a spec issue for the architect, scaffolds with `tools/component new`, builds through ship-issue, reviews, and stops before any release. Use for "new extractor for X", "plan a writer for Y", "add a component for Z".
+description: Take a new component from "we want one for system X" to a reviewed, unreleased component in components/. Researches the system's public API, writes the result as a spec the architect checks, scaffolds with `tools/component new`, builds through ship-task, reviews, and stops before any release. Use for "new extractor for X", "plan a writer for Y", "add a component for Z".
 argument-hint: <system name> [ex|wr|app]
 ---
 
@@ -12,22 +12,22 @@ Arguments: `$ARGUMENTS`. The first token is the system the component talks to; t
 **Why.** A build that starts coding from a scaffold meets its blockers late (credentials only an admin can mint),
 narrows scope silently ("the high-value subset"), and writes API-shaped code that ignores how the platform runs
 components. This playbook front-loads research, makes the scope a recorded decision, and reuses the repo's own
-mechanisms for the rest: the issue spec, `ship-issue`, the gate, the reviewers and `tools/component audit`.
-There is no separate build tracker: the issue and its sub-issues are the state.
+mechanisms for the rest: the spec, triage, `ship-task`, the gate, the reviewers and `tools/component audit`.
+There is no separate build tracker: the spec in `.dev/tasks/<folder>/spec.md` and the ship plan are the state.
 
 ## Authorization
 
-Invoking this playbook **is** the human's request to: research public documentation; open `triage` issues; scaffold
-and build through `ship-issue` (its authorization applies to that part).
+Invoking this playbook **is** the human's request to: research public documentation; write the spec; scaffold
+and build through `ship-task` (its authorization applies to that part).
 
 It does **not** authorize: creating the Developer Portal app (a human step, step 4); a `version` change in
 `component.yml` (a release, step 7); live calls with a credential you were not handed; publishing anything.
 
 ## 1. Frame
 
-- **Find out whether it exists.** `ls components | grep -i "<system>"`, `gh issue list --search "<system>"`, and the
-  public portal read `https://apps-api.keboola.com/apps/<vendor>.<id>` for both vendors. A component or an open
-  issue for the system: stop and say where. A component of another team (`release: external`) is not yours.
+- **Find out whether it exists.** `ls components | grep -i "<system>"`, open PRs (`gh pr list --search "<system>"`),
+  and the public portal read `https://apps-api.keboola.com/apps/<vendor>.<id>` for both vendors. A component or an
+  open PR for the system: stop and say where. A component of another team (`release: external`) is not yours.
 - **Fix the identity** (a human confirms it; a wrong guess means a deleted app later):
   - vendor: `keboola` or `kds-team`. Never infer it from a sibling folder; the vendor fixes the app ID and the
     release credentials (`docs/release.md`).
@@ -83,7 +83,7 @@ the reviewer see it.
 **Write the spec** in the architect's template (`agents/roles/architect.md`, *Spec template*), so triage
 can approve it unchanged. Where each part of the component goes:
 
-- **Context:** system, source URLs, related issues, ADRs.
+- **Context:** system, source URLs, the ticket if there is one, ADRs.
 - **Architecture fit:** folder, app ID, type, vendor; a new component touches no existing contract.
 - **Scope:** the capability table (every inventory entry: In scope, or Excluded with the reason and who decided),
   the platform mapping, the configuration and UI shape.
@@ -93,7 +93,7 @@ can approve it unchanged. Where each part of the component goes:
   configuration saves only what the user set.
 - **Verify with:** `tools/component verify <folder>`, plus the real run that needs a credential (say who provides it).
 - **Risk:** `security` when it handles credentials, `cost` for a paid API. **Size:** M, or L: split by capability
-  family into sub-issues, one component per PR.
+  family into parts of the spec, one component per PR.
 
 The platform mapping in *Scope* names: source objects to output tables (or input tables to API writes); one
 configuration or rows (what is one row); the `load_type` and `fetch_mode` pair, what `state.json` holds, and that a
@@ -114,10 +114,9 @@ per-row state, native types, scratch files outside the output folder, `#` secret
 a fetch mode the API cannot answer. Default to flagging when unsure. Fold every correction back in. Without
 sub-agents, do the pass yourself in a separate, deliberate read; do not rely on memory.
 
-**File it:** `gh issue create --label triage --title "<folder>: new <type> for <system>" --body-file <spec>`, with
-the research (inventory, facts with URLs) as the issue's first comment. The architect turns it into `backlog`
-(`docs/workflow.md`); do not label it `backlog` yourself. A dry run writes the spec to a scratch
-file and files nothing.
+**Save it** to `.dev/tasks/<folder>/spec.md` in the main checkout, with the research (inventory, facts with URLs) in
+`.dev/tasks/<folder>/research.md`, and run `agents/playbooks/triage.md` on it: the architect gives the verdict. Build
+only on Build. A dry run stops here.
 
 ## 4. Human step: the Developer Portal app
 
@@ -125,7 +124,7 @@ The app does not exist until a human creates it (vendor credentials, TTY confirm
 `docs/developer-portal.md`, *Register a new app*). The build does **not** wait for it: scaffolding and code
 need no app. The first platform test image does, because images go to the app's repository.
 
-Stop here and ask once, when the spec is approved or before the first platform test, whichever is first. Give the
+Stop here and ask once, when the spec has the verdict Build or before the first platform test, whichever is first. Give the
 human the command to run and nothing else:
 
 ```bash
@@ -139,8 +138,7 @@ The name must not contain the words `extractor` or `writer`. Never try to get ar
 
 ## 5. Build
 
-Scaffold and build through `agents/playbooks/ship-issue.md` on the approved issue; the first slice is the
-scaffold.
+Scaffold and build through `agents/playbooks/ship-task.md` on the spec; the first slice is the scaffold.
 
 ```bash
 tools/component new <folder> --app <vendor>.<id> --type extractor|writer|application

@@ -25,7 +25,7 @@ for f in "$ad"/roles/*.md; do
   if want claude; then
     mkdir -p .claude/agents
     case $access in
-      read-only|issues) tools_line="Read, Grep, Glob, Bash" ;;
+      read-only) tools_line="Read, Grep, Glob, Bash" ;;
       *) tools_line="Read, Edit, Write, Bash, Grep, Glob" ;;
     esac
     m=$(model "$tier" claude)
@@ -39,7 +39,7 @@ for f in "$ad"/roles/*.md; do
   fi
   if want codex; then
     mkdir -p .codex/agents
-    case $access in read-only|issues) sandbox="read-only" ;; *) sandbox="workspace-write" ;; esac
+    case $access in read-only) sandbox="read-only" ;; *) sandbox="workspace-write" ;; esac
     m=$(model "$tier" codex)
     {
       echo "# $gen $f"
@@ -49,7 +49,6 @@ for f in "$ad"/roles/*.md; do
       echo "sandbox_mode = \"$sandbox\""
       echo "developer_instructions = \"\"\""
       echo "Read $(rd "${f#"$ad"/}") now and follow it exactly; it is your complete instruction set. Access: $access."
-      [[ $access == issues ]] && echo "You need network access for the gh CLI; you never edit files."
       echo "\"\"\""
     } > ".codex/agents/$name.toml"
   fi

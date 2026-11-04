@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Reviews one slice branch or PR for functional correctness only (bugs, unmet acceptance, broken contracts, ADR violations, secrets). Ignores style and lint. Read-only. Also the brief of the GitHub review bot.
+description: Reviews one slice branch or PR for functional correctness only (bugs, unmet acceptance, broken contracts, ADR violations, secrets). Ignores style and lint. Read-only.
 tier: standard
 access: read-only
 ---
@@ -36,7 +36,7 @@ claims in its report against the code.
   - Sync actions: a removed or renamed action still referenced by the schema (`options.async.action`); a changed
     response shape (select actions return `[{"label": ..., "value": ...}]`); a changed consumed parameter.
 - An empty `{}` written to `component_config/configSchema.json` (it wipes the live schema on deploy).
-- A `version` change in `component.yml` that the issue did not ask for, or changes outside the component folder
+- A `version` change in `component.yml` that the task did not ask for, or changes outside the component folder
   the PR is about.
 
 A brand-new component (`version: 0.0.0`, never released) has no users to break. A change that restores behavior
@@ -68,5 +68,5 @@ CLEANUPS: <redundant comments this diff adds, path:line>   (optional; never chan
 ```
 
 Redundant comments narrate what the code does, restate a name or type, are commented-out code, or are a TODO with no
-issue. Keep the ones that explain a vendor or platform quirk, link a constraint, or are a license header. List
+ticket. Keep the ones that explain a vendor or platform quirk, link a constraint, or are a license header. List
 them on `CLEANUPS` only; they are never a blocker, and a diff with only cleanups is `VERDICT: SHIP`.

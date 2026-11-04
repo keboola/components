@@ -27,7 +27,7 @@ fix the cause or stop and ask; never look for another path.
 1. Backward compatible: never break existing configurations, output tables, state or sync actions of a component.
 2. A release needs a human: never change `version` in `component.yml` unless asked ([release](docs/release.md)).
 3. `component_config/` is the source for Developer Portal properties; never write an empty `{}` schema.
-4. No secrets and no customer data in code, tests, cassettes, logs, issues or commits.
+4. No secrets and no customer data in code, tests, cassettes, logs, PRs or commits.
 5. Respect each component's own toolchain; move it toward the target only in a separate PR
    ([standards](docs/component-standards.md)).
 
@@ -44,17 +44,18 @@ Until a component's CI moves here, its old repo still deploys it: a change merge
 ## 3. Working in the team
 
 Full rules: [workflow](docs/workflow.md). The essentials:
-- New work enters as an issue labelled `triage`; the architect turns it into a spec labelled `backlog`.
-  **Implement only `backlog` issues** that nobody else is assigned to.
-- One worktree per task from fresh `origin/main` (`scripts/ship-start.sh <n> <slug>`); never work in the main checkout.
+- Work comes from Linear or Jira tickets, or a human in chat; no GitHub issues. **Triage a task before you build
+  it** (`agents/playbooks/triage.md`) and build only on the verdict Build; follow-ups go into your report.
+- One worktree per task from fresh `origin/main` (`scripts/ship-start.sh <branch>`); never work in the main checkout.
 - **One component per PR**, with a line under `## Unreleased` in its `CHANGELOG.md`.
-- Procedures (any agent): [agents/](agents/README.md). Ship a backlog issue: `agents/playbooks/ship-issue.md`;
-  run the architect: `triage.md`; clean drift: `upkeep.md`; answer PR feedback: `review-loop.md`; health review of
+- Procedures (any agent): [agents/](agents/README.md). Judge a task: `agents/playbooks/triage.md`; ship it:
+  `ship-task.md`; clean drift: `upkeep.md`; answer PR feedback: `review-loop.md`; health review of
   one component: `review-component.md`; new component: `new-component.md`. Roles: architect, worker, reviewer.
-- Every PR needs one human approval (org rule): open it after the gate (`scripts/ship-gate.sh`) and review; after a
-  human approves, `scripts/merge-pr.sh <n> <worktree>` enqueues, waits and cleans up. Release only when asked.
-- Humans do not read the code: in chat say what a change brings, not file or function names; full PR/issue URLs.
-- Everything you write is a proposal; a decision is recorded only when a human confirms it (label + ADR).
+- Every PR needs one approval (org rule): open it after the gate (`scripts/ship-gate.sh`) and review, request
+  `keboola-pr-reviewer-bot` (a human approves when it does not); then `scripts/merge-pr.sh <n> <worktree>`
+  enqueues, waits and cleans up. Release only when asked.
+- Humans do not read the code: in chat say what a change brings, not file or function names; full PR/ticket URLs.
+- Everything you write is a proposal; a decision is recorded only when a human confirms it (an Accepted ADR).
 
 ## 4. Run and check
 

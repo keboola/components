@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Reviews one slice branch or PR for functional correctness only (bugs, unmet acceptance, broken contracts, ADR violations, secrets). Ignores style and lint. Read-only. Also the brief of the GitHub review bot.
+description: Reviews one slice branch or PR for functional correctness only (bugs, unmet acceptance, broken contracts, ADR violations, secrets). Ignores style and lint. Read-only.
 model: sonnet
 tools: Read, Grep, Glob, Bash
 ---

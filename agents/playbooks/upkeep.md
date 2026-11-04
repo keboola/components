@@ -1,24 +1,24 @@
 ---
 name: upkeep
-description: Clean drift on the base branch - duplicated code, broken rules and ADRs, stale or contradicting docs, dead code - and fix the source agents copied each pattern from, so it does not spread again. Audits since the last upkeep with parallel read-only auditors, files one upkeep issue and ships it through ship-issue. Use for "upkeep", "upkeep dry-run", "clean up main".
+description: Clean drift on the base branch - duplicated code, broken rules and ADRs, stale or contradicting docs, dead code - and fix the source agents copied each pattern from, so it does not spread again. Audits since the last upkeep with parallel read-only auditors, writes one upkeep spec and ships it through ship-task. Use for "upkeep", "upkeep dry-run", "clean up main".
 argument-hint: "[dry-run] [since=<git ref>] [auditor=standard] [worker=standard] [reviewer=standard]"
 ---
 
 # upkeep: drift and where it was learned
 
 Arguments: `$ARGUMENTS`. `dry-run` stops after step 3. `since=<ref>` overrides the start of the range. `auditor`
-is the auditors' tier; `worker`, `reviewer`, `escalate`, `parallel` go to ship-issue unchanged.
+is the auditors' tier; `worker`, `reviewer`, `escalate`, `parallel` go to ship-task unchanged.
 
 **Why.** Agents copy the nearest example, playbook, doc line or config. A bad pattern fixed only where it was found
 comes back with the next PR. Every fix changes the copies **and the source**.
 
 ## Authorization
 
-Without `dry-run`: everything `/ship-issue` may do, plus creating the upkeep issue (it goes straight to `backlog`:
-the fixes restore the documented state and need no architect), and moving the git tag `upkeep/last`. `dry-run` is
+Without `dry-run`: everything `ship-task` may do, plus writing the upkeep spec (it goes straight to Build: the fixes
+restore the documented state and need no architect), and moving the git tag `upkeep/last`. `dry-run` is
 read-only.
 
-Never fix here (open a `triage` issue for the owner): product behavior, public contracts, anything an open PR
+Never fix here (report it for the owner): product behavior, public contracts, anything an open PR
 changes. Never delete or rewrite an accepted ADR, never drop information from `AGENTS.md` (move it to a linked doc),
 never weaken a test or a check.
 
@@ -65,30 +65,27 @@ Lenses:
 - **dead:** code, scripts, examples and config nothing uses (check dynamic references first); code documented as
   existing but never called.
 
-## 3. Triage (lead)
+## 3. Sort (lead)
 
 1. Add mechanical findings no auditor covered.
 2. Drop: confidence below 60, no location, duplicates across lenses, anything an open PR changes.
 3. Open each cited `path:line` and confirm it (about 30 s); drop false ones and unconfirmable ones below 80.
-4. `risk` other than `safe`: do not fix; open a `triage` issue for the owner.
-5. Group the rest into slices with the ship-issue rules. A slice fixes the copies and the source; if the right
+4. `risk` other than `safe`: do not fix; list it for the owner in the final report.
+5. Group the rest into slices with the ship-task rules. A slice fixes the copies and the source; if the right
    pattern is written nowhere, the source fix adds one line to the doc agents read for that area (`AGENTS.md` only
    when every agent needs it).
 
 Save `$RUN/findings.md`. **`dry-run` ends here:** show the table in plain words, remove the worktree, stop.
 
-## 4. Issue, 5. Ship, 6. Mark
+## 4. Spec, 5. Ship, 6. Mark
 
-```bash
-gh issue create --title "Upkeep <YYYY-MM-DD>: <N> fixes up to <HEAD short>" --label backlog --body-file "$RUN/issue.md"
-```
-
-Body: range, owner issues from step 3.4, one section per slice (findings, **source**, fix, *Done when*). Remove the
-audit worktree, then follow `agents/playbooks/ship-issue.md` with the step-3 slices as its plan. After the last
+Write `$MAIN/.dev/tasks/upkeep-<YYYY-MM-DD>/spec.md` with the verdict Build: range, owner items from step 3.4, one
+section per slice (findings, **source**, fix, *Done when*). Remove the audit worktree, then follow
+`agents/playbooks/ship-task.md` with `upkeep-<YYYY-MM-DD>` and the step-3 slices as its plan. After the last
 slice is merged or parked:
 
 ```bash
 git -C "$MAIN" tag -f upkeep/last <HEAD> && git -C "$MAIN" push -f origin upkeep/last
 ```
 
-Report how many findings went to owners instead of being fixed, with links.
+Report how many findings went to owners instead of being fixed, each with what, where and why.
