@@ -2,6 +2,16 @@ FROM php:7.4
 
 # setup the python environment
 WORKDIR /tmp
+
+# Debian 10/11 (buster/bullseye) reached end of life, so their packages moved from deb.debian.org to
+# archive.debian.org. Without this the image does not build ("404 Not Found" on apt-get). Same packages, frozen.
+RUN sed -i \
+        -e 's|http://deb.debian.org/debian-security|http://archive.debian.org/debian-security|g' \
+        -e 's|http://security.debian.org/debian-security|http://archive.debian.org/debian-security|g' \
+        -e 's|http://deb.debian.org/debian|http://archive.debian.org/debian|g' \
+        /etc/apt/sources.list \
+    && echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/99no-check-valid-until
+
 RUN apt-get update && apt-get install -y wget git tar python unzip
 RUN wget https://bootstrap.pypa.io/pip/2.7/get-pip.py
 RUN python get-pip.py
