@@ -1,1 +1,1 @@
-https://github.com/keboola/component-google-my-business/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/ex-google-my-business/README.md

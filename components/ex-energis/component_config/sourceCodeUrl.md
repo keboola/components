@@ -1,1 +1,1 @@
-https://github.com/keboola/component-energis
+https://github.com/keboola/components/tree/main/components/ex-energis

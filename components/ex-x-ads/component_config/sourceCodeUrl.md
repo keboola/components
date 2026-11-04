@@ -1,1 +1,1 @@
-https://github.com/keboola/component-x-ads
+https://github.com/keboola/components/tree/main/components/ex-x-ads

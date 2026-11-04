@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-sas/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/ex-sas/README.md

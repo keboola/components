@@ -1,1 +1,1 @@
-https://github.com/keboola/ex-tryfi.git/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-tryfi/LICENSE.md

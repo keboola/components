@@ -1,1 +1,1 @@
-https://github.com/keboola/component-claude-sdk/blob/main/LICENSE.md
+https://github.com/keboola/components/blob/main/components/app-claude-sdk/LICENSE.md

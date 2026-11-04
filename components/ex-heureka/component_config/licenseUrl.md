@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-heureka/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-heureka/LICENSE.md

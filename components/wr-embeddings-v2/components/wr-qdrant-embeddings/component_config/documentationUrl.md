@@ -1,1 +1,1 @@
-https://github.com/keboola/component-embeddings-v2/blob/main/README.md
+https://github.com/keboola/components/blob/main/components/wr-embeddings-v2/components/wr-qdrant-embeddings/README.md

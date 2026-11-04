@@ -1,1 +1,1 @@
-https://github.com/kbcMichal/kds-team.ex_sample_component.git/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/ex-sample-training/README.md

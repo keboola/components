@@ -1,1 +1,1 @@
-https://github.com/keboola/component-sage-intacct-writer/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/wr-sage-intacct/README.md

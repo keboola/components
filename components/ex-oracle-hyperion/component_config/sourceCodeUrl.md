@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-oracle-hyperion/tree/main
+https://github.com/keboola/components/tree/main/components/ex-oracle-hyperion

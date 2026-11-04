@@ -1,1 +1,1 @@
-https://github.com/keboola/component-franconnect
+https://github.com/keboola/components/tree/main/components/ex-franconnect

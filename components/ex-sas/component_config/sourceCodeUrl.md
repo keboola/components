@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-sas
+https://github.com/keboola/components/tree/main/components/ex-sas

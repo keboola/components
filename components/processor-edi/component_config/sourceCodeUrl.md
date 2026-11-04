@@ -1,1 +1,1 @@
-https://github.com/keboola/processor-edi
+https://github.com/keboola/components/tree/main/components/processor-edi

@@ -1,1 +1,1 @@
-https://github.com/keboola/component-wr-helios-inuvio/blob/main/README.md
+https://github.com/keboola/components/blob/main/components/wr-helios-inuvio/README.md

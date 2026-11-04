@@ -1,1 +1,1 @@
-https://github.com/keboola/component-adform
+https://github.com/keboola/components/tree/main/components/ex-adform-metadata

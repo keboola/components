@@ -1,1 +1,1 @@
-https://github.com/keboola/component-wr-premier/blob/main/LICENSE.md
+https://github.com/keboola/components/blob/main/components/wr-premier/LICENSE.md

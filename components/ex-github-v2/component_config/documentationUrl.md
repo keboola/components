@@ -1,1 +1,1 @@
-https://github.com/keboola/component-github/blob/main/README.md
+https://github.com/keboola/components/blob/main/components/ex-github-v2/README.md

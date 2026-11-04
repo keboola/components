@@ -1,1 +1,1 @@
-https://github.com/keboola/component-app-store-connect/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/ex-store-connect/README.md

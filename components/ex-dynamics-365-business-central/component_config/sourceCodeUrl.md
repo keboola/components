@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ms-dynamics365-business-central
+https://github.com/keboola/components/tree/main/components/ex-dynamics-365-business-central

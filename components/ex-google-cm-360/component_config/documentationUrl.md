@@ -1,1 +1,1 @@
-https://github.com/keboola/component-google-cm-360/blob/main/README.md
+https://github.com/keboola/components/blob/main/components/ex-google-cm-360/README.md

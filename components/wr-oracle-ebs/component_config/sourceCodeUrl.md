@@ -1,1 +1,1 @@
-https://github.com/keboola/component-wr-oracle-ebs
+https://github.com/keboola/components/tree/main/components/wr-oracle-ebs

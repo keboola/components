@@ -1,1 +1,1 @@
-https://github.com/kudj/weather-extractor
+https://github.com/keboola/components/tree/main/components/ex-weather

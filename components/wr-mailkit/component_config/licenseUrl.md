@@ -1,1 +1,1 @@
-https://github.com/keboola/component-mailkit-writer/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/wr-mailkit/LICENSE.md

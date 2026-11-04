@@ -1,1 +1,1 @@
-https://github.com/keboola/processor-edi/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/processor-edi/LICENSE.md

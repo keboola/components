@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-uol
+https://github.com/keboola/components/tree/main/components/ex-uol

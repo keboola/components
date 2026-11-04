@@ -1,1 +1,1 @@
-https://github.com/keboola/component-dv360/blob/main/README.md
+https://github.com/keboola/components/blob/main/components/ex-dv360/README.md

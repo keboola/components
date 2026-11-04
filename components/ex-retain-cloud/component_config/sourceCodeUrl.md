@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-retain-cloud
+https://github.com/keboola/components/tree/main/components/ex-retain-cloud

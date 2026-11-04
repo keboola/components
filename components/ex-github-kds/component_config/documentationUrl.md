@@ -1,1 +1,1 @@
-https://github.com/gavinpryor/github-extractor-component/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/ex-github-kds/README.md

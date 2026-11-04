@@ -1,1 +1,1 @@
-https://github.com/keboola/component-x-ads/blob/main/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-x-ads/LICENSE.md

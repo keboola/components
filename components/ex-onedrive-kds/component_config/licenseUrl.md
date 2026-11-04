@@ -1,1 +1,1 @@
-https://github.com/keboola/component-onedrive/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-onedrive-kds/LICENSE.md

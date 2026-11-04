@@ -1,1 +1,1 @@
-https://github.com/keboola/component-data-gateway
+https://github.com/keboola/components/tree/main/components/app-data-gateway

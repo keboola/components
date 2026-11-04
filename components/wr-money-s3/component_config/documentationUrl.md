@@ -1,1 +1,1 @@
-https://github.com/keboola/component-wr-money-s3/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/wr-money-s3/README.md

@@ -1,1 +1,1 @@
-https://github.com/kudj/weather-extractor/blob/main/README.md
+https://github.com/keboola/components/blob/main/components/ex-weather/README.md

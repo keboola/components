@@ -1,1 +1,1 @@
-https://github.com/keboola/processor-edi/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/processor-edi/README.md

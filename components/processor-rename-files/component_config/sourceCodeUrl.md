@@ -1,1 +1,1 @@
-https://github.com/keboola/kds-team.processor-rename-files
+https://github.com/keboola/components/tree/main/components/processor-rename-files
