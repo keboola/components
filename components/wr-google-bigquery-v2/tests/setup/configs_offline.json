@@ -266,7 +266,7 @@
       "action": "run",
       "parameters": {
         "service_account": {
-          "#private_key": "not-a-private-key",
+          "#private_key": "invalid-private-key",
           "client_email": "vcr-dummy@example.com",
           "token_uri": "https://oauth2.googleapis.com/token",
           "project_id": "syrup-components"
