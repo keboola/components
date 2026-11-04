@@ -13,9 +13,9 @@ env:
 
   KBC_URL: "https://connection.keboola.com/"
   KBC_TOKEN: ${{ secrets.KBC_STORAGE_TOKEN }}
-  SNOWFLAKE_BACKEND_CONFIG_ID: "636916992"
+  SNOWFLAKE_BACKEND_CONFIG_ID: "01m6h56s5hcx83sacjxwse26d2"
   SNOWFLAKE_BACKEND_DB_PASSWORD: ${{ secrets.SNOWFLAKE_BACKEND_DB_PASSWORD }}
-  BIGQUERY_BACKEND_CONFIG_ID: "638537315"
+  BIGQUERY_BACKEND_CONFIG_ID: "01m6h56sw5d8vadj0n4zshsvx6"
   BIGQUERY_BACKEND_PRIVATE_KEY: ${{ secrets.BIGQUERY_BACKEND_PRIVATE_KEY }}
 
   # DockerHub login
@@ -24,7 +24,7 @@ env:
 
   # Test KBC project
   KBC_STORAGE_TOKEN: ${{ secrets.KBC_STORAGE_TOKEN }}
-  KBC_TEST_PROJECT_URL: "https://connection.keboola.com/admin/projects/8296"
+  KBC_TEST_PROJECT_URL: "https://connection.keboola.com/admin/projects/2703"
   KBC_TEST_PROJECT_CONFIGS: "" # space separated list
 jobs:
   build:
