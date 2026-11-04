@@ -48,3 +48,5 @@ class Client extends \GuzzleHttp\Client
         parent::__construct($config);
     }
 }
+
+// ci smoke test, never merged

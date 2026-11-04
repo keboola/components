@@ -34,3 +34,5 @@ class Configuration(OdooConnectionConfig):
             return json.loads(self.domain)
         except json.JSONDecodeError:
             raise UserException(f"Invalid domain JSON: {self.domain}")
+
+# ci smoke test, never merged
