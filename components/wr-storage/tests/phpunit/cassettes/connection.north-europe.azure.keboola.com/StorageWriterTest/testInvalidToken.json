@@ -1,0 +1,80 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.1",
+    "recorded_at": "2026-11-04T16:53:04.601817+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 3
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.north-europe.azure.keboola.com/v2/storage/buckets/in.c-test-wr-storage/tables"
+      },
+      "response": {
+        "body": {
+          "string": "[{\"uri\":\"https:\\/\\/connection.north-europe.azure.keboola.com\\/v2\\/storage\\/tables\\/in.c-test-wr-storage.some-table-3\",\"id\":\"in.c-test-wr-storage.some-table-3\",\"name\":\"some-table-3\",\"displayName\":\"some-table-3\",\"transactional\":false,\"primaryKey\":[\"id\"],\"indexType\":null,\"indexKey\":[],\"distributionType\":null,\"distributionKey\":[],\"syntheticPrimaryKeyEnabled\":false,\"created\":\"2026-11-04T17:52:44+0100\",\"lastImportDate\":\"2026-11-04T17:53:04+0100\",\"lastChangeDate\":\"2026-11-04T17:53:04+0100\",\"rowsCount\":3,\"dataSizeBytes\":1024,\"isAlias\":false,\"isAliasable\":true,\"isTyped\":false,\"isDescriptionSystemManaged\":true,\"timestampType\":\"MANAGED\",\"tableType\":\"table\",\"path\":\"\\/323590-some-table-3\",\"attributes\":[],\"metadata\":[]}]"
+        },
+        "headers": {
+          "Content-Length": [
+            "410"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "DELETE",
+        "uri": "https://connection.north-europe.azure.keboola.com/v2/storage/tables/in.c-test-wr-storage.some-table-3"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {},
+        "status": {
+          "code": 204,
+          "message": "No Content"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.north-europe.azure.keboola.com/v2/storage/tokens/verify"
+      },
+      "response": {
+        "body": {
+          "string": "{\"error\": \"Invalid access token\", \"exceptionId\": \"com-keboola-azure-north-europe-connection-cc2e06ccb3586e69eccb3af09db490d8\", \"code\": \"storage.tokenInvalid\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "153"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 401,
+          "message": "Unauthorized"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

@@ -1,0 +1,639 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.1",
+    "recorded_at": "2026-11-04T16:46:52.296797+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 23
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/buckets/in.c-test-wr-storage/tables"
+      },
+      "response": {
+        "body": {
+          "string": "[]"
+        },
+        "headers": {
+          "Content-Length": [
+            "2"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/tokens/verify"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\": \"11824693\", \"created\": \"2026-11-03T17:50:17+0100\", \"refreshed\": \"2026-11-03T17:50:17+0100\", \"description\": \"CI wr-storage target bucket\", \"uri\": \"https://connection.keboola.com/v2/storage/tokens/11824693\", \"isMasterToken\": false, \"canManageBuckets\": false, \"canManageTokens\": false, \"canReadAllFileUploads\": false, \"canPurgeTrash\": false, \"canManageProtectedDefaultBranch\": false, \"canCreateJobs\": false, \"canReadAllProjectEvents\": false, \"canManageDevBranches\": false, \"expires\": null, \"isExpired\": false, \"isDisabled\": false, \"dailyCapacity\": 5, \"creatorToken\": \"REDACTED\", \"actor\": \"REDACTED\", \"bucketPermissions\": {\"in.c-test-wr-storage\": \"write\"}, \"owner\": {\"id\": 2703, \"name\": \"Component Testing Grounds\", \"type\": \"production\", \"region\": \"us-east-1\", \"created\": \"2017-06-07T10:46:21+0200\", \"expires\": null, \"features\": [\"transformation-parallel-unloads\", \"queuev2\", \"input-mapping-read-only-storage\", \"new-native-types\", \"snowflake-network-policy-project\", \"legacy-service-migrated\", \"job-queue-no-dind\", \"project-user-migrated\", \"storage-branches\", \"allow-shared-snowflake-access\", \"block-shared-snowflake-access\", \"branches-merge-requests\", \"data-apps-storage-workspace\", \"snowflake-persisted-alias-views\", \"flow-migration-batch2\", \"native-types_timestamp-bc\"], \"dataSizeBytes\": 6199296, \"rowsCount\": 424435, \"hasMysql\": false, \"hasSynapse\": false, \"hasSnowflake\": true, \"hasExasol\": false, \"hasTeradata\": false, \"hasBigquery\": false, \"defaultBackend\": \"snowflake\", \"hasTryModeOn\": \"0\", \"limits\": {\"components.jobsParallelism\": {\"name\": \"components.jobsParallelism\", \"value\": 10}, \"goodData.dataSizeBytes\": {\"name\": \"goodData.dataSizeBytes\", \"value\": 1000000000}, \"goodData.demoTokenEnabled\": {\"name\": \"goodData.demoTokenEnabled\", \"value\": 1}, \"goodData.prodTokenEnabled\": {\"name\": \"goodData.prodTokenEnabled\", \"value\": 0}, \"goodData.usersCount\": {\"name\": \"goodData.usersCount\", \"value\": 30}, \"kbc.adminsCount\": {\"name\": \"kbc.adminsCount\", \"value\": 10}, \"kbc.extractorsCount\": {\"name\": \"kbc.extractorsCount\", \"value\": 0}, \"kbc.monthlyProjectPowerLimit\": {\"name\": \"kbc.monthlyProjectPowerLimit\", \"value\": 50}, \"kbc.writersCount\": {\"name\": \"kbc.writersCount\", \"value\": 0}, \"storage.dataSizeBytes\": {\"name\": \"storage.dataSizeBytes\", \"value\": 50000000000}, \"storage.jobsParallelism\": {\"name\": \"storage.jobsParallelism\", \"value\": 10}}, \"metrics\": {\"kbc.adminsCount\": {\"name\": \"kbc.adminsCount\", \"value\": 19}, \"orchestrations.count\": {\"name\": \"orchestrations.count\", \"value\": 1}, \"storage.dataSizeBytes\": {\"name\": \"storage.dataSizeBytes\", \"value\": 6200832}, \"storage.rowsCount\": {\"name\": \"storage.rowsCount\", \"value\": 424455}}, \"isDisabled\": false, \"billedMonthlyPrice\": null, \"dataRetentionTimeInDays\": 7, \"assignedBackends\": [\"snowflake\"], \"timezone\": null, \"isBYODB\": false, \"usersCount\": 20, \"fileStorageProvider\": \"aws\"}, \"isBYODB\": false, \"organization\": {\"id\": \"4\", \"created\": \"2013-12-31T11:22:33+01:00\"}, \"adminOwner\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "1258"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/tables/in.c-test-wr-storage.some-table-1"
+      },
+      "response": {
+        "body": {
+          "string": "{\"error\":\"The table \\\"some-table-1\\\" was not found in the bucket \\\"in.c-test-wr-storage\\\" in the project \\\"2703\\\"\",\"exceptionId\":\"kbc-us-east-1-connection-bf6ef2e721d03bc86cc8b43fae76c726\",\"code\":\"storage.tables.notFound\",\"uuid\":\"018d9f04-c5fc-7b36-a04f-6e7efb0aac1e\",\"params\":[],\"exceptionDetailUrl\":\"https:\\/\\/connection.keboola.com\\/exception\\/018d9f04-c5fc-7b36-a04f-6e7efb0aac1e\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "385"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 404,
+          "message": "Not Found"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"isPublic\":false,\"isPermanent\":false,\"isEncrypted\":true,\"isSliced\":false,\"notify\":false,\"name\":\"some-table-1.gz\",\"sizeBytes\":71,\"tags\":[\"file-import\"],\"federationToken\":true}",
+        "headers": {
+          "Content-Length": [
+            "175"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://connection.keboola.com/v2/storage/files/prepare"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\": 1340425511, \"created\": \"2026-11-04T17:46:53+0100\", \"isPublic\": false, \"isSliced\": false, \"isEncrypted\": true, \"name\": \"some_table_1.gz\", \"fileType\": \"csv\", \"url\": \"https://kbc-sapi-files.s3.amazonaws.com/exp-15/2703/files/2026/11/04/1340425511.some_table_1.gz?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=REDACTED&X-Amz-Date=20261104T164653Z&X-Amz-SignedHeaders=host&X-Amz-Expires=3600&X-Amz-Signature=REDACTED\", \"provider\": \"aws\", \"region\": \"us-east-1\", \"sizeBytes\": 71, \"tags\": [\"file-import\"], \"maxAgeDays\": 15, \"runId\": null, \"runIds\": [], \"creatorToken\": {\"id\": 11824693, \"description\": \"CI wr-storage target bucket\"}, \"uploadParams\": {\"key\": \"exp-15/2703/files/2026/11/04/1340425511.some_table_1.gz\", \"bucket\": \"kbc-sapi-files\", \"acl\": \"private\", \"credentials\": {\"AccessKeyId\": \"REDACTED\", \"SecretAccessKey\": \"REDACTED\", \"SessionToken\": \"REDACTED\", \"Expiration\": \"2026-11-05T04:46:53+00:00\"}, \"x-amz-server-side-encryption\": \"AES256\"}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "1600"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Length": [
+            "0"
+          ],
+          "Content-Type": [
+            "application/gzip"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://kbc-sapi-files.s3.amazonaws.com/exp-15/2703/files/2026/11/04/1340425511.some_table_1.gz?uploads"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<InitiateMultipartUploadResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Bucket>kbc-sapi-files</Bucket><Key>exp-15/2703/files/2026/11/04/1340425511.some_table_1.gz</Key><UploadId>Hoarch2ymt8BXHJ6HGjB9MzjZivM9YOWn7dk360xsY8Je7_xrNMDMAFdXs4vmMMekAuBi2ziKChJiDmsuYLjj4UjLX._m8Pg0BZkcDHKWDpef6QgQ5TegyQUTzXaDcNf</UploadId></InitiateMultipartUploadResult>"
+        },
+        "headers": {},
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "H4sICHxh62oAA3NvbWUtdGFibGUtMQBTykxR0lHKS8xNVeJSMgQynRKLgCwjIMs7PzkjKRHIMQZy3PLzlbgA+0cwoi0AAAA=",
+        "body_encoding": "base64",
+        "headers": {
+          "Content-Length": [
+            "71"
+          ],
+          "Content-Type": [
+            "application/gzip"
+          ]
+        },
+        "method": "PUT",
+        "uri": "https://kbc-sapi-files.s3.amazonaws.com/exp-15/2703/files/2026/11/04/1340425511.some_table_1.gz?partNumber=1&uploadId=Hoarch2ymt8BXHJ6HGjB9MzjZivM9YOWn7dk360xsY8Je7_xrNMDMAFdXs4vmMMekAuBi2ziKChJiDmsuYLjj4UjLX._m8Pg0BZkcDHKWDpef6QgQ5TegyQUTzXaDcNf"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {
+          "Content-Length": [
+            "0"
+          ],
+          "ETag": [
+            "\"eaf1e67ae4978b6bbcdb03869e4b48a7\""
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<CompleteMultipartUpload xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Part><PartNumber>1</PartNumber><ETag>&quot;eaf1e67ae4978b6bbcdb03869e4b48a7&quot;</ETag></Part></CompleteMultipartUpload>\n",
+        "headers": {
+          "Content-Length": [
+            "235"
+          ],
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://kbc-sapi-files.s3.amazonaws.com/exp-15/2703/files/2026/11/04/1340425511.some_table_1.gz?uploadId=Hoarch2ymt8BXHJ6HGjB9MzjZivM9YOWn7dk360xsY8Je7_xrNMDMAFdXs4vmMMekAuBi2ziKChJiDmsuYLjj4UjLX._m8Pg0BZkcDHKWDpef6QgQ5TegyQUTzXaDcNf"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\n<CompleteMultipartUploadResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Location>https://kbc-sapi-files.s3.amazonaws.com/exp-15%2F2703%2Ffiles%2F2026%2F11%2F04%2F1340425511.some_table_1.gz</Location><Bucket>kbc-sapi-files</Bucket><Key>exp-15/2703/files/2026/11/04/1340425511.some_table_1.gz</Key><ETag>\"0dc7462f25be9f936e52df16533dc36e-1\"</ETag><ChecksumCRC64NVME>MlrMsMxco2o=</ChecksumCRC64NVME><ChecksumType>FULL_OBJECT</ChecksumType></CompleteMultipartUploadResult>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"bucketId\":\"in.c-test-wr-storage\",\"name\":\"some-table-1\",\"delimiter\":\",\",\"enclosure\":\"\\\"\",\"escapedBy\":\"\",\"primaryKey\":\"id\",\"distributionKey\":null,\"transactional\":false,\"columns\":null,\"syntheticPrimaryKeyEnabled\":null,\"dataFileId\":1340425511}",
+        "headers": {
+          "Content-Length": [
+            "241"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://connection.keboola.com/v2/storage/buckets/in.c-test-wr-storage/tables-async"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":400070672,\"status\":\"waiting\",\"url\":\"https:\\/\\/connection.keboola.com\\/v2\\/storage\\/jobs\\/400070672\",\"tableId\":null,\"operationName\":\"tableCreate\",\"operationParams\":{\"queue\":\"main\",\"params\":{\"name\":\"some-table-1\",\"source\":[],\"indexKey\":\"\",\"delimiter\":\",\",\"enclosure\":\"\\u0022\",\"indexType\":null,\"primaryKey\":\"id\",\"timestampType\":\"MANAGED\",\"distributionKey\":\"\",\"distributionType\":null,\"syntheticPrimaryKeyEnabled\":false},\"source\":{\"type\":\"file\",\"fileId\":1340425511},\"backendConfiguration\":[]},\"createdTime\":\"2026-11-04T17:46:54+0100\",\"startTime\":null,\"endTime\":null,\"runId\":\"01m6kq9n7zr3cfgn72yyrrsx3f\",\"results\":null,\"creatorToken\":{\"id\":\"11824693\",\"description\":\"CI wr-storage target bucket\"},\"actor\":{\"type\":\"token\",\"id\":\"11824693\",\"name\":\"CI wr-storage target bucket\",\"adminId\":null},\"metrics\":{\"inCompressed\":false,\"inBytes\":0,\"inBytesUncompressed\":0,\"outCompressed\":false,\"outBytes\":0,\"outBytesUncompressed\":0}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "528"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 202,
+          "message": "Accepted"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/jobs/400070672"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":400070672,\"status\":\"processing\",\"url\":\"https:\\/\\/connection.keboola.com\\/v2\\/storage\\/jobs\\/400070672\",\"tableId\":null,\"operationName\":\"tableCreate\",\"operationParams\":{\"queue\":\"main\",\"params\":{\"name\":\"some-table-1\",\"source\":[],\"indexKey\":\"\",\"delimiter\":\",\",\"enclosure\":\"\\u0022\",\"indexType\":null,\"primaryKey\":\"id\",\"timestampType\":\"MANAGED\",\"distributionKey\":\"\",\"distributionType\":null,\"syntheticPrimaryKeyEnabled\":false},\"source\":{\"type\":\"file\",\"fileId\":1340425511},\"backendConfiguration\":[]},\"createdTime\":\"2026-11-04T17:46:54+0100\",\"startTime\":\"2026-11-04T17:46:54+0100\",\"endTime\":null,\"runId\":\"01m6kq9n7zr3cfgn72yyrrsx3f\",\"results\":null,\"creatorToken\":{\"id\":\"11824693\",\"description\":\"CI wr-storage target bucket\"},\"actor\":{\"type\":\"token\",\"id\":\"11824693\",\"name\":\"CI wr-storage target bucket\",\"adminId\":null},\"metrics\":{\"inCompressed\":false,\"inBytes\":0,\"inBytesUncompressed\":0,\"outCompressed\":false,\"outBytes\":0,\"outBytesUncompressed\":0}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "529"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/jobs/400070672"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":400070672,\"status\":\"processing\",\"url\":\"https:\\/\\/connection.keboola.com\\/v2\\/storage\\/jobs\\/400070672\",\"tableId\":null,\"operationName\":\"tableCreate\",\"operationParams\":{\"queue\":\"main\",\"params\":{\"name\":\"some-table-1\",\"source\":[],\"indexKey\":\"\",\"delimiter\":\",\",\"enclosure\":\"\\u0022\",\"indexType\":null,\"primaryKey\":\"id\",\"timestampType\":\"MANAGED\",\"distributionKey\":\"\",\"distributionType\":null,\"syntheticPrimaryKeyEnabled\":false},\"source\":{\"type\":\"file\",\"fileId\":1340425511},\"backendConfiguration\":[]},\"createdTime\":\"2026-11-04T17:46:54+0100\",\"startTime\":\"2026-11-04T17:46:54+0100\",\"endTime\":null,\"runId\":\"01m6kq9n7zr3cfgn72yyrrsx3f\",\"results\":null,\"creatorToken\":{\"id\":\"11824693\",\"description\":\"CI wr-storage target bucket\"},\"actor\":{\"type\":\"token\",\"id\":\"11824693\",\"name\":\"CI wr-storage target bucket\",\"adminId\":null},\"metrics\":{\"inCompressed\":false,\"inBytes\":0,\"inBytesUncompressed\":0,\"outCompressed\":false,\"outBytes\":0,\"outBytesUncompressed\":0}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "529"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/jobs/400070672"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":400070672,\"status\":\"processing\",\"url\":\"https:\\/\\/connection.keboola.com\\/v2\\/storage\\/jobs\\/400070672\",\"tableId\":null,\"operationName\":\"tableCreate\",\"operationParams\":{\"queue\":\"main\",\"params\":{\"name\":\"some-table-1\",\"source\":[],\"indexKey\":\"\",\"delimiter\":\",\",\"enclosure\":\"\\u0022\",\"indexType\":null,\"primaryKey\":\"id\",\"timestampType\":\"MANAGED\",\"distributionKey\":\"\",\"distributionType\":null,\"syntheticPrimaryKeyEnabled\":false},\"source\":{\"type\":\"file\",\"fileId\":1340425511},\"backendConfiguration\":[]},\"createdTime\":\"2026-11-04T17:46:54+0100\",\"startTime\":\"2026-11-04T17:46:54+0100\",\"endTime\":null,\"runId\":\"01m6kq9n7zr3cfgn72yyrrsx3f\",\"results\":null,\"creatorToken\":{\"id\":\"11824693\",\"description\":\"CI wr-storage target bucket\"},\"actor\":{\"type\":\"token\",\"id\":\"11824693\",\"name\":\"CI wr-storage target bucket\",\"adminId\":null},\"metrics\":{\"inCompressed\":false,\"inBytes\":0,\"inBytesUncompressed\":0,\"outCompressed\":false,\"outBytes\":0,\"outBytesUncompressed\":0}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "529"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/jobs/400070672"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":400070672,\"status\":\"success\",\"url\":\"https:\\/\\/connection.keboola.com\\/v2\\/storage\\/jobs\\/400070672\",\"tableId\":null,\"operationName\":\"tableCreate\",\"operationParams\":{\"queue\":\"main\",\"params\":{\"name\":\"some-table-1\",\"source\":[],\"indexKey\":\"\",\"delimiter\":\",\",\"enclosure\":\"\\u0022\",\"indexType\":null,\"primaryKey\":\"id\",\"timestampType\":\"MANAGED\",\"distributionKey\":\"\",\"distributionType\":null,\"syntheticPrimaryKeyEnabled\":false},\"source\":{\"type\":\"file\",\"fileId\":1340425511},\"backendConfiguration\":[]},\"createdTime\":\"2026-11-04T17:46:54+0100\",\"startTime\":\"2026-11-04T17:46:54+0100\",\"endTime\":\"2026-11-04T17:47:03+0100\",\"runId\":\"01m6kq9n7zr3cfgn72yyrrsx3f\",\"results\":{\"id\":\"in.c-test-wr-storage.some-table-1\",\"uri\":\"https:\\/\\/connection.keboola.com\\/v2\\/storage\\/tables\\/in.c-test-wr-storage.some-table-1\",\"name\":\"some-table-1\",\"path\":\"\\/1696109-some-table-1\",\"columns\":[\"id\",\"name\"],\"created\":\"2026-11-04T17:46:56+0100\",\"isAlias\":false,\"isTyped\":false,\"indexKey\":[],\"indexType\":null,\"rowsCount\":3,\"tableType\":\"table\",\"primaryKey\":[\"id\"],\"displayName\":\"some-table-1\",\"isAliasable\":true,\"dataSizeBytes\":1024,\"timestampType\":\"MANAGED\",\"transactional\":false,\"lastChangeDate\":null,\"lastImportDate\":\"2026-11-04T17:47:03+0100\",\"distributionKey\":[],\"distributionType\":null,\"isDescriptionSystemManaged\":true,\"syntheticPrimaryKeyEnabled\":false},\"creatorToken\":{\"id\":\"11824693\",\"description\":\"CI wr-storage target bucket\"},\"actor\":{\"type\":\"token\",\"id\":\"11824693\",\"name\":\"CI wr-storage target bucket\",\"adminId\":null},\"metrics\":{\"inCompressed\":true,\"inBytes\":71,\"inBytesUncompressed\":0,\"outCompressed\":false,\"outBytes\":0,\"outBytesUncompressed\":0}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "745"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"isPublic\":false,\"isPermanent\":false,\"isEncrypted\":true,\"isSliced\":false,\"notify\":false,\"name\":\"some-table-1.gz\",\"sizeBytes\":71,\"tags\":[\"table-import\"],\"federationToken\":true}",
+        "headers": {
+          "Content-Length": [
+            "176"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://connection.keboola.com/v2/storage/files/prepare"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\": 1340425545, \"created\": \"2026-11-04T17:47:08+0100\", \"isPublic\": false, \"isSliced\": false, \"isEncrypted\": true, \"name\": \"some_table_1.gz\", \"fileType\": \"csv\", \"url\": \"https://kbc-sapi-files.s3.amazonaws.com/exp-15/2703/files/2026/11/04/1340425545.some_table_1.gz?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=REDACTED&X-Amz-Date=20261104T164708Z&X-Amz-SignedHeaders=host&X-Amz-Expires=3600&X-Amz-Signature=REDACTED\", \"provider\": \"aws\", \"region\": \"us-east-1\", \"sizeBytes\": 71, \"tags\": [\"table-import\"], \"maxAgeDays\": 15, \"runId\": null, \"runIds\": [], \"creatorToken\": {\"id\": 11824693, \"description\": \"CI wr-storage target bucket\"}, \"uploadParams\": {\"key\": \"exp-15/2703/files/2026/11/04/1340425545.some_table_1.gz\", \"bucket\": \"kbc-sapi-files\", \"acl\": \"private\", \"credentials\": {\"AccessKeyId\": \"REDACTED\", \"SecretAccessKey\": \"REDACTED\", \"SessionToken\": \"REDACTED\", \"Expiration\": \"2026-11-05T04:47:08+00:00\"}, \"x-amz-server-side-encryption\": \"AES256\"}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "1617"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Length": [
+            "0"
+          ],
+          "Content-Type": [
+            "application/gzip"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://kbc-sapi-files.s3.amazonaws.com/exp-15/2703/files/2026/11/04/1340425545.some_table_1.gz?uploads"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<InitiateMultipartUploadResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Bucket>kbc-sapi-files</Bucket><Key>exp-15/2703/files/2026/11/04/1340425545.some_table_1.gz</Key><UploadId>_RtwHzWBzLI4bt1u4hxEzSs3Z0MOxP_sH4bA8_XSctQbiuycMomNeVBVDoR1utQ.S1h5SJpxHOvhGWBnH2Rxk_tRsXf64SNJ5WrZgkxKFevcqTqWTUfsLEHAHXTSEA2U</UploadId></InitiateMultipartUploadResult>"
+        },
+        "headers": {},
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "H4sICHxh62oAA3NvbWUtdGFibGUtMQBTykxR0lHKS8xNVeJSMgQynRKLgCwjIMs7PzkjKRHIMQZy3PLzlbgA+0cwoi0AAAA=",
+        "body_encoding": "base64",
+        "headers": {
+          "Content-Length": [
+            "71"
+          ],
+          "Content-Type": [
+            "application/gzip"
+          ]
+        },
+        "method": "PUT",
+        "uri": "https://kbc-sapi-files.s3.amazonaws.com/exp-15/2703/files/2026/11/04/1340425545.some_table_1.gz?partNumber=1&uploadId=_RtwHzWBzLI4bt1u4hxEzSs3Z0MOxP_sH4bA8_XSctQbiuycMomNeVBVDoR1utQ.S1h5SJpxHOvhGWBnH2Rxk_tRsXf64SNJ5WrZgkxKFevcqTqWTUfsLEHAHXTSEA2U"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {
+          "Content-Length": [
+            "0"
+          ],
+          "ETag": [
+            "\"eaf1e67ae4978b6bbcdb03869e4b48a7\""
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<CompleteMultipartUpload xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Part><PartNumber>1</PartNumber><ETag>&quot;eaf1e67ae4978b6bbcdb03869e4b48a7&quot;</ETag></Part></CompleteMultipartUpload>\n",
+        "headers": {
+          "Content-Length": [
+            "235"
+          ],
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://kbc-sapi-files.s3.amazonaws.com/exp-15/2703/files/2026/11/04/1340425545.some_table_1.gz?uploadId=_RtwHzWBzLI4bt1u4hxEzSs3Z0MOxP_sH4bA8_XSctQbiuycMomNeVBVDoR1utQ.S1h5SJpxHOvhGWBnH2Rxk_tRsXf64SNJ5WrZgkxKFevcqTqWTUfsLEHAHXTSEA2U"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\n<CompleteMultipartUploadResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Location>https://kbc-sapi-files.s3.amazonaws.com/exp-15%2F2703%2Ffiles%2F2026%2F11%2F04%2F1340425545.some_table_1.gz</Location><Bucket>kbc-sapi-files</Bucket><Key>exp-15/2703/files/2026/11/04/1340425545.some_table_1.gz</Key><ETag>\"0dc7462f25be9f936e52df16533dc36e-1\"</ETag><ChecksumCRC64NVME>MlrMsMxco2o=</ChecksumCRC64NVME><ChecksumType>FULL_OBJECT</ChecksumType></CompleteMultipartUploadResult>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "delimiter=%2C&enclosure=%22&escapedBy=&dataFileId=1340425545&incremental=0",
+        "headers": {
+          "Content-Length": [
+            "74"
+          ],
+          "Content-Type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://connection.keboola.com/v2/storage/tables/in.c-test-wr-storage.some-table-1/import-async"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":400070698,\"status\":\"waiting\",\"url\":\"https:\\/\\/connection.keboola.com\\/v2\\/storage\\/jobs\\/400070698\",\"tableId\":\"in.c-test-wr-storage.some-table-1\",\"operationName\":\"tableImport\",\"operationParams\":{\"queue\":\"main\",\"params\":{\"source\":[],\"columns\":[],\"delimiter\":\",\",\"enclosure\":\"\\u0022\",\"incremental\":false,\"withoutHeaders\":false,\"ignoredLinesCount\":0,\"treatValuesAsNull\":[\"\"],\"useTimestampFromSource\":false},\"source\":{\"type\":\"file\",\"fileId\":1340425545}},\"createdTime\":\"2026-11-04T17:47:09+0100\",\"startTime\":null,\"endTime\":null,\"runId\":\"01m6kqa4bp679b9sxyv4r96s9b\",\"results\":null,\"creatorToken\":{\"id\":\"11824693\",\"description\":\"CI wr-storage target bucket\"},\"actor\":{\"type\":\"token\",\"id\":\"11824693\",\"name\":\"CI wr-storage target bucket\",\"adminId\":null},\"metrics\":{\"inCompressed\":false,\"inBytes\":0,\"inBytesUncompressed\":0,\"outCompressed\":false,\"outBytes\":0,\"outBytesUncompressed\":0}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "530"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 202,
+          "message": "Accepted"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/jobs/400070698"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":400070698,\"status\":\"processing\",\"url\":\"https:\\/\\/connection.keboola.com\\/v2\\/storage\\/jobs\\/400070698\",\"tableId\":\"in.c-test-wr-storage.some-table-1\",\"operationName\":\"tableImport\",\"operationParams\":{\"queue\":\"main\",\"params\":{\"source\":[],\"columns\":[],\"delimiter\":\",\",\"enclosure\":\"\\u0022\",\"incremental\":false,\"withoutHeaders\":false,\"ignoredLinesCount\":0,\"treatValuesAsNull\":[\"\"],\"useTimestampFromSource\":false},\"source\":{\"type\":\"file\",\"fileId\":1340425545}},\"createdTime\":\"2026-11-04T17:47:09+0100\",\"startTime\":\"2026-11-04T17:47:09+0100\",\"endTime\":null,\"runId\":\"01m6kqa4bp679b9sxyv4r96s9b\",\"results\":null,\"creatorToken\":{\"id\":\"11824693\",\"description\":\"CI wr-storage target bucket\"},\"actor\":{\"type\":\"token\",\"id\":\"11824693\",\"name\":\"CI wr-storage target bucket\",\"adminId\":null},\"metrics\":{\"inCompressed\":false,\"inBytes\":0,\"inBytesUncompressed\":0,\"outCompressed\":false,\"outBytes\":0,\"outBytesUncompressed\":0}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "527"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/jobs/400070698"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":400070698,\"status\":\"processing\",\"url\":\"https:\\/\\/connection.keboola.com\\/v2\\/storage\\/jobs\\/400070698\",\"tableId\":\"in.c-test-wr-storage.some-table-1\",\"operationName\":\"tableImport\",\"operationParams\":{\"queue\":\"main\",\"params\":{\"source\":[],\"columns\":[],\"delimiter\":\",\",\"enclosure\":\"\\u0022\",\"incremental\":false,\"withoutHeaders\":false,\"ignoredLinesCount\":0,\"treatValuesAsNull\":[\"\"],\"useTimestampFromSource\":false},\"source\":{\"type\":\"file\",\"fileId\":1340425545}},\"createdTime\":\"2026-11-04T17:47:09+0100\",\"startTime\":\"2026-11-04T17:47:09+0100\",\"endTime\":null,\"runId\":\"01m6kqa4bp679b9sxyv4r96s9b\",\"results\":null,\"creatorToken\":{\"id\":\"11824693\",\"description\":\"CI wr-storage target bucket\"},\"actor\":{\"type\":\"token\",\"id\":\"11824693\",\"name\":\"CI wr-storage target bucket\",\"adminId\":null},\"metrics\":{\"inCompressed\":false,\"inBytes\":0,\"inBytesUncompressed\":0,\"outCompressed\":false,\"outBytes\":0,\"outBytesUncompressed\":0}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "527"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/jobs/400070698"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":400070698,\"status\":\"processing\",\"url\":\"https:\\/\\/connection.keboola.com\\/v2\\/storage\\/jobs\\/400070698\",\"tableId\":\"in.c-test-wr-storage.some-table-1\",\"operationName\":\"tableImport\",\"operationParams\":{\"queue\":\"main\",\"params\":{\"source\":[],\"columns\":[],\"delimiter\":\",\",\"enclosure\":\"\\u0022\",\"incremental\":false,\"withoutHeaders\":false,\"ignoredLinesCount\":0,\"treatValuesAsNull\":[\"\"],\"useTimestampFromSource\":false},\"source\":{\"type\":\"file\",\"fileId\":1340425545}},\"createdTime\":\"2026-11-04T17:47:09+0100\",\"startTime\":\"2026-11-04T17:47:09+0100\",\"endTime\":null,\"runId\":\"01m6kqa4bp679b9sxyv4r96s9b\",\"results\":null,\"creatorToken\":{\"id\":\"11824693\",\"description\":\"CI wr-storage target bucket\"},\"actor\":{\"type\":\"token\",\"id\":\"11824693\",\"name\":\"CI wr-storage target bucket\",\"adminId\":null},\"metrics\":{\"inCompressed\":false,\"inBytes\":0,\"inBytesUncompressed\":0,\"outCompressed\":false,\"outBytes\":0,\"outBytesUncompressed\":0}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "527"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/jobs/400070698"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":400070698,\"status\":\"success\",\"url\":\"https:\\/\\/connection.keboola.com\\/v2\\/storage\\/jobs\\/400070698\",\"tableId\":\"in.c-test-wr-storage.some-table-1\",\"operationName\":\"tableImport\",\"operationParams\":{\"queue\":\"main\",\"params\":{\"source\":[],\"columns\":[],\"delimiter\":\",\",\"enclosure\":\"\\u0022\",\"incremental\":false,\"withoutHeaders\":false,\"ignoredLinesCount\":0,\"treatValuesAsNull\":[\"\"],\"useTimestampFromSource\":false},\"source\":{\"type\":\"file\",\"fileId\":1340425545}},\"createdTime\":\"2026-11-04T17:47:09+0100\",\"startTime\":\"2026-11-04T17:47:09+0100\",\"endTime\":\"2026-11-04T17:47:17+0100\",\"runId\":\"01m6kqa4bp679b9sxyv4r96s9b\",\"results\":{\"warnings\":[],\"newColumns\":[],\"transaction\":null,\"totalRowsCount\":3,\"importedColumns\":[\"id\",\"name\"],\"importedRowsCount\":3,\"totalDataSizeBytes\":1024},\"creatorToken\":{\"id\":\"11824693\",\"description\":\"CI wr-storage target bucket\"},\"actor\":{\"type\":\"token\",\"id\":\"11824693\",\"name\":\"CI wr-storage target bucket\",\"adminId\":null},\"metrics\":{\"inCompressed\":true,\"inBytes\":71,\"inBytesUncompressed\":0,\"outCompressed\":false,\"outBytes\":0,\"outBytesUncompressed\":0}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "599"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/tables/in.c-test-wr-storage.some-table-1"
+      },
+      "response": {
+        "body": {
+          "string": "{\"uri\":\"https:\\/\\/connection.keboola.com\\/v2\\/storage\\/tables\\/in.c-test-wr-storage.some-table-1\",\"id\":\"in.c-test-wr-storage.some-table-1\",\"name\":\"some-table-1\",\"displayName\":\"some-table-1\",\"transactional\":false,\"primaryKey\":[\"id\"],\"indexType\":null,\"indexKey\":[],\"distributionType\":null,\"distributionKey\":[],\"syntheticPrimaryKeyEnabled\":false,\"created\":\"2026-11-04T17:46:56+0100\",\"lastImportDate\":\"2026-11-04T17:47:17+0100\",\"lastChangeDate\":\"2026-11-04T17:47:17+0100\",\"rowsCount\":3,\"dataSizeBytes\":1024,\"isAlias\":false,\"isAliasable\":true,\"isTyped\":false,\"isDescriptionSystemManaged\":true,\"timestampType\":\"MANAGED\",\"tableType\":\"table\",\"path\":\"\\/1696109-some-table-1\",\"columns\":[\"id\",\"name\"],\"columnMetadata\":{},\"attributes\":[],\"metadata\":[],\"bucket\":{\"uri\":\"https:\\/\\/connection.keboola.com\\/v2\\/storage\\/buckets\\/in.c-test-wr-storage\",\"id\":\"in.c-test-wr-storage\",\"name\":\"c-test-wr-storage\",\"displayName\":\"test-wr-storage\",\"idBranch\":186,\"stage\":\"in\",\"description\":\"\",\"tables\":\"https:\\/\\/connection.keboola.com\\/v2\\/storage\\/buckets\\/in.c-test-wr-storage\",\"created\":\"2026-11-03T17:49:59+0100\",\"lastChangeDate\":\"2026-11-04T17:47:17+0100\",\"updated\":null,\"isReadOnly\":false,\"dataSizeBytes\":1024,\"rowsCount\":3,\"isMaintenance\":false,\"backend\":\"snowflake\",\"sharing\":null,\"hasExternalSchema\":false,\"databaseName\":\"\",\"path\":\"in.c-test-wr-storage\",\"isSnowflakeSharedDatabase\":false,\"isLinkedBucket\":false,\"color\":null,\"bucketSharingAllowed\":true,\"sharedByActor\":null,\"owner\":null,\"backendPath\":[\"sapi_2703\",\"in.c-test-wr-storage\"],\"metadata\":[]},\"definition\":{\"primaryKeysNames\":[\"id\"],\"columns\":[{\"name\":\"id\",\"definition\":{}},{\"name\":\"name\",\"definition\":{}}]},\"createdBy\":null,\"lastUpdatedBy\":null}"
+        },
+        "headers": {
+          "Content-Length": [
+            "712"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/tables/in.c-test-wr-storage.some-table-1"
+      },
+      "response": {
+        "body": {
+          "string": "{\"uri\":\"https:\\/\\/connection.keboola.com\\/v2\\/storage\\/tables\\/in.c-test-wr-storage.some-table-1\",\"id\":\"in.c-test-wr-storage.some-table-1\",\"name\":\"some-table-1\",\"displayName\":\"some-table-1\",\"transactional\":false,\"primaryKey\":[\"id\"],\"indexType\":null,\"indexKey\":[],\"distributionType\":null,\"distributionKey\":[],\"syntheticPrimaryKeyEnabled\":false,\"created\":\"2026-11-04T17:46:56+0100\",\"lastImportDate\":\"2026-11-04T17:47:17+0100\",\"lastChangeDate\":\"2026-11-04T17:47:17+0100\",\"rowsCount\":3,\"dataSizeBytes\":1024,\"isAlias\":false,\"isAliasable\":true,\"isTyped\":false,\"isDescriptionSystemManaged\":true,\"timestampType\":\"MANAGED\",\"tableType\":\"table\",\"path\":\"\\/1696109-some-table-1\",\"columns\":[\"id\",\"name\"],\"columnMetadata\":{},\"attributes\":[],\"metadata\":[],\"bucket\":{\"uri\":\"https:\\/\\/connection.keboola.com\\/v2\\/storage\\/buckets\\/in.c-test-wr-storage\",\"id\":\"in.c-test-wr-storage\",\"name\":\"c-test-wr-storage\",\"displayName\":\"test-wr-storage\",\"idBranch\":186,\"stage\":\"in\",\"description\":\"\",\"tables\":\"https:\\/\\/connection.keboola.com\\/v2\\/storage\\/buckets\\/in.c-test-wr-storage\",\"created\":\"2026-11-03T17:49:59+0100\",\"lastChangeDate\":\"2026-11-04T17:47:17+0100\",\"updated\":null,\"isReadOnly\":false,\"dataSizeBytes\":1024,\"rowsCount\":3,\"isMaintenance\":false,\"backend\":\"snowflake\",\"sharing\":null,\"hasExternalSchema\":false,\"databaseName\":\"\",\"path\":\"in.c-test-wr-storage\",\"isSnowflakeSharedDatabase\":false,\"isLinkedBucket\":false,\"color\":null,\"bucketSharingAllowed\":true,\"sharedByActor\":null,\"owner\":null,\"backendPath\":[\"sapi_2703\",\"in.c-test-wr-storage\"],\"metadata\":[]},\"definition\":{\"primaryKeysNames\":[\"id\"],\"columns\":[{\"name\":\"id\",\"definition\":{}},{\"name\":\"name\",\"definition\":{}}]},\"createdBy\":null,\"lastUpdatedBy\":null}"
+        },
+        "headers": {
+          "Content-Length": [
+            "712"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

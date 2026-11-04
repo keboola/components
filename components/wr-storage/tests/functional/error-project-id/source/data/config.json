@@ -1,7 +1,7 @@
 {
   "parameters": {
     "url": "https://conncetion.keboola.com/",
-    "#token": "secretToken"
+    "#token": "dummy"
   },
   "image_parameters": {
     "sourceProjectId": "98765"
