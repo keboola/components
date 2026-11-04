@@ -13,3 +13,8 @@ apps:
   - id: keboola.ex-google-drive-v2
     vendor: keboola
     publish: true
+
+# Offline: lint, static analysis and the tests replayed from cassettes (no secrets).
+# `compose run` leaves the vcr proxy running, so the stack is taken down before and after.
+commands:
+  verify: "docker compose down -v --remove-orphans -t 1 >/dev/null 2>&1; docker compose build --quiet && docker compose run --rm --no-deps tests-vcr sh -c 'composer phplint && composer phpcs && composer phpstan' && docker compose run --rm tests-vcr; rc=$?; docker compose down -v --remove-orphans -t 1 >/dev/null 2>&1; exit $rc"

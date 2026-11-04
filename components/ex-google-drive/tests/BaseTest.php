@@ -6,12 +6,21 @@ namespace Keboola\GoogleDriveExtractor\Tests;
 
 use Keboola\Google\ClientBundle\Google\RestApi;
 use Keboola\GoogleDriveExtractor\GoogleDrive\Client;
+use Keboola\VcrTests\VcrTestCaseTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 use Throwable;
 
 abstract class BaseTest extends TestCase
 {
+    // One cassette per test in tests/cassettes/<Class>/<method>.json, including the Drive file set-up and clean-up
+    use VcrTestCaseTrait;
+
+    protected function vcrCassetteDirectory(): string
+    {
+        return __DIR__ . '/cassettes';
+    }
+
     private Client $googleDriveApi;
 
     protected string $testFilePath = __DIR__ . '/data/in/titanic.csv';
