@@ -44,7 +44,7 @@
     "scripts": {
         "tests-phpunit": "phpunit tests/phpunit",
         "tests-datadir": "phpunit tests/functional",
-        "tests-phpunit-offline": "phpunit tests/phpunit --filter '/(ApiCallLimitExceptionTest|ExceptionTest|SklikApiReportLimitTest|UserStorageTest)::/'",
+        "tests-phpunit-offline": "phpunit tests/phpunit --filter '/^(?!.*\\\\(SklikApiTest|ExtractorTest)::)/'",
         "tests": [
             "@tests-phpunit",
             "@tests-datadir"
