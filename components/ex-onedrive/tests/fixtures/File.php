@@ -31,6 +31,28 @@ class File
         $this->worksheetIds = $worksheetIds;
     }
 
+    public function toArray(): array
+    {
+        return [
+            'path' => $this->path,
+            'driveId' => $this->driveId,
+            'fileId' => $this->fileId,
+            'sharingLink' => $this->sharingLink,
+            'worksheetIds' => $this->worksheetIds,
+        ];
+    }
+
+    public static function fromArray(array $data): self
+    {
+        return new self(
+            (string) $data['path'],
+            (string) $data['driveId'],
+            (string) $data['fileId'],
+            (string) $data['sharingLink'],
+            (array) $data['worksheetIds']
+        );
+    }
+
     public function getPath(): string
     {
         return $this->path;

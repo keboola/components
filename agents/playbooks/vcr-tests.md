@@ -1,6 +1,6 @@
 ---
 name: vcr-tests
-description: Take a Python component that calls an HTTP API from no recordings to committed, checked VCR cassettes - coverage matrix, tests/setup/configs.json, sanitizers, recording only through the keboola.datadirtest scaffolder, the cassette check and a judgment review. Also turns a failed platform debug job into a regression test. Use for "add VCR tests to X", "record cassettes for X", "regression test from this failed job".
+description: Take a Python component that calls an HTTP API from no recordings to committed, checked VCR cassettes - coverage matrix, tests/setup/configs.json, sanitizers, recording only through the keboola.datadirtest scaffolder, the cassette check and a judgment review. Also turns a failed platform debug job into a regression test, and points PHP components to the recording proxy. Use for "add VCR tests to X", "record cassettes for X", "regression test from this failed job".
 argument-hint: <folder> [from-job <job-id>]
 ---
 
@@ -35,7 +35,9 @@ Work in `components/<folder>/` and in its own toolchain; run the commands below 
 - No HTTP calls (a pure transformation or database component): stop. Datadir and unit tests are enough
   (`docs/testing.md`, *Writing tests*).
 - Cassettes already exist (`tests/functional/*/source/data/cassettes/`): skip to step 8 and check them.
-- Not a Python component: stop and report; another stack has its own way.
+- A PHP component with datadir tests: follow `docs/testing.md`, *PHP components: the recording proxy*, instead of
+  steps 2 to 7 (sanitizers go in `tests/vcr.json`, recording runs in the folder's compose stack). Steps 8 and 9 apply.
+- Any other stack: stop and report.
 
 ## 2. Coverage matrix
 

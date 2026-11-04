@@ -1,0 +1,70 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.0.0",
+    "recorded_at": "2026-11-04T11:32:09.062511+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 2
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "client_id=REDACTED&client_secret=REDACTED&grant_type=refresh_token&refresh_token=REDACTED",
+        "headers": {
+          "Content-Length": [
+            "1595"
+          ],
+          "content-type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      },
+      "response": {
+        "body": {
+          "string": "{\"token_type\": \"Bearer\", \"scope\": \"Files.Read Files.Read.All Files.ReadWrite.All Sites.Read.All Sites.ReadWrite.All User.Read profile openid email\", \"expires_in\": 5095, \"ext_expires_in\": 5095, \"access_token\": \"REDACTED\", \"refresh_token\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "4524"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/shares/u!aHR0cHM6Ly9rZWJvb2xhZHMuc2hhcmVwb2ludC5jb20vOng6L3MvS2Vib29sYUV4dHJhY3Rpb24vRXhjZWwvSVFCV3RtRVJFUG51UzRWVDloUng4aW9fQVZLU21Ddm5uRThiSjBzWmRaUU8tZzg/driveItem"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#Collection(driveItem)/$entity\", \"@microsoft.graph.downloadUrl\": \"REDACTED\", \"@microsoft.graph.downloadUrlNoAuth\": \"https://keboolads.sharepoint.com/sites/KeboolaExtraction/Excel/_layouts/15/download.aspx?UniqueId=1161b656-f910-4bee-8553-f61471f22a3f&Translate=false&ApiVersion=2.0\", \"createdBy\": {\"application\": {\"id\": \"REDACTED\", \"displayName\": \"ex-onedrive-dev-test\"}, \"user\": {\"email\": \"REDACTED\", \"displayName\": \"data ca\"}}, \"createdDateTime\": \"2020-04-02T09:09:00Z\", \"eTag\": \"\\\"{1161B656-F910-4BEE-8553-F61471F22A3F},259\\\"\", \"id\": \"01GQDMCCKWWZQRCEHZ5ZFYKU7WCRY7EKR7\", \"lastModifiedBy\": {\"application\": {\"id\": \"REDACTED\", \"displayName\": \"ex-onedrive-dev-test\"}, \"user\": {\"email\": \"REDACTED\", \"displayName\": \"data ca\"}}, \"lastModifiedDateTime\": \"2026-11-04T11:24:50Z\", \"name\": \"one_sheet.xlsx\", \"parentReference\": {\"driveType\": \"documentLibrary\", \"driveId\": \"b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q\", \"id\": \"01GQDMCCME6QANV6YHAJE2GL3CITY75PVZ\", \"name\": \"valid\", \"path\": \"/drives/b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/root:/__ex-onedrive-test-folder/valid\", \"siteId\": \"8e2c989d-d19d-462b-9116-9d353d95a329\"}, \"webUrl\": \"https://keboolads.sharepoint.com/sites/KeboolaExtraction/Excel/_layouts/15/Doc.aspx?sourcedoc=%7B1161B656-F910-4BEE-8553-F61471F22A3F%7D&file=one_sheet.xlsx&action=default&mobileredirect=true\", \"cTag\": \"\\\"c:{1161B656-F910-4BEE-8553-F61471F22A3F},470\\\"\", \"file\": {\"fileExtension\": \".xlsx\", \"hashes\": {\"quickXorHash\": \"Gaz1hev+5vFwhYC2qFRhMj8zVQw=\"}, \"mimeType\": \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\"}, \"fileSystemInfo\": {\"createdDateTime\": \"2020-04-02T09:09:00Z\", \"lastModifiedDateTime\": \"2026-11-04T11:24:50Z\"}, \"isAuthoritative\": false, \"shared\": {\"scope\": \"users\"}, \"size\": 33591}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json; odata.metadata=minimal; odata.streaming=true; IEEE754Compatible=false; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

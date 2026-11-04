@@ -1,0 +1,388 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.0.0",
+    "recorded_at": "2026-11-04T11:30:08.302840+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 14
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "client_id=REDACTED&client_secret=REDACTED&grant_type=refresh_token&refresh_token=REDACTED",
+        "headers": {
+          "Content-Length": [
+            "1595"
+          ],
+          "content-type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      },
+      "response": {
+        "body": {
+          "string": "{\"token_type\": \"Bearer\", \"scope\": \"Files.Read Files.Read.All Files.ReadWrite.All Sites.Read.All Sites.ReadWrite.All User.Read profile openid email\", \"expires_in\": 3889, \"ext_expires_in\": 3889, \"access_token\": \"REDACTED\", \"refresh_token\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "4526"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"persistChanges\": false}",
+        "headers": {
+          "Content-Length": [
+            "24"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH/workbook/createSession"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {
+          "Content-Length": [
+            "0"
+          ],
+          "Location": [
+            "https://graph.microsoft.com/v1.0/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH')/workbook/operations/5e0c0d19-7cb3-4d03-bd52-bc2e629ea6d5?sessionId=Y2x1c3Rlcj1QVVM2JnNlc3Npb249MTUuU04zUEVQRjAwMDBFNTQ2MS5BNzMuMS5WMjUuMTE5NjhqVEJtWmZ3Nk9ZWDI0dlhickEzRzE0LjUuZW4tVVM1LmVuLVVTMTYuMTAwMzIwMDA5MzJlNjkzODEuUzEuTjE2LjE2LjAuMjA2MjYuNDIzMDQxNC41LmVuLVVTNS5lbi1VUzEuVjEuTjAuMS5TJnVzaWQ9OGJmNTZhNTAtMjM1ZC00OGUwLWEyNGMtYmJlY2IzYzY5NWMz"
+          ]
+        },
+        "status": {
+          "code": 202,
+          "message": "Accepted"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH')/workbook/operations/5e0c0d19-7cb3-4d03-bd52-bc2e629ea6d5?sessionId=Y2x1c3Rlcj1QVVM2JnNlc3Npb249MTUuU04zUEVQRjAwMDBFNTQ2MS5BNzMuMS5WMjUuMTE5NjhqVEJtWmZ3Nk9ZWDI0dlhickEzRzE0LjUuZW4tVVM1LmVuLVVTMTYuMTAwMzIwMDA5MzJlNjkzODEuUzEuTjE2LjE2LjAuMjA2MjYuNDIzMDQxNC41LmVuLVVTNS5lbi1VUzEuVjEuTjAuMS5TJnVzaWQ9OGJmNTZhNTAtMjM1ZC00OGUwLWEyNGMtYmJlY2IzYzY5NWMz"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH')/workbook/operations/$entity\", \"id\": \"5e0c0d19-7cb3-4d03-bd52-bc2e629ea6d5\", \"status\": \"running\"}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH')/workbook/operations/5e0c0d19-7cb3-4d03-bd52-bc2e629ea6d5?sessionId=Y2x1c3Rlcj1QVVM2JnNlc3Npb249MTUuU04zUEVQRjAwMDBFNTQ2MS5BNzMuMS5WMjUuMTE5NjhqVEJtWmZ3Nk9ZWDI0dlhickEzRzE0LjUuZW4tVVM1LmVuLVVTMTYuMTAwMzIwMDA5MzJlNjkzODEuUzEuTjE2LjE2LjAuMjA2MjYuNDIzMDQxNC41LmVuLVVTNS5lbi1VUzEuVjEuTjAuMS5TJnVzaWQ9OGJmNTZhNTAtMjM1ZC00OGUwLWEyNGMtYmJlY2IzYzY5NWMz"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH')/workbook/operations/$entity\", \"id\": \"5e0c0d19-7cb3-4d03-bd52-bc2e629ea6d5\", \"status\": \"running\"}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH')/workbook/operations/5e0c0d19-7cb3-4d03-bd52-bc2e629ea6d5?sessionId=Y2x1c3Rlcj1QVVM2JnNlc3Npb249MTUuU04zUEVQRjAwMDBFNTQ2MS5BNzMuMS5WMjUuMTE5NjhqVEJtWmZ3Nk9ZWDI0dlhickEzRzE0LjUuZW4tVVM1LmVuLVVTMTYuMTAwMzIwMDA5MzJlNjkzODEuUzEuTjE2LjE2LjAuMjA2MjYuNDIzMDQxNC41LmVuLVVTNS5lbi1VUzEuVjEuTjAuMS5TJnVzaWQ9OGJmNTZhNTAtMjM1ZC00OGUwLWEyNGMtYmJlY2IzYzY5NWMz"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH')/workbook/operations/$entity\", \"id\": \"5e0c0d19-7cb3-4d03-bd52-bc2e629ea6d5\", \"status\": \"running\"}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH')/workbook/operations/5e0c0d19-7cb3-4d03-bd52-bc2e629ea6d5?sessionId=Y2x1c3Rlcj1QVVM2JnNlc3Npb249MTUuU04zUEVQRjAwMDBFNTQ2MS5BNzMuMS5WMjUuMTE5NjhqVEJtWmZ3Nk9ZWDI0dlhickEzRzE0LjUuZW4tVVM1LmVuLVVTMTYuMTAwMzIwMDA5MzJlNjkzODEuUzEuTjE2LjE2LjAuMjA2MjYuNDIzMDQxNC41LmVuLVVTNS5lbi1VUzEuVjEuTjAuMS5TJnVzaWQ9OGJmNTZhNTAtMjM1ZC00OGUwLWEyNGMtYmJlY2IzYzY5NWMz"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH')/workbook/operations/$entity\", \"id\": \"5e0c0d19-7cb3-4d03-bd52-bc2e629ea6d5\", \"status\": \"running\"}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH')/workbook/operations/5e0c0d19-7cb3-4d03-bd52-bc2e629ea6d5?sessionId=Y2x1c3Rlcj1QVVM2JnNlc3Npb249MTUuU04zUEVQRjAwMDBFNTQ2MS5BNzMuMS5WMjUuMTE5NjhqVEJtWmZ3Nk9ZWDI0dlhickEzRzE0LjUuZW4tVVM1LmVuLVVTMTYuMTAwMzIwMDA5MzJlNjkzODEuUzEuTjE2LjE2LjAuMjA2MjYuNDIzMDQxNC41LmVuLVVTNS5lbi1VUzEuVjEuTjAuMS5TJnVzaWQ9OGJmNTZhNTAtMjM1ZC00OGUwLWEyNGMtYmJlY2IzYzY5NWMz"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH')/workbook/operations/$entity\", \"id\": \"5e0c0d19-7cb3-4d03-bd52-bc2e629ea6d5\", \"status\": \"succeeded\", \"resourceLocation\": \"https://graph.microsoft.com/v1.0/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH')/workbook/sessionInfoResource(key='5e0c0d19-7cb3-4d03-bd52-bc2e629ea6d5')?sessionId=Y2x1c3Rlcj1QVVM2JnNlc3Npb249MTUuU04zUEVQRjAwMDBFNTQ2MS5BNzMuMS5WMjUuMTE5NjhqVEJtWmZ3Nk9ZWDI0dlhickEzRzE0LjUuZW4tVVM1LmVuLVVTMTYuMTAwMzIwMDA5MzJlNjkzODEuUzEuTjE2LjE2LjAuMjA2MjYuNDIzMDQxNC41LmVuLVVTNS5lbi1VUzEuVjEuTjAuMS5TJnVzaWQ9OGJmNTZhNTAtMjM1ZC00OGUwLWEyNGMtYmJlY2IzYzY5NWMz\"}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH')/workbook/sessionInfoResource(key='5e0c0d19-7cb3-4d03-bd52-bc2e629ea6d5')?sessionId=Y2x1c3Rlcj1QVVM2JnNlc3Npb249MTUuU04zUEVQRjAwMDBFNTQ2MS5BNzMuMS5WMjUuMTE5NjhqVEJtWmZ3Nk9ZWDI0dlhickEzRzE0LjUuZW4tVVM1LmVuLVVTMTYuMTAwMzIwMDA5MzJlNjkzODEuUzEuTjE2LjE2LjAuMjA2MjYuNDIzMDQxNC41LmVuLVVTNS5lbi1VUzEuVjEuTjAuMS5TJnVzaWQ9OGJmNTZhNTAtMjM1ZC00OGUwLWEyNGMtYmJlY2IzYzY5NWMz"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookSessionInfo\", \"persistChanges\": false, \"id\": \"cluster=PUS6&session=15.SN3PEPF0000E5461.A73.1.V25.11968jTBmZfw6OYX24vXbrA3G14.5.en-US5.en-US16.10032000932e69381.S1.N16.16.0.20626.4230414.5.en-US5.en-US1.V1.N0.1.S&usid=8bf56a50-235d-48e0-a24c-bbecb3c695c3\"}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH/workbook/worksheets/%7B00000000-0001-0000-0000-000000000000%7D/usedRange(valuesOnly=true)?$select=address"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookRange\", \"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH')/workbook/worksheets(%27%7B00000000-0001-0000-0000-000000000000%7D%27)/usedRange(valuesOnly=true)\", \"address\": \"'New dwellings consented by 2018'!A1:I833611\"}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH/workbook/worksheets/%7B00000000-0001-0000-0000-000000000000%7D/usedRange(valuesOnly=true)/row(row=0)?$select=address,text"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookRange\", \"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH')/workbook/worksheets(%27%7B00000000-0001-0000-0000-000000000000%7D%27)/usedRange(valuesOnly=true)/row(row=0)\", \"address\": \"'New dwellings consented by 2018'!A1:I1\", \"text\": [[\"month\", \"SA2_code\", \"SA2_name\", \"territorial_authority\", \"total_dwelling_units\", \"houses\", \"apartments\", \"retirement_village_units\", \"townhouses_flats_units_other\"]]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH/workbook/worksheets/%7B00000000-0001-0000-0000-000000000000%7D/range(address='A2%3AI6')?$select=address,text"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookRange\", \"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH')/workbook/worksheets(%27%7B00000000-0001-0000-0000-000000000000%7D%27)/range(address=%27A2:I6%27)\", \"address\": \"'New dwellings consented by 2018'!A2:I6\", \"text\": [[\"1990-04-01\", \"100100\", \"North Cape\", \"Far North District\", \"2\", \"2\", \"0\", \"0\", \"0\"], [\"1990-04-01\", \"100200\", \"Rangaunu Harbour\", \"Far North District\", \"1\", \"1\", \"0\", \"0\", \"0\"], [\"1990-04-01\", \"100300\", \"Inlets Far North District\", \"Far North District\", \"0\", \"0\", \"0\", \"0\", \"0\"], [\"1990-04-01\", \"100400\", \"Karikari Peninsula\", \"Far North District\", \"2\", \"2\", \"0\", \"0\", \"0\"], [\"1990-04-01\", \"100500\", \"Tangonge\", \"Far North District\", \"1\", \"1\", \"0\", \"0\", \"0\"]]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH/workbook/worksheets/%7B00000000-0001-0000-0000-000000000000%7D/range(address='A7%3AI11')?$select=address,text"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookRange\", \"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH')/workbook/worksheets(%27%7B00000000-0001-0000-0000-000000000000%7D%27)/range(address=%27A7:I11%27)\", \"address\": \"'New dwellings consented by 2018'!A7:I11\", \"text\": [[\"1990-04-01\", \"100600\", \"Ahipara\", \"Far North District\", \"2\", \"2\", \"0\", \"0\", \"0\"], [\"1990-04-01\", \"100700\", \"Kaitaia East\", \"Far North District\", \"3\", \"2\", \"0\", \"0\", \"1\"], [\"1990-04-01\", \"100800\", \"Kaitaia West\", \"Far North District\", \"0\", \"0\", \"0\", \"0\", \"0\"], [\"1990-04-01\", \"100900\", \"Rangitihi\", \"Far North District\", \"0\", \"0\", \"0\", \"0\", \"0\"], [\"1990-04-01\", \"101000\", \"Oruru-Parapara\", \"Far North District\", \"1\", \"1\", \"0\", \"0\", \"0\"]]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH/workbook/worksheets/%7B00000000-0001-0000-0000-000000000000%7D/range(address='A12%3AI16')?$select=address,text"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookRange\", \"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH')/workbook/worksheets(%27%7B00000000-0001-0000-0000-000000000000%7D%27)/range(address=%27A12:I16%27)\", \"address\": \"'New dwellings consented by 2018'!A12:I16\", \"text\": [[\"1990-04-01\", \"101100\", \"Taumarumaru\", \"Far North District\", \"2\", \"2\", \"0\", \"0\", \"0\"], [\"1990-04-01\", \"101200\", \"Herekino-Takahue\", \"Far North District\", \"0\", \"0\", \"0\", \"0\", \"0\"], [\"1990-04-01\", \"101300\", \"Peria\", \"Far North District\", \"0\", \"0\", \"0\", \"0\", \"0\"], [\"1990-04-01\", \"101400\", \"Taemaro-Oruaiti\", \"Far North District\", \"0\", \"0\", \"0\", \"0\", \"0\"], [\"1990-04-01\", \"101500\", \"Whakapaku\", \"Far North District\", \"0\", \"0\", \"0\", \"0\", \"0\"]]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH/workbook/worksheets/%7B00000000-0001-0000-0000-000000000000%7D/range(address='A17%3AI18')?$select=address,text"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookRange\", \"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCL6NQ53MOOMGJFYRNUIPAFQ3HPH')/workbook/worksheets(%27%7B00000000-0001-0000-0000-000000000000%7D%27)/range(address=%27A17:I18%27)\", \"address\": \"'New dwellings consented by 2018'!A17:I18\", \"text\": [[\"1990-04-01\", \"101600\", \"Hokianga North\", \"Far North District\", \"0\", \"0\", \"0\", \"0\", \"0\"], [\"1990-04-01\", \"101700\", \"Kohukohu-Broadwood\", \"Far North District\", \"0\", \"0\", \"0\", \"0\", \"0\"]]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}
