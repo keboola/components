@@ -2,12 +2,19 @@
 # Records the VCR cassettes of tests/functional with the keboola.datadirtest scaffolder.
 # Usage (in the component image, from any directory): sh tests/setup/record.sh <secrets.json>
 # <secrets.json>: {"parameters": {"service_account": {"#private_key": "...", "client_email": "..."}}}
-# Optional: VCR_REDACT_VALUES_FILE=<file with one value per line> redacts more values (tests/vcr_entry.py).
+# The service-account e-mail from <secrets.json> is redacted in the recordings (tests/vcr_entry.py).
 # A case that already has a cassette is skipped; delete its folder in tests/functional to record it again.
 set -e
 SECRETS="$(realpath "$1")"
 cd "$(dirname "$0")/../.."
 sh tests/install-deps.sh
+
+# The service-account e-mail is not a `#` field, so the default sanitizer would keep it: redact it explicitly.
+REDACT_FILE="$(mktemp)"
+trap 'rm -f "$REDACT_FILE"' EXIT
+python -c 'import json, sys; print(json.load(open(sys.argv[1]))["parameters"]["service_account"]["client_email"])' \
+    "$SECRETS" > "$REDACT_FILE"
+export VCR_REDACT_VALUES_FILE="$REDACT_FILE"
 
 scaffold() {
     definitions="$1"

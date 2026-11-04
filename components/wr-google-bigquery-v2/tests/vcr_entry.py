@@ -5,6 +5,7 @@ component. The scaffolder and the test runner both use this file as the componen
 `VCR_SANITIZERS` from it, then run it as `__main__`, which runs `main.py` unchanged.
 """
 
+import logging
 import os
 import runpy
 import sys
@@ -38,8 +39,14 @@ if not getattr(keboola.vcr.recorder.create_default_sanitizer, "keeps_upload_head
     )
 
 
+# google-cloud-bigquery logs "OpenTelemetry ... could not be imported" at DEBUG once per process, so only the first
+# case of a run would record it and replay would depend on test order. The recorder captures DEBUG; this logger stays
+# at INFO in the tests.
+logging.getLogger("google.cloud.bigquery.opentelemetry_tracing").setLevel(logging.INFO)
+
+
 def _values_to_redact() -> list[str]:
-    """Values the recording job asks to redact (the service account e-mail); empty during replay."""
+    """Values tests/setup/record.sh asks to redact (the service account e-mail); empty during replay."""
     path = os.environ.get("VCR_REDACT_VALUES_FILE")
     if not path:
         return []
