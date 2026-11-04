@@ -1,0 +1,44 @@
+{
+  "action": "run",
+  "parameters": {
+    "service_account": {
+      "#private_key": "DUMMY_PRIVATE_KEY",
+      "client_email": "vcr-dummy@example.com",
+      "token_uri": "https://oauth2.googleapis.com/token",
+      "project_id": "syrup-components"
+    },
+    "dataset": "wr_google_bigquery_v2_vcr",
+    "tables": [
+      {
+        "dbName": "newlines",
+        "tableId": "in.c-bucket.newlines",
+        "items": [
+          {
+            "name": "col1",
+            "dbName": "col1",
+            "type": "STRING"
+          },
+          {
+            "name": "col2",
+            "dbName": "col2",
+            "type": "INTEGER"
+          }
+        ]
+      }
+    ]
+  },
+  "storage": {
+    "input": {
+      "tables": [
+        {
+          "source": "in.c-bucket.newlines",
+          "destination": "in.c-bucket.newlines.csv",
+          "columns": [
+            "col1",
+            "col2"
+          ]
+        }
+      ]
+    }
+  }
+}

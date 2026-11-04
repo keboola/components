@@ -1,0 +1,18 @@
+{
+  "exit_code": 0,
+  "stderr": "",
+  "logs": [
+    {
+      "level": "INFO",
+      "logger": "root",
+      "message": "Chunk size not specified, using default value: 1000",
+      "timestamp": "2026-11-04T10:53:54.000Z"
+    },
+    {
+      "level": "DEBUG",
+      "logger": "google.auth.transport.requests",
+      "message": "Making request: POST https://oauth2.googleapis.com/token",
+      "timestamp": "2026-11-04T10:53:54.000Z"
+    }
+  ]
+}

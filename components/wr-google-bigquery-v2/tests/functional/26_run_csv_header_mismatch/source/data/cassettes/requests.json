@@ -1,0 +1,8 @@
+{
+  "_metadata": {"component_run_duration_seconds": 0.583, "component_run_ended_at": "2026-11-04T10:55:06.027383+00:00", "component_run_started_at": "2026-11-04T10:55:05.444342+00:00", "freeze_time": "2026-11-04T10:53:54", "keboola_vcr_version": "0.7.1", "recorded_at": "2026-11-04T10:55:06.028197+00:00", "recording_duration_seconds": 0.478, "recording_ended_at": "2026-11-04T10:55:06.026003+00:00", "recording_started_at": "2026-11-04T10:55:05.548188+00:00", "request_pairs": 2},
+  "interactions": [
+    {"request": {"body": "assertion=REDACTED&grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer", "headers": {"Accept": ["*/*"], "Content-Length": ["751"], "Content-Type": ["application/x-www-form-urlencoded"]}, "method": "POST", "uri": "https://oauth2.googleapis.com/token"}, "response": {"body": {"string": "{\"access_token\": \"REDACTED\", \"expires_in\": 3599, \"token_type\": \"Bearer\"}"}, "headers": {"Content-Type": ["application/json; charset=UTF-8"], "content-length": ["1083"]}, "status": {"code": 200, "message": "OK"}}},
+    {"request": {"body": null, "headers": {"Accept": ["*/*"]}, "method": "GET", "uri": "https://bigquery.googleapis.com/bigquery/v2/projects?prettyPrint=false"}, "response": {"body": {"string": "{\"kind\":\"bigquery#projectList\",\"etag\":\"75oEu+XQGhgBV0nu2g1XWA==\",\"projects\":[{\"kind\":\"bigquery#project\",\"id\":\"syrup-components\",\"numericId\":\"1025566943657\",\"projectReference\":{\"projectId\":\"syrup-components\"},\"friendlyName\":\"Syrup Components\"}],\"totalItems\":1}"}, "headers": {"Content-Type": ["application/json; charset=UTF-8"], "content-length": ["259"]}, "status": {"code": 200, "message": "OK"}}}
+  ],
+  "version": 1
+}

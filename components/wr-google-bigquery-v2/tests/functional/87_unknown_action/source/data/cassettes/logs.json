@@ -1,0 +1,5 @@
+{
+  "exit_code": 1,
+  "stderr": "Action invalid not defined\nTraceback (most recent call last):\n  File \"/home/main.py\", line 11, in main\n    application.run()\n  File \"/home/google_bigquery_writer/app.py\", line 129, in run\n    raise UserException('Action %s not defined' % action)\ngoogle_bigquery_writer.exceptions.UserException: Action invalid not defined\n",
+  "logs": []
+}

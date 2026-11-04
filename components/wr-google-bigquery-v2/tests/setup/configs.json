@@ -1,0 +1,1399 @@
+[
+  {
+    "name": "01_list_projects_and_datasets",
+    "description": "sync action list with a valid service account -> JSON with projects and their datasets, exit 0",
+    "config": {
+      "action": "list",
+      "parameters": {
+        "service_account": {
+          "#private_key": "DUMMY_PRIVATE_KEY",
+          "client_email": "vcr-dummy@example.com",
+          "token_uri": "https://oauth2.googleapis.com/token",
+          "project_id": "syrup-components"
+        },
+        "dataset": "wr_google_bigquery_v2_vcr"
+      }
+    }
+  },
+  {
+    "name": "10_run_full_and_incremental_load",
+    "description": "first run: creates the dataset, full load of table1, incremental load of new table2, table3 skipped (export false) -> load jobs DONE, exit 0",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "service_account": {
+          "#private_key": "DUMMY_PRIVATE_KEY",
+          "client_email": "vcr-dummy@example.com",
+          "token_uri": "https://oauth2.googleapis.com/token",
+          "project_id": "syrup-components"
+        },
+        "dataset": "wr_google_bigquery_v2_vcr",
+        "tables": [
+          {
+            "dbName": "table1",
+            "export": true,
+            "tableId": "in.c-bucket.table1",
+            "items": [
+              {
+                "name": "string",
+                "dbName": "string",
+                "type": "STRING"
+              },
+              {
+                "name": "integer",
+                "dbName": "integer",
+                "type": "INTEGER"
+              },
+              {
+                "name": "float",
+                "dbName": "float",
+                "type": "FLOAT"
+              },
+              {
+                "name": "boolean",
+                "dbName": "boolean",
+                "type": "BOOLEAN"
+              },
+              {
+                "name": "timestamp",
+                "dbName": "timestamp",
+                "type": "TIMESTAMP"
+              }
+            ]
+          },
+          {
+            "dbName": "table2",
+            "export": true,
+            "tableId": "in.c-bucket.table2",
+            "incremental": true,
+            "items": [
+              {
+                "name": "string",
+                "dbName": "string",
+                "type": "STRING"
+              },
+              {
+                "name": "integer",
+                "dbName": "integer",
+                "type": "INTEGER"
+              },
+              {
+                "name": "float",
+                "dbName": "float",
+                "type": "FLOAT"
+              },
+              {
+                "name": "boolean",
+                "dbName": "boolean",
+                "type": "BOOLEAN"
+              },
+              {
+                "name": "timestamp",
+                "dbName": "timestamp",
+                "type": "TIMESTAMP"
+              }
+            ]
+          },
+          {
+            "dbName": "table3",
+            "export": false,
+            "tableId": "in.c-bucket.table3",
+            "items": [
+              {
+                "name": "string",
+                "dbName": "string",
+                "type": "STRING"
+              },
+              {
+                "name": "integer",
+                "dbName": "integer",
+                "type": "INTEGER"
+              },
+              {
+                "name": "float",
+                "dbName": "float",
+                "type": "FLOAT"
+              },
+              {
+                "name": "boolean",
+                "dbName": "boolean",
+                "type": "BOOLEAN"
+              },
+              {
+                "name": "timestamp",
+                "dbName": "timestamp",
+                "type": "TIMESTAMP"
+              }
+            ]
+          }
+        ]
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "source": "in.c-bucket.table1",
+              "destination": "in.c-bucket.table1.csv",
+              "columns": [
+                "string",
+                "integer",
+                "float",
+                "boolean",
+                "timestamp"
+              ]
+            },
+            {
+              "source": "in.c-bucket.table2",
+              "destination": "in.c-bucket.table2.csv",
+              "columns": [
+                "string",
+                "integer",
+                "float",
+                "boolean",
+                "timestamp"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "11_run_rerun_replaces_and_appends",
+    "description": "second run of the same config: table1 exists and is dropped and recreated (full load), table2 exists, schema matches and rows are appended (incremental) -> exit 0",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "service_account": {
+          "#private_key": "DUMMY_PRIVATE_KEY",
+          "client_email": "vcr-dummy@example.com",
+          "token_uri": "https://oauth2.googleapis.com/token",
+          "project_id": "syrup-components"
+        },
+        "dataset": "wr_google_bigquery_v2_vcr",
+        "tables": [
+          {
+            "dbName": "table1",
+            "export": true,
+            "tableId": "in.c-bucket.table1",
+            "items": [
+              {
+                "name": "string",
+                "dbName": "string",
+                "type": "STRING"
+              },
+              {
+                "name": "integer",
+                "dbName": "integer",
+                "type": "INTEGER"
+              },
+              {
+                "name": "float",
+                "dbName": "float",
+                "type": "FLOAT"
+              },
+              {
+                "name": "boolean",
+                "dbName": "boolean",
+                "type": "BOOLEAN"
+              },
+              {
+                "name": "timestamp",
+                "dbName": "timestamp",
+                "type": "TIMESTAMP"
+              }
+            ]
+          },
+          {
+            "dbName": "table2",
+            "export": true,
+            "tableId": "in.c-bucket.table2",
+            "incremental": true,
+            "items": [
+              {
+                "name": "string",
+                "dbName": "string",
+                "type": "STRING"
+              },
+              {
+                "name": "integer",
+                "dbName": "integer",
+                "type": "INTEGER"
+              },
+              {
+                "name": "float",
+                "dbName": "float",
+                "type": "FLOAT"
+              },
+              {
+                "name": "boolean",
+                "dbName": "boolean",
+                "type": "BOOLEAN"
+              },
+              {
+                "name": "timestamp",
+                "dbName": "timestamp",
+                "type": "TIMESTAMP"
+              }
+            ]
+          },
+          {
+            "dbName": "table3",
+            "export": false,
+            "tableId": "in.c-bucket.table3",
+            "items": [
+              {
+                "name": "string",
+                "dbName": "string",
+                "type": "STRING"
+              },
+              {
+                "name": "integer",
+                "dbName": "integer",
+                "type": "INTEGER"
+              },
+              {
+                "name": "float",
+                "dbName": "float",
+                "type": "FLOAT"
+              },
+              {
+                "name": "boolean",
+                "dbName": "boolean",
+                "type": "BOOLEAN"
+              },
+              {
+                "name": "timestamp",
+                "dbName": "timestamp",
+                "type": "TIMESTAMP"
+              }
+            ]
+          }
+        ]
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "source": "in.c-bucket.table1",
+              "destination": "in.c-bucket.table1.csv",
+              "columns": [
+                "string",
+                "integer",
+                "float",
+                "boolean",
+                "timestamp"
+              ]
+            },
+            {
+              "source": "in.c-bucket.table2",
+              "destination": "in.c-bucket.table2.csv",
+              "columns": [
+                "string",
+                "integer",
+                "float",
+                "boolean",
+                "timestamp"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "12_run_time_partitioning_and_clustering",
+    "description": "full load into a table with DAY time partitioning on the timestamp column, 30-day partition expiration (the test project is a BigQuery sandbox: under 60 days), required partition filter and clustering on the string column, location US -> exit 0",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "service_account": {
+          "#private_key": "DUMMY_PRIVATE_KEY",
+          "client_email": "vcr-dummy@example.com",
+          "token_uri": "https://oauth2.googleapis.com/token",
+          "project_id": "syrup-components"
+        },
+        "dataset": "wr_google_bigquery_v2_vcr",
+        "tables": [
+          {
+            "dbName": "partitioned_time",
+            "tableId": "in.c-bucket.table1",
+            "items": [
+              {
+                "name": "string",
+                "dbName": "string",
+                "type": "STRING"
+              },
+              {
+                "name": "integer",
+                "dbName": "integer",
+                "type": "INTEGER"
+              },
+              {
+                "name": "float",
+                "dbName": "float",
+                "type": "FLOAT"
+              },
+              {
+                "name": "boolean",
+                "dbName": "boolean",
+                "type": "BOOLEAN"
+              },
+              {
+                "name": "timestamp",
+                "dbName": "timestamp",
+                "type": "TIMESTAMP"
+              }
+            ],
+            "partitioning": "time",
+            "partitioning_granularity": "DAY",
+            "partitioning_column": "timestamp",
+            "partition_expiration_ms": 2592000000,
+            "require_partition_filter": true,
+            "clustering": true,
+            "clustering_columns": [
+              "string"
+            ]
+          }
+        ],
+        "location": "US"
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "source": "in.c-bucket.table1",
+              "destination": "in.c-bucket.table1.csv",
+              "columns": [
+                "string",
+                "integer",
+                "float",
+                "boolean",
+                "timestamp"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "13_run_range_partitioning",
+    "description": "full load into a table with integer range partitioning on the integer column -> exit 0",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "service_account": {
+          "#private_key": "DUMMY_PRIVATE_KEY",
+          "client_email": "vcr-dummy@example.com",
+          "token_uri": "https://oauth2.googleapis.com/token",
+          "project_id": "syrup-components"
+        },
+        "dataset": "wr_google_bigquery_v2_vcr",
+        "tables": [
+          {
+            "dbName": "partitioned_range",
+            "tableId": "in.c-bucket.table1",
+            "items": [
+              {
+                "name": "string",
+                "dbName": "string",
+                "type": "STRING"
+              },
+              {
+                "name": "integer",
+                "dbName": "integer",
+                "type": "INTEGER"
+              },
+              {
+                "name": "float",
+                "dbName": "float",
+                "type": "FLOAT"
+              },
+              {
+                "name": "boolean",
+                "dbName": "boolean",
+                "type": "BOOLEAN"
+              },
+              {
+                "name": "timestamp",
+                "dbName": "timestamp",
+                "type": "TIMESTAMP"
+              }
+            ],
+            "partitioning": "range",
+            "partitioning_column": "integer",
+            "partitioning_range_start": 0,
+            "partitioning_range_end": 1000000,
+            "partitioning_range_interval": 100000,
+            "require_partition_filter": false
+          }
+        ]
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "source": "in.c-bucket.table1",
+              "destination": "in.c-bucket.table1.csv",
+              "columns": [
+                "string",
+                "integer",
+                "float",
+                "boolean",
+                "timestamp"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "14_run_quoted_newlines",
+    "description": "full load of a CSV with a newline inside a quoted value -> load job DONE, exit 0",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "service_account": {
+          "#private_key": "DUMMY_PRIVATE_KEY",
+          "client_email": "vcr-dummy@example.com",
+          "token_uri": "https://oauth2.googleapis.com/token",
+          "project_id": "syrup-components"
+        },
+        "dataset": "wr_google_bigquery_v2_vcr",
+        "tables": [
+          {
+            "dbName": "newlines",
+            "tableId": "in.c-bucket.newlines",
+            "items": [
+              {
+                "name": "col1",
+                "dbName": "col1",
+                "type": "STRING"
+              },
+              {
+                "name": "col2",
+                "dbName": "col2",
+                "type": "INTEGER"
+              }
+            ]
+          }
+        ]
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "source": "in.c-bucket.newlines",
+              "destination": "in.c-bucket.newlines.csv",
+              "columns": [
+                "col1",
+                "col2"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "20_list_token_endpoint_error",
+    "description": "sync action list, token endpoint returns an error (wrong token_uri) -> must fail with 'Cannot connect to BigQuery', exit 1",
+    "config": {
+      "action": "list",
+      "parameters": {
+        "service_account": {
+          "#private_key": "DUMMY_PRIVATE_KEY",
+          "client_email": "vcr-dummy@example.com",
+          "token_uri": "https://oauth2.googleapis.com/token-does-not-exist",
+          "project_id": "syrup-components"
+        },
+        "dataset": "wr_google_bigquery_v2_vcr"
+      }
+    }
+  },
+  {
+    "name": "21_run_token_endpoint_error",
+    "description": "run, token endpoint returns an error (wrong token_uri) -> must fail with 'Cannot connect to BigQuery', exit 1",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "service_account": {
+          "#private_key": "DUMMY_PRIVATE_KEY",
+          "client_email": "vcr-dummy@example.com",
+          "token_uri": "https://oauth2.googleapis.com/token-does-not-exist",
+          "project_id": "syrup-components"
+        },
+        "dataset": "wr_google_bigquery_v2_vcr",
+        "tables": [
+          {
+            "dbName": "table1",
+            "export": true,
+            "tableId": "in.c-bucket.table1",
+            "items": [
+              {
+                "name": "string",
+                "dbName": "string",
+                "type": "STRING"
+              },
+              {
+                "name": "integer",
+                "dbName": "integer",
+                "type": "INTEGER"
+              },
+              {
+                "name": "float",
+                "dbName": "float",
+                "type": "FLOAT"
+              },
+              {
+                "name": "boolean",
+                "dbName": "boolean",
+                "type": "BOOLEAN"
+              },
+              {
+                "name": "timestamp",
+                "dbName": "timestamp",
+                "type": "TIMESTAMP"
+              }
+            ]
+          },
+          {
+            "dbName": "table2",
+            "export": true,
+            "tableId": "in.c-bucket.table2",
+            "incremental": true,
+            "items": [
+              {
+                "name": "string",
+                "dbName": "string",
+                "type": "STRING"
+              },
+              {
+                "name": "integer",
+                "dbName": "integer",
+                "type": "INTEGER"
+              },
+              {
+                "name": "float",
+                "dbName": "float",
+                "type": "FLOAT"
+              },
+              {
+                "name": "boolean",
+                "dbName": "boolean",
+                "type": "BOOLEAN"
+              },
+              {
+                "name": "timestamp",
+                "dbName": "timestamp",
+                "type": "TIMESTAMP"
+              }
+            ]
+          },
+          {
+            "dbName": "table3",
+            "export": false,
+            "tableId": "in.c-bucket.table3",
+            "items": [
+              {
+                "name": "string",
+                "dbName": "string",
+                "type": "STRING"
+              },
+              {
+                "name": "integer",
+                "dbName": "integer",
+                "type": "INTEGER"
+              },
+              {
+                "name": "float",
+                "dbName": "float",
+                "type": "FLOAT"
+              },
+              {
+                "name": "boolean",
+                "dbName": "boolean",
+                "type": "BOOLEAN"
+              },
+              {
+                "name": "timestamp",
+                "dbName": "timestamp",
+                "type": "TIMESTAMP"
+              }
+            ]
+          }
+        ]
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "source": "in.c-bucket.table1",
+              "destination": "in.c-bucket.table1.csv",
+              "columns": [
+                "string",
+                "integer",
+                "float",
+                "boolean",
+                "timestamp"
+              ]
+            },
+            {
+              "source": "in.c-bucket.table2",
+              "destination": "in.c-bucket.table2.csv",
+              "columns": [
+                "string",
+                "integer",
+                "float",
+                "boolean",
+                "timestamp"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "22_run_project_not_found",
+    "description": "run with a project the service account cannot see -> must fail with 'Project ... was not found', exit 1",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "service_account": {
+          "#private_key": "DUMMY_PRIVATE_KEY",
+          "client_email": "vcr-dummy@example.com",
+          "token_uri": "https://oauth2.googleapis.com/token",
+          "project_id": "syrup-components"
+        },
+        "dataset": "wr_google_bigquery_v2_vcr",
+        "tables": [
+          {
+            "dbName": "table1",
+            "export": true,
+            "tableId": "in.c-bucket.table1",
+            "items": [
+              {
+                "name": "string",
+                "dbName": "string",
+                "type": "STRING"
+              },
+              {
+                "name": "integer",
+                "dbName": "integer",
+                "type": "INTEGER"
+              },
+              {
+                "name": "float",
+                "dbName": "float",
+                "type": "FLOAT"
+              },
+              {
+                "name": "boolean",
+                "dbName": "boolean",
+                "type": "BOOLEAN"
+              },
+              {
+                "name": "timestamp",
+                "dbName": "timestamp",
+                "type": "TIMESTAMP"
+              }
+            ]
+          },
+          {
+            "dbName": "table2",
+            "export": true,
+            "tableId": "in.c-bucket.table2",
+            "incremental": true,
+            "items": [
+              {
+                "name": "string",
+                "dbName": "string",
+                "type": "STRING"
+              },
+              {
+                "name": "integer",
+                "dbName": "integer",
+                "type": "INTEGER"
+              },
+              {
+                "name": "float",
+                "dbName": "float",
+                "type": "FLOAT"
+              },
+              {
+                "name": "boolean",
+                "dbName": "boolean",
+                "type": "BOOLEAN"
+              },
+              {
+                "name": "timestamp",
+                "dbName": "timestamp",
+                "type": "TIMESTAMP"
+              }
+            ]
+          },
+          {
+            "dbName": "table3",
+            "export": false,
+            "tableId": "in.c-bucket.table3",
+            "items": [
+              {
+                "name": "string",
+                "dbName": "string",
+                "type": "STRING"
+              },
+              {
+                "name": "integer",
+                "dbName": "integer",
+                "type": "INTEGER"
+              },
+              {
+                "name": "float",
+                "dbName": "float",
+                "type": "FLOAT"
+              },
+              {
+                "name": "boolean",
+                "dbName": "boolean",
+                "type": "BOOLEAN"
+              },
+              {
+                "name": "timestamp",
+                "dbName": "timestamp",
+                "type": "TIMESTAMP"
+              }
+            ]
+          }
+        ],
+        "project": "vcr-project-does-not-exist"
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "source": "in.c-bucket.table1",
+              "destination": "in.c-bucket.table1.csv",
+              "columns": [
+                "string",
+                "integer",
+                "float",
+                "boolean",
+                "timestamp"
+              ]
+            },
+            {
+              "source": "in.c-bucket.table2",
+              "destination": "in.c-bucket.table2.csv",
+              "columns": [
+                "string",
+                "integer",
+                "float",
+                "boolean",
+                "timestamp"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "23_run_invalid_dataset_name",
+    "description": "run with a dataset name BigQuery rejects -> must fail with a user error, exit 1",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "service_account": {
+          "#private_key": "DUMMY_PRIVATE_KEY",
+          "client_email": "vcr-dummy@example.com",
+          "token_uri": "https://oauth2.googleapis.com/token",
+          "project_id": "syrup-components"
+        },
+        "dataset": "invalid dataset name!",
+        "tables": [
+          {
+            "dbName": "table1",
+            "export": true,
+            "tableId": "in.c-bucket.table1",
+            "items": [
+              {
+                "name": "string",
+                "dbName": "string",
+                "type": "STRING"
+              },
+              {
+                "name": "integer",
+                "dbName": "integer",
+                "type": "INTEGER"
+              },
+              {
+                "name": "float",
+                "dbName": "float",
+                "type": "FLOAT"
+              },
+              {
+                "name": "boolean",
+                "dbName": "boolean",
+                "type": "BOOLEAN"
+              },
+              {
+                "name": "timestamp",
+                "dbName": "timestamp",
+                "type": "TIMESTAMP"
+              }
+            ]
+          },
+          {
+            "dbName": "table2",
+            "export": true,
+            "tableId": "in.c-bucket.table2",
+            "incremental": true,
+            "items": [
+              {
+                "name": "string",
+                "dbName": "string",
+                "type": "STRING"
+              },
+              {
+                "name": "integer",
+                "dbName": "integer",
+                "type": "INTEGER"
+              },
+              {
+                "name": "float",
+                "dbName": "float",
+                "type": "FLOAT"
+              },
+              {
+                "name": "boolean",
+                "dbName": "boolean",
+                "type": "BOOLEAN"
+              },
+              {
+                "name": "timestamp",
+                "dbName": "timestamp",
+                "type": "TIMESTAMP"
+              }
+            ]
+          },
+          {
+            "dbName": "table3",
+            "export": false,
+            "tableId": "in.c-bucket.table3",
+            "items": [
+              {
+                "name": "string",
+                "dbName": "string",
+                "type": "STRING"
+              },
+              {
+                "name": "integer",
+                "dbName": "integer",
+                "type": "INTEGER"
+              },
+              {
+                "name": "float",
+                "dbName": "float",
+                "type": "FLOAT"
+              },
+              {
+                "name": "boolean",
+                "dbName": "boolean",
+                "type": "BOOLEAN"
+              },
+              {
+                "name": "timestamp",
+                "dbName": "timestamp",
+                "type": "TIMESTAMP"
+              }
+            ]
+          }
+        ]
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "source": "in.c-bucket.table1",
+              "destination": "in.c-bucket.table1.csv",
+              "columns": [
+                "string",
+                "integer",
+                "float",
+                "boolean",
+                "timestamp"
+              ]
+            },
+            {
+              "source": "in.c-bucket.table2",
+              "destination": "in.c-bucket.table2.csv",
+              "columns": [
+                "string",
+                "integer",
+                "float",
+                "boolean",
+                "timestamp"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "24_run_invalid_column_type",
+    "description": "run with a column type BigQuery does not know -> create table fails with 'Cannot create table', exit 1",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "service_account": {
+          "#private_key": "DUMMY_PRIVATE_KEY",
+          "client_email": "vcr-dummy@example.com",
+          "token_uri": "https://oauth2.googleapis.com/token",
+          "project_id": "syrup-components"
+        },
+        "dataset": "wr_google_bigquery_v2_vcr",
+        "tables": [
+          {
+            "dbName": "invalid_type",
+            "tableId": "in.c-bucket.table1",
+            "items": [
+              {
+                "name": "string",
+                "dbName": "string",
+                "type": "INVALID-DATATYPE"
+              },
+              {
+                "name": "integer",
+                "dbName": "integer",
+                "type": "INTEGER"
+              },
+              {
+                "name": "float",
+                "dbName": "float",
+                "type": "FLOAT"
+              },
+              {
+                "name": "boolean",
+                "dbName": "boolean",
+                "type": "BOOLEAN"
+              },
+              {
+                "name": "timestamp",
+                "dbName": "timestamp",
+                "type": "TIMESTAMP"
+              }
+            ]
+          }
+        ]
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "source": "in.c-bucket.table1",
+              "destination": "in.c-bucket.table1.csv",
+              "columns": [
+                "string",
+                "integer",
+                "float",
+                "boolean",
+                "timestamp"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "25_run_load_job_rejects_rows",
+    "description": "run where the CSV has text in an INTEGER column -> load job finishes with errors, must fail with 'Loading data into table ... failed', exit 1",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "service_account": {
+          "#private_key": "DUMMY_PRIVATE_KEY",
+          "client_email": "vcr-dummy@example.com",
+          "token_uri": "https://oauth2.googleapis.com/token",
+          "project_id": "syrup-components"
+        },
+        "dataset": "wr_google_bigquery_v2_vcr",
+        "tables": [
+          {
+            "dbName": "bad_types",
+            "tableId": "in.c-bucket.bad_types",
+            "items": [
+              {
+                "name": "col1",
+                "dbName": "col1",
+                "type": "INTEGER"
+              },
+              {
+                "name": "col2",
+                "dbName": "col2",
+                "type": "INTEGER"
+              }
+            ]
+          }
+        ]
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "source": "in.c-bucket.bad_types",
+              "destination": "in.c-bucket.bad_types.csv",
+              "columns": [
+                "col1",
+                "col2"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "26_run_csv_header_mismatch",
+    "description": "run where the configured column order differs from the CSV header -> must fail with 'Column order mismatch', exit 1",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "service_account": {
+          "#private_key": "DUMMY_PRIVATE_KEY",
+          "client_email": "vcr-dummy@example.com",
+          "token_uri": "https://oauth2.googleapis.com/token",
+          "project_id": "syrup-components"
+        },
+        "dataset": "wr_google_bigquery_v2_vcr",
+        "tables": [
+          {
+            "dbName": "header_mismatch",
+            "tableId": "in.c-bucket.table1",
+            "items": [
+              {
+                "name": "integer",
+                "dbName": "integer",
+                "type": "INTEGER"
+              },
+              {
+                "name": "string",
+                "dbName": "string",
+                "type": "STRING"
+              },
+              {
+                "name": "float",
+                "dbName": "float",
+                "type": "FLOAT"
+              },
+              {
+                "name": "boolean",
+                "dbName": "boolean",
+                "type": "BOOLEAN"
+              },
+              {
+                "name": "timestamp",
+                "dbName": "timestamp",
+                "type": "TIMESTAMP"
+              }
+            ]
+          }
+        ]
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "source": "in.c-bucket.table1",
+              "destination": "in.c-bucket.table1.csv",
+              "columns": [
+                "string",
+                "integer",
+                "float",
+                "boolean",
+                "timestamp"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "27_run_incremental_schema_mismatch",
+    "description": "incremental run into the existing table2 with a different first column name -> must fail with 'Column order mismatch' against BigQuery, exit 1",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "service_account": {
+          "#private_key": "DUMMY_PRIVATE_KEY",
+          "client_email": "vcr-dummy@example.com",
+          "token_uri": "https://oauth2.googleapis.com/token",
+          "project_id": "syrup-components"
+        },
+        "dataset": "wr_google_bigquery_v2_vcr",
+        "tables": [
+          {
+            "dbName": "table2",
+            "tableId": "in.c-bucket.table2",
+            "incremental": true,
+            "items": [
+              {
+                "name": "string",
+                "dbName": "renamed",
+                "type": "STRING"
+              },
+              {
+                "name": "integer",
+                "dbName": "integer",
+                "type": "INTEGER"
+              },
+              {
+                "name": "float",
+                "dbName": "float",
+                "type": "FLOAT"
+              },
+              {
+                "name": "boolean",
+                "dbName": "boolean",
+                "type": "BOOLEAN"
+              },
+              {
+                "name": "timestamp",
+                "dbName": "timestamp",
+                "type": "TIMESTAMP"
+              }
+            ]
+          }
+        ]
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "source": "in.c-bucket.table2",
+              "destination": "in.c-bucket.table2.csv",
+              "columns": [
+                "string",
+                "integer",
+                "float",
+                "boolean",
+                "timestamp"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "28_run_load_too_many_values",
+    "description": "one run: full load of a 2-column table, then an incremental load of a 3-column CSV into the same table -> the load job rejects the rows ('Too many values'), must fail with 'Loading data into table ... failed', exit 1",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "service_account": {
+          "#private_key": "DUMMY_PRIVATE_KEY",
+          "client_email": "vcr-dummy@example.com",
+          "token_uri": "https://oauth2.googleapis.com/token",
+          "project_id": "syrup-components"
+        },
+        "dataset": "wr_google_bigquery_v2_vcr",
+        "tables": [
+          {
+            "dbName": "too_many_values",
+            "tableId": "in.c-bucket.two_columns",
+            "items": [
+              {
+                "name": "col1",
+                "dbName": "col1",
+                "type": "STRING"
+              },
+              {
+                "name": "col2",
+                "dbName": "col2",
+                "type": "INTEGER"
+              }
+            ]
+          },
+          {
+            "dbName": "too_many_values",
+            "tableId": "in.c-bucket.three_columns",
+            "incremental": true,
+            "items": [
+              {
+                "name": "col1",
+                "dbName": "col1",
+                "type": "STRING"
+              },
+              {
+                "name": "col2",
+                "dbName": "col2",
+                "type": "INTEGER"
+              },
+              {
+                "name": "col3",
+                "dbName": "col3",
+                "type": "STRING"
+              }
+            ]
+          }
+        ]
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "source": "in.c-bucket.two_columns",
+              "destination": "in.c-bucket.two_columns.csv",
+              "columns": [
+                "col1",
+                "col2"
+              ]
+            },
+            {
+              "source": "in.c-bucket.three_columns",
+              "destination": "in.c-bucket.three_columns.csv",
+              "columns": [
+                "col1",
+                "col2",
+                "col3"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "29_run_load_missing_values",
+    "description": "one run: full load of a 3-column table, then an incremental load of a 2-column CSV into the same table -> the load job rejects the rows (only 2 columns), must fail with 'Loading data into table ... failed', exit 1",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "service_account": {
+          "#private_key": "DUMMY_PRIVATE_KEY",
+          "client_email": "vcr-dummy@example.com",
+          "token_uri": "https://oauth2.googleapis.com/token",
+          "project_id": "syrup-components"
+        },
+        "dataset": "wr_google_bigquery_v2_vcr",
+        "tables": [
+          {
+            "dbName": "missing_values",
+            "tableId": "in.c-bucket.three_columns",
+            "items": [
+              {
+                "name": "col1",
+                "dbName": "col1",
+                "type": "STRING"
+              },
+              {
+                "name": "col2",
+                "dbName": "col2",
+                "type": "INTEGER"
+              },
+              {
+                "name": "col3",
+                "dbName": "col3",
+                "type": "STRING"
+              }
+            ]
+          },
+          {
+            "dbName": "missing_values",
+            "tableId": "in.c-bucket.two_columns",
+            "incremental": true,
+            "items": [
+              {
+                "name": "col1",
+                "dbName": "col1",
+                "type": "STRING"
+              },
+              {
+                "name": "col2",
+                "dbName": "col2",
+                "type": "INTEGER"
+              }
+            ]
+          }
+        ]
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "source": "in.c-bucket.three_columns",
+              "destination": "in.c-bucket.three_columns.csv",
+              "columns": [
+                "col1",
+                "col2",
+                "col3"
+              ]
+            },
+            {
+              "source": "in.c-bucket.two_columns",
+              "destination": "in.c-bucket.two_columns.csv",
+              "columns": [
+                "col1",
+                "col2"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "30_run_invalid_table_name",
+    "description": "run with a table name BigQuery rejects -> must fail with a user error naming the table, exit 1",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "service_account": {
+          "#private_key": "DUMMY_PRIVATE_KEY",
+          "client_email": "vcr-dummy@example.com",
+          "token_uri": "https://oauth2.googleapis.com/token",
+          "project_id": "syrup-components"
+        },
+        "dataset": "wr_google_bigquery_v2_vcr",
+        "tables": [
+          {
+            "dbName": "invalid table name!",
+            "tableId": "in.c-bucket.two_columns",
+            "items": [
+              {
+                "name": "col1",
+                "dbName": "col1",
+                "type": "STRING"
+              },
+              {
+                "name": "col2",
+                "dbName": "col2",
+                "type": "INTEGER"
+              }
+            ]
+          }
+        ]
+      },
+      "storage": {
+        "input": {
+          "tables": [
+            {
+              "source": "in.c-bucket.two_columns",
+              "destination": "in.c-bucket.two_columns.csv",
+              "columns": [
+                "col1",
+                "col2"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+]
