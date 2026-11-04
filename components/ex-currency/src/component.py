@@ -8,12 +8,11 @@ platform's default bucket decides the destination (`in.c-keboola-ex-currency-<co
 import logging
 import sys
 
-import requests
-from kbcstorage.tables import Tables
 from keboola.component.base import ComponentBase, sync_action
 from keboola.component.exceptions import UserException
 
 from configuration import Configuration, SourceProject
+from storage_export import StorageExporter, TableNotFound
 
 logger = logging.getLogger(__name__)
 
@@ -33,9 +32,11 @@ DATA_SETS = {
     },
 }
 
-# Read by the keboola.datadirtest scaffolder when recording. keboola.vcr is a test-only dependency, absent from the
-# production image, so the import is guarded.
-try:
+# Read by keboola.datadirtest when it records or replays; it has imported keboola.vcr by then. keboola.vcr also
+# ships in the production image (a keboola-component dependency) but costs about 20 MB of the app's 100 MB, so a
+# normal run never imports it.
+VCR_SANITIZERS = []
+if "keboola.vcr" in sys.modules:
     from keboola.vcr import DefaultSanitizer, QueryParamSanitizer
 
     VCR_SANITIZERS = [
@@ -52,8 +53,6 @@ try:
         # signed download URLs of the exported file slices
         QueryParamSanitizer(parameters=["X-Amz-Credential", "X-Amz-Signature", "X-Amz-Security-Token"]),
     ]
-except ImportError:
-    VCR_SANITIZERS = []
 
 
 class Component(ComponentBase):
@@ -63,30 +62,22 @@ class Component(ComponentBase):
             raise UserException(f"Dataset {params.dataset} is not a known dataset.")
 
         logger.info("Getting dataset %s.", params.dataset)
+        source = SourceProject(**self.configuration.image_parameters)
         try:
-            # uncompressed like 1.1.1 did: Storage caches exports per option set, and the gzip and plain exports of
-            # the same snapshot can list their slices in a different order, which would reorder the output rows
-            self._tables().export_to_file(params.dataset, self.tables_out_path, is_gzip=False)
-        except requests.HTTPError as e:
-            if e.response is not None and e.response.status_code == 404:
-                raise UserException(f"Dataset {params.dataset} is not a known dataset.") from None
-            raise
+            StorageExporter(source.storage_url, source.storage_token).export_table(params.dataset, self.tables_out_path)
+        except TableNotFound:
+            raise UserException(f"Dataset {params.dataset} is not a known dataset.") from None
         logger.info("Dataset obtained.")
 
     @sync_action("list")
     def list_data_sets(self) -> dict:
         return {"datasets": {table_id: {"id": table_id, **data_set} for table_id, data_set in DATA_SETS.items()}}
 
-    def _tables(self) -> Tables:
-        source = SourceProject(**self.configuration.image_parameters)
-        return Tables(source.storage_url.rstrip("/"), source.storage_token)
-
 
 if __name__ == "__main__":
     try:
         Component().execute_action()
     except UserException as e:
-        # a problem the user can fix in the configuration: the message is shown to them
         logger.error(str(e))
         sys.exit(1)
     except Exception:

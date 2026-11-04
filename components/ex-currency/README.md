@@ -25,6 +25,14 @@ source table as it is; it matches byte for byte what the PHP version 1.1.1 wrote
 three tables, see keboola/components#135). The export is requested uncompressed, like 1.1.1 did: Storage caches
 exports per option set, and a compressed export of the same snapshot can list its slices in another order.
 
+## Memory
+
+The app runs with 100 MB. `src/storage_export.py` calls the Storage API with `requests` and streams the export
+slices from S3 one at a time with botocore, so the peak stays at about 73 MB whatever the table size (measured with
+a hard 100 MB container limit on all three tables). Do not switch to the full Storage client (`kbcstorage`): it
+imports the AWS, Azure and GCP SDKs (77 MB before any download) and downloads large slices in parallel threads,
+which is killed at 100 MB. Only S3 is supported, because both source projects live on AWS stacks.
+
 ## Sync action
 
 `list` returns the three data sets with their names and descriptions (the old curated-data listing, now fixed).

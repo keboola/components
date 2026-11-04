@@ -6,13 +6,13 @@
       "level": "INFO",
       "logger": "__main__",
       "message": "Getting dataset in.c-ex-currency.rates-usd.",
-      "timestamp": "2026-11-04T15:34:38.286Z"
+      "timestamp": "2026-11-04T15:48:49.475Z"
     },
     {
       "level": "INFO",
       "logger": "__main__",
       "message": "Dataset obtained.",
-      "timestamp": "2026-11-04T15:34:41.850Z"
+      "timestamp": "2026-11-04T15:48:52.705Z"
     }
   ]
 }

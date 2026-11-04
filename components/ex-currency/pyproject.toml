@@ -4,9 +4,10 @@ version = "0.0.0"  # not the release version: that lives in component.yml
 readme = "README.md"
 requires-python = "~=3.14.0"
 dependencies = [
-    "kbcstorage>=0.12.0",
+    "botocore>=1.43.123",
     "keboola-component>=1.10.0",
     "pydantic>=2.11.7",
+    "requests>=2.34.2",
 ]
 
 [dependency-groups]
