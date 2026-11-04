@@ -303,7 +303,7 @@
   },
   {
     "name": "12_run_time_partitioning_and_clustering",
-    "description": "full load into a table with DAY time partitioning on the timestamp column, partition expiration, required partition filter and clustering on the string column, location US -> exit 0",
+    "description": "full load into a table with DAY time partitioning on the timestamp column, 30-day partition expiration (the test project is a BigQuery sandbox: under 60 days), required partition filter and clustering on the string column, location US -> exit 0",
     "config": {
       "action": "run",
       "parameters": {
@@ -348,7 +348,7 @@
             "partitioning": "time",
             "partitioning_granularity": "DAY",
             "partitioning_column": "timestamp",
-            "partition_expiration_ms": 630720000000,
+            "partition_expiration_ms": 2592000000,
             "require_partition_filter": true,
             "clustering": true,
             "clustering_columns": [
