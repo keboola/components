@@ -15,6 +15,8 @@ use Symfony\Component\Process\Process;
 
 class ApplicationTest extends TestCase
 {
+    use GoogleVcrTrait;
+
     private array $config;
 
     private string $dataDir;

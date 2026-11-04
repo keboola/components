@@ -22,3 +22,58 @@ services:
       - ./data:/data
     mem_limit: 4000m
     mem_reservation: 4000m
+
+  # Recording proxy (keboola.vcr.proxy) for the tests. Replay (default) is offline and needs no secrets.
+  # Record: VCR_MODE=record with the OAuth secrets in the git-ignored .env. Config: tests/vcr.json.
+  vcr:
+    build:
+      context: tests
+      dockerfile_inline: |
+        FROM python:3.13-slim
+        ARG KEBOOLA_VCR_VERSION
+        RUN pip install --no-cache-dir "keboola.vcr[proxy]==$${KEBOOLA_VCR_VERSION}"
+      args:
+        KEBOOLA_VCR_VERSION: 0.9.2
+    command: python -m keboola.vcr.proxy --config /code/tests/vcr.json --confdir /vcr-ca
+    environment:
+      - VCR_MODE=${VCR_MODE:-replay}
+      - CLIENT_SECRET
+      - ACCESS_TOKEN
+      - REFRESH_TOKEN
+    volumes:
+      - ./tests:/code/tests
+      - vcr-ca:/vcr-ca
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8081/health')"]
+      interval: 2s
+      retries: 30
+
+  # Unit, in-process and datadir tests through the proxy: `docker compose run --rm tests-vcr`.
+  # The Storage configuration migration test is live-only (it needs KBC_TOKEN, not Google).
+  tests-vcr:
+    build: .
+    depends_on:
+      vcr:
+        condition: service_healthy
+    environment:
+      VCR_MODE: ${VCR_MODE:-replay}
+      VCR_CONTROL_URL: http://vcr:8081
+      HTTPS_PROXY: http://vcr:8080
+      HTTP_PROXY: http://vcr:8080
+      NO_PROXY: vcr,localhost,127.0.0.1
+      KBC_DATA_TYPE_SUPPORT: none
+      CLIENT_ID: 1025566943657-ehdolnub9s0d0lfcrbgm8kgl1oep5o63.apps.googleusercontent.com
+      VIEW_ID: "184062725"
+      KBC_URL: https://connection.keboola.com
+      KBC_COMPONENTID: keboola.ex-google-analytics-v4
+      # Replay only needs non-empty placeholders: the cassettes answer every request.
+      CLIENT_SECRET: ${CLIENT_SECRET:-dummy-client-secret}
+      ACCESS_TOKEN: ${ACCESS_TOKEN:-dummy-access-token}
+      REFRESH_TOKEN: ${REFRESH_TOKEN:-dummy-refresh-token}
+    volumes:
+      - ./tests:/code/tests
+      - vcr-ca:/vcr-ca:ro
+    command: sh -c "vendor/bin/vcr-trust-ca && composer tests"
+
+volumes:
+  vcr-ca: {}

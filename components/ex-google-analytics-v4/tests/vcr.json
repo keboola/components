@@ -1,0 +1,18 @@
+{
+  "$comment": "Recording proxy config (keboola.vcr.proxy). secret_env: values redacted and checked before a cassette is written; token endpoint answers are redacted by DefaultSanitizer. startDate/endDate: tests/data/config_properties.json and ClientTest use relative dates ('-3 months', 'now'), so the Data API request bodies change every day; the datadir cases use fixed dates. Account and property names in the Admin API and the old Management API can be people's names, and the Management API names the signed-in user; no test asserts them.",
+  "secret_env": ["CLIENT_SECRET", "ACCESS_TOKEN", "REFRESH_TOKEN"],
+  "sanitizers": [
+    {"class": "BodyFieldSanitizer", "fields": ["username", "email", "emailAddress"]},
+    {
+      "class": "BodyFieldSanitizer",
+      "fields": ["displayName"],
+      "urls": ["analyticsadmin.googleapis.com/*"]
+    },
+    {
+      "class": "BodyFieldSanitizer",
+      "fields": ["name", "websiteUrl"],
+      "urls": ["www.googleapis.com/analytics/v3/management/*"]
+    }
+  ],
+  "match": {"ignore_body_fields": ["startDate", "endDate"]}
+}

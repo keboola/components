@@ -10,6 +10,7 @@ use Keboola\Google\ClientBundle\Google\RestApi;
 use Keboola\GoogleAnalyticsExtractor\Configuration\Config;
 use Keboola\GoogleAnalyticsExtractor\Configuration\ConfigDefinition;
 use Keboola\GoogleAnalyticsExtractor\GoogleAnalytics\Client;
+use Keboola\GoogleAnalyticsExtractor\GoogleVcrTrait;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -18,6 +19,8 @@ use Symfony\Component\Finder\Finder;
 
 class ExtractorTest extends TestCase
 {
+    use GoogleVcrTrait;
+
     /** @phpcs:disable */
     private const NEXT_PAGE_TOKEN_1 = 'AOlqmtWnOMPDKi1Ja0CjfkpNKBiXwJHiqUfdBX5nXJ3MFvUquyKw8E48FLB_puDk_PuLNkPpNCzHsanY-HGO4hF16VB6mkkaHjXzoksmu93LS2bS2RO3FyUBxqmW2WA=';
     private const NEXT_PAGE_TOKEN_2 = 'b8pE9HJNvEv44XYxwVnl5GPAcrvqq-HbcfVH3XiSNf11zLrHa87o112Ucouj1g0MV1xFgnZSoxLXkzCIHFSjbfRYDWifQQa6IVYuN9YJ5bHVrjePOg%XEFpGfj7fhEBF';

@@ -6,9 +6,12 @@ namespace Keboola\GoogleAnalyticsExtractor\Functional;
 
 use Keboola\DatadirTests\DatadirTestCase;
 use Keboola\DatadirTests\DatadirTestSpecificationInterface;
+use Keboola\VcrTests\VcrDatadirTestTrait;
 
 class DatadirTest extends DatadirTestCase
 {
+    use VcrDatadirTestTrait;
+
     public function __construct(?string $name = null, array $data = [], string $dataName = '')
     {
         $credentialsData = [

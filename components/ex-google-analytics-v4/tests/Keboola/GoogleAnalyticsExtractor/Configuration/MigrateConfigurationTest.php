@@ -7,6 +7,7 @@ namespace Keboola\GoogleAnalyticsExtractor\Configuration;
 use Keboola\StorageApi\Client;
 use Keboola\StorageApi\Components;
 use Keboola\StorageApi\Options\Components\Configuration;
+use Keboola\VcrTests\VcrControlClient;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\TestCase;
 
@@ -16,6 +17,10 @@ class MigrateConfigurationTest extends TestCase
 
     protected function setUp(): void
     {
+        if (VcrControlClient::fromEnvironment() !== null) {
+            // Not recorded: it writes configurations to Keboola Storage (KBC_TOKEN), not to Google.
+            $this->markTestSkipped('Live-only: the configuration migration talks to Keboola Storage.');
+        }
         $this->client = new Client([
             'url' => (string) getenv('KBC_URL'),
             'token' => (string) getenv('KBC_TOKEN'),

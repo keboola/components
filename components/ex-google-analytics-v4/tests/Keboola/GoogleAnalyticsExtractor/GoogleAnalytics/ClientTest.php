@@ -6,6 +6,7 @@ namespace Keboola\GoogleAnalyticsExtractor\GoogleAnalytics;
 
 use GuzzleHttp\Exception\ClientException;
 use Keboola\Google\ClientBundle\Google\RestApi;
+use Keboola\GoogleAnalyticsExtractor\GoogleVcrTrait;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use PHPUnit\Framework\Assert;
@@ -14,6 +15,8 @@ use Psr\Log\NullLogger;
 
 class ClientTest extends TestCase
 {
+    use GoogleVcrTrait;
+
     protected Client $client;
 
     private Logger $logger;
