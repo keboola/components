@@ -61,6 +61,15 @@ The following environment variables have to be set:
 - KBC_TEST_BUCKET - Target bucket in the destination project
 - KBC_TEST_TOKEN - Token to the destination project (with write access to the target bucket)
 
+Without tokens, replay the recorded Storage API traffic of the AWS and Azure test stacks offline:
+
+```
+docker compose run --rm tests-vcr
+```
+
+To record again, put `KBC_TEST_TOKEN_AWS` and `KBC_TEST_TOKEN_AZURE` in the git-ignored `.env` and run
+`VCR_MODE=record docker compose run --rm tests-vcr` (see `docs/testing.md` in the monorepo).
+
 # Integration
 
 For information about deployment and integration with KBC, please refer to the [deployment section of developers documentation](https://developers.keboola.com/extend/component/deployment/)
