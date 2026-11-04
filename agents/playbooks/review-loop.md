@@ -16,8 +16,7 @@ churns the PR; dismissing a real one ships a bug. Each finding gets a verdict ba
 ## Authorization
 
 Invoking this playbook **is** the human's request to: commit and push to the PR branch **this session owns**; reply
-to review threads and PR comments; resolve a thread you answered; edit the PR description when it drifted; open a
-`triage` issue (search first) for each deferred finding.
+to review threads and PR comments; resolve a thread you answered; edit the PR description when it drifted.
 
 It does **not** authorize: merging or enabling auto-merge, `--admin`, force-push, editing someone else's branch,
 approving or requesting changes as a review verdict, a `version` change in a `component.yml`, touching secrets.
@@ -84,7 +83,7 @@ Read the file around `path:line` and `git diff origin/<base>...HEAD`; do not tak
 | Fix | Correct, in scope, safe for existing configurations | Change the code |
 | Already done | The code (or a later commit) already does it | Reply with the commit, resolve |
 | Rebut | Wrong about the code, or noise (see below) | Reply with evidence, resolve |
-| Defer | Real, but outside this PR | Reply, open a `triage` issue (search first), resolve |
+| Defer | Real, but outside this PR | Reply, list it as a follow-up in the final report, resolve |
 | Hand to human | Redesign, a question, an owner's trade-off | Reply with the ask and a recommendation; leave open |
 
 Judging rules:
@@ -170,5 +169,5 @@ secret value into a reply; claim a fix you did not run.
 
 To the human, short, no code names: PR link; rounds run and why the loop stopped; per outcome the count of Fix,
 Already done, Rebut, Defer, Hand to human; **every rebuttal with its one-line reason** so a wrong dismissal is
-easy to catch; follow-up issues opened; verify and CI state; each open *Hand to human* thread with the concern and
+easy to catch; follow-ups for the human's tracker; verify and CI state; each open *Hand to human* thread with the concern and
 your recommendation. End with: the merge is the human's.

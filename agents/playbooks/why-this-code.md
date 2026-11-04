@@ -10,7 +10,7 @@ Arguments: `$ARGUMENTS`. Code shows what it does, never why. The why sits in com
 it is incomplete. Existing configurations depend on odd-looking code ([AGENTS.md](../../AGENTS.md) rule 1), so
 delete or "fix" it only after you know what it is for.
 
-Read-only: change nothing, post nothing. If the answer belongs in a PR or an issue, the human asks for it.
+Read-only: change nothing, post nothing. If the answer belongs in a PR or a ticket, the human asks for it.
 Never put customer names, secrets or customer data into the answer; it may end up in a public PR.
 
 ## 1. Pin the target and the question
@@ -28,7 +28,7 @@ usually shows one import commit plus later changes. Work them out first.
 git blame -L <start>,<end> <file>
 git log -L <start>,<end>:<file> --format='%h %ad %s' -s      # edits of exactly these lines
 git log --follow --format='%h %ad %s' --date=short -- <file>
-git log -1 --format=%B <sha>                                  # PR number, issue reference
+git log -1 --format=%B <sha>                                  # PR number, ticket reference
 gh pr view <number> --json title,body,mergedAt,comments,reviews
 ```
 

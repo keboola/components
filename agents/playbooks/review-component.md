@@ -1,12 +1,12 @@
 ---
 name: review-component
-description: Read-only health review of one whole component on the judgment items `tools/component audit` cannot measure - architecture, error handling, secrets and logging, configuration model, output and state, sync actions, test quality, user docs. Produces one report with path:line findings and, on request, one triage issue per finding group. Use for "review component X", "is X healthy", "pre-release review of X".
-argument-hint: "<folder> [issues] [reviewer=standard]"
+description: Read-only health review of one whole component on the judgment items `tools/component audit` cannot measure - architecture, error handling, secrets and logging, configuration model, output and state, sync actions, test quality, user docs. Produces one report with path:line findings, grouped so each group can become one task. Use for "review component X", "is X healthy", "pre-release review of X".
+argument-hint: "<folder> [reviewer=standard]"
 ---
 
 # review-component: whole-component health on judgment items
 
-Arguments: `$ARGUMENTS`. `<folder>` is a folder under `components/`. `issues` also files the issues of step 4.
+Arguments: `$ARGUMENTS`. `<folder>` is a folder under `components/`.
 `reviewer` is the tier of the sub-agents (see `agents/README.md`).
 
 **Why.** `agents/roles/reviewer.md` judges one diff. A component that never changed in a PR, or that was moved here
@@ -15,8 +15,7 @@ Whatever a script can decide stays in `tools/component audit` (the ratchet); thi
 
 ## Authorization
 
-Read-only on code: no edits, commits or pushes, no job runs on the platform. Without `issues` it writes nothing
-outside the chat. With `issues` it creates `triage` issues (step 4) and nothing else.
+Read-only: no edits, commits or pushes, no job runs on the platform, nothing written outside the chat.
 
 ## 1. Prepare
 
@@ -102,13 +101,8 @@ findings grouped by theme, blockers first. Each: `path:line`, what is wrong, the
 sentence, severity. Drop what you could not confirm by opening the cited line; list guesses under *Unverified*.
 Never include secret values (write "a credential at path:line") or customer names. End with the total per severity.
 
-## 4. Issues (only with `issues`)
+## 4. Tasks
 
-One `triage` issue per finding group, not per finding; check for open duplicates first.
-
-```bash
-gh issue create --label triage --title "<folder>: <theme>" --body-file <file>
-```
-
-Body: the findings with `path:line` and scenario, why it matters to users of the component, one component only
-(one component per PR). Do not label `backlog`: the architect assesses it. Report the issue URLs.
+Group the findings so each group is one task for one component (one component per PR): theme, the findings with
+`path:line` and scenario, and why it matters to users of the component. The human puts the groups into their
+tracker or hands them to `ship-task` through `triage`.

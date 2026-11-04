@@ -1,6 +1,6 @@
 # Architecture
 
-The architect agent triages every issue against this page and the accepted ADRs. A change to these parts or their
+The architect agent triages every task against this page and the accepted ADRs. A change to these parts or their
 boundaries updates this page and comes with an ADR.
 
 ## Parts
@@ -11,7 +11,7 @@ boundaries updates this page and comes with an ADR.
 | Release metadata | Version, release kind, apps and vendors of a component | `components/<folder>/component.yml`, `CHANGELOG.md` | root CI | change `version` unless a human asks |
 | Component runner | Runs each component's own checks in its own container | `tools/component` | Docker, uv | impose one toolchain on all components |
 | Root CI (planned) | Build and test changed folders, test images, `ci-ok`, publish on version change | `.github/workflows/` | ECR, Developer Portal | publish from a branch other than `main` |
-| Agent workflow | Roles, playbooks, ship scripts, review bot, triage | `agents/`, `scripts/`, `.github/workflows/agent-review.yml`, `triage.yml` | GitHub | merge without required checks |
+| Agent workflow | Roles, playbooks (triage, ship-task, reviews), ship scripts | `agents/`, `scripts/` | GitHub, ticket trackers (read) | merge without the approval and required checks |
 | Migration record | Where each folder's code came from | `catalog.json` | — | change outside a migration |
 
 ## Data flow

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Pushes the worktree's branch (force-with-lease: the gate may have rebased it), opens the PR (or reuses the open
-# one) and runs scripts/merge-pr.sh, which waits for the checks, squash-merges and removes the worktree.
+# one) and, with SHIP_AUTOMERGE=1, runs scripts/merge-pr.sh, which waits for the checks, merges and removes the
+# worktree. With SHIP_AUTOMERGE=0 it stops at the open PR; run merge-pr.sh after the approval.
 # Run ship-gate.sh first. Exits with merge-pr's code.
 #
 # Usage: scripts/ship-pr.sh <worktree> <title> <body-file>
@@ -30,7 +31,7 @@ else
 fi
 
 if [[ ${SHIP_AUTOMERGE:-1} != 1 ]]; then
-  echo "SHIP_AUTOMERGE=0: PR #$pr is open for a human to merge"
+  echo "SHIP_AUTOMERGE=0: PR #$pr is open; after the approval run scripts/merge-pr.sh $pr <worktree>"
   exit 0
 fi
 

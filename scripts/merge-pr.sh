@@ -46,13 +46,14 @@ branch=$(gh pr view "$pr" --json headRefName --jq .headRefName)
 base=$(gh pr view "$pr" --json baseRefName --jq .baseRefName)
 queue=$(gh api "repos/{owner}/{repo}/rules/branches/$base" --jq 'any(.[]; .type == "merge_queue")' 2>/dev/null || echo false)
 if [[ $queue == true ]]; then
-  # The merge queue owns the strategy and the commit message; gh only enqueues the PR. Required checks run again
-  # on the merged result. Auto-merge set before the approval did not enqueue the PR (unverified why), so it needs
-  # an approval first, then a stale auto-merge is cleared and a fresh `gh pr merge` enqueues.
+  # The merge queue owns the strategy and the commit message; we only enqueue the PR. Required checks run again
+  # on the merged result. Auto-merge set before the approval did not enqueue the PR (unverified why), and on
+  # 2026-11-04 a plain `gh pr merge` exited without enqueueing either, so the PR is enqueued with the GraphQL
+  # `enqueuePullRequest` mutation after the approval; `gh pr merge` is only the fallback.
   read -r decision auto < <(gh pr view "$pr" --json reviewDecision,autoMergeRequest \
-    --jq '[.reviewDecision, (.autoMergeRequest != null)] | @tsv')
+    --jq '[(.reviewDecision // "" | if . == "" then "NONE" else . end), (.autoMergeRequest != null)] | @tsv')
   if [[ $decision != APPROVED ]]; then
-    echo "PR $pr: waiting for a human approval (review decision: ${decision:-none}); auto-merge not turned on" >&2
+    echo "PR $pr: waiting for an approval (review decision: ${decision:-none}); auto-merge not turned on" >&2
     exit 1
   fi
   if [[ $auto == true ]]; then
@@ -60,7 +61,12 @@ if [[ $queue == true ]]; then
     gh pr merge "$pr" --disable-auto
   fi
   echo "PR $pr: approved, enqueueing in the merge queue"
-  gh pr merge "$pr" || echo "gh pr merge exited non-zero; checking the PR state" >&2
+  pr_id=$(gh pr view "$pr" --json id --jq .id)
+  if ! gh api graphql -f query='mutation($id: ID!) { enqueuePullRequest(input: {pullRequestId: $id}) {
+      mergeQueueEntry { position } } }' -f id="$pr_id" --jq '"queued at position \(.data.enqueuePullRequest.mergeQueueEntry.position)"'; then
+    echo "enqueuePullRequest failed; trying gh pr merge" >&2
+    gh pr merge "$pr" || echo "gh pr merge exited non-zero; checking the PR state" >&2
+  fi
   tries=$(( ${SHIP_MERGE_WAIT_MIN:-60} * 6 ))
 else
   # The squash body is the branch's commit messages without co-author trailers.

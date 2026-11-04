@@ -1,6 +1,6 @@
 ---
 name: worker
-description: Implements one slice of a backlog issue inside a git worktree prepared by the ship-issue playbook. Commits locally on the slice branch, never pushes or merges.
+description: Implements one slice of a triaged task inside a git worktree prepared by the ship-task playbook. Commits locally on the slice branch, never pushes or merges.
 model: sonnet
 tools: Read, Edit, Write, Bash, Grep, Glob
 ---

@@ -33,13 +33,15 @@ which change: [testing](docs/testing.md).
 
 ## Contribute
 
-1. Open an issue with the `triage` label. Work starts on issues labelled `backlog` ([workflow](docs/workflow.md)).
+1. Work comes from the team's Linear or Jira tickets. Each task is triaged before anyone builds it
+   ([workflow](docs/workflow.md)).
 2. Change one component per pull request and add a line under `## Unreleased` in its `CHANGELOG.md`.
 3. Keep existing configurations working: no breaking changes to configuration, output tables, state or sync
    actions.
 4. Never commit secrets or customer data, also not in tests, recordings or logs.
 
-Every pull request needs one approval and merges through the merge queue. A release happens only on request
+Every pull request needs one approval (the PR reviewer bot, or a human when the bot does not approve) and merges
+through the merge queue. A release happens only on request
 ([release](docs/release.md)).
 
 ## Documentation

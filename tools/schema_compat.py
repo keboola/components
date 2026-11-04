@@ -11,8 +11,8 @@ Findings (output is `<folder>: <finding>`, a row schema adds `(row)`):
   removed enum value <v> of <key>  an `enum` entry is gone
   removed <file>                   the schema file is deleted
 
-A deliberate break needs a line in tools/compat.allow: `<folder-glob> <key-glob> #<issue>`, where the issue is
-the one in which a human decided it (label `needs-decision`). `*` matches anything. A line without an issue is an error.
+A deliberate break needs a line in tools/compat.allow: `<folder-glob> <key-glob> <decision>`, where the decision is
+the ticket (key or URL) or PR (URL) in which a human decided it. `*` matches anything. A line without it is an error.
 Exit 0 clean, 1 findings, 2 error (git failure, unreadable or invalid JSON). Never prints a schema value except enum entries.
 """
 
@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 SCHEMA_RX = re.compile(r"^components/([^/]+)/component_config/(configSchema|configRowSchema)\.json$")
-ISSUE_RX = re.compile(r"^#\d+$|^https://github\.com/[\w.-]+/[\w.-]+/issues/\d+$")
+DECISION_RX = re.compile(r"^[A-Z][A-Z0-9]+-\d+$|^#\d+$|^https://\S+$")
 
 
 class GateError(Exception):
@@ -111,7 +111,7 @@ def compare(old, new, key=""):
 
 
 def load_allow(root):
-    """[(folder-glob, key-glob, issue)] from tools/compat.allow. A line without an issue is an error."""
+    """[(folder-glob, key-glob, decision)] from tools/compat.allow. A line without a decision is an error."""
     path = root / "tools" / "compat.allow"
     allowed = []
     if not path.is_file():
@@ -125,8 +125,8 @@ def load_allow(root):
         if not line or line.startswith("#"):
             continue
         parts = line.split()
-        if len(parts) != 3 or not ISSUE_RX.match(parts[2]):
-            raise GateError(f"tools/compat.allow:{n}: expected `<folder-glob> <key-glob> #<issue>`")
+        if len(parts) != 3 or not DECISION_RX.match(parts[2]):
+            raise GateError(f"tools/compat.allow:{n}: expected `<folder-glob> <key-glob> <ticket key | URL>`")
         allowed.append(tuple(parts))
     return allowed
 
@@ -201,7 +201,7 @@ def _run(root, base, folders):
     if problems:
         print(
             f"compat FAILED: {problems} breaking schema change(s). Saved configurations keep their keys "
-            "(docs/config-ui.md). Add a new optional key instead, or get a human decision in an issue and "
+            "(docs/config-ui.md). Add a new optional key instead, or get a human decision (ticket or PR) and "
             "list it in tools/compat.allow.",
             file=sys.stderr,
         )

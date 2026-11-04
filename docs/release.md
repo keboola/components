@@ -1,8 +1,7 @@
 # Release model
 
 Status: `component.yml`, PR-only `main`, the merge queue and the release environments are active.
-The root CI (`ci-ok`), test images, the publish job, the rollback workflow and the drift check are **planned**
-(see the open issues). Until a component's CI moves here, its old repo still deploys it.
+The root CI (`ci-ok`), test images, the publish job and the drift check are **planned**. Until a component's CI moves here, its old repo still deploys it.
 
 Same idea as the Airbyte connector monorepo: each component carries its own version in its folder, and a merge to
 `main` publishes only the components whose version changed. No git tags, no GitHub Releases. The Dev Portal shows
@@ -46,7 +45,7 @@ per app and pick `environment: release-<vendor>`, so a folder serving both vendo
 |---|---|
 | Direct push to `main`, force push, branch deletion | Org ruleset `keboola` (PR required) |
 | Two PRs land conflicting changes or the same version | Merge queue: checks run again on the merged result |
-| An agent releases without a human | **Open:** only the org rule of one approval, which the review bot can also give |
+| An agent releases without a human | **Open:** only the org rule of one approval, which the PR reviewer bot can also give |
 | Code changed without a CHANGELOG line | Required check `ci-ok` (planned) |
 | Version not semver, or not higher than the live Dev Portal tag of every app | `ci-ok` compares against the live Dev Portal (planned) |
 | A version is published twice | Publish job re-checks ECR and the live tag right before it pushes; one publish per component at a time (planned). ECR tags are mutable, so this check is the only block |
@@ -55,5 +54,5 @@ per app and pick `environment: release-<vendor>`, so a folder serving both vendo
 | Old repo deploys over the monorepo | The old repo is archived when its component's CI moves here |
 | A test tag becomes the default | Only the `main` publish job creates semver tags |
 
-A bad release is fixed forward with a new version, or with the rollback workflow (runs only from `main`, planned).
-A version number is never reused.
+A bad release is fixed forward with a new version, or rolled back in the Developer Portal (*Versions and revert*
+on the app's page; the staged rollout waves follow it). A version number is never reused.
