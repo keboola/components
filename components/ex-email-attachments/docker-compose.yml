@@ -30,3 +30,60 @@ services:
       - "EMAIL_DOMAIN=${DEV_EMAIL_DOMAIN}"
       - "REGION=${DEV_REGION}"
       - "S3_BUCKET=${DEV_S3_BUCKET}"
+
+  # Recording proxy (keboola.vcr.proxy) for the tests. Replay (default) is offline and needs no secrets.
+  # Record: VCR_MODE=record with AWS_SECRET_ACCESS_KEY in the environment. Config: tests/vcr.json.
+  vcr:
+    build:
+      context: tests
+      dockerfile_inline: |
+        FROM python:3.13-slim
+        ARG KEBOOLA_VCR_VERSION
+        RUN pip install --no-cache-dir "keboola.vcr[proxy]==$${KEBOOLA_VCR_VERSION}"
+      args:
+        KEBOOLA_VCR_VERSION: 0.9.1
+    command: python -m keboola.vcr.proxy --config /code/tests/vcr.json --confdir /vcr-ca
+    environment:
+      - VCR_MODE=${VCR_MODE:-replay}
+      - AWS_SECRET_ACCESS_KEY
+    volumes:
+      - ./tests:/code/tests
+      - vcr-ca:/vcr-ca
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8081/health')"]
+      interval: 2s
+      retries: 30
+
+  # Lint and tests through the proxy: `docker compose run --rm tests-vcr`
+  tests-vcr:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      vcr:
+        condition: service_healthy
+    # The test account's non-secret names (AWS_ACCESS_KEY_ID, REGION, S3_BUCKET, DYNAMO_TABLE, EMAIL_DOMAIN) are in
+    # the recorded URLs and bodies, so replay needs the same values: the record run writes this file next to the
+    # cassettes (.github/workflows/ex-email-attachments.yml).
+    env_file:
+      - path: tests/vcr-replay.env
+        required: false
+    environment:
+      VCR_MODE: ${VCR_MODE:-replay}
+      VCR_CONTROL_URL: http://vcr:8081
+      HTTPS_PROXY: http://vcr:8080
+      HTTP_PROXY: http://vcr:8080
+      NO_PROXY: vcr,localhost,127.0.0.1
+      # Replay only needs a non-empty placeholder: the cassettes answer every request.
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-dummy-aws-secret}
+    volumes:
+      - ./tests:/code/tests
+      - vcr-ca:/vcr-ca:ro
+    # phpstan is left out: phpstan.neon ignores an error that phpstan 0.9 no longer reports, so it fails on main too
+    command: >-
+      sh -c "vendor/bin/vcr-trust-ca
+      && vendor/bin/phpcs --standard=psr2 -n --ignore=vendor --extensions=php .
+      && vendor/bin/phpunit"
+
+volumes:
+  vcr-ca: {}

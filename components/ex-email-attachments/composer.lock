@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a5b0da94875a9f8ff6ecef79c5f4b61a",
+    "content-hash": "a686f682186f190632b8949b02a8fe66",
     "packages": [
         {
             "name": "aws/aws-sdk-php",
@@ -1201,6 +1201,76 @@
                 "versions"
             ],
             "time": "2018-06-13T13:22:40+00:00"
+        },
+        {
+            "name": "keboola/php-vcr-tests",
+            "version": "0.2.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/keboola/php-vcr-tests.git",
+                "reference": "9a667b31d81f8533fe7b92936beb2f466ff07982"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/keboola/php-vcr-tests/zipball/9a667b31d81f8533fe7b92936beb2f466ff07982",
+                "reference": "9a667b31d81f8533fe7b92936beb2f466ff07982",
+                "shasum": ""
+            },
+            "require": {
+                "ext-json": "*",
+                "php": ">=7.2"
+            },
+            "require-dev": {
+                "keboola/datadir-tests": "^5.2 || ^6.0",
+                "phpunit/phpunit": "^9.6 || ^10.5 || ^11.0",
+                "symfony/process": "^5.4 || ^6.0 || ^7.0"
+            },
+            "suggest": {
+                "keboola/datadir-tests": "VcrDatadirTestTrait hooks into AbstractDatadirTestCase (5.x and 6.x)"
+            },
+            "bin": [
+                "bin/vcr-trust-ca"
+            ],
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Keboola\\VcrTests\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Keboola\\VcrTests\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "lint": [
+                    "find src tests -name '*.php' -print0 | xargs -0 -n1 php -l"
+                ],
+                "tests": [
+                    "phpunit"
+                ],
+                "ci": [
+                    "@composer validate --strict",
+                    "@lint",
+                    "@tests"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Record and replay the HTTP traffic of datadir tests through the keboola.vcr recording proxy",
+            "keywords": [
+                "datadir-tests",
+                "keboola",
+                "mitmproxy",
+                "testing",
+                "vcr"
+            ],
+            "support": {
+                "source": "https://github.com/keboola/php-vcr-tests/tree/0.2.1",
+                "issues": "https://github.com/keboola/php-vcr-tests/issues"
+            },
+            "time": "2026-11-04T20:49:56+00:00"
         },
         {
             "name": "myclabs/deep-copy",
@@ -3429,5 +3499,6 @@
     "platform": {
         "php": "~7.2"
     },
-    "platform-dev": []
+    "platform-dev": [],
+    "plugin-api-version": "1.1.0"
 }

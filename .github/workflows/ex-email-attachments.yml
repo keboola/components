@@ -1,0 +1,101 @@
+# ex-email-attachments tests. Pull requests replay the recorded S3 and DynamoDB traffic offline (no secrets, no
+# network). The live and record modes, started by hand (Actions > ex-email-attachments > Run workflow), use the
+# GitHub environment ci-ex-email-attachments: secret AWS_SECRET_ACCESS_KEY, and the non-secret names of the test
+# stack (AWS_ACCESS_KEY_ID, REGION, S3_BUCKET, DYNAMO_TABLE, EMAIL_DOMAIN) as variables. Record mode uploads the
+# sanitized cassettes and tests/vcr-replay.env (those names, which replay needs) as an artifact; commit both after
+# the cassette check and the validator review.
+name: ex-email-attachments
+on:
+  pull_request:
+    paths:
+      - components/ex-email-attachments/**
+      - .github/workflows/ex-email-attachments.yml
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: replay (offline), live (old live test suite) or record (new cassettes as an artifact)
+        type: choice
+        options: [replay, live, record]
+        default: replay
+  workflow_call:
+    inputs:
+      mode:
+        type: string
+        default: replay
+permissions:
+  contents: read
+concurrency:
+  group: ex-email-attachments-${{ github.ref }}-${{ inputs.mode || 'replay' }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: components/ex-email-attachments
+jobs:
+  replay:
+    if: (inputs.mode || 'replay') == 'replay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker compose build --quiet
+      - name: Lint and tests, replayed offline
+        run: |
+          # no route out: every answer must come from a cassette
+          printf 'networks:\n  default:\n    internal: true\n' > "$RUNNER_TEMP/offline.yml"
+          docker compose -f docker-compose.yml -f "$RUNNER_TEMP/offline.yml" run --rm tests-vcr
+      - name: Replay left the cassettes unchanged
+        run: git diff --exit-code -- tests/
+
+  live:
+    if: inputs.mode == 'live' || inputs.mode == 'record'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ci-ex-email-attachments
+    env:
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ vars.AWS_ACCESS_KEY_ID }}
+      REGION: ${{ vars.REGION }}
+      S3_BUCKET: ${{ vars.S3_BUCKET }}
+      DYNAMO_TABLE: ${{ vars.DYNAMO_TABLE }}
+      EMAIL_DOMAIN: ${{ vars.EMAIL_DOMAIN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Live tests
+        if: inputs.mode == 'live'
+        run: |
+          # the compose stack with VCR_CONTROL_URL unset would still proxy; run the plain image instead
+          docker build -q -t ex-email-attachments .
+          docker run --rm -e AWS_SECRET_ACCESS_KEY -e AWS_ACCESS_KEY_ID -e REGION -e S3_BUCKET -e DYNAMO_TABLE \
+            -e EMAIL_DOMAIN ex-email-attachments ./vendor/bin/phpunit
+      - name: Record cassettes through the proxy
+        if: inputs.mode == 'record'
+        run: |
+          rm -rf tests/Keboola/ExEmailAttachments/Functional/cassettes
+          for name in AWS_ACCESS_KEY_ID REGION S3_BUCKET DYNAMO_TABLE EMAIL_DOMAIN; do
+            printf '%s=%s\n' "$name" "$(printenv "$name")"
+          done > tests/vcr-replay.env
+          docker compose build --quiet
+          VCR_MODE=record docker compose run --rm tests-vcr
+      - name: No secret value in the recordings
+        id: leak
+        if: always() && inputs.mode == 'record'
+        run: |
+          # values are only compared, never printed
+          for name in AWS_SECRET_ACCESS_KEY; do
+            value=$(printenv "$name")
+            if [ -n "$value" ] && grep -rqF -e "$value" tests/; then
+              echo "::error::the value of $name is in tests/ after recording; no artifact is uploaded"
+              exit 1
+            fi
+          done
+      - name: Upload sanitized cassettes
+        if: always() && inputs.mode == 'record' && steps.leak.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ex-email-attachments-cassettes
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            components/ex-email-attachments/tests/Keboola/ExEmailAttachments/Functional/cassettes/
+            components/ex-email-attachments/tests/vcr-replay.env

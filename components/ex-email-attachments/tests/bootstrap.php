@@ -19,3 +19,4 @@ defined('S3_BUCKET')
 || define('S3_BUCKET', getenv('S3_BUCKET') ? getenv('S3_BUCKET') : null);
 
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/vcr-deterministic.php';

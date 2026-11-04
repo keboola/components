@@ -10,11 +10,16 @@ namespace Keboola\ExEmailAttachments\Tests\Functional;
 use Aws\DynamoDb\DynamoDbClient;
 use Aws\S3\S3Client;
 use Aws\Ses\SesClient;
+use Keboola\ExEmailAttachments\Tests\Vcr\Sequence;
 use Keboola\Temp\Temp;
+use Keboola\VcrTests\VcrTestCaseTrait;
 use Symfony\Component\Filesystem\Filesystem;
 
 abstract class AbstractTest extends \PHPUnit\Framework\TestCase
 {
+    // One cassette per test in cassettes/<Class>/<method>.json, including the set-up and tear-down clean-up
+    use VcrTestCaseTrait;
+
     protected $project;
     protected $outputPath;
     /** @var DynamoDbClient */
@@ -30,6 +35,8 @@ abstract class AbstractTest extends \PHPUnit\Framework\TestCase
     protected function setUp()
     {
         parent::setUp();
+        // the same ids in every run of this test (tests/vcr-deterministic.php; no effect on live runs)
+        Sequence::reset();
         $this->dynamo = new DynamoDbClient([
             'credentials'=> [
                 'key' => AWS_ACCESS_KEY_ID,

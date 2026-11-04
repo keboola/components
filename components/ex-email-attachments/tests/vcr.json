@@ -1,0 +1,17 @@
+{
+  "$comment": "Recording proxy config (keboola.vcr.proxy). AWS S3 and DynamoDB with an IAM key pair: the secret key signs requests and is never sent, secret_env makes sure it is in no cassette. RunTest reads the object's time from the S3 HEAD answer's Last-Modified header. S3 SignatureDoesNotMatch errors echo the signed request.",
+  "secret_env": ["AWS_SECRET_ACCESS_KEY"],
+  "sanitizers": [
+    {"class": "DefaultSanitizer", "additional_safe_headers": ["last-modified", "etag"]},
+    {
+      "class": "BodyPatternSanitizer",
+      "patterns": [
+        ["<SignatureProvided>[^<]*</SignatureProvided>", "<SignatureProvided>REDACTED</SignatureProvided>"],
+        ["<StringToSign>[^<]*</StringToSign>", "<StringToSign>REDACTED</StringToSign>"],
+        ["<StringToSignBytes>[^<]*</StringToSignBytes>", "<StringToSignBytes>REDACTED</StringToSignBytes>"],
+        ["<CanonicalRequest>[^<]*</CanonicalRequest>", "<CanonicalRequest>REDACTED</CanonicalRequest>"],
+        ["<CanonicalRequestBytes>[^<]*</CanonicalRequestBytes>", "<CanonicalRequestBytes>REDACTED</CanonicalRequestBytes>"]
+      ]
+    }
+  ]
+}
