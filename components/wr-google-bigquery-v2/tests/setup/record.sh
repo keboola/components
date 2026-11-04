@@ -42,3 +42,22 @@ scaffold tests/setup/configs.json --secrets "$SECRETS"
 scaffold tests/setup/configs_offline.json --no-record
 copy_manifests
 scaffold tests/setup/configs_offline.json
+
+# Cases where Google rejects the credentials: a well-formed key of a service account that does not exist. The key is
+# generated here for this run only and thrown away; it gives access to nothing.
+REJECTED_SECRETS="$(mktemp)"
+trap 'rm -f "$REDACT_FILE" "$REJECTED_SECRETS"' EXIT
+python - "$REJECTED_SECRETS" <<'PY'
+import json
+import sys
+
+import rsa
+
+key = rsa.newkeys(2048)[1].save_pkcs1().decode()
+secrets = {"parameters": {"service_account": {"#private_key": key, "client_email": "vcr-dummy@example.com"}}}
+with open(sys.argv[1], "w") as f:
+    json.dump(secrets, f)
+PY
+scaffold tests/setup/configs_rejected_key.json --no-record
+copy_manifests
+scaffold tests/setup/configs_rejected_key.json --secrets "$REJECTED_SECRETS"

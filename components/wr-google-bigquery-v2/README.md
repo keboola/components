@@ -20,8 +20,9 @@ these recordings, with no credentials and no BigQuery calls:
 docker compose run --rm test
 ```
 
-The cases are defined in `tests/setup/configs.json` (cases that call BigQuery) and
-`tests/setup/configs_offline.json` (cases that fail before any call). To record again, delete the case folders in
+The cases are defined in `tests/setup/configs.json` (cases that call BigQuery),
+`tests/setup/configs_offline.json` (cases that fail before any call) and `tests/setup/configs_rejected_key.json`
+(Google rejects the service account; recorded with a throwaway key). To record again, delete the case folders in
 `tests/functional/` and run `tests/setup/record.sh <secrets.json>` in the component image, with
 `{"parameters": {"service_account": {"#private_key": "...", "client_email": "..."}}}` in `secrets.json`. The
 recorded cases use the dataset `wr_google_bigquery_v2_vcr`: drop it before you record. Check the recordings with
