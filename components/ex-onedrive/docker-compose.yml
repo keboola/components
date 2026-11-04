@@ -13,7 +13,7 @@ services:
      - TEST_SHAREPOINT_SITE
 
   # Recording proxy (keboola.vcr.proxy) for the datadir tests. Replay (default) is offline and needs no secrets.
-  # Record: VCR_MODE=record with the OAUTH_* secrets in the environment. Config: tests/vcr.json.
+  # Record: VCR_MODE=record with the OAUTH_* secrets in the git-ignored .env (see .env.dist). Config: tests/vcr.json.
   vcr:
     build:
       context: tests

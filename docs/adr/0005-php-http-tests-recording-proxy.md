@@ -25,9 +25,10 @@ toolchain) also argue against changing component code only to make it testable.
   cassette of each case (`<case>/source/data/cassettes/requests.json`) and stops it after the component ran.
 - Per folder: `tests/vcr.json` declares the secret env vars and the sanitizers; `docker-compose.yml` adds the `vcr`
   and `tests-vcr` services. `src/` and `Dockerfile` do not change.
-- Pull requests replay offline with no secrets. Live tests and re-recording run only by hand
-  (`workflow_dispatch`), with the folder's GitHub environment `ci-<folder>`. Recording sanitizes inside the job and
-  uploads only the cassettes. No scheduled live runs.
+- Pull requests replay offline with no secrets. A developer with credentials records locally in the folder's
+  compose stack. Where the credentials exist only as GitHub environment secrets (`ci-<folder>`, a migration
+  leftover), a `workflow_dispatch` job records instead, sanitizes inside the job and uploads only the cassettes.
+  Live tests run only by hand; no scheduled live runs.
 
 ## Considered and rejected
 
@@ -53,5 +54,6 @@ toolchain) also argue against changing component code only to make it testable.
   pins a CA needs a test-side workaround); the proxy does not freeze time, so date-dependent requests need pinned
   test configs; binary bodies are stored as they are, without sanitizing.
 - Database components (Snowflake, Redshift, Teradata) are not HTTP and stay on live tests run by hand.
+- A platform debug job cannot be recorded: the platform runs only the component image, without the proxy.
 - Follow-ups: release keboola.vcr and php-vcr-tests and pin those versions; move the per-folder workflow into the
   unified component CI; extend `tools/component cassettes` to scan `tests/datadir/*/expected/`.

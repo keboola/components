@@ -104,10 +104,27 @@ starts and stops the cassette of each case. The component's `src/` and `Dockerfi
 | Proxy and test services | `vcr` and `tests-vcr` in the folder's `docker-compose.yml` |
 | CI | `.github/workflows/<folder>.yml`: pull requests replay offline; `live` and `record` only by hand |
 
-Replay locally with `docker compose run --rm tests-vcr`. **Record in CI, never locally with copied secrets:** run
-the folder's workflow with `mode: record`. It uses the folder's GitHub environment `ci-<folder>`, sanitizes inside
-the job, fails if a secret value is still in `tests/`, and uploads only the cassettes as an artifact. Download it,
-run `tools/component cassettes <folder>` and the `component-developer:vcr-cassette-validator` agent, then commit.
+Everything runs in the folder's Docker Compose stack: the component's own image (its PHP version and extensions)
+and the proxy next to it. Python VCR records in-process, so it needs neither the proxy nor a trusted CA.
+
+```bash
+docker compose run --rm tests-vcr                    # replay: offline, no secrets (also what CI runs)
+VCR_MODE=record docker compose run --rm tests-vcr    # record: credentials in the folder's git-ignored .env
+```
+
+**Record locally** when you hold the credentials: put them in the folder's `.env` (names in `.env.dist`), run record
+mode, then `tools/component cassettes <folder>` and the `component-developer:vcr-cassette-validator` agent, then
+commit. The proxy refuses to write a cassette that still holds a value of a `secret_env` variable. To redo one case,
+delete its cassette and add `--filter 'testDatadir@<case>'` to the phpunit command.
+
+**Record in CI** only when the credentials exist just as secrets of the GitHub environment `ci-<folder>` (copied
+there during the migration, unreadable to anyone): run the folder's workflow with `mode: record`. It sanitizes inside
+the job, fails if a secret value is still in `tests/`, and uploads only the cassettes as an artifact. Check them as
+above before you commit.
+
+**Not supported: recording a platform debug job.** The proxy is a second container, and a platform job runs only the
+component image. A failed job cannot become a PHP regression test yet (Python components can: `record_debug_run`).
+
 Test set-up that calls the API from the PHPUnit process (fixture uploads) runs outside any case and is not recorded:
 make it read a committed snapshot in replay (ex-onedrive: `tests/fixtures/vcr-fixtures-catalog.json`).
 The proxy does not freeze time: a request that carries today's date will not match on replay.

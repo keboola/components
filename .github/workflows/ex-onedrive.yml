@@ -1,7 +1,8 @@
 # ex-onedrive tests. Pull requests replay the recorded HTTP traffic offline (no secrets, no network).
-# Live tests and re-recording run only when started by hand (Actions > ex-onedrive > Run workflow), with the
-# credentials of the GitHub environment ci-ex-onedrive. Record mode uploads only sanitized cassettes as an artifact;
-# commit them after the cassette check and the validator review (docs/testing.md, "PHP components").
+# Record locally first (docs/testing.md, "PHP components"). This workflow's live and record modes, started by hand
+# (Actions > ex-onedrive > Run workflow), use the credentials of the GitHub environment ci-ex-onedrive, for when they
+# exist nowhere else. Record mode uploads only sanitized cassettes as an artifact; commit them after the cassette
+# check and the validator review.
 name: ex-onedrive
 on:
   pull_request:

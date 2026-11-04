@@ -36,7 +36,7 @@ Work in `components/<folder>/` and in its own toolchain; run the commands below 
   (`docs/testing.md`, *Writing tests*).
 - Cassettes already exist (`tests/functional/*/source/data/cassettes/`): skip to step 8 and check them.
 - A PHP component with datadir tests: follow `docs/testing.md`, *PHP components: the recording proxy*, instead of
-  steps 2 to 7 (sanitizers go in `tests/vcr.json`, recording runs in the folder's CI workflow). Steps 8 and 9 apply.
+  steps 2 to 7 (sanitizers go in `tests/vcr.json`, recording runs in the folder's compose stack). Steps 8 and 9 apply.
 - Any other stack: stop and report.
 
 ## 2. Coverage matrix
