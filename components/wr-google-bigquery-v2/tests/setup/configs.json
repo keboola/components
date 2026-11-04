@@ -7,7 +7,7 @@
       "parameters": {
         "service_account": {
           "#private_key": "DUMMY_PRIVATE_KEY",
-          "client_email": "vcr-dummy@vcr-dummy.iam.gserviceaccount.com",
+          "client_email": "vcr-dummy@example.com",
           "token_uri": "https://oauth2.googleapis.com/token",
           "project_id": "syrup-components"
         },
@@ -23,7 +23,7 @@
       "parameters": {
         "service_account": {
           "#private_key": "DUMMY_PRIVATE_KEY",
-          "client_email": "vcr-dummy@vcr-dummy.iam.gserviceaccount.com",
+          "client_email": "vcr-dummy@example.com",
           "token_uri": "https://oauth2.googleapis.com/token",
           "project_id": "syrup-components"
         },
@@ -166,7 +166,7 @@
       "parameters": {
         "service_account": {
           "#private_key": "DUMMY_PRIVATE_KEY",
-          "client_email": "vcr-dummy@vcr-dummy.iam.gserviceaccount.com",
+          "client_email": "vcr-dummy@example.com",
           "token_uri": "https://oauth2.googleapis.com/token",
           "project_id": "syrup-components"
         },
@@ -309,7 +309,7 @@
       "parameters": {
         "service_account": {
           "#private_key": "DUMMY_PRIVATE_KEY",
-          "client_email": "vcr-dummy@vcr-dummy.iam.gserviceaccount.com",
+          "client_email": "vcr-dummy@example.com",
           "token_uri": "https://oauth2.googleapis.com/token",
           "project_id": "syrup-components"
         },
@@ -385,7 +385,7 @@
       "parameters": {
         "service_account": {
           "#private_key": "DUMMY_PRIVATE_KEY",
-          "client_email": "vcr-dummy@vcr-dummy.iam.gserviceaccount.com",
+          "client_email": "vcr-dummy@example.com",
           "token_uri": "https://oauth2.googleapis.com/token",
           "project_id": "syrup-components"
         },
@@ -457,7 +457,7 @@
       "parameters": {
         "service_account": {
           "#private_key": "DUMMY_PRIVATE_KEY",
-          "client_email": "vcr-dummy@vcr-dummy.iam.gserviceaccount.com",
+          "client_email": "vcr-dummy@example.com",
           "token_uri": "https://oauth2.googleapis.com/token",
           "project_id": "syrup-components"
         },
@@ -505,7 +505,7 @@
       "parameters": {
         "service_account": {
           "#private_key": "DUMMY_PRIVATE_KEY",
-          "client_email": "vcr-dummy@vcr-dummy.iam.gserviceaccount.com",
+          "client_email": "vcr-dummy@example.com",
           "token_uri": "https://oauth2.googleapis.com/token-does-not-exist",
           "project_id": "syrup-components"
         },
@@ -521,7 +521,7 @@
       "parameters": {
         "service_account": {
           "#private_key": "DUMMY_PRIVATE_KEY",
-          "client_email": "vcr-dummy@vcr-dummy.iam.gserviceaccount.com",
+          "client_email": "vcr-dummy@example.com",
           "token_uri": "https://oauth2.googleapis.com/token-does-not-exist",
           "project_id": "syrup-components"
         },
@@ -664,7 +664,7 @@
       "parameters": {
         "service_account": {
           "#private_key": "DUMMY_PRIVATE_KEY",
-          "client_email": "vcr-dummy@vcr-dummy.iam.gserviceaccount.com",
+          "client_email": "vcr-dummy@example.com",
           "token_uri": "https://oauth2.googleapis.com/token",
           "project_id": "syrup-components"
         },
@@ -808,7 +808,7 @@
       "parameters": {
         "service_account": {
           "#private_key": "DUMMY_PRIVATE_KEY",
-          "client_email": "vcr-dummy@vcr-dummy.iam.gserviceaccount.com",
+          "client_email": "vcr-dummy@example.com",
           "token_uri": "https://oauth2.googleapis.com/token",
           "project_id": "syrup-components"
         },
@@ -951,7 +951,7 @@
       "parameters": {
         "service_account": {
           "#private_key": "DUMMY_PRIVATE_KEY",
-          "client_email": "vcr-dummy@vcr-dummy.iam.gserviceaccount.com",
+          "client_email": "vcr-dummy@example.com",
           "token_uri": "https://oauth2.googleapis.com/token",
           "project_id": "syrup-components"
         },
@@ -1017,7 +1017,7 @@
       "parameters": {
         "service_account": {
           "#private_key": "DUMMY_PRIVATE_KEY",
-          "client_email": "vcr-dummy@vcr-dummy.iam.gserviceaccount.com",
+          "client_email": "vcr-dummy@example.com",
           "token_uri": "https://oauth2.googleapis.com/token",
           "project_id": "syrup-components"
         },
@@ -1065,7 +1065,7 @@
       "parameters": {
         "service_account": {
           "#private_key": "DUMMY_PRIVATE_KEY",
-          "client_email": "vcr-dummy@vcr-dummy.iam.gserviceaccount.com",
+          "client_email": "vcr-dummy@example.com",
           "token_uri": "https://oauth2.googleapis.com/token",
           "project_id": "syrup-components"
         },
@@ -1131,7 +1131,7 @@
       "parameters": {
         "service_account": {
           "#private_key": "DUMMY_PRIVATE_KEY",
-          "client_email": "vcr-dummy@vcr-dummy.iam.gserviceaccount.com",
+          "client_email": "vcr-dummy@example.com",
           "token_uri": "https://oauth2.googleapis.com/token",
           "project_id": "syrup-components"
         },
