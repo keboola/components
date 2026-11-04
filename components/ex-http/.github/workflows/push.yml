@@ -2,9 +2,9 @@ name: GitHub Actions
 on: [ push ]
 env:
   APP_IMAGE: keboola/ex-http
-  KBC_TEST_PROJECT_URL: "https://connection.keboola.com/admin/projects/4264/extractors"
-  KBC_APP_TEST_CONFIG_WITH_SAVE_AS_HTTP: "352048931"
-  KBC_APP_TEST_CONFIG_WITHOUT_SAVE_AS_HTTPS: "352048478"
+  KBC_TEST_PROJECT_URL: "https://connection.keboola.com/admin/projects/2703/extractors"
+  KBC_APP_TEST_CONFIG_WITH_SAVE_AS_HTTP: "01m6h56qkpacps50a3gn22r4fj"
+  KBC_APP_TEST_CONFIG_WITHOUT_SAVE_AS_HTTPS: "01m6h56rcbgtnk8xzkqhsnnes2"
   KBC_DEVELOPERPORTAL_VENDOR: "keboola"
   KBC_DEVELOPERPORTAL_APP: "keboola.ex-http"
   KBC_DEVELOPERPORTAL_USERNAME: "keboola+ex_http_ci"
