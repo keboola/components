@@ -1,0 +1,128 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.0.0",
+    "recorded_at": "2026-11-04T11:32:01.394583+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 4
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "client_id=REDACTED&client_secret=REDACTED&grant_type=refresh_token&refresh_token=REDACTED",
+        "headers": {
+          "Content-Length": [
+            "1595"
+          ],
+          "content-type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      },
+      "response": {
+        "body": {
+          "string": "{\"token_type\": \"Bearer\", \"scope\": \"Files.Read Files.Read.All Files.ReadWrite.All Sites.Read.All Sites.ReadWrite.All User.Read profile openid email\", \"expires_in\": 4402, \"ext_expires_in\": 4402, \"access_token\": \"REDACTED\", \"refresh_token\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "4518"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/sites?search=&$select=id,name"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#sites(id,name)\", \"value\": [{\"id\": \"keboolads.sharepoint.com,8e2c989d-d19d-462b-9116-9d353d95a329,1aaa9c48-2935-42e8-b4a3-355212c45b26\", \"name\": \"REDACTED\"}, {\"id\": \"keboolads.sharepoint.com,7df65f25-e443-4c7e-afe4-840d1bf749cb,b130e309-f526-447f-aee1-ab0687e478ee\", \"name\": \"REDACTED\"}, {\"id\": \"keboolads.sharepoint.com,58f94c9d-635b-4eef-ace9-1ec830f356bf,ae51f9ec-e9d5-4bb4-a47f-a68204387a38\", \"name\": \"REDACTED\"}, {\"id\": \"keboolads.sharepoint.com,792c0c78-cb86-4b0e-ae31-b07b6262fcbf,99ba3443-1e88-4cd9-8273-cc6f3648214d\", \"name\": \"REDACTED\"}, {\"id\": \"keboolads.sharepoint.com,9f9ceb60-b339-41df-904e-10123161e76d,f0aaae27-2190-44e9-a959-d93aa80ed637\", \"name\": \"REDACTED\"}, {\"id\": \"keboolads.sharepoint.com,a8aa4639-7c1b-45ee-ba4d-045bf1c40941,cde4d18c-6433-4fac-a5af-2e1a7672afb1\", \"name\": \"REDACTED\"}, {\"id\": \"keboolads.sharepoint.com,dcf08dde-958d-4f98-a3e9-a8677f23eb62,c986c347-250e-48a3-9a06-b9490ccdf638\", \"name\": \"REDACTED\"}, {\"id\": \"keboolads.sharepoint.com,bfe51431-ce47-4b6f-ac27-844acd3cb417,bb15ffd4-3311-4b13-9560-41e8bcae266b\", \"name\": \"REDACTED\"}, {\"id\": \"keboolads.sharepoint.com,8e2c989d-d19d-462b-9116-9d353d95a329,f1cb2627-6890-4381-9214-9183641a6b9e\", \"name\": \"REDACTED\"}, {\"id\": \"keboolads.sharepoint.com,1b351343-6a13-4747-b7bc-e86861e4cd83,2dccce9e-98aa-4efa-b344-6575a74dc8ff\", \"name\": \"REDACTED\"}, {\"id\": \"keboolads.sharepoint.com,8dce445c-43d4-4707-80af-129302896a24,a565c3c9-f85e-4868-8124-b353d437ce3d\", \"name\": \"REDACTED\"}, {\"id\": \"keboolads.sharepoint.com,001ef71f-c53b-432e-8d9a-37e6428c0574,57f0dda0-a841-4378-b507-7faf61231919\", \"name\": \"REDACTED\"}, {\"id\": \"keboolads.sharepoint.com,792c0c78-cb86-4b0e-ae31-b07b6262fcbf,ec153d8f-41a8-4f41-aa8a-7e0f20c627c5\", \"name\": \"REDACTED\"}, {\"id\": \"keboolads.sharepoint.com,e03a4c0f-5b20-41d0-b0f8-de204bcb2df0,61de17a9-531d-4246-9a8b-0800ce8f4b88\", \"name\": \"REDACTED\"}, {\"id\": \"keboolads.sharepoint.com,485e6a7a-0ff8-4077-843e-38ffc3b1a973,f0aaae27-2190-44e9-a959-d93aa80ed637\", \"name\": \"REDACTED\"}, {\"id\": \"keboolads.sharepoint.com,cb940941-8e6a-4d31-acff-e88a038c2279,997aeee0-a06b-4d73-9e99-72baffe545a1\", \"name\": \"REDACTED\"}, {\"id\": \"keboolads.sharepoint.com,67d665e0-9290-4ef9-9f1e-18761e4ae9d9,2d09b64e-2294-45ac-ac6e-028f91a238a3\", \"name\": \"REDACTED\"}]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"requests\": [{\"id\": \"1\", \"method\": \"GET\", \"url\": \"/sites/keboolads.sharepoint.com/drives?$select=id,name\"}]}",
+        "headers": {
+          "Content-Length": [
+            "106"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://graph.microsoft.com/v1.0/$batch"
+      },
+      "response": {
+        "body": {
+          "string": "{\"responses\": [{\"id\": \"1\", \"status\": 200, \"headers\": {\"Cache-Control\": \"no-store, no-cache\", \"SPLogId\": \"16884ba2-90cb-9000-d67d-55cfe2dbc937\", \"OData-Version\": \"4.0\", \"Content-Type\": \"application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8\"}, \"body\": {\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#drives(id,name)\", \"value\": [{\"id\": \"b!OUaqqBt87kW6TQRb8cQJQYzR5M0zZKxPpa8uGnZyr7FzBMQka-rwT4yGWSk35ml2\", \"name\": \"Documents\"}]}}]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"requests\": [{\"id\": \"1\", \"method\": \"GET\", \"url\": \"/me/drive/root/search(q='')?$select=id%2Cname%2Cfile%2CparentReference&$top=50\"}, {\"id\": \"2\", \"method\": \"GET\", \"url\": \"/me/drive/sharedWithMe?$select=id%2Cname%2Cfile%2CparentReference&$top=50\"}, {\"id\": \"3\", \"method\": \"GET\", \"url\": \"/drives/b%21OUaqqBt87kW6TQRb8cQJQYzR5M0zZKxPpa8uGnZyr7FzBMQka-rwT4yGWSk35ml2/search(q='')?$top=50\"}]}",
+        "headers": {
+          "Content-Length": [
+            "377"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://graph.microsoft.com/v1.0/$batch"
+      },
+      "response": {
+        "body": {
+          "string": "{\"responses\": [{\"id\": \"3\", \"status\": 200, \"headers\": {\"Cache-Control\": \"no-store, no-cache\", \"X-SearchPlatform\": \"Substrate\", \"SPLogId\": \"16884ba2-60f3-9000-d67d-5142140c86c6\", \"OData-Version\": \"4.0\", \"Content-Type\": \"application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8\"}, \"body\": {\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#Collection(microsoft.graph.driveItem)\", \"value\": []}}, {\"id\": \"2\", \"status\": 200, \"headers\": {\"Cache-Control\": \"no-store, no-cache\", \"SPLogId\": \"16884ba2-30f4-9000-d67d-52c5a1352c7c\", \"OData-Version\": \"4.0\", \"Content-Type\": \"application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8\"}, \"body\": {\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#Collection(microsoft.graph.driveItem)\", \"value\": [{\"id\": \"01LDZWTJECKMMKD5454JF2FTHLYLSJ3HQ5\", \"name\": \"movie_data.xlsx\", \"file\": {\"mimeType\": \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\", \"hashes\": {}}}]}}, {\"id\": \"1\", \"status\": 200, \"headers\": {\"Cache-Control\": \"no-store, no-cache\", \"X-SearchPlatform\": \"Substrate\", \"SPLogId\": \"16884ba2-a0f4-9000-d67d-5f1e7dfb8ce8\", \"OData-Version\": \"4.0\", \"Content-Type\": \"application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8\"}, \"body\": {\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#Collection(microsoft.graph.driveItem)\", \"@odata.nextLink\": \"https://graph.microsoft.com/v1.0/me/drive/root/search(q='')?$select=id%2cname%2cfile%2cparentReference&$top=50&$skiptoken=REDACTED\", \"value\": [{\"id\": \"01F73JPFTJNAOVL25CMZAYCIBZCN6VSRAK\", \"name\": \"tmp\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFX74TRFWIUHNVGJIV27J6FBQ2QN\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFU457DRTGSWJFCIZTONWY4J7BWU\", \"name\": \"one_sheet.xlsx\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFVT5FGRZM4RFZDJV7HMXKYGKTBJ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}, \"file\": {\"mimeType\": \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\", \"hashes\": {}}}, {\"id\": \"01F73JPFS67I3AMEVWMBDY7B7BAAQDCR72\", \"name\": \"tmp_6ae8f88be1d38.xlsx\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFTJNAOVL25CMZAYCIBZCN6VSRAK\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}, \"file\": {\"mimeType\": \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\", \"hashes\": {}}}, {\"id\": \"01F73JPFUBASRFVGOUT5GJI4NXFWBOZ5RL\", \"name\": \"empty.xlsx\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFVT5FGRZM4RFZDJV7HMXKYGKTBJ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}, \"file\": {\"mimeType\": \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\", \"hashes\": {}}}, {\"id\": \"01F73JPFU3K43N5FWE7JC3YDVTRKJFKB35\", \"name\": \"tmp_6ae8f88054f75.xlsx\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFTJNAOVL25CMZAYCIBZCN6VSRAK\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}, \"file\": {\"mimeType\": \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\", \"hashes\": {}}}, {\"id\": \"01F73JPFSJNHYP3HE7A5AYVJIWWMKLQZZK\", \"name\": \"empty.xlsx\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFU5GG5PZ4VIWZCITVHEBTIECMFV\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}, \"file\": {\"mimeType\": \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\", \"hashes\": {}}}, {\"id\": \"01F73JPFSDGWWTDCA4KVH2YWR3ZK4K2AXO\", \"name\": \"tmp_6ae8f89509cd9.xlsx\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFTJNAOVL25CMZAYCIBZCN6VSRAK\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}, \"file\": {\"mimeType\": \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\", \"hashes\": {}}}, {\"id\": \"01F73JPFUAXQNDWH3AANHKKR43RVT2HEUI\", \"name\": \"Attachments\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFV6Y2GOVW7725BZO354PWSELRRZ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFWOZ2QVOGAL6ZBKIQLSJMXDMXTO\", \"name\": \"test-one-drive-ex\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFV6Y2GOVW7725BZO354PWSELRRZ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFUOQUWPDLV7DRB3UCGBA6QOZD3W\", \"name\": \"pbi_refresh_trigger_test\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFV6Y2GOVW7725BZO354PWSELRRZ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFRAUXY2RGEJXJH3OZMMWNUGXDVI\", \"name\": \"extractor-test\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFV6Y2GOVW7725BZO354PWSELRRZ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFT3DGUKZIBYZJA2VRUGAPFSGXCR\", \"name\": \"folder\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFWOZ2QVOGAL6ZBKIQLSJMXDMXTO\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFQ736VFJL734NGIJ3BU44BO3OVC\", \"name\": \"folder space\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFWOZ2QVOGAL6ZBKIQLSJMXDMXTO\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFXIF52TI74M5FCLP67QAP7DUUVQ\", \"name\": \"Apps\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFV6Y2GOVW7725BZO354PWSELRRZ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFRWNBZBDWBNSNHKASDHGC3FPF2M\", \"name\": \"TestBatchingFolder\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFV6Y2GOVW7725BZO354PWSELRRZ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFWLA465TYML3RBJ57NNIHSKOGY3\", \"name\": \"subfoldertest\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFRAUXY2RGEJXJH3OZMMWNUGXDVI\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFS5CYXBROMNBVDLKQXQFEE222NT\", \"name\": \"MFExport278\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFV6Y2GOVW7725BZO354PWSELRRZ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFXI4CO3AKX4JFFZKCFFYHGXHLCS\", \"name\": \"wildcard_in_path\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFRAUXY2RGEJXJH3OZMMWNUGXDVI\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFVR6AE6D3WHZZFZMSJCA6ANW2RU\", \"name\": \"test_folder\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFRWNBZBDWBNSNHKASDHGC3FPF2M\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFWI77JMDOS5NBE3ESQDHRQA3NLT\", \"name\": \"subfolder\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFQ736VFJL734NGIJ3BU44BO3OVC\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFXH2ZFRSIHCVVF3WVVYBFW2QDXV\", \"name\": \"subfolder\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFT3DGUKZIBYZJA2VRUGAPFSGXCR\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFRQCIGHPA33FZB2DNY5CLKPSISL\", \"name\": \"dummy2\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFWI77JMDOS5NBE3ESQDHRQA3NLT\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFQNLPW4DPW7WBE2WGL656ZOEWP2\", \"name\": \"dummy\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFXH2ZFRSIHCVVF3WVVYBFW2QDXV\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFSR2QHF6BZ5QVC3SSLOVM3DPKQD\", \"name\": \"dummy\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFWI77JMDOS5NBE3ESQDHRQA3NLT\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFSOMSSVAKVO4JHKAULYBABTHGVR\", \"name\": \"dummy2\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFXH2ZFRSIHCVVF3WVVYBFW2QDXV\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFQDGK5MMH5DXFDJ3Z4T3TNWALW2\", \"name\": \"example\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFV6Y2GOVW7725BZO354PWSELRRZ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFVD276MYEHVFVDJFTP6AAQO5457\", \"name\": \"manual_test\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFV6Y2GOVW7725BZO354PWSELRRZ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFTD7KUNFKMAHBGJB64M2MQT77OG\", \"name\": \"sites\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFV6Y2GOVW7725BZO354PWSELRRZ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFTQVW2V2ZOH2JG3OJCID5SOUAWF\", \"name\": \"2021_08_10\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFXI4CO3AKX4JFFZKCFFYHGXHLCS\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFRPICG3SMV7URGLVIBWDXTSGAYA\", \"name\": \"2023_01_01\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFXI4CO3AKX4JFFZKCFFYHGXHLCS\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFURVRBZSB5MKRGLSMRQ2HWQMWWF\", \"name\": \"2022_05_30\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFXI4CO3AKX4JFFZKCFFYHGXHLCS\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFREKGJREWDT2JB25IUAPBUGU5FR\", \"name\": \"2022_02_08\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFXI4CO3AKX4JFFZKCFFYHGXHLCS\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFW6O25JRUSWPFBLPQMCKHFAJBNM\", \"name\": \"2022_01_01\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFXI4CO3AKX4JFFZKCFFYHGXHLCS\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFUD4L7B6PGFFVB3NRXWXXZNYQ5N\", \"name\": \"2022_01_21\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFXI4CO3AKX4JFFZKCFFYHGXHLCS\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFRGGIA364HOLVHICNBPCZNVU3BI\", \"name\": \"only_header.xlsx\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFVT5FGRZM4RFZDJV7HMXKYGKTBJ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}, \"file\": {\"mimeType\": \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\", \"hashes\": {}}}, {\"id\": \"01F73JPFRDKTCJO6A3WVGY7U7N4AXS4NUG\", \"name\": \"oauth-test-keboola\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFV6Y2GOVW7725BZO354PWSELRRZ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFUIVFPBBQTG3RELPHMYY7DE42AH\", \"name\": \"wr-manual\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFV6Y2GOVW7725BZO354PWSELRRZ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFX74TRFWIUHNVGJIV27J6FBQ2QN\", \"name\": \"__wr-onedrive-test-folder\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFV6Y2GOVW7725BZO354PWSELRRZ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFWQZ5QYV7SL6ZAKCX5FEUL775YD\", \"name\": \"__ex-onedrive-test-folder\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFV6Y2GOVW7725BZO354PWSELRRZ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFW7FD6WVT2GQZGKZTPW2LK63BP4\", \"name\": \"only_one_column.xlsx\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFVT5FGRZM4RFZDJV7HMXKYGKTBJ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}, \"file\": {\"mimeType\": \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\", \"hashes\": {}}}, {\"id\": \"01F73JPFT6SBQQGYF4NBELXJGCV5CTAMYJ\", \"name\": \"hidden_sheet.xlsx\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFVT5FGRZM4RFZDJV7HMXKYGKTBJ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}, \"file\": {\"mimeType\": \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\", \"hashes\": {}}}, {\"id\": \"01F73JPFTM5AVSIPNFERDKFWNCIMPBJGL3\", \"name\": \"only_header.xlsx\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFU5GG5PZ4VIWZCITVHEBTIECMFV\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}, \"file\": {\"mimeType\": \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\", \"hashes\": {}}}, {\"id\": \"01F73JPFUOZNAPXUXQ3JB3LQ234LY4JODE\", \"name\": \"sample_xlsx\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFVR6AE6D3WHZZFZMSJCA6ANW2RU\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFQKBVQ2HBB22JDY2IU27TFVWE3N\", \"name\": \"100\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFUOZNAPXUXQ3JB3LQ234LY4JODE\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFRG2Y6RHVDFDVHIH4MR37AUGVSA\", \"name\": \"10\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFUOZNAPXUXQ3JB3LQ234LY4JODE\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFVZ6SHNAKUWUBCKYD53JYZ4AGPC\", \"name\": \"csv_type.csv\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFVKD73S6CKBUNEISROZPDWW6NOC\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}, \"file\": {\"mimeType\": \"application/vnd.ms-excel\", \"hashes\": {}}}, {\"id\": \"01F73JPFQ4LORJTMUN6VHLYV63CXA2LRQF\", \"name\": \"test_sub_folder\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFVR6AE6D3WHZZFZMSJCA6ANW2RU\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}}, {\"id\": \"01F73JPFU5MELIMSCGANFZSBP6WJCISFB7\", \"name\": \"table_offset.xlsx\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFVT5FGRZM4RFZDJV7HMXKYGKTBJ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}, \"file\": {\"mimeType\": \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\", \"hashes\": {}}}, {\"id\": \"01F73JPFW2Z7L7TKBFXBBIGVJONFA7QLZQ\", \"name\": \"many_sheets.xlsx\", \"parentReference\": {\"driveType\": \"business\", \"driveId\": \"b!VwuTTx8zH0K8LA_nWHseXMA6tCoLZfBFqUWl-jHMe544whmnJ4wEQqKFuTyQF52r\", \"id\": \"01F73JPFVT5FGRZM4RFZDJV7HMXKYGKTBJ\", \"siteId\": \"4f930b57-331f-421f-bc2c-0fe7587b1e5c\"}, \"file\": {\"mimeType\": \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\", \"hashes\": {}}}]}}]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

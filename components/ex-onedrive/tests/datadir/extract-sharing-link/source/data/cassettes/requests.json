@@ -1,0 +1,206 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.0.0",
+    "recorded_at": "2026-11-04T11:31:11.758762+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 7
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "client_id=REDACTED&client_secret=REDACTED&grant_type=refresh_token&refresh_token=REDACTED",
+        "headers": {
+          "Content-Length": [
+            "1595"
+          ],
+          "content-type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      },
+      "response": {
+        "body": {
+          "string": "{\"token_type\": \"Bearer\", \"scope\": \"Files.Read Files.Read.All Files.ReadWrite.All Sites.Read.All Sites.ReadWrite.All User.Read profile openid email\", \"expires_in\": 3796, \"ext_expires_in\": 3796, \"access_token\": \"REDACTED\", \"refresh_token\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "4518"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/shares/u!aHR0cHM6Ly9rZWJvb2xhZHMuc2hhcmVwb2ludC5jb20vOng6L3MvS2Vib29sYUV4dHJhY3Rpb24vRXhjZWwvSVFCV3RtRVJFUG51UzRWVDloUng4aW9fQVZLU21Ddm5uRThiSjBzWmRaUU8tZzg/driveItem"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#Collection(driveItem)/$entity\", \"@microsoft.graph.downloadUrl\": \"REDACTED\", \"@microsoft.graph.downloadUrlNoAuth\": \"https://keboolads.sharepoint.com/sites/KeboolaExtraction/Excel/_layouts/15/download.aspx?UniqueId=1161b656-f910-4bee-8553-f61471f22a3f&Translate=false&ApiVersion=2.0\", \"createdBy\": {\"application\": {\"id\": \"REDACTED\", \"displayName\": \"ex-onedrive-dev-test\"}, \"user\": {\"email\": \"REDACTED\", \"displayName\": \"data ca\"}}, \"createdDateTime\": \"2020-04-02T09:09:00Z\", \"eTag\": \"\\\"{1161B656-F910-4BEE-8553-F61471F22A3F},259\\\"\", \"id\": \"01GQDMCCKWWZQRCEHZ5ZFYKU7WCRY7EKR7\", \"lastModifiedBy\": {\"application\": {\"id\": \"REDACTED\", \"displayName\": \"ex-onedrive-dev-test\"}, \"user\": {\"email\": \"REDACTED\", \"displayName\": \"data ca\"}}, \"lastModifiedDateTime\": \"2026-11-04T11:24:50Z\", \"name\": \"one_sheet.xlsx\", \"parentReference\": {\"driveType\": \"documentLibrary\", \"driveId\": \"b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q\", \"id\": \"01GQDMCCME6QANV6YHAJE2GL3CITY75PVZ\", \"name\": \"valid\", \"path\": \"/drives/b!nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/root:/__ex-onedrive-test-folder/valid\", \"siteId\": \"8e2c989d-d19d-462b-9116-9d353d95a329\"}, \"webUrl\": \"https://keboolads.sharepoint.com/sites/KeboolaExtraction/Excel/_layouts/15/Doc.aspx?sourcedoc=%7B1161B656-F910-4BEE-8553-F61471F22A3F%7D&file=one_sheet.xlsx&action=default&mobileredirect=true\", \"cTag\": \"\\\"c:{1161B656-F910-4BEE-8553-F61471F22A3F},470\\\"\", \"file\": {\"fileExtension\": \".xlsx\", \"hashes\": {\"quickXorHash\": \"Gaz1hev+5vFwhYC2qFRhMj8zVQw=\"}, \"mimeType\": \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\"}, \"fileSystemInfo\": {\"createdDateTime\": \"2020-04-02T09:09:00Z\", \"lastModifiedDateTime\": \"2026-11-04T11:24:50Z\"}, \"isAuthoritative\": false, \"shared\": {\"scope\": \"users\"}, \"size\": 33591}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json; odata.metadata=minimal; odata.streaming=true; IEEE754Compatible=false; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCKWWZQRCEHZ5ZFYKU7WCRY7EKR7/workbook/worksheets?$select=id,name,position"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCKWWZQRCEHZ5ZFYKU7WCRY7EKR7')/workbook/worksheets(id,name,position)\", \"value\": [{\"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCKWWZQRCEHZ5ZFYKU7WCRY7EKR7')/workbook/worksheets(%27%7B00000000-0001-0000-0000-000000000000%7D%27)\", \"id\": \"{00000000-0001-0000-0000-000000000000}\", \"name\": \"Only One Sheet\", \"position\": 0}]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"persistChanges\": false}",
+        "headers": {
+          "Content-Length": [
+            "24"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCKWWZQRCEHZ5ZFYKU7WCRY7EKR7/workbook/createSession"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookSessionInfo\", \"persistChanges\": false, \"id\": \"cluster=PUS6&session=15.SN3PEPF0000E5791.A73.1.V25.11671BCrRpIntPxgV8V17lsbD14.5.en-US5.en-US16.10032000932e69381.S1.N16.16.0.20626.4230414.5.en-US5.en-US1.V1.N0.1.S&usid=569193dc-ea95-4f8e-be8e-3ec73e3da27d\"}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ],
+          "Location": [
+            "https://graph.microsoft.com"
+          ]
+        },
+        "status": {
+          "code": 201,
+          "message": "Created"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCKWWZQRCEHZ5ZFYKU7WCRY7EKR7/workbook/worksheets/%7B00000000-0001-0000-0000-000000000000%7D/usedRange(valuesOnly=true)?$select=address"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookRange\", \"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCKWWZQRCEHZ5ZFYKU7WCRY7EKR7')/workbook/worksheets(%27%7B00000000-0001-0000-0000-000000000000%7D%27)/usedRange(valuesOnly=true)\", \"address\": \"'Only One Sheet'!A1:C3\"}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCKWWZQRCEHZ5ZFYKU7WCRY7EKR7/workbook/worksheets/%7B00000000-0001-0000-0000-000000000000%7D/usedRange(valuesOnly=true)/row(row=0)?$select=address,text"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookRange\", \"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCKWWZQRCEHZ5ZFYKU7WCRY7EKR7')/workbook/worksheets(%27%7B00000000-0001-0000-0000-000000000000%7D%27)/usedRange(valuesOnly=true)/row(row=0)\", \"address\": \"'Only One Sheet'!A1:C1\", \"text\": [[\"Col 1\", \"Col 2\", \"Col 3\"]]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCKWWZQRCEHZ5ZFYKU7WCRY7EKR7/workbook/worksheets/%7B00000000-0001-0000-0000-000000000000%7D/range(address='A2%3AC3')?$select=address,text"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookRange\", \"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCKWWZQRCEHZ5ZFYKU7WCRY7EKR7')/workbook/worksheets(%27%7B00000000-0001-0000-0000-000000000000%7D%27)/range(address=%27A2:C3%27)\", \"address\": \"'Only One Sheet'!A2:C3\", \"text\": [[\"A\", \"B\", \"C\"], [\"D\", \"E\", \"F\"]]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

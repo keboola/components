@@ -87,6 +87,48 @@ drifts from the real API and gives a green test that proves nothing. Fix a stale
 The procedure, from no recordings to checked cassettes, is `agents/playbooks/vcr-tests.md`. Published reference:
 https://github.com/keboola/datadirtest.
 
+### PHP components: the recording proxy
+
+PHP datadir tests run the component as a separate process, so no in-process VCR library can reach it. Instead a
+proxy sits next to the test container: `keboola.vcr.proxy` ([python-vcr-tests](https://github.com/keboola/python-vcr-tests),
+mitmproxy) records the HTTPS traffic and replays it offline, in the same cassette format and with the same
+sanitizers as Python. The PHP side is [php-vcr-tests](https://github.com/keboola/php-vcr-tests): one trait that
+starts and stops the cassette of each case. The component's `src/` and `Dockerfile` do not change
+([ADR-0005](adr/0005-php-http-tests-recording-proxy.md)). Example folder: `components/ex-onedrive`.
+
+| Piece | Where |
+|---|---|
+| Cassette of a case | `tests/datadir/<case>/source/data/cassettes/requests.json` |
+| Secrets to redact, sanitizers, matching rules | `tests/vcr.json` (the proxy reads it; replaces `VCR_SANITIZERS`) |
+| Hook | `use VcrDatadirTestTrait;` in the datadir test class (`keboola/php-vcr-tests`, dev dependency) |
+| Proxy and test services | `vcr` and `tests-vcr` in the folder's `docker-compose.yml` |
+| CI | `.github/workflows/<folder>.yml`: pull requests replay offline; `live` and `record` only by hand |
+
+Everything runs in the folder's Docker Compose stack: the component's own image (its PHP version and extensions)
+and the proxy next to it. Python VCR records in-process, so it needs neither the proxy nor a trusted CA.
+
+```bash
+docker compose run --rm tests-vcr                    # replay: offline, no secrets (also what CI runs)
+VCR_MODE=record docker compose run --rm tests-vcr    # record: credentials in the folder's git-ignored .env
+```
+
+**Record locally** when you hold the credentials: put them in the folder's `.env` (names in `.env.dist`), run record
+mode, then `tools/component cassettes <folder>` and the `component-developer:vcr-cassette-validator` agent, then
+commit. The proxy refuses to write a cassette that still holds a value of a `secret_env` variable. To redo one case,
+delete its cassette and add `--filter 'testDatadir@<case>'` to the phpunit command.
+
+**Record in CI** only when the credentials exist just as secrets of the GitHub environment `ci-<folder>` (copied
+there during the migration, unreadable to anyone): run the folder's workflow with `mode: record`. It sanitizes inside
+the job, fails if a secret value is still in `tests/`, and uploads only the cassettes as an artifact. Check them as
+above before you commit.
+
+**Not supported: recording a platform debug job.** The proxy is a second container, and a platform job runs only the
+component image. A failed job cannot become a PHP regression test yet (Python components can: `record_debug_run`).
+
+Test set-up that calls the API from the PHPUnit process (fixture uploads) runs outside any case and is not recorded:
+make it read a committed snapshot in replay (ex-onedrive: `tests/fixtures/vcr-fixtures-catalog.json`).
+The proxy does not freeze time: a request that carries today's date will not match on replay.
+
 ## Rules
 
 - Tests that need live credentials or paid services stay out of `verify`. Use VCR cassettes
