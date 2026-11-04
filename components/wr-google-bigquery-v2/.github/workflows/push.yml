@@ -99,25 +99,9 @@ jobs:
       -
         name: Run offline tests (VCR replay, no credentials)
         run: docker run ${{env.APP_IMAGE}} sh -c '/home/tests-vcr.sh'
-
-  tests-live:
-    needs: build
-    runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch'
-    steps:
-      -
-        name: Pull image from ECR
-        uses: keboola/action-pull-from-ecr@master
-        with:
-          vendor: ${{ env.KBC_DEVELOPERPORTAL_VENDOR }}
-          app_id: ${{ env.KBC_DEVELOPERPORTAL_APP }}
-          username: ${{ env.KBC_DEVELOPERPORTAL_USERNAME }}
-          password: ${{ env.KBC_DEVELOPERPORTAL_PASSWORD }}
-          tag: ${{ needs.build.outputs.app_image_tag }}
-          target_image: ${{ env.APP_IMAGE}}
-          tag_as_latest: true
       -
         name: Run live tests
+        if: github.event_name == 'workflow_dispatch'
         run: |
           docker run \
           -e OAUTH_ACCESS_TOKEN \
