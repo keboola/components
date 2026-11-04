@@ -7,6 +7,7 @@ namespace Keboola\GoogleDriveWriter\Tests;
 use Keboola\GoogleDriveWriter\Configuration\ConfigDefinition;
 use Keboola\GoogleDriveWriter\Test\BaseTest;
 use Keboola\GoogleSheetsClient\Client;
+use Keboola\VcrTests\VcrControlClient;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 use Throwable;
@@ -15,8 +16,11 @@ class FunctionalTest extends BaseTest
 {
     private string $tmpDataPath = '/tmp/data-test';
 
+    private ?VcrControlClient $vcr = null;
+
     public function setUp(): void
     {
+        $this->vcrStart();
         parent::setUp();
         $testFiles = $this->client->listFiles("name contains 'titanic' and trashed != true");
         foreach ($testFiles['files'] as $file) {
@@ -450,6 +454,55 @@ class FunctionalTest extends BaseTest
         $this->assertEquals(1, $process2->getExitCode(), $process2->getOutput());
         $this->assertContains('409 Conflict', $process2->getErrorOutput());
         $this->assertContains('A file already exists with the provided ID', $process2->getErrorOutput());
+    }
+
+    public function tearDown(): void
+    {
+        parent::tearDown();
+        $this->vcrStop();
+    }
+
+    /**
+     * One cassette per test in tests/cassettes/FunctionalTest/<method>.json, started before the clean-up in setUp().
+     * keboola/php-vcr-tests' VcrTestCaseTrait needs PHPUnit 6.5+: on PHPUnit 5.7 its @before hook runs after setUp()
+     * and dataName() does not exist, so this test drives the proxy's control client itself.
+     */
+    private function vcrStart(): void
+    {
+        $vcr = VcrControlClient::fromEnvironment();
+        if ($vcr === null) {
+            return;
+        }
+        $vcr->start(sprintf('%s/cassettes/FunctionalTest/%s.json', __DIR__, $this->getName(false)));
+        $this->vcr = $vcr;
+    }
+
+    /**
+     * Ends the cassette (record mode writes it here) and fails the test on a replay request with no recorded answer.
+     */
+    private function vcrStop(): void
+    {
+        if ($this->vcr === null) {
+            return;
+        }
+        $vcr = $this->vcr;
+        $this->vcr = null;
+        $result = $vcr->stop();
+        $errors = isset($result['errors']) && is_array($result['errors']) ? $result['errors'] : [];
+        if (isset($result['error'])) {
+            $errors[] = $result['error'];
+        }
+        if ($errors !== []) {
+            $this->fail('VCR proxy: ' . implode('; ', array_map('strval', $errors)));
+        }
+        $unmatched = isset($result['unmatched']) && is_array($result['unmatched']) ? $result['unmatched'] : [];
+        if ($unmatched !== []) {
+            $this->fail(sprintf(
+                "VCR replay: %d request(s) had no recorded answer:\n - %s\nRecord the test again (VCR_MODE=record).",
+                count($unmatched),
+                implode("\n - ", array_map('strval', $unmatched)),
+            ));
+        }
     }
 
     private function runProcess(array $config): Process

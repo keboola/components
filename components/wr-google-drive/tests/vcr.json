@@ -1,0 +1,14 @@
+{
+  "$comment": "Recording proxy config (keboola.vcr.proxy). secret_env: values redacted and checked before a cassette is written; token endpoint answers are redacted by DefaultSanitizer. Location: Drive resumable uploads read the upload URL from that header. Dates: the writer names created files 'title (Y-m-d H:i:s)' (body field name, left out of matching) and the tests search Drive for today's date in the q parameter (masked in every URL). Drive file metadata can name the owner of the test account; the component never reads it.",
+  "secret_env": ["CLIENT_SECRET", "ACCESS_TOKEN", "REFRESH_TOKEN"],
+  "sanitizers": [
+    {"class": "DefaultSanitizer", "additional_safe_headers": ["location"]},
+    {"class": "UrlPatternSanitizer", "patterns": [["[0-9]{4}-[0-9]{2}-[0-9]{2}", "0000-00-00"]]},
+    {
+      "class": "BodyFieldSanitizer",
+      "fields": ["emailAddress", "displayName", "photoLink", "me", "permissionId", "owners", "lastModifyingUser", "sharingUser"],
+      "urls": ["www.googleapis.com/drive/*", "www.googleapis.com/upload/drive/*"]
+    }
+  ],
+  "match": {"ignore_body_fields": ["name"]}
+}
