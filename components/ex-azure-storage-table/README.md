@@ -41,28 +41,24 @@ Action `testConnection` tests the connection to the server.
 The `parameters.db` node must be specified in the configuration.
 
 ## Development
- 
-Clone this repository and init the workspace with following command:
+
+The tests run against [Azurite](https://github.com/Azure/Azurite), the Azure Table storage emulator, so they need
+no Azure account and no secrets. The `tests` service seeds the fixture tables and runs lint, static analysis, unit
+and datadir tests:
 
 ```
-git clone https://github.com/keboola/ex-azure-storage-table
-cd ex-azure-storage-table
-docker-compose build
-docker-compose run --rm dev composer install --no-scripts
+docker compose run --rm tests
 ```
 
+To run the same suite against a real account (it creates the fixture tables there), put its connection string in
+`.env`:
 
-Create `.env` file with following variables:
 ```env
 CONNECTION_STRING="DefaultEndpointsProtocol=https;AccountName=..."
 ```
 
-
-Run the test suite using this command:
-
-```
-docker-compose run --rm dev composer tests
-```
+The expected outputs follow Azure Table storage: rows come sorted by `PartitionKey` and `RowKey`. Azure Cosmos DB
+Table API does not sort them, so a few cases can fail against it.
  
 # Integration
 

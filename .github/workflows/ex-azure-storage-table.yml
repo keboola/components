@@ -1,0 +1,65 @@
+# ex-azure-storage-table tests. Pull requests run the whole suite against the Azurite emulator (Azure Table storage)
+# on an internal network: no secrets, no route out. Live mode, started by hand (Actions > ex-azure-storage-table >
+# Run workflow), runs the same suite against the real account in CONNECTION_STRING of the GitHub environment
+# ci-ex-azure-storage-table. It creates the fixture tables there.
+name: ex-azure-storage-table
+on:
+  pull_request:
+    paths:
+      - components/ex-azure-storage-table/**
+      - .github/workflows/ex-azure-storage-table.yml
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: emulator (Azurite, offline) or live (real account from the ci-ex-azure-storage-table environment)
+        type: choice
+        options: [emulator, live]
+        default: emulator
+  workflow_call:
+    inputs:
+      mode:
+        type: string
+        default: emulator
+permissions:
+  contents: read
+concurrency:
+  group: ex-azure-storage-table-${{ github.ref }}-${{ inputs.mode || 'emulator' }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: components/ex-azure-storage-table
+jobs:
+  emulator:
+    if: (inputs.mode || 'emulator') == 'emulator'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker compose build --quiet
+      - name: Lint, static analysis, unit and datadir tests against Azurite
+        run: |
+          # no route out: every request must go to the emulator
+          printf 'networks:\n  default:\n    internal: true\n' > "$RUNNER_TEMP/offline.yml"
+          docker compose -f docker-compose.yml -f "$RUNNER_TEMP/offline.yml" run --rm tests
+
+  live:
+    if: inputs.mode == 'live'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ci-ex-azure-storage-table
+    env:
+      CONNECTION_STRING: ${{ secrets.CONNECTION_STRING }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Connection string is set
+        run: |
+          # without it the suite would silently fall back to the emulator
+          if [ -z "$CONNECTION_STRING" ]; then
+            echo "::error::CONNECTION_STRING is not set in the ci-ex-azure-storage-table environment"
+            exit 1
+          fi
+      - name: Lint, static analysis, unit and datadir tests against the real account
+        run: |
+          docker compose build --quiet
+          docker compose run --rm tests
