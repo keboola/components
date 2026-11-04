@@ -4,6 +4,16 @@ MAINTAINER Miro Cillik <miro@keboola.com>
 ENV COMPOSER_PROCESS_TIMEOUT=600
 
 # Deps
+# Debian 11 (bullseye) reached end of life, so its packages were moved off
+# deb.debian.org to archive.debian.org. Without this the image stopped building
+# with "404 Not Found" on every package.
+RUN sed -i \
+        -e 's|http://deb.debian.org/debian-security|http://archive.debian.org/debian-security|g' \
+        -e 's|http://security.debian.org/debian-security|http://archive.debian.org/debian-security|g' \
+        -e 's|http://deb.debian.org/debian|http://archive.debian.org/debian|g' \
+        /etc/apt/sources.list \
+    && echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/99no-check-valid-until
+
 RUN apt-get update
 RUN apt-get install -y wget curl make git bzip2 time libzip-dev zip unzip libssl-dev openssl vim
 
