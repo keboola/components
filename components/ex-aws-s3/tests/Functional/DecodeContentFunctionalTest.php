@@ -35,6 +35,8 @@ class DecodeContentFunctionalTest extends FunctionalTestCase
 
     public function testDownloadFailing(): void
     {
+        // The proxy hands the client a decoded body without Content-Encoding, so the decoding error never happens
+        $this->skipWithRecordingProxy('the download must fail on the Content-Encoding of the stored object');
         $this->runTestWithCustomConfiguration(
             __DIR__ . '/decode-content/failed',
             [

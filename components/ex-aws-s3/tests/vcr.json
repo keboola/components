@@ -1,0 +1,28 @@
+{
+  "$comment": "Recording proxy config (keboola.vcr.proxy) for tests/Functional. secret_env: the test users' keys, redacted and checked before a cassette is written (requests are signed in headers, which are never recorded). Last-Modified: headObject reads the file time from it. x-amz-bucket-region: the component finds the bucket region from it; without it the client falls back to us-east-1 and calls other hosts. The STS AssumeRole answer (role login) is XML with temporary keys, which only a body pattern can redact.",
+  "secret_env": [
+    "DOWNLOAD_USER_AWS_ACCESS_KEY",
+    "DOWNLOAD_USER_AWS_SECRET_KEY",
+    "UPLOAD_USER_AWS_ACCESS_KEY",
+    "UPLOAD_USER_AWS_SECRET_KEY",
+    "KEBOOLA_USER_AWS_ACCESS_KEY",
+    "KEBOOLA_USER_AWS_SECRET_KEY"
+  ],
+  "sanitizers": [
+    {
+      "class": "DefaultSanitizer",
+      "additional_safe_headers": [
+        "last-modified",
+        "x-amz-bucket-region"
+      ]
+    },
+    {
+      "class": "BodyPatternSanitizer",
+      "patterns": [
+        ["<AccessKeyId>[^<]*</AccessKeyId>", "<AccessKeyId>REDACTED</AccessKeyId>"],
+        ["<SecretAccessKey>[^<]*</SecretAccessKey>", "<SecretAccessKey>REDACTED</SecretAccessKey>"],
+        ["<SessionToken>[^<]*</SessionToken>", "<SessionToken>REDACTED</SessionToken>"]
+      ]
+    }
+  ]
+}

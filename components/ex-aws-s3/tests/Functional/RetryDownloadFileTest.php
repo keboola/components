@@ -15,6 +15,7 @@ class RetryDownloadFileTest extends FunctionalTestCase
 {
     public function testRetrySuccess(): void
     {
+        $this->startVcrCase(__DIR__ . '/retry-download/source/data');
         $retryFile = 'retry-file.csv';
         self::s3Client()->deleteObject([
             'Bucket' => getenv(self::AWS_S3_BUCKET_ENV),
@@ -67,6 +68,7 @@ class RetryDownloadFileTest extends FunctionalTestCase
 
     public function testRetryFailure(): void
     {
+        $this->startVcrCase(__DIR__ . '/retry-download/source/data');
         /** @var \Iterator|File[] $files */
         $files = makeRewindable(function (): \Iterator {
             $bucket = getenv(self::AWS_S3_BUCKET_ENV);
