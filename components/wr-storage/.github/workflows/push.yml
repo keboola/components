@@ -23,7 +23,7 @@ env:
   # Test KBC project
   KBC_STORAGE_TOKEN: ${{ secrets.KBC_STORAGE_TOKEN }}
   KBC_TEST_PROJECT_URL: "https://connection.keboola.com/admin/projects/2703/dashboard"
-  KBC_TEST_PROJECT_CONFIGS: "373552770" # space separated list
+  KBC_TEST_PROJECT_CONFIGS: "" # space separated list; config 373552770 no longer exists
 jobs:
   build:
     runs-on: ubuntu-latest
