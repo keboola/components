@@ -99,8 +99,10 @@ starts and stops the cassette of each case. The component's `src/` and `Dockerfi
 | Piece | Where |
 |---|---|
 | Cassette of a case | `tests/datadir/<case>/source/data/cassettes/requests.json` |
+| Cassette of a test method (no datadir cases) | `<test class dir>/cassettes/<Class>/<method>[@<data set>].json` |
 | Secrets to redact, sanitizers, matching rules | `tests/vcr.json` (the proxy reads it; replaces `VCR_SANITIZERS`) |
 | Hook | `use VcrDatadirTestTrait;` in the datadir test class (`keboola/php-vcr-tests`, dev dependency) |
+| Hook for in-process tests | `use VcrTestCaseTrait;` in the test base class (php-vcr-tests 0.2+); example `components/wr-aws-s3` |
 | Proxy and test services | `vcr` and `tests-vcr` in the folder's `docker-compose.yml` |
 | CI | `.github/workflows/<folder>.yml`: pull requests replay offline; `live` and `record` only by hand |
 
@@ -126,8 +128,12 @@ above before you commit.
 component image. A failed job cannot become a PHP regression test yet (Python components can: `record_debug_run`).
 
 Test set-up that calls the API from the PHPUnit process (fixture uploads) runs outside any case and is not recorded:
-make it read a committed snapshot in replay (ex-onedrive: `tests/fixtures/vcr-fixtures-catalog.json`).
-The proxy does not freeze time: a request that carries today's date will not match on replay.
+make it read a committed snapshot in replay (ex-onedrive: `tests/fixtures/vcr-fixtures-catalog.json`). With
+`VcrTestCaseTrait` the cassette wraps `setUp()` and `tearDown()`, so per-test set-up and clean-up are recorded too;
+`$this->vcrSkipInReplay('reason')` keeps a test live-only.
+The proxy does not freeze time: a request that carries today's date will not match on replay. `DefaultSanitizer`
+keeps only three response headers: add the ones the client reads (`etag` for S3 multipart, `location` for async
+polls) with `additional_safe_headers`. XML answers (AWS STS) need `BodyPatternSanitizer` (keboola.vcr 0.9+).
 
 ## Rules
 

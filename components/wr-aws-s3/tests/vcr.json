@@ -1,0 +1,19 @@
+{
+  "$comment": "Recording proxy config (keboola.vcr.proxy). secret_env: values redacted and checked before a cassette is written. STS AssumeRole answers are XML and carry temporary credentials. S3 SignatureDoesNotMatch errors echo the signature and the signed request. The S3 multipart upload needs each part's ETag response header.",
+  "secret_env": ["WRITER_AWS_SECRET_ACCESS_KEY", "FIXTURES_AWS_SECRET_ACCESS_KEY", "KEBOOLA_USER_AWS_SECRET_KEY"],
+  "sanitizers": [
+    {"class": "DefaultSanitizer", "additional_safe_headers": ["etag"]},
+    {
+      "class": "BodyPatternSanitizer",
+      "patterns": [
+        ["<SecretAccessKey>[^<]*</SecretAccessKey>", "<SecretAccessKey>REDACTED</SecretAccessKey>"],
+        ["<SessionToken>[^<]*</SessionToken>", "<SessionToken>REDACTED</SessionToken>"],
+        ["<SignatureProvided>[^<]*</SignatureProvided>", "<SignatureProvided>REDACTED</SignatureProvided>"],
+        ["<StringToSign>[^<]*</StringToSign>", "<StringToSign>REDACTED</StringToSign>"],
+        ["<StringToSignBytes>[^<]*</StringToSignBytes>", "<StringToSignBytes>REDACTED</StringToSignBytes>"],
+        ["<CanonicalRequest>[^<]*</CanonicalRequest>", "<CanonicalRequest>REDACTED</CanonicalRequest>"],
+        ["<CanonicalRequestBytes>[^<]*</CanonicalRequestBytes>", "<CanonicalRequestBytes>REDACTED</CanonicalRequestBytes>"]
+      ]
+    }
+  ]
+}

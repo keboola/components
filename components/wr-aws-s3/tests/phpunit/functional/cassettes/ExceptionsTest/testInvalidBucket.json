@@ -1,0 +1,56 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.0",
+    "recorded_at": "2026-11-04T16:00:05.485657+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 2
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://s3.us-west-2.amazonaws.com/ci-s3-writer-s3filesbucket-1baj5mohmtg3v_invalid?location"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>NoSuchBucket</Code><Message>The specified bucket does not exist</Message><BucketName>ci-s3-writer-s3filesbucket-1baj5mohmtg3v_invalid</BucketName><RequestId>FH3WSZ65E09T1XE5</RequestId><HostId>xIScEAV/W0H1hVL6c6HQsReHpG6fwWBfwMBlFJORlyR9svco+1/EoGO28uf2Kkc3dzmDr1QbMmKLsg76xFwkQB9bztSkRbPM</HostId></Error>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "status": {
+          "code": 404,
+          "message": "Not Found"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://ci-s3-writer-s3filesbucket-1baj5mohmtg3v.s3.amazonaws.com/?encoding-type=url"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Name>ci-s3-writer-s3filesbucket-1baj5mohmtg3v</Name><Prefix></Prefix><Marker></Marker><MaxKeys>1000</MaxKeys><EncodingType>url</EncodingType><IsTruncated>false</IsTruncated></ListBucketResult>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

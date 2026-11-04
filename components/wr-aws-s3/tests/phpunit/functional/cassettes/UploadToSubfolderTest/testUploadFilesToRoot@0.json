@@ -1,0 +1,313 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.0",
+    "recorded_at": "2026-11-04T16:00:24.219406+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 11
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://ci-s3-writer-s3filesbucket-1baj5mohmtg3v.s3.us-west-2.amazonaws.com/?location"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<LocationConstraint xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"/>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Length": [
+            "0"
+          ],
+          "Content-Type": [
+            "text/csv"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://ci-s3-writer-s3filesbucket-1baj5mohmtg3v.s3.amazonaws.com/subfolder/folder/file1.csv?uploads"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<InitiateMultipartUploadResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Bucket>ci-s3-writer-s3filesbucket-1baj5mohmtg3v</Bucket><Key>subfolder/folder/file1.csv</Key><UploadId>5B9sMK7cAXX7AAnOUAibvpKV25MdcKH56j4qi86h_zdkf26DCi5p8iNqmPmxXYl434R59MW21Y5cdX_MRk7h_aAYskoUyjTdSuyZPEv9tpmKCqQycjX2y_dbA78FuSeT</UploadId></InitiateMultipartUploadResult>"
+        },
+        "headers": {},
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Length": [
+            "0"
+          ],
+          "Content-Type": [
+            "text/csv"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://ci-s3-writer-s3filesbucket-1baj5mohmtg3v.s3.amazonaws.com/subfolder/file1.csv?uploads"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<InitiateMultipartUploadResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Bucket>ci-s3-writer-s3filesbucket-1baj5mohmtg3v</Bucket><Key>subfolder/file1.csv</Key><UploadId>b8P1AnI6KhkjVT1ldScj9eT_uB4YXVv94CADKCuMNBmFsOWVFJlGR5OPHdBwx_6lTTGPI__ykcHgFjpje68UNaxsCRm1cUn8XwO6Ff8ja3ZZjBzb0joiad0DYspgsFEG</UploadId></InitiateMultipartUploadResult>"
+        },
+        "headers": {},
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "value\n",
+        "headers": {
+          "Content-Length": [
+            "6"
+          ],
+          "Content-Type": [
+            "text/csv"
+          ]
+        },
+        "method": "PUT",
+        "uri": "https://ci-s3-writer-s3filesbucket-1baj5mohmtg3v.s3.amazonaws.com/subfolder/folder/file1.csv?partNumber=1&uploadId=5B9sMK7cAXX7AAnOUAibvpKV25MdcKH56j4qi86h_zdkf26DCi5p8iNqmPmxXYl434R59MW21Y5cdX_MRk7h_aAYskoUyjTdSuyZPEv9tpmKCqQycjX2y_dbA78FuSeT"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {
+          "Content-Length": [
+            "0"
+          ],
+          "ETag": [
+            "\"756c412732c9e787f483d35d939b8ef2\""
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "value\n",
+        "headers": {
+          "Content-Length": [
+            "6"
+          ],
+          "Content-Type": [
+            "text/csv"
+          ]
+        },
+        "method": "PUT",
+        "uri": "https://ci-s3-writer-s3filesbucket-1baj5mohmtg3v.s3.amazonaws.com/subfolder/file1.csv?partNumber=1&uploadId=b8P1AnI6KhkjVT1ldScj9eT_uB4YXVv94CADKCuMNBmFsOWVFJlGR5OPHdBwx_6lTTGPI__ykcHgFjpje68UNaxsCRm1cUn8XwO6Ff8ja3ZZjBzb0joiad0DYspgsFEG"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {
+          "Content-Length": [
+            "0"
+          ],
+          "ETag": [
+            "\"756c412732c9e787f483d35d939b8ef2\""
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<CompleteMultipartUpload xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Part><PartNumber>1</PartNumber><ETag>&quot;756c412732c9e787f483d35d939b8ef2&quot;</ETag></Part></CompleteMultipartUpload>\n",
+        "headers": {
+          "Content-Length": [
+            "235"
+          ],
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://ci-s3-writer-s3filesbucket-1baj5mohmtg3v.s3.amazonaws.com/subfolder/folder/file1.csv?uploadId=5B9sMK7cAXX7AAnOUAibvpKV25MdcKH56j4qi86h_zdkf26DCi5p8iNqmPmxXYl434R59MW21Y5cdX_MRk7h_aAYskoUyjTdSuyZPEv9tpmKCqQycjX2y_dbA78FuSeT"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\n<CompleteMultipartUploadResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Location>https://ci-s3-writer-s3filesbucket-1baj5mohmtg3v.s3.amazonaws.com/subfolder%2Ffolder%2Ffile1.csv</Location><Bucket>ci-s3-writer-s3filesbucket-1baj5mohmtg3v</Bucket><Key>subfolder/folder/file1.csv</Key><ETag>\"3fa1f39d50602b0a4c02ece12e417cd2-1\"</ETag><ChecksumCRC64NVME>YBq2OyTJ1Sk=</ChecksumCRC64NVME><ChecksumType>FULL_OBJECT</ChecksumType></CompleteMultipartUploadResult>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<CompleteMultipartUpload xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Part><PartNumber>1</PartNumber><ETag>&quot;756c412732c9e787f483d35d939b8ef2&quot;</ETag></Part></CompleteMultipartUpload>\n",
+        "headers": {
+          "Content-Length": [
+            "235"
+          ],
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://ci-s3-writer-s3filesbucket-1baj5mohmtg3v.s3.amazonaws.com/subfolder/file1.csv?uploadId=b8P1AnI6KhkjVT1ldScj9eT_uB4YXVv94CADKCuMNBmFsOWVFJlGR5OPHdBwx_6lTTGPI__ykcHgFjpje68UNaxsCRm1cUn8XwO6Ff8ja3ZZjBzb0joiad0DYspgsFEG"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\n<CompleteMultipartUploadResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Location>https://ci-s3-writer-s3filesbucket-1baj5mohmtg3v.s3.amazonaws.com/subfolder%2Ffile1.csv</Location><Bucket>ci-s3-writer-s3filesbucket-1baj5mohmtg3v</Bucket><Key>subfolder/file1.csv</Key><ETag>\"3fa1f39d50602b0a4c02ece12e417cd2-1\"</ETag><ChecksumCRC64NVME>YBq2OyTJ1Sk=</ChecksumCRC64NVME><ChecksumType>FULL_OBJECT</ChecksumType></CompleteMultipartUploadResult>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "HEAD",
+        "uri": "https://ci-s3-writer-s3filesbucket-1baj5mohmtg3v.s3.amazonaws.com/subfolder/file1.csv"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {
+          "Content-Length": [
+            "6"
+          ],
+          "Content-Type": [
+            "text/csv"
+          ],
+          "ETag": [
+            "\"3fa1f39d50602b0a4c02ece12e417cd2-1\""
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "HEAD",
+        "uri": "https://ci-s3-writer-s3filesbucket-1baj5mohmtg3v.s3.amazonaws.com/subfolder/folder/file1.csv"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {
+          "Content-Length": [
+            "6"
+          ],
+          "Content-Type": [
+            "text/csv"
+          ],
+          "ETag": [
+            "\"3fa1f39d50602b0a4c02ece12e417cd2-1\""
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://ci-s3-writer-s3filesbucket-1baj5mohmtg3v.s3.amazonaws.com/?encoding-type=url"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Name>ci-s3-writer-s3filesbucket-1baj5mohmtg3v</Name><Prefix></Prefix><Marker></Marker><MaxKeys>1000</MaxKeys><EncodingType>url</EncodingType><IsTruncated>false</IsTruncated><Contents><Key>subfolder/file1.csv</Key><LastModified>2026-11-04T16:00:25.000Z</LastModified><ETag>&quot;3fa1f39d50602b0a4c02ece12e417cd2-1&quot;</ETag><ChecksumAlgorithm>CRC64NVME</ChecksumAlgorithm><ChecksumType>FULL_OBJECT</ChecksumType><Size>6</Size><Owner><ID>52f7cbd1f3f296489e20c19a04abd01a0292b2db5f81eb7bb1a54074bde7e8d7</ID></Owner><StorageClass>STANDARD</StorageClass></Contents><Contents><Key>subfolder/folder/file1.csv</Key><LastModified>2026-11-04T16:00:25.000Z</LastModified><ETag>&quot;3fa1f39d50602b0a4c02ece12e417cd2-1&quot;</ETag><ChecksumAlgorithm>CRC64NVME</ChecksumAlgorithm><ChecksumType>FULL_OBJECT</ChecksumType><Size>6</Size><Owner><ID>52f7cbd1f3f296489e20c19a04abd01a0292b2db5f81eb7bb1a54074bde7e8d7</ID></Owner><StorageClass>STANDARD</StorageClass></Contents></ListBucketResult>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Delete xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Object><Key>subfolder/file1.csv</Key></Object><Object><Key>subfolder/folder/file1.csv</Key></Object></Delete>\n",
+        "headers": {
+          "Content-Length": [
+            "206"
+          ],
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://ci-s3-writer-s3filesbucket-1baj5mohmtg3v.s3.amazonaws.com/?delete"
+      },
+      "response": {
+        "body": {
+          "string": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<DeleteResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Deleted><Key>subfolder/file1.csv</Key></Deleted><Deleted><Key>subfolder/folder/file1.csv</Key></Deleted></DeleteResult>"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/xml"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}
