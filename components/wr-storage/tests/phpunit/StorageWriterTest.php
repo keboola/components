@@ -10,6 +10,7 @@ use Keboola\Csv\CsvFile;
 use Keboola\StorageApi\Client;
 use Keboola\StorageWriter\Component;
 use Keboola\Temp\Temp;
+use Keboola\VcrTests\VcrTestCaseTrait;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Psr\Log\Test\TestLogger;
@@ -17,7 +18,16 @@ use Symfony\Component\Filesystem\Filesystem;
 
 class StorageWriterTest extends TestCase
 {
+    // One cassette per test, including setUp's table clean-up
+    use VcrTestCaseTrait;
+
     private Client $client;
+
+    protected function vcrCassetteDirectory(): string
+    {
+        // The suite runs against an AWS and an Azure stack: one cassette set per stack
+        return __DIR__ . '/cassettes/' . parse_url((string) getenv('KBC_TEST_URL'), PHP_URL_HOST);
+    }
 
     public function setUp(): void
     {
@@ -214,7 +224,7 @@ class StorageWriterTest extends TestCase
     {
         $temp = new Temp('wr-storage');
         $baseDir = $temp->getTmpFolder();
-        $csv = new CsvFile($baseDir . DIRECTORY_SEPARATOR . uniqid('csv'));
+        $csv = new CsvFile($baseDir . DIRECTORY_SEPARATOR . 'initial-data');
         $csv->writeRow(['id', 'name']);
         $csv->writeRow(['1', 'foo']);
         $csv->writeRow(['4', 'foobar']);
@@ -272,7 +282,7 @@ class StorageWriterTest extends TestCase
     {
         $temp = new Temp('wr-storage');
         $baseDir = $temp->getTmpFolder();
-        $csv = new CsvFile($baseDir . DIRECTORY_SEPARATOR . uniqid('csv'));
+        $csv = new CsvFile($baseDir . DIRECTORY_SEPARATOR . 'initial-data');
         $csv->writeRow(['id', 'name']);
         $csv->writeRow(['1', 'foo']);
         $csv->writeRow(['4', 'foobar']);
