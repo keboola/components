@@ -1,0 +1,24 @@
+{
+  "exit_code": 1,
+  "stderr": "Loading data into table wr_google_bigquery_v2_vcr.missing_values failed: [{'reason': 'invalid', 'message': 'Error while reading data, error message: CSV processing encountered too many errors, giving up. Rows: 0; errors: 2; max bad: 0; error percent: 0'}, {'reason': 'invalid', 'message': 'Error while reading data, error message: CSV table references column position 2, but line contains only 2 columns.; line_number: 2 byte_offset_to_start_of_line: 10 column_index: 2 column_name: \"col3\" column_type: STRING'}, {'reason': 'invalid', 'message': 'Error while reading data, error message: CSV table references column position 2, but line contains only 2 columns.; line_number: 3 byte_offset_to_start_of_line: 17 column_index: 2 column_name: \"col3\" column_type: STRING'}]\nTraceback (most recent call last):\n  File \"/home/main.py\", line 11, in main\n    application.run()\n  File \"/home/google_bigquery_writer/app.py\", line 124, in run\n    self.action_run()\n  File \"/home/google_bigquery_writer/app.py\", line 169, in action_run\n    self._process_upload(csv_file_path, parameters, table, incremental)\n  File \"/home/google_bigquery_writer/app.py\", line 175, in _process_upload\n    self.get_writer().write_table_sync(\n  File \"/usr/local/lib/python3.12/site-packages/backoff/_sync.py\", line 105, in retry\n    ret = target(*args, **kwargs)\n          ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/google_bigquery_writer/writer.py\", line 255, in write_table_sync\n    raise UserException(message)\ngoogle_bigquery_writer.exceptions.UserException: Loading data into table wr_google_bigquery_v2_vcr.missing_values failed: [{'reason': 'invalid', 'message': 'Error while reading data, error message: CSV processing encountered too many errors, giving up. Rows: 0; errors: 2; max bad: 0; error percent: 0'}, {'reason': 'invalid', 'message': 'Error while reading data, error message: CSV table references column position 2, but line contains only 2 columns.; line_number: 2 byte_offset_to_start_of_line: 10 column_index: 2 column_name: \"col3\" column_type: STRING'}, {'reason': 'invalid', 'message': 'Error while reading data, error message: CSV table references column position 2, but line contains only 2 columns.; line_number: 3 byte_offset_to_start_of_line: 17 column_index: 2 column_name: \"col3\" column_type: STRING'}]\n",
+  "logs": [
+    {
+      "level": "INFO",
+      "logger": "root",
+      "message": "Chunk size not specified, using default value: 1000",
+      "timestamp": "2026-11-04T11:20:25.000Z"
+    },
+    {
+      "level": "DEBUG",
+      "logger": "google.auth.transport.requests",
+      "message": "Making request: POST https://oauth2.googleapis.com/token",
+      "timestamp": "2026-11-04T11:20:25.000Z"
+    },
+    {
+      "level": "INFO",
+      "logger": "root",
+      "message": "Chunk size not specified, using default value: 1000",
+      "timestamp": "2026-11-04T11:20:25.000Z"
+    }
+  ]
+}

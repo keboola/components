@@ -1,0 +1,7 @@
+{
+  "_metadata": {"component_run_duration_seconds": 0.118, "component_run_ended_at": "2026-11-04T11:21:09.220821+00:00", "component_run_started_at": "2026-11-04T11:21:09.102563+00:00", "freeze_time": "2026-11-04T11:21:08", "keboola_vcr_version": "0.7.1", "recorded_at": "2026-11-04T11:21:09.221231+00:00", "recording_duration_seconds": 0.0, "recording_ended_at": "2026-11-04T11:21:09.219679+00:00", "recording_started_at": "2026-11-04T11:21:09.219679+00:00", "request_pairs": 1},
+  "interactions": [
+    {"request": {"body": "assertion=REDACTED&grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer", "headers": {"Accept": ["*/*"], "Content-Length": ["685"], "Content-Type": ["application/x-www-form-urlencoded"]}, "method": "POST", "uri": "https://oauth2.googleapis.com/token"}, "response": {"body": {"string": "{\"error\":\"invalid_grant\",\"error_description\":\"Invalid grant: account not found\"}"}, "headers": {"Content-Type": ["application/json; charset=UTF-8"], "content-length": ["80"]}, "status": {"code": 400, "message": "Bad Request"}}}
+  ],
+  "version": 1
+}
