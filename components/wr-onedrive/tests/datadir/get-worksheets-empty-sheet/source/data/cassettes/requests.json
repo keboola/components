@@ -1,0 +1,211 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.1",
+    "recorded_at": "2026-11-04T16:40:28.244276+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 7
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "client_id=REDACTED&client_secret=REDACTED&grant_type=refresh_token&refresh_token=REDACTED",
+        "headers": {
+          "Content-Length": [
+            "1599"
+          ],
+          "content-type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      },
+      "response": {
+        "body": {
+          "string": "{\"token_type\": \"Bearer\", \"scope\": \"Files.Read.All Files.ReadWrite.All Sites.Read.All Sites.ReadWrite.All User.Read profile openid email\", \"expires_in\": 5381, \"ext_expires_in\": 5381, \"access_token\": \"REDACTED\", \"refresh_token\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "4469"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"persistChanges\": true}",
+        "headers": {
+          "Content-Length": [
+            "23"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCPINZAXEZMNMVHKWHUPSBSLKPOZ/workbook/createSession"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookSessionInfo\", \"persistChanges\": true, \"id\": \"cluster=GJP2&session=15.TY1PEPF000013941.A108.1.U36.579ad25f-e86e-439b-abd5-82dcdfb10c1514.5.en-US5.en-US16.10032000932e69381.S24.plJpwYwZFkmv458u47Z94Q%3d%3d16.16.0.20701.4230214.5.en-US5.en-US1.M1.N0.1.S&usid=03107900-0def-4e21-aa01-bf7cdbe4632d\"}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ],
+          "Location": [
+            "https://graph.microsoft.com"
+          ]
+        },
+        "status": {
+          "code": 201,
+          "message": "Created"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCPINZAXEZMNMVHKWHUPSBSLKPOZ/workbook/worksheets?$select=id,position,name,visibility"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCPINZAXEZMNMVHKWHUPSBSLKPOZ')/workbook/worksheets(id,position,name,visibility)\", \"value\": [{\"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCPINZAXEZMNMVHKWHUPSBSLKPOZ')/workbook/worksheets(%27%7B00000000-0001-0000-0000-000000000000%7D%27)\", \"id\": \"{00000000-0001-0000-0000-000000000000}\", \"name\": \"Sheet1\", \"position\": 0, \"visibility\": \"Visible\"}]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"requests\": [{\"id\": \"1\", \"method\": \"GET\", \"url\": \"/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCPINZAXEZMNMVHKWHUPSBSLKPOZ/workbook/worksheets/%7B00000000-0001-0000-0000-000000000000%7D/usedRange(valuesOnly=true)/row(row=0)?$select=address,text\"}]}",
+        "headers": {
+          "Content-Length": [
+            "297"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://graph.microsoft.com/v1.0/$batch"
+      },
+      "response": {
+        "body": {
+          "string": "{\"responses\": [{\"id\": \"1\", \"status\": 200, \"headers\": {\"Cache-Control\": \"no-cache\", \"Content-Security-Policy\": \"font-src data: 'self' res.public.onecdn.static.microsoft *.cdn.office.net *.public.onecdn.static.microsoft res-cn.cdn.partner.office365.cn res-4.cdn.partner.office365.cn res-3.cdn.partner.office365.cn res.onecdn.microsoft.scloud res.onecdn.eaglex.ic.gov res-1-cdn.azureedge.microsoft.scloud res-1-cdn.azureedge.eaglex.ic.gov res-dev.cdn.officeppe.net *.onecdn.usgovcloud-static.microsoft *.onecdn.sovcloud-static.cn *.onecdn.sovcloud-static.fr *.onecdn.sovcloud-static.de *.skype.com *.skypeassets.com *.msocdn.com sway.com *.sway-cdn.com sway-cdn.com *.sharepointonline.com spoprod-a.akamaihd.net *.azureedge.net content.lifecycle.office.net www.microsoft.com pmservices.cp.microsoft.com paymentinstruments.mp.microsoft.com paymentinstruments-int.mp.microsoft.com edge.payments.microsoft.com fs.microsoft.com *.officeapps.live.com; script-src 'nonce-M5zU2se9rfpbzO3ixPgCIHa6WINz6EgROd+k3ejrcRw=' 'strict-dynamic' 'unsafe-inline' 'unsafe-eval' res.public.onecdn.static.microsoft *.officeapps.live.com *.msftauth.net js.monitor.azure.com *.skype.com *.skypeassets.com *.msocdn.com js.live.net appsforoffice.microsoft.com contentstorage.osi.office.net *.growth.office.net *.rt.microsoft.com res-prod.cdn.office.net res.cdn.office.net messaging.office.com messaging.growth.office.com messaging.action.office.com messaging.engagement.office.com content.lifecycle.office.net www.microsoft.com pmservices.cp.microsoft.com paymentinstruments.mp.microsoft.com paymentinstruments-int.mp.microsoft.com edge.payments.microsoft.com *.cdn.office.net *.public.onecdn.static.microsoft res-cn.cdn.partner.office365.cn res-4.cdn.partner.office365.cn res-3.cdn.partner.office365.cn res.onecdn.microsoft.scloud res.onecdn.eaglex.ic.gov res-1-cdn.azureedge.microsoft.scloud res-1-cdn.azureedge.eaglex.ic.gov res-dev.cdn.officeppe.net *.onecdn.usgovcloud-static.microsoft *.onecdn.sovcloud-static.cn *.onecdn.sovcloud-static.fr *.onecdn.sovcloud-static.de; require-trusted-types-for 'script'; style-src 'self' 'unsafe-inline' 'unsafe-eval' res.public.onecdn.static.microsoft *.skype.com *.skypeassets.com *.msocdn.com js.live.net sway.com *.sway-cdn.com sway-cdn.com *.cdn.office.net *.public.onecdn.static.microsoft res-cn.cdn.partner.office365.cn res-4.cdn.partner.office365.cn res-3.cdn.partner.office365.cn res.onecdn.microsoft.scloud res.onecdn.eaglex.ic.gov res-1-cdn.azureedge.microsoft.scloud res-1-cdn.azureedge.eaglex.ic.gov res-dev.cdn.officeppe.net *.onecdn.usgovcloud-static.microsoft *.onecdn.sovcloud-static.cn *.onecdn.sovcloud-static.fr *.onecdn.sovcloud-static.de; media-src blob: *.skype.com *.skypeassets.com *.officeapps.live.com; object-src 'self'; child-src blob: * ms-excel:; worker-src blob: 'self'; img-src * data: blob:; report-uri https://csp.microsoft.com/report/Office-Excel-Online-General /x/reportcsp.ashx?sessionId=3b4fe9f6-fc87-4b9f-8d97-e69964f29cbd\", \"OData-Version\": \"4.0\", \"Content-Type\": \"application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8\"}, \"body\": {\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookRange\", \"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCPINZAXEZMNMVHKWHUPSBSLKPOZ')/workbook/worksheets(%27%7B00000000-0001-0000-0000-000000000000%7D%27)/usedRange(valuesOnly=true)/row(row=0)\", \"address\": \"Sheet1!A1\", \"text\": [[\"\"]]}}]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCPINZAXEZMNMVHKWHUPSBSLKPOZ/workbook/worksheets?$select=id,position,name,visibility"
+      },
+      "response": {
+        "body": {
+          "string": "{\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCPINZAXEZMNMVHKWHUPSBSLKPOZ')/workbook/worksheets(id,position,name,visibility)\", \"value\": [{\"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCPINZAXEZMNMVHKWHUPSBSLKPOZ')/workbook/worksheets(%27%7B00000000-0001-0000-0000-000000000000%7D%27)\", \"id\": \"{00000000-0001-0000-0000-000000000000}\", \"name\": \"Sheet1\", \"position\": 0, \"visibility\": \"Visible\"}]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "{\"requests\": [{\"id\": \"1\", \"method\": \"GET\", \"url\": \"/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCPINZAXEZMNMVHKWHUPSBSLKPOZ/workbook/worksheets/%7B00000000-0001-0000-0000-000000000000%7D/usedRange(valuesOnly=true)/row(row=0)?$select=address,text\"}]}",
+        "headers": {
+          "Content-Length": [
+            "297"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://graph.microsoft.com/v1.0/$batch"
+      },
+      "response": {
+        "body": {
+          "string": "{\"responses\": [{\"id\": \"1\", \"status\": 200, \"headers\": {\"Cache-Control\": \"no-cache\", \"Content-Security-Policy\": \"font-src data: 'self' res.public.onecdn.static.microsoft *.cdn.office.net *.public.onecdn.static.microsoft res-cn.cdn.partner.office365.cn res-4.cdn.partner.office365.cn res-3.cdn.partner.office365.cn res.onecdn.microsoft.scloud res.onecdn.eaglex.ic.gov res-1-cdn.azureedge.microsoft.scloud res-1-cdn.azureedge.eaglex.ic.gov res-dev.cdn.officeppe.net *.onecdn.usgovcloud-static.microsoft *.onecdn.sovcloud-static.cn *.onecdn.sovcloud-static.fr *.onecdn.sovcloud-static.de *.skype.com *.skypeassets.com *.msocdn.com sway.com *.sway-cdn.com sway-cdn.com *.sharepointonline.com spoprod-a.akamaihd.net *.azureedge.net content.lifecycle.office.net www.microsoft.com pmservices.cp.microsoft.com paymentinstruments.mp.microsoft.com paymentinstruments-int.mp.microsoft.com edge.payments.microsoft.com fs.microsoft.com *.officeapps.live.com; script-src 'nonce-gNsDFgRjJd7bm2kWM0CBVdQPD3co9Cd/GTFCapR2RT0=' 'strict-dynamic' 'unsafe-inline' 'unsafe-eval' res.public.onecdn.static.microsoft *.officeapps.live.com *.msftauth.net js.monitor.azure.com *.skype.com *.skypeassets.com *.msocdn.com js.live.net appsforoffice.microsoft.com contentstorage.osi.office.net *.growth.office.net *.rt.microsoft.com res-prod.cdn.office.net res.cdn.office.net messaging.office.com messaging.growth.office.com messaging.action.office.com messaging.engagement.office.com content.lifecycle.office.net www.microsoft.com pmservices.cp.microsoft.com paymentinstruments.mp.microsoft.com paymentinstruments-int.mp.microsoft.com edge.payments.microsoft.com *.cdn.office.net *.public.onecdn.static.microsoft res-cn.cdn.partner.office365.cn res-4.cdn.partner.office365.cn res-3.cdn.partner.office365.cn res.onecdn.microsoft.scloud res.onecdn.eaglex.ic.gov res-1-cdn.azureedge.microsoft.scloud res-1-cdn.azureedge.eaglex.ic.gov res-dev.cdn.officeppe.net *.onecdn.usgovcloud-static.microsoft *.onecdn.sovcloud-static.cn *.onecdn.sovcloud-static.fr *.onecdn.sovcloud-static.de; require-trusted-types-for 'script'; style-src 'self' 'unsafe-inline' 'unsafe-eval' res.public.onecdn.static.microsoft *.skype.com *.skypeassets.com *.msocdn.com js.live.net sway.com *.sway-cdn.com sway-cdn.com *.cdn.office.net *.public.onecdn.static.microsoft res-cn.cdn.partner.office365.cn res-4.cdn.partner.office365.cn res-3.cdn.partner.office365.cn res.onecdn.microsoft.scloud res.onecdn.eaglex.ic.gov res-1-cdn.azureedge.microsoft.scloud res-1-cdn.azureedge.eaglex.ic.gov res-dev.cdn.officeppe.net *.onecdn.usgovcloud-static.microsoft *.onecdn.sovcloud-static.cn *.onecdn.sovcloud-static.fr *.onecdn.sovcloud-static.de; media-src blob: *.skype.com *.skypeassets.com *.officeapps.live.com; object-src 'self'; child-src blob: * ms-excel:; worker-src blob: 'self'; img-src * data: blob:; report-uri https://csp.microsoft.com/report/Office-Excel-Online-General /x/reportcsp.ashx?sessionId=71f57784-f295-4a57-85e2-d1e03ae93f7b\", \"OData-Version\": \"4.0\", \"Content-Type\": \"application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8\"}, \"body\": {\"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.workbookRange\", \"@odata.id\": \"/drives('b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q')/items('01GQDMCCPINZAXEZMNMVHKWHUPSBSLKPOZ')/workbook/worksheets(%27%7B00000000-0001-0000-0000-000000000000%7D%27)/usedRange(valuesOnly=true)/row(row=0)\", \"address\": \"Sheet1!A1\", \"text\": [[\"\"]]}}]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Length": [
+            "0"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://graph.microsoft.com/v1.0/drives/b%21nZgsjp3RK0aRFp01PZWjKUicqho1KehCtKM1UhLEWybvgM_dt6mJRKV57vuJLf4Q/items/01GQDMCCPINZAXEZMNMVHKWHUPSBSLKPOZ/workbook/closeSession"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {},
+        "status": {
+          "code": 204,
+          "message": "No Content"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

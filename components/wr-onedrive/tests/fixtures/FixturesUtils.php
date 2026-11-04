@@ -16,7 +16,11 @@ class FixturesUtils
 {
     private static bool $logEnabled = true;
 
-    private FixturesApi $api;
+    private static ?string $tmpNameSeed = null;
+
+    private static int $tmpNameCounter = 0;
+
+    private ?FixturesApi $api = null;
 
     public static function disableLog(): void
     {
@@ -30,23 +34,42 @@ class FixturesUtils
         }
     }
 
+    /**
+     * VCR record and replay: temporary file names derived from the seed (the datadir case), so the request URLs of a
+     * replay match the recording. null (live runs) keeps random names.
+     */
+    public static function useDeterministicTmpNames(?string $seed): void
+    {
+        self::$tmpNameSeed = $seed;
+        self::$tmpNameCounter = 0;
+    }
+
     public static function createTmpFilePath(?string $name = null): array
     {
         $drivePath = FixturesCatalog::TMP_DIR;
         if (!$name) {
-            $name = 'tmp_' . substr(uniqid(), 0, 16) . '.xlsx';
+            $unique = self::$tmpNameSeed === null
+                ? uniqid()
+                : md5(self::$tmpNameSeed . '#' . self::$tmpNameCounter++);
+            $name = 'tmp_' . substr($unique, 0, 16) . '.xlsx';
         }
         return [$drivePath, $name];
     }
 
-    public function __construct()
+    /**
+     * Created on first use (it refreshes the OAuth token), so a datadir case records that call in its own cassette.
+     */
+    private function api(): FixturesApi
     {
-        $this->api = new FixturesApi();
+        if ($this->api === null) {
+            $this->api = new FixturesApi();
+        }
+        return $this->api;
     }
 
     public function getMeDriveId(): string
     {
-        $response = $this->api->get('/me/drive?$select=id');
+        $response = $this->api()->get('/me/drive?$select=id');
         $body = $response->getBody();
         return $body['id'];
     }
@@ -55,7 +78,7 @@ class FixturesUtils
     {
         // Load site
         $uri = '/sites?search={siteName}&$select=id,name';
-        $body = $this->api->get($uri, ['siteName' => $siteName])->getBody();
+        $body = $this->api()->get($uri, ['siteName' => $siteName])->getBody();
         $sites = $body['value'];
         if (count($body['value']) === 0) {
             throw new RuntimeException(sprintf(
@@ -73,7 +96,7 @@ class FixturesUtils
         // Load drive id
         $siteId = $body['value'][0]['id'];
         $uri = '/sites/{siteId}/drive?$select=id';
-        $body = $this->api->get($uri, ['siteId' => $siteId])->getBody();
+        $body = $this->api()->get($uri, ['siteId' => $siteId])->getBody();
         return $body['id'];
     }
 
@@ -98,8 +121,8 @@ class FixturesUtils
                     // Delete file, can be partially uploaded
                     if ($retry === 3) {
                         try {
-                            $url = $this->api->pathToUrl($driveId, $relativePath . '/' . $name);
-                            $this->api->delete($url);
+                            $url = $this->api()->pathToUrl($driveId, $relativePath . '/' . $name);
+                            $this->api()->delete($url);
                         } catch (Throwable $e) {
                             // ignore if file not exits
                         }
@@ -127,14 +150,14 @@ class FixturesUtils
         $uploadFragSize = 320 * 1024 * 10; // 3.2 MiB
         $fileSize = filesize($localPath);
         $path = $drivePath . '/' . $name;
-        $url = $this->api->pathToUrl($driveId, $drivePath . '/' . $name);
+        $url = $this->api()->pathToUrl($driveId, $drivePath . '/' . $name);
 
         // Create upload session
-        $retryProxy = $this->api->createRetryProxy();
+        $retryProxy = $this->api()->createRetryProxy();
         /** @var Model\UploadSession $uploadSession */
         $uploadSession = $retryProxy->call(function () use ($url) {
             return $this
-                ->api
+                ->api()
                 ->getGraph()
                 ->createRequest('POST', $url . 'createUploadSession')
                 ->attachBody(['@microsoft.graph.conflictBehavior'=> 'replace' ])
@@ -155,7 +178,7 @@ class FixturesUtils
                 $end = ftell($file);
                 $uploadSession = $retryProxy->call(function () use ($uploadSession, $start, $end, $fileSize, $data) {
                     return $this
-                        ->api
+                        ->api()
                         ->getGraph()
                         ->createRequest('PUT', $uploadSession->getUploadUrl())
                         ->addHeaders([
@@ -178,7 +201,7 @@ class FixturesUtils
         FixturesUtils::log(sprintf('"%s" - uploaded', $path));
 
         // Create sharing link (for search by url tests)
-        $linkBody = $this->api->post($url . 'createLink', ['type' => 'view', 'scope' => 'organization'])->getBody();
+        $linkBody = $this->api()->post($url . 'createLink', ['type' => 'view', 'scope' => 'organization'])->getBody();
         $sharingLink = $linkBody['link']['webUrl'];
         FixturesUtils::log(sprintf('"%s" - created sharing link', $path));
 
@@ -190,7 +213,7 @@ class FixturesUtils
     public function delete(string $driveId, string $path): bool
     {
         try {
-            $this->api->delete($this->api->pathToUrl($driveId, $path));
+            $this->api()->delete($this->api()->pathToUrl($driveId, $path));
             FixturesUtils::log(sprintf('"%s" - deleted', $path));
             return true;
         } catch (ClientException $e) {
@@ -209,7 +232,7 @@ class FixturesUtils
         ;
 
         // Get rows
-        $body = $this->api->get(Helpers::replaceParamsInUri($uri, $args))->getBody();
+        $body = $this->api()->get(Helpers::replaceParamsInUri($uri, $args))->getBody();
         $rows = $body['text'];
 
         // If empty file, empty first cell is returned
@@ -224,7 +247,7 @@ class FixturesUtils
         if (preg_match('~\.xlsx$~', $path)) {
             $uri = '/drives/{driveId}/items/{fileId}/workbook/worksheets?$select=id,position';
             $args = ['driveId' => $driveId, 'fileId' => $fileId];
-            $body = $worksheetsResponse = $this->api->get($uri, $args)->getBody();
+            $body = $worksheetsResponse = $this->api()->get($uri, $args)->getBody();
             foreach ($body['value'] as $item) {
                 yield $item['position'] => $item['id'];
             }

@@ -1,0 +1,58 @@
+{
+  "$comment": "Recording proxy config (keboola.vcr.proxy) for tests/datadir. secret_env: values redacted and checked before a cassette is written. sensitive_fields is the default list without 'code': the component branches on Graph error codes (error.code). Location and Retry-After: the workbook session is created asynchronously (202 + Location poll) and throttled answers carry Retry-After. Site names of the test tenant are not needed by the component (only in log messages), so the site list is redacted. Upload sessions and sharing-link answers carry pre-signed URLs (tempauth); the redacted value is sent back on replay and still matches. Upload-session PUTs carry the binary xlsx: their URL is unique per session (guid), so the body is not compared (match.ignore_body); the replay side would otherwise compare a sanitized copy of the binary body with the raw recorded one.",
+  "secret_env": [
+    "OAUTH_APP_ID",
+    "OAUTH_APP_SECRET",
+    "OAUTH_ACCESS_TOKEN",
+    "OAUTH_REFRESH_TOKEN"
+  ],
+  "sanitizers": [
+    {
+      "class": "DefaultSanitizer",
+      "sensitive_fields": [
+        "access_token",
+        "refresh_token",
+        "id_token",
+        "client_id",
+        "client_secret",
+        "client_assertion",
+        "password",
+        "token"
+      ],
+      "additional_safe_headers": [
+        "location",
+        "retry-after"
+      ]
+    },
+    {
+      "class": "BodyFieldSanitizer",
+      "fields": [
+        "userPrincipalName",
+        "email",
+        "mail",
+        "@microsoft.graph.downloadUrl"
+      ]
+    },
+    {
+      "class": "BodyFieldSanitizer",
+      "fields": [
+        "name"
+      ],
+      "urls": [
+        "graph.microsoft.com/v1.0/sites"
+      ]
+    },
+    {
+      "class": "QueryParamSanitizer",
+      "parameters": [
+        "tempauth"
+      ],
+      "replacement": "REDACTED"
+    }
+  ],
+  "match": {
+    "ignore_body": [
+      "*.sharepoint.com/*/uploadSession"
+    ]
+  }
+}

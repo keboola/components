@@ -1,0 +1,70 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.1",
+    "recorded_at": "2026-11-04T16:42:31.731934+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 2
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "client_id=REDACTED&client_secret=REDACTED&grant_type=refresh_token&refresh_token=REDACTED",
+        "headers": {
+          "Content-Length": [
+            "1599"
+          ],
+          "content-type": [
+            "application/x-www-form-urlencoded"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      },
+      "response": {
+        "body": {
+          "string": "{\"token_type\": \"Bearer\", \"scope\": \"Files.Read.All Files.ReadWrite.All Sites.Read.All Sites.ReadWrite.All User.Read profile openid email\", \"expires_in\": 4566, \"ext_expires_in\": 4566, \"access_token\": \"REDACTED\", \"refresh_token\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "4459"
+          ],
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://graph.microsoft.com/v1.0/shares/u!aHR0cHM6Ly9leGFtcGxlLmNvbS9hL2IvYy9ub3QvZm91bmQ/driveItem"
+      },
+      "response": {
+        "body": {
+          "string": "{\"error\": {\"code\": \"accessDenied\", \"message\": \"The sharing link no longer exists, or you do not have permission to access it.\", \"onedrive.linkFeatures@odata.type\": \"#Collection(oneDrive.linkFeatures)\", \"@onedrive.linkFeatures\": []}}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json; odata.metadata=minimal; odata.streaming=true; IEEE754Compatible=false; charset=utf-8"
+          ]
+        },
+        "status": {
+          "code": 403,
+          "message": "Forbidden"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

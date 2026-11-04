@@ -13,10 +13,15 @@ use Keboola\OneDriveWriter\Fixtures\FixturesCatalog;
 use Keboola\DatadirTests\AbstractDatadirTestCase;
 use Keboola\DatadirTests\DatadirTestSpecificationInterface;
 use Keboola\DatadirTests\DatadirTestsProviderInterface;
+use Keboola\VcrTests\VcrControlClient;
+use Keboola\VcrTests\VcrDatadirTestTrait;
 use Symfony\Component\Process\Process;
 
 class DatadirTest extends AbstractDatadirTestCase
 {
+    // Each case replays tests/datadir/<case>/source/data/cassettes/requests.json through the recording proxy
+    use VcrDatadirTestTrait;
+
     protected FixturesCatalog $fixtures;
 
     protected FixturesUtils $utils;
@@ -42,6 +47,10 @@ class DatadirTest extends AbstractDatadirTestCase
     public function testDatadir(DatadirTestSpecificationInterface $specification): void
     {
         $tempDatadir = $this->getTempDatadir($specification);
+
+        // Record and replay use the same temporary file names, so the recorded request URLs match
+        $isLive = VcrControlClient::mode() === 'live';
+        FixturesUtils::useDeterministicTmpNames($isLive ? null : (string) $this->dataName());
 
         // Replace environment variables in config.json
         $configPath = $tempDatadir->getTmpFolder() . '/config.json';

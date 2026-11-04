@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Keboola\OneDriveWriter\Fixtures;
 
 use Keboola\OneDriveWriter\Exception\ResourceNotFoundException;
+use Keboola\VcrTests\VcrControlClient;
 use RuntimeException;
 
 /**
@@ -16,6 +17,8 @@ class FixturesCatalog
 {
     public const
         CATALOG_FILE = __DIR__ . '/.fixturesCatalog',
+        // The fixtures the VCR cassettes were recorded with; replay rebuilds the catalog from it, offline.
+        SNAPSHOT_FILE = __DIR__ . '/vcr-fixtures-catalog.json',
         DATA_DIR = __DIR__ . '/data',
         BASE_DIR = '/__wr-onedrive-test-folder',
         TMP_DIR = self::BASE_DIR . '/tmp',
@@ -94,6 +97,41 @@ class FixturesCatalog
         sleep(60);
     }
 
+    /**
+     * Replay: rebuild the catalog from the snapshot written when the cassettes were recorded. No OneDrive calls.
+     */
+    public static function initializeFromSnapshot(): void
+    {
+        if (!file_exists(self::SNAPSHOT_FILE)) {
+            throw new RuntimeException(sprintf(
+                'Missing "%s": record the cassettes first (VCR_MODE=record).',
+                self::SNAPSHOT_FILE
+            ));
+        }
+        $data = json_decode((string) file_get_contents(self::SNAPSHOT_FILE), true, 512, JSON_THROW_ON_ERROR);
+        assert(is_array($data));
+        $sharePointDrive = is_array($data['sharePointDrive']) ? Drive::fromArray($data['sharePointDrive']) : null;
+        $siteName = is_string($data['sharePointSiteName']) ? $data['sharePointSiteName'] : null;
+        $catalog = new self(Drive::fromArray((array) $data['meDrive']), $siteName, $sharePointDrive, 'vcr-replay');
+        $catalog->store();
+    }
+
+    /**
+     * Record: keep the uploaded fixtures' ids next to the cassettes that use them.
+     */
+    public function storeSnapshot(): void
+    {
+        $data = [
+            'meDrive' => $this->meDrive->toArray(),
+            'sharePointSiteName' => $this->sharePointSiteName,
+            'sharePointDrive' => $this->sharePointDrive ? $this->sharePointDrive->toArray() : null,
+        ];
+        file_put_contents(
+            self::SNAPSHOT_FILE,
+            json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n"
+        );
+    }
+
     public static function load(): self
     {
         if (!file_exists(self::CATALOG_FILE)) {
@@ -104,7 +142,10 @@ class FixturesCatalog
 
         $catalog = unserialize((string) file_get_contents(self::CATALOG_FILE));
         assert($catalog instanceof self);
-        $catalog->clearTmp();
+        // Replay is offline: the temporary files of a case come from its cassette, there is nothing to clear.
+        if (!VcrControlClient::isReplay()) {
+            $catalog->clearTmp();
+        }
 
         return $catalog;
     }
