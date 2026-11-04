@@ -9,3 +9,54 @@ services:
       - KEY
       - DATABASE_ID
       - KBC_DATA_TYPE_SUPPORT=none
+
+  # Recording proxy (keboola.vcr.proxy) for the functional tests. Replay (default) is offline and needs no secrets.
+  # Record: VCR_MODE=record with KEY in the git-ignored .env (see .env.dist). Config: tests/vcr.json.
+  vcr:
+    build:
+      context: tests
+      dockerfile_inline: |
+        FROM python:3.13-slim
+        ARG KEBOOLA_VCR_VERSION
+        RUN pip install --no-cache-dir "keboola.vcr[proxy]==$${KEBOOLA_VCR_VERSION}"
+      args:
+        KEBOOLA_VCR_VERSION: 0.9.1
+    command: python -m keboola.vcr.proxy --config /code/tests/vcr.json --confdir /vcr-ca
+    environment:
+      - VCR_MODE=${VCR_MODE:-replay}
+      - KEY
+    volumes:
+      - ./tests:/code/tests
+      - vcr-ca:/vcr-ca
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8081/health')"]
+      interval: 2s
+      retries: 30
+
+  # Unit tests and functional tests through the proxy: `docker compose run --rm tests-vcr`
+  tests-vcr:
+    build: .
+    depends_on:
+      vcr:
+        condition: service_healthy
+    environment:
+      VCR_MODE: ${VCR_MODE:-replay}
+      VCR_CONTROL_URL: http://vcr:8081
+      HTTPS_PROXY: http://vcr:8080
+      HTTP_PROXY: http://vcr:8080
+      NO_PROXY: vcr,localhost,127.0.0.1
+      # The NodeJs part trusts only its own CA list plus this file (the proxy's CA).
+      NODE_EXTRA_CA_CERTS: /vcr-ca/mitmproxy-ca-cert.pem
+      KBC_DATA_TYPE_SUPPORT: none
+      # The test account and database are part of the recorded URLs, so replay uses the same values.
+      ENDPOINT: https://ex-cosmosdb-dev-ci.documents.azure.com
+      DATABASE_ID: dev-ci-database
+      # Replay only needs a non-empty placeholder: the cassettes answer every request.
+      KEY: ${KEY:-dummy-key}
+    volumes:
+      - ./tests:/code/tests
+      - vcr-ca:/vcr-ca:ro
+    command: sh -c "vendor/bin/vcr-trust-ca && composer tests"
+
+volumes:
+  vcr-ca: {}

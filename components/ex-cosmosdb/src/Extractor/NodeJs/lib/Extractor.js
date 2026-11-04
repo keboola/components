@@ -5,6 +5,7 @@ import { CosmosClient } from '@azure/cosmos';
 import UserError from './UserError.js';
 import ApplicationError from './ApplicationError.js';
 import jsonStream from './jsonStream.js';
+import clientOptions from './clientOptions.js';
 
 export default class Extractor {
   static async fetchNextWithRetry(iterator, maxTries) {
@@ -138,7 +139,7 @@ export default class Extractor {
   async getDatabase() {
     try {
       console.log(`Connecting to the endpoint: "${this.endpoint}"`);
-      const client = new CosmosClient({ endpoint: this.endpoint, key: this.key });
+      const client = new CosmosClient({ endpoint: this.endpoint, key: this.key, ...clientOptions() });
       const database = client.database(this.databaseId);
       const databaseInfo = await database.read();
       console.log(`Connected to the database: "${databaseInfo.resource.id}"`);

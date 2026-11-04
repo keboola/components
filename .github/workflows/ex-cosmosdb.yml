@@ -1,0 +1,93 @@
+# ex-cosmosdb tests. Pull requests replay the recorded Cosmos DB traffic offline (no secrets, no network).
+# Record locally first (docs/testing.md, "PHP components"). This workflow's live and record modes, started by hand
+# (Actions > ex-cosmosdb > Run workflow), use the account key of the GitHub environment ci-ex-cosmosdb, for when it
+# exists nowhere else. Record mode uploads only sanitized cassettes as an artifact; commit them after the cassette
+# check and the validator review.
+name: ex-cosmosdb
+on:
+  pull_request:
+    paths:
+      - components/ex-cosmosdb/**
+      - .github/workflows/ex-cosmosdb.yml
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: replay (offline), live (old live test suite) or record (new cassettes as an artifact)
+        type: choice
+        options: [replay, live, record]
+        default: replay
+  workflow_call:
+    inputs:
+      mode:
+        type: string
+        default: replay
+permissions:
+  contents: read
+concurrency:
+  group: ex-cosmosdb-${{ github.ref }}-${{ inputs.mode || 'replay' }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: components/ex-cosmosdb
+jobs:
+  replay:
+    if: (inputs.mode || 'replay') == 'replay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker compose build --quiet
+      - name: Lint and static analysis
+        run: >-
+          docker compose run --rm --no-deps tests-vcr
+          sh -c "composer phplint && composer phpcs && composer phpstan && composer eslint"
+      - name: Unit and functional tests, replayed offline
+        run: |
+          # no route out: every answer must come from a cassette
+          printf 'networks:\n  default:\n    internal: true\n' > "$RUNNER_TEMP/offline.yml"
+          docker compose -f docker-compose.yml -f "$RUNNER_TEMP/offline.yml" run --rm tests-vcr
+      - name: Replay left the cassettes unchanged
+        run: git diff --exit-code -- tests/
+
+  live:
+    if: inputs.mode == 'live' || inputs.mode == 'record'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ci-ex-cosmosdb
+    env:
+      # Test account and database (not secret; the account key comes from the environment)
+      ENDPOINT: https://ex-cosmosdb-dev-ci.documents.azure.com
+      DATABASE_ID: dev-ci-database
+      KEY: ${{ secrets.KEY }}
+      KBC_DATA_TYPE_SUPPORT: none
+    steps:
+      - uses: actions/checkout@v4
+      - name: Live tests
+        if: inputs.mode == 'live'
+        run: |
+          docker build -q -t ex-cosmosdb .
+          docker run --rm -e ENDPOINT -e DATABASE_ID -e KEY -e KBC_DATA_TYPE_SUPPORT ex-cosmosdb composer ci
+      - name: Record cassettes through the proxy
+        if: inputs.mode == 'record'
+        run: |
+          find tests/functional -path '*/cassettes/*.json' -delete
+          docker compose build --quiet
+          VCR_MODE=record docker compose run --rm tests-vcr sh -c "vendor/bin/vcr-trust-ca && composer tests-datadir"
+      - name: No secret value in the recordings
+        id: leak
+        if: always() && inputs.mode == 'record'
+        run: |
+          # the value is only compared, never printed
+          if [ -n "$KEY" ] && grep -rqF -e "$KEY" tests/; then
+            echo "::error::the value of KEY is in tests/ after recording; no artifact is uploaded"
+            exit 1
+          fi
+      - name: Upload sanitized cassettes
+        if: always() && inputs.mode == 'record' && steps.leak.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ex-cosmosdb-cassettes
+          retention-days: 3
+          if-no-files-found: error
+          path: components/ex-cosmosdb/tests/functional/**/cassettes/*.json
