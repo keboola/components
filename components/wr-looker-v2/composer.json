@@ -2,6 +2,18 @@
     "name": "keboola/looker-writer",
     "description": "Writes data from Keboola Connection to looker",
     "license": "MIT",
+    "repositories": [
+        {
+            "type": "path",
+            "url": "lib/syrup-php-client",
+            "options": {
+                "symlink": false,
+                "versions": {
+                    "keboola/syrup-php-client": "5.6.1"
+                }
+            }
+        }
+    ],
     "require": {
         "php": "^7.4",
         "ext-json": "*",

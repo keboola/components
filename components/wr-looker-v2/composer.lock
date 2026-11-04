@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "340334d2b4e439d406bcbee959c44498",
+    "content-hash": "c0f9f2baa5cc33e5d1d72aebf551ea58",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -766,16 +766,10 @@
         {
             "name": "keboola/syrup-php-client",
             "version": "5.6.1",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/keboola/syrup-php-client.git",
-                "reference": "0d918db5d68889e295162301b5d50ffc5887de55"
-            },
             "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/keboola/syrup-php-client/zipball/0d918db5d68889e295162301b5d50ffc5887de55",
-                "reference": "0d918db5d68889e295162301b5d50ffc5887de55",
-                "shasum": ""
+                "type": "path",
+                "url": "lib/syrup-php-client",
+                "reference": "5ed13c259e2d25162addef540d76f0092b8f0dce"
             },
             "require": {
                 "guzzlehttp/guzzle": "^6.3"
@@ -791,7 +785,6 @@
                     "Keboola": "src/"
                 }
             },
-            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -802,11 +795,10 @@
                 }
             ],
             "description": "Keboola Syrup PHP Client",
-            "support": {
-                "issues": "https://github.com/keboola/syrup-php-client/issues",
-                "source": "https://github.com/keboola/syrup-php-client/tree/5.6.1"
-            },
-            "time": "2021-11-17T07:22:45+00:00"
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
         },
         {
             "name": "microsoft/azure-storage-blob",
