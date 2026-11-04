@@ -120,10 +120,12 @@ def component(folder, text=None):
         text = (COMPONENTS / folder / "component.yml").read_text()
     data = parse_component_yml(text)
     data["folder"] = folder
+    # a shared component_config/ belongs to the only app of the folder; with several apps each one names its own,
+    # so a publish never copies one app's schema onto another
+    single = len(data["apps"]) == 1 and (COMPONENTS / folder / "component_config").is_dir()
     for app in data["apps"]:
         app["dockerfile"] = app.get("dockerfile", "Dockerfile")
-        default_config = "component_config" if (COMPONENTS / folder / "component_config").is_dir() else ""
-        app["config"] = app.get("config", default_config)
+        app["config"] = app.get("config", "component_config" if single else "")
     return data
 
 
