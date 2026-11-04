@@ -82,7 +82,7 @@ jobs:
         run: |
           # values are only compared, never printed. The private key is a multi-line PEM: check the whole value, its
           # JSON-escaped form and each of its long key lines. grep -F would take every line as a pattern, and the
-          # "-----BEGIN PRIVATE KEY-----" line is also in a unit test fixture (with a dummy key).
+          # PEM header line is also in a unit test fixture (with a dummy key), so the armor lines are not checked.
           python3 - <<'PY'
           import json, os, pathlib, sys
           files = [p.read_bytes() for p in pathlib.Path("tests").rglob("*") if p.is_file()]
