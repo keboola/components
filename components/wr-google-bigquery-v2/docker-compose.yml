@@ -16,6 +16,13 @@ services:
       - BIGQUERY_TABLE
     volumes:
       - ./:/home
+  test:
+    # Offline: lint and replay of the recorded VCR cassettes, no credentials (tests-vcr.sh)
+    build: .
+    image: keboola/google-bigquery-writer
+    command: sh -c '/home/tests-vcr.sh'
+    volumes:
+      - ./:/home
   codeclimate-test-reporter:
     build: .
     image: keboola/google-bigquery-writer

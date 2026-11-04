@@ -1,0 +1,4 @@
+# Test-only dependencies for the VCR functional tests (tests/). Not installed in the component image:
+# tests/install-deps.sh installs them into the test container without changing the image's own packages.
+keboola.datadirtest==2.3.0
+keboola.vcr==0.7.1

@@ -10,3 +10,7 @@ __pycache__
 *.DS_Store
 cli_linux_amd64
 /home/
+# VCR functional tests: real credentials and run output never get committed
+secrets.json
+tests/functional/*/source/data/config.secrets.json
+tests/functional/*/source/data/out/
