@@ -20,7 +20,7 @@ services:
         ARG KEBOOLA_VCR_VERSION
         RUN pip install --no-cache-dir "keboola.vcr[proxy]==$${KEBOOLA_VCR_VERSION}"
       args:
-        KEBOOLA_VCR_VERSION: 0.9.1
+        KEBOOLA_VCR_VERSION: 0.10.0
     command: python -m keboola.vcr.proxy --config /code/tests/vcr.json --confdir /vcr-ca
     environment:
       - VCR_MODE=${VCR_MODE:-replay}

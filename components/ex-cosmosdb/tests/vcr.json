@@ -1,5 +1,5 @@
 {
-  "$comment": "Recording proxy config (keboola.vcr.proxy) for tests/functional. secret_env: the account key, redacted and checked before a cassette is written (requests are signed in headers, which are never recorded). Kept response headers: @azure/cosmos pages with x-ms-continuation, keeps session consistency with x-ms-session-token, reads x-ms-substatus and x-ms-retry-after-ms on errors and etag on feeds; without them replay takes another branch than the recording.",
+  "$comment": "Recording proxy config (keboola.vcr.proxy) for tests/functional. secret_env: the account key, redacted and checked before a cassette is written (requests are signed in headers, which are never recorded). Kept response headers: @azure/cosmos pages with x-ms-continuation, keeps session consistency with x-ms-session-token, reads x-ms-substatus and x-ms-retry-after-ms on errors and etag on feeds; without them replay takes another branch than the recording. match.headers: the SDK sends its query-plan request and the query at the same time, to the same URL with the same body; only x-ms-cosmos-is-query-plan-request tells them apart, so it takes part in matching and is kept in the recording.",
   "secret_env": [
     "KEY"
   ],
@@ -11,8 +11,14 @@
         "x-ms-session-token",
         "x-ms-substatus",
         "x-ms-retry-after-ms",
-        "etag"
+        "etag",
+        "x-ms-cosmos-is-query-plan-request"
       ]
     }
-  ]
+  ],
+  "match": {
+    "headers": [
+      "x-ms-cosmos-is-query-plan-request"
+    ]
+  }
 }
