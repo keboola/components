@@ -1,8 +1,8 @@
 # Release model
 
 Status: `component.yml`, PR-only `main`, the merge queue and the release environments are active.
-The drift check (`release-drift` workflow, weekly) is active. The root CI (`ci-ok`), test images and the publish job are
-**planned**. Until a component's CI moves here, its old repo still deploys it.
+Active: the root CI (`ci` workflow, check `ci-ok`) and the weekly drift check (`release-drift`). Built but off:
+the publish job (`publish`), until the repository variable `PUBLISH_ENABLED` is `true`. Planned: test images. Until a component's CI moves here, its old repo still deploys it.
 
 Same idea as the Airbyte connector monorepo: each component carries its own version in its folder, and a merge to
 `main` publishes only the components whose version changed. No git tags, no GitHub Releases. The Dev Portal shows
@@ -51,10 +51,22 @@ per app and pick `environment: release-<vendor>`, so a folder serving both vendo
 | `catch-up [<folder>...] [--check] [--apply]` | Old-repo commits after the snapshot in `catalog.json`, up to the highest semver tag; `--check` tests that they apply, `--apply` imports them and moves the snapshot |
 | `archive-plan [--apply]` | Old GitHub repos to archive, with open PRs and the repos a human must decide on |
 | `credentials` | Portal login and ECR access for every app we publish (needs the `release-<vendor>` credentials) |
-| `publish-plan`, `publish-check`, `properties` | The steps the publish job runs |
+| `publish-plan`, `publish-check`, `properties`, `live-tag` | The steps the publish job runs |
+| `ci-plan`, `ci-check` | The steps of the root CI: folders to verify, and the release rules of `ci-ok` |
 
 Without `KBC_DEVELOPERPORTAL_USERNAME` and `KBC_DEVELOPERPORTAL_PASSWORD` it reads only public apps; the rest show as
 `unknown`. The `release-drift` workflow runs `drift` and `credentials` with the vendor credentials on `main`.
+
+## Root CI and publish job
+
+- **`ci`** (every PR and the merge queue): runs `tools/component verify` for each changed folder, except folders whose
+  change is metadata only and folders with their own workflow in `.github/workflows/<folder>.yml`. A folder with a
+  `ci-<folder>` environment gets its variables and secrets as environment variables. `ci-ok` also enforces the
+  release rules (`tools/release ci-check`): a CHANGELOG line, a version higher than live, an audit score that does
+  not drop; it warns when a PR changes more than one component.
+- **`publish`** (push to `main`, only with `PUBLISH_ENABLED=true`): per app, checks the live tag and ECR, builds,
+  pushes, sets the tag, checks it is live, syncs `component_config/`. Started by hand from `main` with a folder, it is
+  a dry run: it logs in, checks the version and ECR, builds and lists the properties, but pushes and writes nothing.
 
 ## Cutover from the old repos
 
@@ -64,7 +76,7 @@ Run on one day, in this order; every step has a dry run first:
 2. `tools/release catch-up --check`, then `--apply`: import what the old repos changed after the snapshot.
 3. `tools/release version-sync --apply`: no `version` lower than its live tag.
 4. Merge both, then archive the old repos (`tools/release archive-plan --apply`), so none can deploy over this repo.
-5. Turn on the publish job (planned).
+5. Set the repository variable `PUBLISH_ENABLED` to `true`: from now on a version change on `main` publishes.
 
 ## Guardrails
 
@@ -73,9 +85,9 @@ Run on one day, in this order; every step has a dry run first:
 | Direct push to `main`, force push, branch deletion | Org ruleset `keboola` (PR required) |
 | Two PRs land conflicting changes or the same version | Merge queue: checks run again on the merged result |
 | An agent releases without a human | **Open:** only the org rule of one approval, which the PR reviewer bot can also give |
-| Code changed without a CHANGELOG line | Required check `ci-ok` (planned) |
-| Version not semver, or not higher than the live Dev Portal tag of every app | `ci-ok` compares against the live Dev Portal (planned) |
-| A version is published twice | Publish job re-checks ECR and the live tag right before it pushes; one publish per component at a time (planned). ECR tags are mutable, so this check is the only block |
+| Code changed without a CHANGELOG line | Check `ci-ok` (`tools/release ci-check`); make it required in the ruleset |
+| Version not semver, or not higher than the live Dev Portal tag of every app | `ci-ok` compares against the live tag of public apps; the publish job checks every app again with credentials |
+| A version is published twice | Publish job re-checks ECR and the live tag right before it pushes; one publish per app at a time. ECR tags are mutable, so this check is the only block |
 | Release from a branch through CI | Credentials exist only in environments limited to `main` |
 | Manual Dev Portal tag change | Vendor credentials stay on developer machines on purpose. `kbagent dev-portal` writes need a human TTY confirmation; the weekly `release-drift` workflow reports live tags and properties that differ from `main` |
 | Old repo deploys over the monorepo | The old repo is archived when its component's CI moves here |

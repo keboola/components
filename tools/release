@@ -10,10 +10,14 @@
                                                             --apply imports them and moves the snapshot
     tools/release archive-plan [--apply]                    old GitHub repos to archive at the cutover
     tools/release credentials [--vendor V]                  portal login and ECR access of every app we publish
-    tools/release publish-plan --before SHA [--after SHA]   apps to publish: folders whose version changed (JSON)
+    tools/release publish-plan --before SHA [--after SHA] | --folder F   apps to publish: folders whose version
+                                                            changed, or every app of one folder (JSON)
     tools/release publish-check <vendor> <app-id> <version>  image tag to push; fails if the version is not
                                                             higher than the live tag
     tools/release properties <folder> <app-id>              component_config/ files a publish syncs (TSV)
+    tools/release ci-plan --base SHA [--head SHA]           folders the root CI verifies (JSON)
+    tools/release ci-check --base SHA [--head SHA]          release rules of ci-ok: CHANGELOG line, version higher
+                                                            than live, audit score not lower
 
 Live data: with KBC_DEVELOPERPORTAL_USERNAME and KBC_DEVELOPERPORTAL_PASSWORD set, the vendor API of that account
 (every app of its vendor). Without them, the public API: public apps only, the rest show as `unknown`.
@@ -505,20 +509,28 @@ def git_show(ref, path):
 
 
 def cmd_publish_plan(args):
-    res = subprocess.run(["git", "-C", str(ROOT), "diff", "--name-only", args.before, args.after, "--",
-                          "components/*/component.yml"], capture_output=True, text=True)
-    if res.returncode:
-        die(res.stderr.strip())
+    if args.folder:
+        if not (COMPONENTS / args.folder / "component.yml").is_file():
+            die(f"unknown folder {args.folder}")
+        paths = [f"components/{args.folder}/component.yml"]
+    else:
+        if not args.before:
+            die("give --before SHA, or --folder for a dry run of one folder")
+        res = subprocess.run(["git", "-C", str(ROOT), "diff", "--name-only", args.before, args.after, "--",
+                              "components/*/component.yml"], capture_output=True, text=True)
+        if res.returncode:
+            die(res.stderr.strip())
+        paths = res.stdout.split()
     matrix, notes = [], []
-    for path in res.stdout.split():
+    for path in paths:
         folder = path.split("/")[1]
         after_text = git_show(args.after, path)
         if after_text is None:
             continue
-        before_text = git_show(args.before, path)
+        before_text = git_show(args.before, path) if args.before else None
         old = parse_component_yml(before_text)["version"] if before_text else ""
         comp = component(folder, after_text)
-        if comp["version"] == old:
+        if comp["version"] == old and not args.folder:
             continue
         if comp["release"] != "image":
             notes.append(f"{folder}: release {comp['release']}, not published by this job")
@@ -546,6 +558,101 @@ def cmd_publish_check(args):
         die(f"{args.app}: version {args.version} is not higher than the live tag {tag}", 1)
     prefix = "v" if tag.startswith("v") and semver(tag) else ""
     print(prefix + args.version)
+    return 0
+
+
+METADATA_ONLY = re.compile(r"^(component\.yml|CHANGELOG\.md|(.*/)?component_config/.*|[^/]*\.md)$")
+
+
+def changed_by_folder(base, head):
+    res = subprocess.run(["git", "-C", str(ROOT), "diff", "--name-only", f"{base}...{head}", "--", "components/"],
+                         capture_output=True, text=True)
+    if res.returncode:
+        die(res.stderr.strip())
+    out = {}
+    for path in res.stdout.split():
+        parts = path.split("/", 2)
+        if len(parts) == 3 and (COMPONENTS / parts[1]).is_dir():
+            out.setdefault(parts[1], []).append(parts[2])
+    return out
+
+
+def own_workflow(folder):
+    """A folder tested by its own root workflow (for example a recording-proxy replay) is not verified twice."""
+    return (ROOT / ".github" / "workflows" / f"{folder}.yml").is_file()
+
+
+def cmd_ci_plan(args):
+    """Folders the root CI verifies: changed, with more than metadata changed, and without their own workflow."""
+    changed = changed_by_folder(args.base, args.head)
+    verify = sorted(f for f, files in changed.items()
+                    if not all(METADATA_ONLY.match(p) for p in files) and not own_workflow(f))
+    print(json.dumps(verify))
+    return 0
+
+
+def audit_scores(cwd, folder_list):
+    res = subprocess.run([str(ROOT / "tools" / "component"), "audit", "--json", *folder_list], cwd=cwd,
+                         capture_output=True, text=True)
+    if res.returncode:
+        return {}
+    return {r["folder"]: r["score"] for r in json.loads(res.stdout)}
+
+
+def cmd_ci_check(args):
+    """The release rules of ci-ok (docs/release.md): errors fail the check, warnings only show."""
+    errors, warnings = [], []
+    changed = changed_by_folder(args.base, args.head)
+    if len(changed) > 1:
+        warnings.append(f"this PR changes {len(changed)} components ({', '.join(sorted(changed)[:8])}"
+                        f"{' ...' if len(changed) > 8 else ''}); one component per PR is the rule")
+    for folder, files in sorted(changed.items()):
+        if not (COMPONENTS / folder).is_dir():
+            continue  # the folder was removed
+        if all(p == "component.yml" for p in files):
+            continue  # release metadata only (apps, dockerfile, config): nothing for users to read
+        log = COMPONENTS / folder / "CHANGELOG.md"
+        if "CHANGELOG.md" not in files or not log.is_file():
+            errors.append(f"{folder}: add a line under `## Unreleased` in components/{folder}/CHANGELOG.md")
+    for row in json.loads(subprocess.run([sys.executable, __file__, "publish-plan", "--before", args.base, "--after",
+                                          args.head], capture_output=True, text=True, check=True).stdout)["include"]:
+        if not semver(row["version"]) or row["version"].startswith("v"):
+            errors.append(f"{row['folder']}: version {row['version']} is not semver X.Y.Z")
+            continue
+        res = subprocess.run([sys.executable, __file__, "publish-check", row["vendor"], row["app"], row["version"]],
+                             capture_output=True, text=True)
+        message = res.stderr.strip()
+        if res.returncode and "cannot read" in message:
+            warnings.append(f"{message} (not public; the publish job checks it with credentials)")
+        elif res.returncode:
+            errors.append(message)
+    folder_list = sorted(f for f in changed if (COMPONENTS / f).is_dir())
+    if folder_list:
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["git", "-C", str(ROOT), "worktree", "add", "--detach", "--quiet", tmp, args.base],
+                           check=True, capture_output=True)
+            try:
+                before = audit_scores(tmp, folder_list)
+            finally:
+                subprocess.run(["git", "-C", str(ROOT), "worktree", "remove", "--force", tmp], capture_output=True)
+        after = audit_scores(ROOT, folder_list)
+        for folder in folder_list:
+            if folder in before and folder in after and after[folder] < before[folder]:
+                errors.append(f"{folder}: audit score dropped from {before[folder]} to {after[folder]} "
+                              f"(tools/component audit {folder} --reasons)")
+    for w in warnings:
+        print(f"::warning::{w}")
+    for e in errors:
+        print(f"::error::{e}")
+    print(f"release rules: {len(errors)} errors, {len(warnings)} warnings")
+    return 1 if errors else 0
+
+
+def cmd_live_tag(args):
+    live = Portal().app(args.vendor, args.app)
+    if live is None:
+        die(f"cannot read {args.app} in the Developer Portal", 1)
+    print(((live.get("repository") or {}).get("tag")) or "")
     return 0
 
 
@@ -577,8 +684,9 @@ def main():
     p = sub.add_parser("credentials")
     p.add_argument("--vendor")
     p = sub.add_parser("publish-plan")
-    p.add_argument("--before", required=True)
+    p.add_argument("--before")
     p.add_argument("--after", default="HEAD")
+    p.add_argument("--folder", help="every published app of this folder, changed or not (dry runs)")
     p = sub.add_parser("publish-check")
     p.add_argument("vendor")
     p.add_argument("app")
@@ -586,12 +694,20 @@ def main():
     p = sub.add_parser("properties")
     p.add_argument("folder")
     p.add_argument("app")
+    p = sub.add_parser("live-tag")
+    p.add_argument("vendor")
+    p.add_argument("app")
+    for name in ("ci-plan", "ci-check"):
+        p = sub.add_parser(name)
+        p.add_argument("--base", required=True)
+        p.add_argument("--head", default="HEAD")
     args = parser.parse_args()
     if args.cmd in ("catch-up", "archive-plan") and not shutil.which("gh"):
         die("this command needs the GitHub CLI (gh)")
     handler = {"drift": cmd_drift, "version-sync": cmd_version_sync, "catch-up": cmd_catch_up,
                "archive-plan": cmd_archive_plan, "credentials": cmd_credentials, "publish-plan": cmd_publish_plan,
-               "publish-check": cmd_publish_check, "properties": cmd_properties}[args.cmd]
+               "publish-check": cmd_publish_check, "properties": cmd_properties, "ci-plan": cmd_ci_plan,
+               "ci-check": cmd_ci_check, "live-tag": cmd_live_tag}[args.cmd]
     sys.exit(handler(args))
 
 

@@ -35,8 +35,9 @@ Live state: the Developer Portal ([how to read it](docs/developer-portal.md)). I
 
 ## 2. Direction and architecture
 
-Current direction: finish the move into this repo ([migration](docs/migration.md)), then root CI with test images
-and publish on version change ([release](docs/release.md)). Parts and boundaries: [architecture](docs/architecture.md).
+Current direction: finish the move into this repo ([migration](docs/migration.md)) and cut over from the old repos;
+the root CI runs, publishing stays off until the cutover ([release](docs/release.md)).
+Parts and boundaries: [architecture](docs/architecture.md).
 Decisions: [ADRs](docs/adr/README.md); only Accepted ones bind.
 
 Until a component's CI moves here, its old repo still deploys it: a change merged here does not reach the platform.
