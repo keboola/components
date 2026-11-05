@@ -37,8 +37,12 @@ no inline data, so it is not in `parts.csv`.
 
 ## Before recording
 
-- A refresh token of this mailbox with scope `https://www.googleapis.com/auth/gmail.readonly` (offline access), as
-  the JSON object in `ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN_JSON` (README), in the GitHub environment `ci-ex-gmail`.
+- A token of this mailbox with scope `https://www.googleapis.com/auth/gmail.readonly` (offline access), in the
+  git-ignored `.env` of this folder: the token response JSON (plus `created`) as
+  `ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN_JSON`, its two values as `ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN` and
+  `ENV_GMAIL_EXTRACTOR_REFRESH_TOKEN` (the proxy redacts them), and the OAuth client as `ENV_GMAIL_EXTRACTOR_APP_KEY`
+  and `ENV_GMAIL_EXTRACTOR_APP_SECRET`. Within the hour after minting, the access token alone is enough and the client
+  values can be placeholders. Record: `VCR_MODE=record docker compose run --rm tests-vcr`.
 - After recording, review the cassettes and `tests/fixtures` (`tools/component cassettes ex-gmail` and the cassette
   validator) before committing: only the two seed emails, no address, no header value except Subject, Date and
   Content-Type.
