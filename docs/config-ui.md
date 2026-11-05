@@ -29,8 +29,6 @@ A saved configuration keeps its keys for ever. Users' configurations run every d
 - **Never commit an empty `{}` schema.** It shows a raw JSON editor and, on deploy, wipes the live schema. The
   portal may hold a newer schema than the repo: diff before you replace it.
 
-`tools/component compat --changed` enforces removed or renamed keys, new required keys, narrowed types and
-removed enum values against the base; the gate runs it ([testing](testing.md)).
 `tools/component audit` scores the schema as it is (`schema-*` checks). The rest the reviewer checks.
 
 ## Structure
