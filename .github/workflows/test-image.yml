@@ -1,8 +1,8 @@
 # Test images (docs/release.md), the same as the old repos did on every push: for each folder whose code a branch
 # changes and each app it publishes, build the image, push it to the app's ECR repo with the tag
-# `tools/component test-tag` gives (<branch>-<short sha>, never semver, never `latest`), then run the folder's
+# <last branch segment>-<run number> (as component-ci tags it; never semver, never `latest`), then run the folder's
 # platform test configurations with that tag when its ci-<folder> environment has KBC_TEST_PROJECT_CONFIGS and
-# KBC_STORAGE_TOKEN. To test by hand, set `runtime.tag` of a test configuration to the same tag.
+# KBC_STORAGE_TOKEN. To test by hand, set `runtime.tag` to the tag `tools/component test-tag` prints.
 #
 # Credentials: repository variable KBC_DEVELOPERPORTAL_USERNAME_<VENDOR> and secret
 # KBC_DEVELOPERPORTAL_PASSWORD_<VENDOR> (KEBOOLA, KDS_TEAM). They work on every branch, as in the old repos;
@@ -42,7 +42,7 @@ jobs:
             exit 1
           fi
           envs=$(gh api "repos/${{ github.repository }}/environments" --paginate --jq '[.environments[].name]' | jq -sc add)
-          tag=$(tools/component test-tag)
+          tag="${GITHUB_REF_NAME##*/}-${{ github.run_number }}"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "envs=$envs" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"

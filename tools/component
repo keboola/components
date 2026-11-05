@@ -9,7 +9,7 @@ each component's *own* checks the way its old CI did, inside its own container, 
     tools/component verify <folder>... | --changed lint + tests of the component, in its container
     tools/component format <folder>... | --changed autofix where the stack has one (ruff on uv components)
     tools/component build <folder>... | --changed  docker build only
-    tools/component test-tag                       image tag for platform testing: <branch>-<short sha>
+    tools/component test-tag                       test image of this branch: <branch>-<run number>
     tools/component audit <folder>... | --all [--reasons]  score against docs/component-standards.md
     tools/component new <folder> --app <vendor>.<app-id> --type extractor|writer|application
                                                    scaffold a Python component from templates/python-component
@@ -233,13 +233,23 @@ def run_verb(verb, folders, base="origin/main"):
 
 
 def test_tag():
+    """The tag the test-image workflow pushed for this branch: <last branch segment>-<run number>, as component-ci
+    tags it. Never semver, so a test image can never be mistaken for a release."""
     branch = sh(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=ROOT, capture=True).stdout.strip()
-    if branch == "HEAD":  # detached, as in a CI checkout: the pushed branch comes from the environment
-        branch = os.environ.get("GITHUB_HEAD_REF") or os.environ.get("GITHUB_REF_NAME") or branch
-    sha = sh(["git", "rev-parse", "--short=7", "HEAD"], cwd=ROOT, capture=True).stdout.strip()
-    slug = re.sub(r"[^a-z0-9.-]+", "-", branch.lower()).strip("-.")[:60] or "detached"
-    # never semver, so a test image can never be mistaken for a release
-    print(f"{slug}-{sha}")
+    sha = sh(["git", "rev-parse", "HEAD"], cwd=ROOT, capture=True).stdout.strip()
+    res = sh(["gh", "run", "list", "--workflow", "test-image.yml", "--branch", branch, "--limit", "20",
+              "--json", "number,headSha,conclusion,status"], cwd=ROOT, capture=True)
+    if res.returncode:
+        print(f"cannot list test-image runs: {res.stderr.strip()}", file=sys.stderr)
+        return 2
+    runs = json.loads(res.stdout or "[]")
+    run = next((r for r in runs if r["headSha"] == sha), None)
+    if run is None:
+        print(f"no test-image run for {branch} at {sha[:7]}: push the branch first", file=sys.stderr)
+        return 1
+    if run["status"] != "completed" or run["conclusion"] != "success":
+        print(f"test-image run {run['number']} is {run['conclusion'] or run['status']}", file=sys.stderr)
+    print(f"{branch.rsplit('/', 1)[-1]}-{run['number']}")
     return 0
 
 

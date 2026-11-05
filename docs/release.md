@@ -30,10 +30,10 @@ These files were generated during the migration; from now on they change only th
   version. It needs the same one approval as every PR; no code-owner rule applies (removed by decision, 2026-10-12).
   Agents open a release PR only when a human asks for it.
 - **Test images (`test-image` workflow):** every push to a branch other than `main` builds the folders whose code
-  changed and pushes `<branch>-<short sha>` (never semver, never `latest`) to each app's ECR repo, as the old repos
-  did. When the folder's `ci-<folder>` environment has `KBC_TEST_PROJECT_CONFIGS` and `KBC_STORAGE_TOKEN`, those
+  changed and pushes `<last branch segment>-<run number>` (never semver, never `latest`) to each app's ECR repo,
+  as component-ci did in the old repos. When the folder's `ci-<folder>` environment has `KBC_TEST_PROJECT_CONFIGS` and `KBC_STORAGE_TOKEN`, those
   configurations then run in the platform with that tag (`KBC_HOST` picks another stack). To test by hand, set
-  `runtime.tag` on a test configuration to `tools/component test-tag`.
+  `runtime.tag` on a test configuration to what `tools/component test-tag` prints.
 - **Publish (on merge to `main`):** for each folder whose `version` changed and each app with `publish: true`:
   build, push the image with that semver tag, set it in the Dev Portal, sync `component_config/`.
 
@@ -86,7 +86,7 @@ date is set; a publish dry run of one folder checks the credentials and the buil
 | Code changed without a CHANGELOG line | Check `ci-ok` (`tools/release ci-check`); make it required in the ruleset |
 | Version not semver, or not higher than the live Dev Portal tag of every app | `ci-ok` compares against the live tag of public apps; the publish job checks every app again with credentials |
 | A version is published twice | Publish job re-checks ECR and the live tag right before it pushes; one publish per app at a time. ECR tags are mutable, so this check is the only block |
-| Release from a branch through CI | The publish job's credentials sit in environments limited to `main`. **Accepted gap (2026-11-05):** the test-image credentials work on every branch, as in the old repos; when they are the same accounts, a changed workflow on a branch could set a live tag |
+| Release from a branch through CI | The publish job's credentials sit in environments limited to `main`. The test-image credentials work on every branch, as in the old repos. The workflows never set a tag from a branch; only a workflow changed on purpose could |
 | Manual Dev Portal tag change | Vendor credentials stay on developer machines on purpose. `kbagent dev-portal` writes need a human TTY confirmation |
 | Old repo deploys over the monorepo | The old repo is archived when its component's CI moves here |
 | A test tag becomes the default | Only the `main` publish job creates semver tags |
