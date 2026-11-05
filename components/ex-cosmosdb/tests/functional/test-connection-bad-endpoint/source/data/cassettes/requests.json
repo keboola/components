@@ -1,0 +1,41 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.10.0",
+    "recorded_at": "2026-11-04T21:22:19.410474+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 1
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Accept": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://google.com/"
+      },
+      "response": {
+        "body": {
+          "string": "<HTML><HEAD><meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<TITLE>301 Moved</TITLE></HEAD><BODY>\n<H1>301 Moved</H1>\nThe document has moved\n<A HREF=\"https://www.google.com/\">here</A>.\r\n</BODY></HTML>\r\n"
+        },
+        "headers": {
+          "Content-Length": [
+            "220"
+          ],
+          "Content-Type": [
+            "text/html; charset=UTF-8"
+          ]
+        },
+        "status": {
+          "code": 301,
+          "message": "Moved Permanently"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

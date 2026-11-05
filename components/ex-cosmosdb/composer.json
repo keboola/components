@@ -20,6 +20,7 @@
         "keboola/coding-standard": ">=15",
         "keboola/datadir-tests": "^5.2",
         "keboola/php-temp": "^2.0",
+        "keboola/php-vcr-tests": "^0.2",
         "php-parallel-lint/php-parallel-lint": "^1.2",
         "phpstan/phpstan": "^1",
         "phpunit/phpunit": "^9.0",
@@ -68,5 +69,12 @@
         "allow-plugins": {
             "dealerdirect/phpcodesniffer-composer-installer": true
         }
-    }
+    },
+    "repositories": [
+        {
+            "name": "php-vcr-tests",
+            "type": "vcs",
+            "url": "https://github.com/keboola/php-vcr-tests"
+        }
+    ]
 }

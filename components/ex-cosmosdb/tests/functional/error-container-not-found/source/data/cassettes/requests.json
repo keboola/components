@@ -1,0 +1,102 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.10.0",
+    "recorded_at": "2026-11-04T21:20:52.316779+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 3
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Accept": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://ex-cosmosdb-dev-ci.documents.azure.com/"
+      },
+      "response": {
+        "body": {
+          "string": "{\"_self\":\"\",\"id\":\"ex-cosmosdb-dev-ci\",\"_rid\":\"ex-cosmosdb-dev-ci-northeurope.sql.cosmos.azure.com\",\"media\":\"//media/\",\"addresses\":\"//addresses/\",\"_dbs\":\"//dbs/\",\"writableLocations\":[{\"name\":\"North Europe\",\"databaseAccountEndpoint\":\"https://ex-cosmosdb-dev-ci-northeurope.documents.azure.com:443/\"}],\"readableLocations\":[{\"name\":\"North Europe\",\"databaseAccountEndpoint\":\"https://ex-cosmosdb-dev-ci-northeurope.documents.azure.com:443/\"}],\"enableMultipleWriteLocations\":false,\"continuousBackupEnabled\":false,\"enableNRegionSynchronousCommit\":false,\"enablePerPartitionFailoverBehavior\":false,\"disableCrossRegionalHedging\":false,\"userReplicationPolicy\":{\"asyncReplication\":false,\"minReplicaSetSize\":3,\"maxReplicasetSize\":4},\"userConsistencyPolicy\":{\"defaultConsistencyLevel\":\"Session\"},\"systemReplicationPolicy\":{\"minReplicaSetSize\":3,\"maxReplicasetSize\":4},\"readPolicy\":{\"primaryReadCoefficient\":1,\"secondaryReadCoefficient\":1},\"queryEngineConfiguration\":\"{\\\"allowNewKeywords\\\":true,\\\"maxJoinsPerSqlQuery\\\":10,\\\"maxQueryRequestTimeoutFraction\\\":0.9,\\\"maxSqlQueryInputLength\\\":524288,\\\"maxUdfRefPerSqlQuery\\\":10,\\\"queryMaxInMemorySortDocumentCount\\\":-1000,\\\"spatialMaxGeometryPointCount\\\":256,\\\"sqlAllowNonFiniteNumbers\\\":false,\\\"sqlDisableOptimizationFlags\\\":0,\\\"sqlQueryILDisableOptimizationFlags\\\":0,\\\"clientDisableOptimisticDirectExecution\\\":false,\\\"queryEnableFullText\\\":true,\\\"queryEnableFullTextPreviewFeatures\\\":false,\\\"queryMaxFullTextScoreSearchTerms\\\":30,\\\"queryMaxRrfArgumentCount\\\":100,\\\"enableSpatialIndexing\\\":true,\\\"maxInExpressionItemsCount\\\":2147483647,\\\"maxLogicalAndPerSqlQuery\\\":2147483647,\\\"maxLogicalOrPerSqlQuery\\\":2147483647,\\\"maxSpatialQueryCells\\\":2147483647,\\\"sqlAllowAggregateFunctions\\\":true,\\\"sqlAllowGroupByClause\\\":true,\\\"sqlAllowLike\\\":true,\\\"sqlAllowSubQuery\\\":true,\\\"sqlAllowScalarSubQuery\\\":true,\\\"sqlAllowTop\\\":true}\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "1851"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "Ok"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Accept": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://ex-cosmosdb-dev-ci-northeurope.documents.azure.com/dbs/dev-ci-database"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\":\"dev-ci-database\",\"_rid\":\"mCc3AA==\",\"_self\":\"dbs\\/mCc3AA==\\/\",\"_etag\":\"\\\"00001c03-0000-0c00-0000-5f9c06b30000\\\"\",\"_colls\":\"colls\\/\",\"_users\":\"users\\/\",\"_ts\":1604060851}"
+        },
+        "headers": {
+          "Content-Length": [
+            "174"
+          ],
+          "Content-Type": [
+            "application/json"
+          ],
+          "etag": [
+            "\"00001c03-0000-0c00-0000-5f9c06b30000\""
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "Ok"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Accept": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://ex-cosmosdb-dev-ci-northeurope.documents.azure.com/dbs/dev-ci-database/colls/invalid"
+      },
+      "response": {
+        "body": {
+          "string": "{\"code\": \"REDACTED\", \"message\": \"Message: {\\\"Errors\\\":[\\\"Resource Not Found. Learn more: https://aka.ms/cosmosdb-tsg-not-found\\\"]}\\r\\nActivityId: d7cee50a-2c63-4b7c-a19c-930c8a29e832, Request URI: /apps/ee3d8954-8d33-4a6a-bd09-fc6ce06b54c7/services/fe7a1df8-4d84-46fa-a4e6-de637f2dc77e/partitions/b5d6de29-71f2-4438-b9d2-d89eedd86e23/replicas/134332624641970200s, RequestStats: , SDK: Microsoft.Azure.Documents.Common/2.14.0\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "423"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 404,
+          "message": "Not Found"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

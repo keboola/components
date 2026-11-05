@@ -1,0 +1,41 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.10.0",
+    "recorded_at": "2026-11-04T21:22:21.649109+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 1
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Accept": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://ex-cosmosdb-dev-ci.documents.azure.com/"
+      },
+      "response": {
+        "body": {
+          "string": "{\"code\": \"REDACTED\", \"message\": \"The input authorization token can't serve the request. The wrong key is being used or the expected payload is not built as per the protocol. For more info: https://aka.ms/cosmosdb-tsg-unauthorized. Server used the following payload to sign: 'get\\n\\n\\nwed, 04 nov 2026 21:22:21 gmt\\n\\n'\\r\\nActivityId: f37cbf1b-173a-4290-a982-fe110bd599a7, Windows/10.0.20348 cosmos-netstandard-sdk/3.18.0\"}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ],
+          "x-ms-substatus": [
+            "0"
+          ]
+        },
+        "status": {
+          "code": 401,
+          "message": "Unauthorized"
+        }
+      }
+    }
+  ],
+  "version": 1
+}
