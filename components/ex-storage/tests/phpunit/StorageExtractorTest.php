@@ -11,12 +11,16 @@ use Keboola\StorageApi\Client;
 use Keboola\StorageApi\Metadata;
 use Keboola\StorageExtractor\Component;
 use Keboola\Temp\Temp;
+use Keboola\VcrTests\VcrTestCaseTrait;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\Filesystem\Filesystem;
 
 class StorageExtractorTest extends TestCase
 {
+    // One cassette per test, including setUp's table clean-up
+    use VcrTestCaseTrait;
+
     private Client $client;
 
     public function setUp(): void

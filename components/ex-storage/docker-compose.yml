@@ -1,7 +1,56 @@
-version: '2'
 services:
   dev:
     build: .
     volumes:
       - ./:/code
       - ./data:/data
+
+  # Recording proxy (keboola.vcr.proxy) for the tests. Replay (default) is offline and needs no secrets.
+  # Record: VCR_MODE=record with both Storage tokens in the git-ignored .env. Config: tests/vcr.json.
+  vcr:
+    build:
+      context: tests
+      dockerfile_inline: |
+        FROM python:3.13-slim
+        ARG KEBOOLA_VCR_VERSION
+        RUN pip install --no-cache-dir "keboola.vcr[proxy]==$${KEBOOLA_VCR_VERSION}"
+      args:
+        KEBOOLA_VCR_VERSION: 0.9.2
+    command: python -m keboola.vcr.proxy --config /code/tests/vcr.json --confdir /vcr-ca
+    environment:
+      - VCR_MODE=${VCR_MODE:-replay}
+      - KBC_TEST_TOKEN
+      - KBC_TEST_WRITE_TOKEN
+    volumes:
+      - ./tests:/code/tests
+      - vcr-ca:/vcr-ca
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8081/health')"]
+      interval: 2s
+      retries: 30
+
+  # Unit and Storage tests through the proxy: `docker compose run --rm tests-vcr`
+  tests-vcr:
+    build: .
+    depends_on:
+      vcr:
+        condition: service_healthy
+    environment:
+      VCR_MODE: ${VCR_MODE:-replay}
+      VCR_CONTROL_URL: http://vcr:8081
+      HTTPS_PROXY: http://vcr:8080
+      HTTP_PROXY: http://vcr:8080
+      NO_PROXY: vcr,localhost,127.0.0.1
+      # Test project 2703 on connection.keboola.com; URL and bucket are part of the recorded requests.
+      KBC_TEST_URL: https://connection.keboola.com/
+      KBC_TEST_BUCKET: in.c-ex-storage
+      # Replay only needs non-empty placeholders: the cassettes answer every request.
+      KBC_TEST_TOKEN: ${KBC_TEST_TOKEN:-dummy-read-token}
+      KBC_TEST_WRITE_TOKEN: ${KBC_TEST_WRITE_TOKEN:-dummy-write-token}
+    volumes:
+      - ./tests:/code/tests
+      - vcr-ca:/vcr-ca:ro
+    command: sh -c "vendor/bin/vcr-trust-ca && composer tests"
+
+volumes:
+  vcr-ca: {}

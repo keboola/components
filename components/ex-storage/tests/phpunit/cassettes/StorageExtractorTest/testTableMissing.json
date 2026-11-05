@@ -1,0 +1,62 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.2",
+    "recorded_at": "2026-11-05T15:39:39.781101+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 2
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/buckets/in.c-ex-storage/tables"
+      },
+      "response": {
+        "body": {
+          "string": "[]"
+        },
+        "headers": {
+          "Content-Length": [
+            "2"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/tokens/verify"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\": \"11835541\", \"created\": \"2026-11-05T16:36:59+0100\", \"refreshed\": \"2026-11-05T16:36:59+0100\", \"description\": \"CI ex-storage read\", \"uri\": \"https://connection.keboola.com/v2/storage/tokens/11835541\", \"isMasterToken\": false, \"canManageBuckets\": false, \"canManageTokens\": false, \"canReadAllFileUploads\": false, \"canPurgeTrash\": false, \"canManageProtectedDefaultBranch\": false, \"canCreateJobs\": false, \"canReadAllProjectEvents\": false, \"canManageDevBranches\": false, \"expires\": null, \"isExpired\": false, \"isDisabled\": false, \"dailyCapacity\": 5, \"creatorToken\": \"REDACTED\", \"actor\": \"REDACTED\", \"bucketPermissions\": {\"in.c-ex-storage\": \"read\"}, \"owner\": {\"id\": 2703, \"name\": \"Component Testing Grounds\", \"type\": \"production\", \"region\": \"us-east-1\", \"created\": \"2017-06-07T10:46:21+0200\", \"expires\": null, \"features\": [\"transformation-parallel-unloads\", \"queuev2\", \"input-mapping-read-only-storage\", \"new-native-types\", \"snowflake-network-policy-project\", \"legacy-service-migrated\", \"job-queue-no-dind\", \"project-user-migrated\", \"storage-branches\", \"allow-shared-snowflake-access\", \"block-shared-snowflake-access\", \"branches-merge-requests\", \"data-apps-storage-workspace\", \"snowflake-persisted-alias-views\", \"flow-migration-batch2\", \"native-types_timestamp-bc\"], \"dataSizeBytes\": 6199296, \"rowsCount\": 424435, \"hasMysql\": false, \"hasSynapse\": false, \"hasSnowflake\": true, \"hasExasol\": false, \"hasTeradata\": false, \"hasBigquery\": false, \"defaultBackend\": \"snowflake\", \"hasTryModeOn\": \"0\", \"limits\": {\"components.jobsParallelism\": {\"name\": \"components.jobsParallelism\", \"value\": 10}, \"goodData.dataSizeBytes\": {\"name\": \"goodData.dataSizeBytes\", \"value\": 1000000000}, \"goodData.demoTokenEnabled\": {\"name\": \"goodData.demoTokenEnabled\", \"value\": 1}, \"goodData.prodTokenEnabled\": {\"name\": \"goodData.prodTokenEnabled\", \"value\": 0}, \"goodData.usersCount\": {\"name\": \"goodData.usersCount\", \"value\": 30}, \"kbc.adminsCount\": {\"name\": \"kbc.adminsCount\", \"value\": 10}, \"kbc.extractorsCount\": {\"name\": \"kbc.extractorsCount\", \"value\": 0}, \"kbc.monthlyProjectPowerLimit\": {\"name\": \"kbc.monthlyProjectPowerLimit\", \"value\": 50}, \"kbc.writersCount\": {\"name\": \"kbc.writersCount\", \"value\": 0}, \"storage.dataSizeBytes\": {\"name\": \"storage.dataSizeBytes\", \"value\": 50000000000}, \"storage.jobsParallelism\": {\"name\": \"storage.jobsParallelism\", \"value\": 10}}, \"metrics\": {\"kbc.adminsCount\": {\"name\": \"kbc.adminsCount\", \"value\": 19}, \"orchestrations.count\": {\"name\": \"orchestrations.count\", \"value\": 1}, \"storage.dataSizeBytes\": {\"name\": \"storage.dataSizeBytes\", \"value\": 6199296}, \"storage.rowsCount\": {\"name\": \"storage.rowsCount\", \"value\": 424435}}, \"isDisabled\": false, \"billedMonthlyPrice\": null, \"dataRetentionTimeInDays\": 7, \"assignedBackends\": [\"snowflake\"], \"timezone\": null, \"isBYODB\": false, \"usersCount\": 20, \"fileStorageProvider\": \"aws\"}, \"isBYODB\": false, \"organization\": {\"id\": \"4\", \"created\": \"2013-12-31T11:22:33+01:00\"}, \"adminOwner\": \"REDACTED\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "1262"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}
