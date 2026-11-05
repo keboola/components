@@ -16,7 +16,7 @@ them. Verify a change by running the real thing; add a test when the logic is ha
 | No secrets or personal data in recordings | `tools/component cassettes <folder>` (`--changed`, `--all`) | every change to cassettes, expected outputs or functional test input configs; the gate runs it |
 | No breaking schema change, no secret in the added lines | `tools/component compat --changed` | every change; the gate runs it. A deliberate break needs a line in `tools/compat.allow` naming the deciding issue |
 | Standards score | `tools/component audit <folder>` | upgrades ([standards](component-standards.md)) |
-| In the platform | push the branch, then run a test configuration with `runtime.tag` = `tools/component test-tag` | behavior that depends on Keboola (state, storage, sync actions); test images are planned |
+| In the platform | push the branch, then run a test configuration with `runtime.tag` = `tools/component test-tag` | behavior that depends on Keboola (state, storage, sync actions); the `test-image` workflow pushes the image |
 
 ## Public-content check
 

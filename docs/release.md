@@ -2,7 +2,8 @@
 
 Status: `component.yml`, PR-only `main`, the merge queue and the release environments are active.
 Active: the root CI (`ci` workflow, check `ci-ok`). Built but off:
-the publish job (`publish`), until the repository variable `PUBLISH_ENABLED` is `true`. Planned: test images. Until a component's CI moves here, its old repo still deploys it.
+the publish job (`publish`), until the repository variable `PUBLISH_ENABLED` is `true`. Test images (`test-image`) run
+on every branch push. Until a component's CI moves here, its old repo still deploys it.
 
 Same idea as the Airbyte connector monorepo: each component carries its own version in its folder, and a merge to
 `main` publishes only the components whose version changed. No git tags, no GitHub Releases. The Dev Portal shows
@@ -28,8 +29,11 @@ These files were generated during the migration; from now on they change only th
 - **Release:** a PR that raises `version` in `component.yml` and moves the `## Unreleased` lines under the new
   version. It needs the same one approval as every PR; no code-owner rule applies (removed by decision, 2026-10-12).
   Agents open a release PR only when a human asks for it.
-- **Test images:** every push builds the changed folders and pushes `<branch>-<short sha>` (never semver) to each
-  app's ECR repo. To test in the platform, set `runtime.tag` on a test configuration to `tools/component test-tag`.
+- **Test images (`test-image` workflow):** every push to a branch other than `main` builds the folders whose code
+  changed and pushes `<branch>-<short sha>` (never semver, never `latest`) to each app's ECR repo, as the old repos
+  did. When the folder's `ci-<folder>` environment has `KBC_TEST_PROJECT_CONFIGS` and `KBC_STORAGE_TOKEN`, those
+  configurations then run in the platform with that tag (`KBC_HOST` picks another stack). To test by hand, set
+  `runtime.tag` on a test configuration to `tools/component test-tag`.
 - **Publish (on merge to `main`):** for each folder whose `version` changed and each app with `publish: true`:
   build, push the image with that semver tag, set it in the Dev Portal, sync `component_config/`.
 
@@ -38,7 +42,11 @@ These files were generated during the migration; from now on they change only th
 One GitHub environment per vendor, `release-keboola` and `release-kds-team`, each limited to `main`, with the same
 names inside: variable `KBC_DEVELOPERPORTAL_USERNAME`, secret `KBC_DEVELOPERPORTAL_PASSWORD`. Publish jobs run once
 per app and pick `environment: release-<vendor>`, so a folder serving both vendors (`ex-netsuite`, `ex-reddit-ads`,
-`processor-unzip`, `wr-db-pgsql`) uses the right credentials per app. A job on any other branch gets no password.
+`processor-unzip`, `wr-db-pgsql`) uses the right credentials per app.
+
+Test images use repository-level credentials that work on every branch, as the old repos did: variable
+`KBC_DEVELOPERPORTAL_USERNAME_<VENDOR>` and secret `KBC_DEVELOPERPORTAL_PASSWORD_<VENDOR>` (`KEBOOLA`, `KDS_TEAM`).
+The root CI never passes them to component tests.
 
 ## Tools
 
@@ -78,7 +86,7 @@ date is set; a publish dry run of one folder checks the credentials and the buil
 | Code changed without a CHANGELOG line | Check `ci-ok` (`tools/release ci-check`); make it required in the ruleset |
 | Version not semver, or not higher than the live Dev Portal tag of every app | `ci-ok` compares against the live tag of public apps; the publish job checks every app again with credentials |
 | A version is published twice | Publish job re-checks ECR and the live tag right before it pushes; one publish per app at a time. ECR tags are mutable, so this check is the only block |
-| Release from a branch through CI | Credentials exist only in environments limited to `main` |
+| Release from a branch through CI | The publish job's credentials sit in environments limited to `main`. **Accepted gap (2026-11-05):** the test-image credentials work on every branch, as in the old repos; when they are the same accounts, a changed workflow on a branch could set a live tag |
 | Manual Dev Portal tag change | Vendor credentials stay on developer machines on purpose. `kbagent dev-portal` writes need a human TTY confirmation |
 | Old repo deploys over the monorepo | The old repo is archived when its component's CI moves here |
 | A test tag becomes the default | Only the `main` publish job creates semver tags |

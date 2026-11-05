@@ -8,6 +8,8 @@
     tools/release properties <folder> <app-id>              component_config/ files a publish syncs (TSV)
     tools/release live-tag <vendor> <app-id>                the app's live tag in the Developer Portal
     tools/release ci-plan --base SHA [--head SHA]           folders the root CI verifies (JSON)
+    tools/release image-plan --base SHA [--head SHA]        apps that get a test image: every published app of
+                                                            a folder with more than metadata changed (JSON)
     tools/release ci-check --base SHA [--head SHA]          release rules of ci-ok: CHANGELOG line, version higher
                                                             than live, audit score not lower
 
@@ -265,12 +267,31 @@ def own_workflow(folder):
     return (ROOT / ".github" / "workflows" / f"{folder}.yml").is_file()
 
 
+def code_changed(base, head):
+    """Folders where more than metadata changed."""
+    changed = changed_by_folder(base, head)
+    return sorted(f for f, files in changed.items()
+                  if (COMPONENTS / f).is_dir() and not all(METADATA_ONLY.match(p) for p in files))
+
+
 def cmd_ci_plan(args):
     """Folders the root CI verifies: changed, with more than metadata changed, and without their own workflow."""
-    changed = changed_by_folder(args.base, args.head)
-    verify = sorted(f for f, files in changed.items()
-                    if not all(METADATA_ONLY.match(p) for p in files) and not own_workflow(f))
-    print(json.dumps(verify))
+    print(json.dumps([f for f in code_changed(args.base, args.head) if not own_workflow(f)]))
+    return 0
+
+
+def cmd_image_plan(args):
+    """Apps the test-image workflow builds and pushes: every published image app of a folder with code changes."""
+    matrix = []
+    for folder in code_changed(args.base, args.head):
+        comp = component(folder)
+        if comp["release"] != "image":
+            continue
+        for app in comp["apps"]:
+            if app["publish"]:
+                matrix.append({"folder": folder, "app": app["id"], "vendor": app["vendor"],
+                               "dockerfile": app["dockerfile"]})
+    print(json.dumps({"include": matrix}))
     return 0
 
 
@@ -366,13 +387,14 @@ def main():
     p = sub.add_parser("live-tag")
     p.add_argument("vendor")
     p.add_argument("app")
-    for name in ("ci-plan", "ci-check"):
+    for name in ("ci-plan", "image-plan", "ci-check"):
         p = sub.add_parser(name)
         p.add_argument("--base", required=True)
         p.add_argument("--head", default="HEAD")
     args = parser.parse_args()
     handler = {"publish-plan": cmd_publish_plan, "publish-check": cmd_publish_check, "properties": cmd_properties,
-               "live-tag": cmd_live_tag, "ci-plan": cmd_ci_plan, "ci-check": cmd_ci_check}[args.cmd]
+               "live-tag": cmd_live_tag, "ci-plan": cmd_ci_plan, "image-plan": cmd_image_plan,
+               "ci-check": cmd_ci_check}[args.cmd]
     sys.exit(handler(args))
 
 

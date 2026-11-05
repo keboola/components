@@ -19,7 +19,7 @@ processors): about 530 folders, each released on its own. Users are Keboola cust
 these components every day, so existing configurations must keep working.
 
 **Guardrails, not instructions.** This file explains *why*. What keeps the repo safe are mechanisms an agent cannot
-bypass: the PR-only `main`, the merge queue, required checks, credentials that only CI on `main` holds.
+bypass: the PR-only `main`, the merge queue, required checks, release credentials limited to `main`.
 A rule that exists only in a doc is a wish: when you add a rule, add the mechanism. When a mechanism blocks you,
 fix the cause or stop and ask; never look for another path.
 

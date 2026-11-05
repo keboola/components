@@ -234,6 +234,8 @@ def run_verb(verb, folders, base="origin/main"):
 
 def test_tag():
     branch = sh(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=ROOT, capture=True).stdout.strip()
+    if branch == "HEAD":  # detached, as in a CI checkout: the pushed branch comes from the environment
+        branch = os.environ.get("GITHUB_HEAD_REF") or os.environ.get("GITHUB_REF_NAME") or branch
     sha = sh(["git", "rev-parse", "--short=7", "HEAD"], cwd=ROOT, capture=True).stdout.strip()
     slug = re.sub(r"[^a-z0-9.-]+", "-", branch.lower()).strip("-.")[:60] or "detached"
     # never semver, so a test image can never be mistaken for a release
