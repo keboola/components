@@ -1,1 +1,1 @@
-https://github.com/keboola/component-dropbox
+https://github.com/keboola/components/tree/main/components/ex-dropbox-v2

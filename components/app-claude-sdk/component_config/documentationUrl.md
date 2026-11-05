@@ -1,1 +1,1 @@
-https://github.com/keboola/component-claude-sdk/blob/main/README.md
+https://github.com/keboola/components/blob/main/components/app-claude-sdk/README.md

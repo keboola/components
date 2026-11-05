@@ -1,1 +1,1 @@
-https://github.com/gavinpryor/github-extractor-component
+https://github.com/keboola/components/tree/main/components/ex-github-kds

@@ -1,1 +1,1 @@
-https://github.com/keboola/component-tableau-extract-refresh-trigger
+https://github.com/keboola/components/tree/main/components/app-tableau-extract-refresh-trigger

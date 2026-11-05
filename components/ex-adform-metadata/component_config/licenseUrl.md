@@ -1,1 +1,1 @@
-https://github.com/keboola/component-adform/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-adform-metadata/LICENSE.md

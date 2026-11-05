@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ms-dynamics365-business-central-writer
+https://github.com/keboola/components/tree/main/components/wr-dynamics-365-business-central

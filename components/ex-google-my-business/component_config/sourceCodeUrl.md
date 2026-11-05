@@ -1,1 +1,1 @@
-https://github.com/keboola/component-google-my-business
+https://github.com/keboola/components/tree/main/components/ex-google-my-business

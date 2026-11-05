@@ -1,1 +1,1 @@
-https://github.com/keboola/component-onedrive
+https://github.com/keboola/components/tree/main/components/ex-onedrive-kds

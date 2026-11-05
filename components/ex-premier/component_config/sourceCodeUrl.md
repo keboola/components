@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-premier
+https://github.com/keboola/components/tree/main/components/ex-premier

@@ -1,1 +1,1 @@
-https://github.com/keboola/component-odoo-extractor/blob/main/README.md
+https://github.com/keboola/components/blob/main/components/ex-wr-odoo/README.md

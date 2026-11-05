@@ -1,1 +1,1 @@
-https://github.com/keboola/kds-team.processor-rename-files/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/processor-rename-files/LICENSE.md

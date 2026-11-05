@@ -1,1 +1,1 @@
-https://github.com/keboola/component-dv360
+https://github.com/keboola/components/tree/main/components/ex-dv360

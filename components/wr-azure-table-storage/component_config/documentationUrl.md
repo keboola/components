@@ -1,1 +1,1 @@
-https://github.com/keboola/component-azure-table-storage/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/wr-azure-table-storage/README.md

@@ -1,1 +1,1 @@
-https://github.com/keboola/component-bigquery-byodb-view-writer
+https://github.com/keboola/components/tree/main/components/app-bigquery-byodb-view

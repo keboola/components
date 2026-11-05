@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-azure-service-bus
+https://github.com/keboola/components/tree/main/components/ex-azure-service-bus

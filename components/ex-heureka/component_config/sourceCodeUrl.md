@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-heureka
+https://github.com/keboola/components/tree/main/components/ex-heureka

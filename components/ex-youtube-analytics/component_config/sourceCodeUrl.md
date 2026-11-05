@@ -1,1 +1,1 @@
-https://github.com/keboola/component-youtube-analytics
+https://github.com/keboola/components/tree/main/components/ex-youtube-analytics

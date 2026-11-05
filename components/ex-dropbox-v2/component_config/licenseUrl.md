@@ -1,1 +1,1 @@
-https://github.com/keboola/component-dropbox/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-dropbox-v2/LICENSE.md

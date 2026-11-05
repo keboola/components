@@ -1,1 +1,1 @@
-https://github.com/keboola/component-sage-intacct-extractor
+https://github.com/keboola/components/tree/main/components/ex-sage-intacct

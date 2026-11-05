@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-oracle-ebs/blob/main/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-oracle-ebs/LICENSE.md

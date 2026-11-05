@@ -1,1 +1,1 @@
-https://github.com/keboola/component-hubspot/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/wr-hubspot/README.md

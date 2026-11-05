@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-heureka/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/ex-heureka/README.md

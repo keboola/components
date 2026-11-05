@@ -1,1 +1,1 @@
-https://github.com/keboola/component-airtable-writer
+https://github.com/keboola/components/tree/main/components/wr-airtable

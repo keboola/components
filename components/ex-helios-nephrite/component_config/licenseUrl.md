@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-helios-nephrite/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-helios-nephrite/LICENSE.md

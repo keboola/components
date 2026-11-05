@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-accuweather
+https://github.com/keboola/components/tree/main/components/ex-accuweather

@@ -1,1 +1,1 @@
-https://github.com/keboola/component-zendesk
+https://github.com/keboola/components/tree/main/components/ex-zendesk-v2

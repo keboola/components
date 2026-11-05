@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-money-s3
+https://github.com/keboola/components/tree/main/components/ex-money-s3

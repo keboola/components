@@ -1,1 +1,1 @@
-https://github.com/keboola/component-app-store-connect/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-store-connect/LICENSE.md

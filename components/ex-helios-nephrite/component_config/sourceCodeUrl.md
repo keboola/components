@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-helios-nephrite
+https://github.com/keboola/components/tree/main/components/ex-helios-nephrite

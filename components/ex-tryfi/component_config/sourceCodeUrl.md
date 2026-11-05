@@ -1,1 +1,1 @@
-https://github.com/keboola/ex-tryfi.git
+https://github.com/keboola/components/tree/main/components/ex-tryfi

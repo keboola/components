@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-helios-nephrite/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/ex-helios-nephrite/README.md

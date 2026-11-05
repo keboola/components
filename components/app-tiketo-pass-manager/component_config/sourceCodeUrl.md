@@ -1,1 +1,1 @@
-https://github.com/kbcMichal/app-tiketo-pass-manager
+https://github.com/keboola/components/tree/main/components/app-tiketo-pass-manager

@@ -1,1 +1,1 @@
-https://github.com/keboola/component-motherduck/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/ex-wr-motherduck/components/ex-motherduck/README.md

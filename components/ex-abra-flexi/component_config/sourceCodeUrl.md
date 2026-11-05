@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-flexibee
+https://github.com/keboola/components/tree/main/components/ex-abra-flexi

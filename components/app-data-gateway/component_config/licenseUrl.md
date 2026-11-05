@@ -1,1 +1,1 @@
-https://github.com/keboola/component-data-gateway/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/app-data-gateway/LICENSE.md

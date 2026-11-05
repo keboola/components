@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-ftp-v2
+https://github.com/keboola/components/tree/main/components/ex-ftp-v2

@@ -1,1 +1,1 @@
-https://github.com/keboola/component-airtable-writer/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/wr-airtable/README.md

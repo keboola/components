@@ -1,1 +1,1 @@
-https://github.com/keboola/component-xero-accounting-reports
+https://github.com/keboola/components/tree/main/components/ex-xero-accounting-reports

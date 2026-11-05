@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-oracle-ebs
+https://github.com/keboola/components/tree/main/components/ex-oracle-ebs

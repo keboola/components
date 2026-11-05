@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-retain-cloud/blob/main/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-retain-cloud/LICENSE.md

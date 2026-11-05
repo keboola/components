@@ -1,1 +1,1 @@
-https://github.com/keboola/component-youtube-analytics/blob/main/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-youtube-analytics/LICENSE.md

@@ -1,1 +1,1 @@
-https://github.com/keboola/component-shopify-v2
+https://github.com/keboola/components/tree/main/components/ex-shopify-v2

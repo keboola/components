@@ -1,1 +1,1 @@
-https://github.com/keboola/component-mailkit-extractor/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-mailkit/LICENSE.md

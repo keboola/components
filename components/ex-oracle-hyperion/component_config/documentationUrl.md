@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-oracle-hyperion/blob/main/README.md
+https://github.com/keboola/components/blob/main/components/ex-oracle-hyperion/README.md

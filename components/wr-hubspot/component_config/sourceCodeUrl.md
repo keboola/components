@@ -1,1 +1,1 @@
-https://github.com/keboola/component-hubspot
+https://github.com/keboola/components/tree/main/components/wr-hubspot

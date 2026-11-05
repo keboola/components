@@ -1,1 +1,1 @@
-https://github.com/keboola/component-wr-helios-inuvio/blob/main/LICENSE.md
+https://github.com/keboola/components/blob/main/components/wr-helios-inuvio/LICENSE.md
