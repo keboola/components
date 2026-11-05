@@ -1,1 +1,1 @@
-https://github.com/keboola/component-google-my-business/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-google-my-business/LICENSE.md

@@ -1,1 +1,1 @@
-https://github.com/keboola/component-xero-accounting-writer/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/wr-xero-accounting/LICENSE.md

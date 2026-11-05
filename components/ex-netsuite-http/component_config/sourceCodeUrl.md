@@ -1,1 +1,1 @@
-https://github.com/keboola/ex-netsuite-http
+https://github.com/keboola/components/tree/main/components/ex-netsuite-http

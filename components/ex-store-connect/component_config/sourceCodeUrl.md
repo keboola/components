@@ -1,1 +1,1 @@
-https://github.com/keboola/component-app-store-connect
+https://github.com/keboola/components/tree/main/components/ex-store-connect

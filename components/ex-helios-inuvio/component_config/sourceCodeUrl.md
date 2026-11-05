@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-helios-inuvio
+https://github.com/keboola/components/tree/main/components/ex-helios-inuvio

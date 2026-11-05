@@ -1,1 +1,1 @@
-https://github.com/keboola/component-microsoft-dynamics-wr
+https://github.com/keboola/components/tree/main/components/wr-microsoft-dynamics

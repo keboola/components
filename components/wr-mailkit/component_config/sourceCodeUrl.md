@@ -1,1 +1,1 @@
-https://github.com/keboola/component-mailkit-writer
+https://github.com/keboola/components/tree/main/components/wr-mailkit

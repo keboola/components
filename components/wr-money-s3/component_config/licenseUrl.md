@@ -1,1 +1,1 @@
-https://github.com/keboola/component-wr-money-s3/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/wr-money-s3/LICENSE.md

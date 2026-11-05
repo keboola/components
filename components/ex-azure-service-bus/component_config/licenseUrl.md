@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-azure-service-bus/blob/main/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-azure-service-bus/LICENSE.md

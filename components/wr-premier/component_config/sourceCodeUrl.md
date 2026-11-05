@@ -1,1 +1,1 @@
-https://github.com/keboola/component-wr-premier
+https://github.com/keboola/components/tree/main/components/wr-premier

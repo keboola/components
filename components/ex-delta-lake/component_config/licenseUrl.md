@@ -1,1 +1,1 @@
-https://github.com/keboola/data-lake-tables/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-delta-lake/LICENSE.md

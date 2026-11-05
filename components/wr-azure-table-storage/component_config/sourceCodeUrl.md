@@ -1,1 +1,1 @@
-https://github.com/keboola/component-azure-table-storage
+https://github.com/keboola/components/tree/main/components/wr-azure-table-storage

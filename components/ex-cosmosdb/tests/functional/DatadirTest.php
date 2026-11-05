@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace CosmosDbExtractor\FunctionalTests;
 
 use Keboola\DatadirTests\DatadirTestCase;
+use Keboola\VcrTests\VcrDatadirTestTrait;
 use Symfony\Component\Finder\Finder;
 use Throwable;
 
 class DatadirTest extends DatadirTestCase
 {
+    // Each case replays <case>/source/data/cassettes/requests.json through the recording proxy
+    use VcrDatadirTestTrait;
+
     public function assertDirectoryContentsSame(string $expected, string $actual): void
     {
         $this->prettifyAllManifests($actual);

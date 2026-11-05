@@ -3,7 +3,7 @@
   "parameters": {
     "db": {
       "endpoint": "%env(string:ENDPOINT)%",
-      "#key": "invalidKey",
+      "#key": "dummy",
       "databaseId": "%env(string:DATABASE_ID)%"
     }
   }

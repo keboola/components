@@ -1,1 +1,1 @@
-https://github.com/keboola/component-odoo-extractor/blob/main/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-wr-odoo/LICENSE.md

@@ -35,6 +35,10 @@ these files. The mapping:
 | `licenseUrl.md`, `documentationUrl.md`, `sourceCodeUrl.md` | `licenseUrl`, `documentationUrl`, `sourceCodeUrl` |
 | generated from `@sync_action` decorators (Python) | `actions` (planned in this repo) |
 
+Link values: `sourceCodeUrl` is the folder in this repo; `documentationUrl` is the help.keboola.com page when one
+exists, else the folder README; `licenseUrl` is the folder's LICENSE file, else the root `LICENSE` (MIT), unless the
+app links to other terms. These links work for customers once this repo is public.
+
 Missing files are skipped, not cleared. A file that exists is pushed, so:
 
 - **Adding a synced file changes the portal on the next release.** That is a contract change

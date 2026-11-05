@@ -1,1 +1,1 @@
-https://github.com/keboola/component-microsoft-dynamics-wr/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/wr-microsoft-dynamics/README.md

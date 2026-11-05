@@ -1,1 +1,1 @@
-https://github.com/keboola/component-zendesk/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-zendesk-v2/LICENSE.md

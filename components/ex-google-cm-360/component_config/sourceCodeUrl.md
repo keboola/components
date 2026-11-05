@@ -1,1 +1,1 @@
-https://github.com/keboola/component-google-cm-360
+https://github.com/keboola/components/tree/main/components/ex-google-cm-360

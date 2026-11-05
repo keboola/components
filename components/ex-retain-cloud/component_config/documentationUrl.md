@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-retain-cloud/blob/main/README.md
+https://github.com/keboola/components/blob/main/components/ex-retain-cloud/README.md

@@ -1,1 +1,1 @@
-https://github.com/keboola/component-google-play-console
+https://github.com/keboola/components/tree/main/components/ex-google-play-console

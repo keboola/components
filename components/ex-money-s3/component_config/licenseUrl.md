@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-money-s3/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-money-s3/LICENSE.md

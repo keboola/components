@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-money-s3/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/ex-money-s3/README.md

@@ -1,1 +1,1 @@
-https://github.com/keboola/component-iceberg.git/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-wr-iceberg/LICENSE.md

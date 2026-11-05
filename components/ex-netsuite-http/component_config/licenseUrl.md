@@ -1,1 +1,1 @@
-https://github.com/keboola/ex-netsuite-http/blob/main/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-netsuite-http/LICENSE.md

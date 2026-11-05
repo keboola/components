@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-ifs/blob/main/README.md
+https://github.com/keboola/components/blob/main/components/ex-ifs/README.md

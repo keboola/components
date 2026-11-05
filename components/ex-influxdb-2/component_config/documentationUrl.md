@@ -1,1 +1,1 @@
-https://github.com/keboola/component-influxdb-2-ex/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/ex-influxdb-2/README.md

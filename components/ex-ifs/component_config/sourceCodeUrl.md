@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-ifs
+https://github.com/keboola/components/tree/main/components/ex-ifs

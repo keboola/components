@@ -1,1 +1,1 @@
-https://github.com/keboola/component-component-runner
+https://github.com/keboola/components/tree/main/components/app-runner

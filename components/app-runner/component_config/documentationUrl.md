@@ -1,1 +1,1 @@
-https://github.com/keboola/component-component-runner/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/app-runner/README.md

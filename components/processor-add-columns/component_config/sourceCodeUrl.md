@@ -1,1 +1,1 @@
-https://github.com/keboola/kds-team.processor-add-columns
+https://github.com/keboola/components/tree/main/components/processor-add-columns

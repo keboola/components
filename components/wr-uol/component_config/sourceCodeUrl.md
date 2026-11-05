@@ -1,1 +1,1 @@
-https://github.com/keboola/component-wr-uol
+https://github.com/keboola/components/tree/main/components/wr-uol

@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-accuweather/blob/main/README.md
+https://github.com/keboola/components/blob/main/components/ex-accuweather/README.md

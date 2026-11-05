@@ -1,1 +1,1 @@
-https://github.com/keboola/component-wr-abra-flexi/blob/main/README.md
+https://github.com/keboola/components/blob/main/components/wr-abra-flexi/README.md

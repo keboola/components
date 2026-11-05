@@ -1,1 +1,1 @@
-https://github.com/keboola/data-lake-tables/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/ex-delta-lake/README.md

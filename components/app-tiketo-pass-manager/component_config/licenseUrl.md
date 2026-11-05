@@ -1,1 +1,1 @@
-https://github.com/kbcMichal/app-tiketo-pass-manager/blob/main/LICENSE.md
+https://github.com/keboola/components/blob/main/components/app-tiketo-pass-manager/LICENSE.md

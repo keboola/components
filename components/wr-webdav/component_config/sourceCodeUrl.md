@@ -1,1 +1,1 @@
-https://github.com/keboola/component-webdav-writer
+https://github.com/keboola/components/tree/main/components/wr-webdav

@@ -1,6 +1,6 @@
 """Scan the lines a branch adds, in every changed file, for secrets (AGENTS.md hard rule 4).
 
-Used by `tools/component compat`. Reuses the scanner and the allow file of `tools/component cassettes`
+Used by `tools/component secrets`. Reuses the scanner and the allow file of `tools/component cassettes`
 (tools/cassette_check.py, tools/cassettes.allow). Only added lines are scanned (committed, uncommitted and untracked
 files, against the merge base), so legacy content never fails a branch that does not touch it.
 
@@ -12,16 +12,31 @@ is not a secret. Personal data (email) stays the cassette check's job. Exit 0 cl
 
 import bisect
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 import cassette_check as cc
-from schema_compat import GateError, git, merge_base
 
 CODE_CATEGORIES = {"private-key", "jwt", "local-secret"}
 DATA_CATEGORIES = CODE_CATEGORIES | {"auth-header", "secret-key"}
 DATA_SUFFIXES = {".json", ".yaml", ".yml", ".env", ".ini", ".cfg", ".conf", ".properties", ".toml", ".har", ".xml", ".txt"}
 HUNK_RX = re.compile(r"^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+
+
+class GateError(Exception):
+    """Something the check cannot decide: exit 2, never a pass."""
+
+
+def git(root, *args, check=True):
+    res = subprocess.run(["git", "-c", "core.quotepath=off", *args], cwd=root, capture_output=True)
+    if check and res.returncode:
+        raise GateError(f"git {args[0]} failed: {res.stderr.decode('utf-8', 'replace').strip()}")
+    return res
+
+
+def merge_base(root, base):
+    return git(root, "merge-base", base, "HEAD").stdout.decode().strip()
 
 
 def is_data_file(rel):

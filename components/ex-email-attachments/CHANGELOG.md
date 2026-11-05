@@ -1,0 +1,5 @@
+# Changelog
+
+## Unreleased
+
+- Build: install Debian packages from archive.debian.org, pin the PHP extension to `mailparse-3.1.3` (the last release for PHP 7.2) and install Composer 1 (the lock file needs it). The image did not build. Same PHP and Composer dependencies, so no change to the component.

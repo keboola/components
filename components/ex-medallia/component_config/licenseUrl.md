@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-medallia/blob/main/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-medallia/LICENSE.md

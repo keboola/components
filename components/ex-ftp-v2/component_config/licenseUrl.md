@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-ftp-v2/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-ftp-v2/LICENSE.md

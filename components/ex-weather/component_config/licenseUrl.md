@@ -1,1 +1,1 @@
-https://github.com/kudj/weather-extractor/blob/main/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-weather/LICENSE.md

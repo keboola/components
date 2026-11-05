@@ -1,1 +1,1 @@
-https://github.com/keboola/component-daktela
+https://github.com/keboola/components/tree/main/components/ex-daktela

@@ -1,1 +1,1 @@
-https://github.com/keboola/component-linkedin-ads
+https://github.com/keboola/components/tree/main/components/ex-linkedin-ads

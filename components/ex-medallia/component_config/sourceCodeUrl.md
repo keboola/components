@@ -1,1 +1,1 @@
-https://github.com/keboola/component-ex-medallia
+https://github.com/keboola/components/tree/main/components/ex-medallia

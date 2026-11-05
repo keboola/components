@@ -150,12 +150,31 @@ class Extractor
      */
     protected function getTestConnectionEnv(): array
     {
-        return [
+        return array_merge($this->getProxyEnv(), [
             'JSON_DELIMITER' => json_encode(JsonDecoder::DELIMITER),
             'ENDPOINT' => $this->config->getEndpoint(),
             'KEY' => $this->config->getKey(),
             'DATABASE_ID' => $this->config->getDatabaseId(),
-        ];
+        ]);
+    }
+
+    /**
+     * The NodeJs process gets only the variables listed here. The proxy and its CA are passed on together, or not
+     * at all, so the test recording proxy works and nothing else changes when they are not both set.
+     *
+     * @return array<string,string>
+     */
+    protected function getProxyEnv(): array
+    {
+        $env = [];
+        foreach (['HTTPS_PROXY', 'NODE_EXTRA_CA_CERTS'] as $name) {
+            $value = getenv($name);
+            if ($value === false || $value === '') {
+                return [];
+            }
+            $env[$name] = $value;
+        }
+        return $env;
     }
 
     /**

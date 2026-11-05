@@ -1,1 +1,1 @@
-https://github.com/keboola/component-franconnect/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/ex-franconnect/README.md

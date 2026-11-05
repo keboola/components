@@ -1,1 +1,1 @@
-https://github.com/keboola/component-lever/blob/master
+https://github.com/keboola/components/tree/main/components/ex-lever

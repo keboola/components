@@ -1,1 +1,1 @@
-https://github.com/keboola/component-youtube-analytics/blob/main/README.md
+https://help.keboola.com/components/extractors/social/youtube-reporting/
