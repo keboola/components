@@ -1,0 +1,3 @@
+"messageId","partId","mimeType","bodySize","bodyData"
+"1a1abcd46cefe1d6","0","text/plain","47","VCR seed message for the Gmail extractor tests."
+"1a1abcd46cefe1d6","1","text/html","58","<div>VCR seed message for the Gmail extractor tests.</div>"

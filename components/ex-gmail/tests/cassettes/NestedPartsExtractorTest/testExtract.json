@@ -1,0 +1,64 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.2",
+    "recorded_at": "2026-11-05T15:02:21.770218+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 2
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "content-type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://gmail.googleapis.com/gmail/v1/users/me/messages?q=label%3Akeboola-vcr-test%20subject%3A%22kbc-vcr-seed-nested%22"
+      },
+      "response": {
+        "body": {
+          "string": "{\"messages\": [{\"id\": \"1a1abcd4f8b0aad9\", \"threadId\": \"1a1abcd4f8b0aad9\"}], \"resultSizeEstimate\": 1}"
+        },
+        "headers": {
+          "content-type": [
+            "application/json; charset=UTF-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "content-type": [
+            "application/json"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://gmail.googleapis.com/gmail/v1/users/me/messages/1a1abcd4f8b0aad9?format=full"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\": \"1a1abcd4f8b0aad9\", \"threadId\": \"1a1abcd4f8b0aad9\", \"labelIds\": [\"UNREAD\", \"Label_1\", \"SENT\", \"INBOX\"], \"snippet\": \"REDACTED\", \"payload\": {\"partId\": \"\", \"mimeType\": \"multipart/mixed\", \"filename\": \"\", \"headers\": [{\"name\": \"Received\", \"value\": \"REDACTED\"}, {\"name\": \"Received\", \"value\": \"REDACTED\"}, {\"name\": \"Date\", \"value\": \"Thu, 5 Nov 2026 07:02:01 -0600\"}, {\"name\": \"To\", \"value\": \"REDACTED\"}, {\"name\": \"Message-Id\", \"value\": \"REDACTED\"}, {\"name\": \"Subject\", \"value\": \"kbc-vcr-seed-nested\"}, {\"name\": \"MIME-Version\", \"value\": \"REDACTED\"}, {\"name\": \"Content-Type\", \"value\": \"multipart/mixed; boundary=\\\"----=_Part_6534_2108793583.1793883720962\\\"\"}, {\"name\": \"From\", \"value\": \"REDACTED\"}], \"body\": {\"size\": 0}, \"parts\": [{\"partId\": \"0\", \"mimeType\": \"multipart/alternative\", \"filename\": \"\", \"headers\": [{\"name\": \"Content-Type\", \"value\": \"multipart/alternative; boundary=\\\"----=_Part_6535_1330281227.1793883720962\\\"\"}], \"body\": {\"size\": 0}, \"parts\": [{\"partId\": \"0.0\", \"mimeType\": \"text/plain\", \"filename\": \"\", \"headers\": [{\"name\": \"Content-Type\", \"value\": \"text/plain; charset=UTF-8; format=flowed\"}, {\"name\": \"Content-Transfer-Encoding\", \"value\": \"REDACTED\"}], \"body\": {\"size\": 47, \"data\": \"VkNSIHNlZWQgbWVzc2FnZSBmb3IgdGhlIEdtYWlsIGV4dHJhY3RvciB0ZXN0cy4=\"}}, {\"partId\": \"0.1\", \"mimeType\": \"text/html\", \"filename\": \"\", \"headers\": [{\"name\": \"Content-Type\", \"value\": \"text/html; charset=UTF-8\"}, {\"name\": \"Content-Transfer-Encoding\", \"value\": \"REDACTED\"}], \"body\": {\"size\": 58, \"data\": \"PGRpdj5WQ1Igc2VlZCBtZXNzYWdlIGZvciB0aGUgR21haWwgZXh0cmFjdG9yIHRlc3RzLjwvZGl2Pg==\"}}]}, {\"partId\": \"1\", \"mimeType\": \"text/plain\", \"filename\": \"kbc-vcr-seed.txt\", \"headers\": [{\"name\": \"Content-Type\", \"value\": \"text/plain; charset=UTF-8; name=kbc-vcr-seed.txt\"}, {\"name\": \"Content-Transfer-Encoding\", \"value\": \"REDACTED\"}, {\"name\": \"Content-Disposition\", \"value\": \"REDACTED\"}], \"body\": {\"attachmentId\": \"ANGjdJ8jEwidDFARZhQQCB6FxvkSRYn0Vpx5tpULY_j8zuBotOfd9Bt9dhgRoVtypc4pLy0GwaGyL_3kmehDoVl9lloot0RNpOiLyqbpXOCCmk2a4cbhD4z2KmjfbA-9OOyKgYt3-EwGIZ6aZnOm6iMqflrKkMbBb1sKmvP8TJZf3HclTHdYk8L8jDUg1fNPSp-gu22CFhk-FtjJtFw4e6qLGm7ksMigcFxxPfLL8BtPWgT5ct31ons97a6BiOtRlzEJlvrBgAT5cJXFozaaJIjG1U2ffM_wYSMkVvWQACuJXciWhzt0mFqSnXxUUMniZsqOjDTM-1uSbdBicqJUy0XXBWnqZeph0v4ygbwzoGHjpXNqb6RZgSF08nsJWFCn-Pe1t_a8fyUHOZEyVlSh\", \"size\": 21}}]}, \"sizeEstimate\": 1445, \"historyId\": \"658488\", \"internalDate\": \"1793883721000\"}"
+        },
+        "headers": {
+          "content-type": [
+            "application/json; charset=UTF-8"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

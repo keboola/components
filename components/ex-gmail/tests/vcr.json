@@ -1,0 +1,28 @@
+{
+  "$comment": "Recording proxy config (keboola.vcr.proxy). The cassettes are recorded from a person's own mailbox; the tests read only the seed emails of tests/vcr-seed.md (label + subject in every query). secret_env: values redacted and checked before a cassette is written (the workflow derives the two token values from ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN_JSON). DefaultSanitizer drops every request and response header except content-type/content-length/accept (Authorization) and redacts the OAuth fields (client_id, client_secret, access_token, refresh_token, id_token, code). Messages are read with format=full, which returns every mail header (From, To, Cc, Delivered-To, Return-Path, Received, Message-ID, ARC/DKIM, X-*): the value of every header except Subject, Date and Content-Type is redacted, at any part depth. Then, anywhere in a body: email addresses and IPv4 addresses are replaced; snippet, raw (format=raw/minimal) and emailAddress (getProfile) are redacted; attachment data (the attachments endpoint) is redacted. Base64url part bodies (payload.parts[].body.data) stay: the tests assert them, and the seed emails have no personal content. Message and thread ids stay: the replayed requests use them in the URL, and they do not identify the account.",
+  "secret_env": [
+    "ENV_GMAIL_EXTRACTOR_APP_KEY",
+    "ENV_GMAIL_EXTRACTOR_APP_SECRET",
+    "ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN",
+    "ENV_GMAIL_EXTRACTOR_REFRESH_TOKEN"
+  ],
+  "sanitizers": [
+    {
+      "class": "BodyPatternSanitizer",
+      "patterns": [
+        ["(\"name\":\\s*\"(?!(?:Subject|Date|Content-Type)\")[^\"]*\",\\s*\"value\":\\s*\")(?:[^\"\\\\]|\\\\.)*(\")", "\\1REDACTED\\2"],
+        ["[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}", "redacted@example.com"],
+        ["(?<![0-9.])(?:[0-9]{1,3}\\.){3}[0-9]{1,3}(?![0-9.])", "192.0.2.1"]
+      ]
+    },
+    {"class": "BodyFieldSanitizer", "fields": ["snippet", "raw", "emailAddress"]},
+    {
+      "class": "BodyFieldSanitizer",
+      "fields": ["data"],
+      "urls": [
+        "gmail.googleapis.com/gmail/v1/users/*/messages/*/attachments/*",
+        "www.googleapis.com/gmail/v1/users/*/messages/*/attachments/*"
+      ]
+    }
+  ]
+}
