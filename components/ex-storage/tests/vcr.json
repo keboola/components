@@ -1,5 +1,5 @@
 {
-  "$comment": "Recording proxy config (keboola.vcr.proxy). secret_env: the read token of the extractor and the write token of the test set-up. The Storage API 'prepare file' and 'file detail' answers carry temporary S3 credentials and signed file URLs: their secret parts are redacted in requests and answers alike, so replay still matches. The token check answer names the person who created the test token: removed (the component reads only owner and bucketPermissions). Storage error answers keep their 'code'. The S3 multipart upload of the set-up tables needs each part's ETag; uploaded file bodies are gzip, so their bytes are not matched. testChangedSince sends the current time as changedSince of the table export: left out of matching.",
+  "$comment": "Recording proxy config (keboola.vcr.proxy). secret_env: the read token of the extractor and the write token of the test set-up. The Storage API 'file detail' answers carry temporary S3 credentials and signed file URLs: their secret parts are redacted in requests and answers alike, so replay still matches. The token check answer names the person who created the test token: removed (the component reads only owner and bucketPermissions). Storage error answers keep their 'code'. The set-up creates its tables with a form POST to Storage; S3 traffic is only the download of the export slices.testChangedSince sends the current time as changedSince of the table export: left out of matching.",
   "secret_env": ["KBC_TEST_TOKEN", "KBC_TEST_WRITE_TOKEN"],
   "sanitizers": [
     {
@@ -7,8 +7,7 @@
       "sensitive_fields": [
         "access_token", "refresh_token", "id_token", "client_id", "client_secret", "client_assertion", "password",
         "token", "AccessKeyId", "SecretAccessKey", "SessionToken"
-      ],
-      "additional_safe_headers": ["etag"]
+      ]
     },
     {
       "class": "BodyFieldSanitizer",
@@ -22,7 +21,6 @@
     }
   ],
   "match": {
-    "ignore_body": ["*.amazonaws.com/*"],
     "ignore_body_fields": ["changedSince"]
   }
 }
