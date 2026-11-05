@@ -1,3 +1,0 @@
-# Accepted breaking schema changes for `tools/component compat`, one per line: <folder-glob> <key-glob> <decision>
-# <decision> is where a human decided the break: a ticket key (CFTL-123), a ticket URL or a PR URL. A line without
-# it is an error. `*` matches anything. Example: ex-foo options.legacy CFTL-123
