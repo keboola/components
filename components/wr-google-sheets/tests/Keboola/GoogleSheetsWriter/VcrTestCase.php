@@ -27,8 +27,9 @@ abstract class VcrTestCase extends BaseTest
     }
 
     /**
-     * Fewer rows when the traffic is recorded or replayed, so the cassette stays small enough to commit. The smaller
-     * size still spans more than one 5,000-row page of the writer.
+     * Fewer rows when the traffic is recorded or replayed, so the cassette stays small enough to commit.
+     * The long table (12,000 rows) still spans three 5,000-line pages of the writer, the last one partial, so it
+     * covers paging. The wide table (1,000 rows, 41 columns) fits in one page; it covers the two-letter end column.
      */
     protected function rowCount(int $live, int $behindVcrProxy): int
     {
