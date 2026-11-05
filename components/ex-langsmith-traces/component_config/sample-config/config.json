@@ -1,0 +1,23 @@
+{
+  "storage": {
+    "input": {
+      "files": [],
+      "tables": []
+    },
+    "output": {
+      "files": [],
+      "tables": []
+    }
+  },
+  "parameters": {
+    "#langsmith_api_key": "LSK-REDACTED",
+    "project_names": [
+      "customer-support-prod"
+    ],
+    "date_from": "7 days ago",
+    "date_to": "2024-05-31",
+    "advanced": {
+      "max_retries": 5
+    }
+  }
+}
