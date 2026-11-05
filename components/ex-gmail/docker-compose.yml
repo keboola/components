@@ -11,9 +11,9 @@ services:
     command: bash
 
   # Recording proxy (keboola.vcr.proxy) for the tests. Replay (default) is offline and needs no secrets.
-  # Record: VCR_MODE=record with the test mailbox credentials in the git-ignored .env, plus the access and refresh
-  # token values of ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN_JSON as ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN and
-  # ENV_GMAIL_EXTRACTOR_REFRESH_TOKEN (the proxy redacts them and refuses a cassette that still holds one).
+  # Record: VCR_MODE=record with the credentials of the mailbox that holds the seed emails (tests/vcr-seed.md)
+  # in the git-ignored .env, plus the access and refresh token values of ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN_JSON as
+  # ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN and ENV_GMAIL_EXTRACTOR_REFRESH_TOKEN (the proxy redacts them and refuses a cassette that still holds one).
   # Config: tests/vcr.json.
   vcr:
     build:

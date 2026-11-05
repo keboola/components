@@ -38,5 +38,5 @@ foreach ($environments as $environment) {
     }
 }
 
-// Base class of the tests that read the test mailbox (outside the test suite directory, so load it here)
+// Base class of the tests that read the seed emails of tests/vcr-seed.md (outside the test suite directory, so load it here)
 require __DIR__ . '/MailboxTestCase.php';

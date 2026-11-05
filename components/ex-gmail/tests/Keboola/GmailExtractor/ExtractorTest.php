@@ -6,6 +6,9 @@ use Symfony\Component\Filesystem\Filesystem;
 
 class ExtractorTest extends MailboxTestCase
 {
+    /** Seed email 1 of tests/vcr-seed.md: text only */
+    const SEED_SUBJECT = 'kbc-vcr-seed-plain';
+
     /** @var Filesystem */
     private $fs;
 
@@ -27,37 +30,19 @@ class ExtractorTest extends MailboxTestCase
     {
         $path = $this->path;
         $outputFiles = new OutputFiles($path);
+        $query = $this->seedQuery(self::SEED_SUBJECT);
 
-        $client = new \Google_Client;
-        $client->setApplicationName('Keboola Gmail Extractor (dev)');
-        $client->setScopes(\Google_Service_Gmail::GMAIL_READONLY);
-        $client->setClientId(getenv('ENV_GMAIL_EXTRACTOR_APP_KEY'));
-        $client->setClientSecret(getenv('ENV_GMAIL_EXTRACTOR_APP_SECRET'));
-        $client->setAccessType('offline');
-        $client->setAccessToken(getenv('ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN_JSON'));
-        if ($client->isAccessTokenExpired()) {
-            $client->refreshToken($client->getRefreshToken());
-        }
-
-        $extractor = new Extractor(new \Google_Service_Gmail($client), $outputFiles);
+        $extractor = new Extractor($this->createGmailService(), $outputFiles);
         $extractor->extract([
-            new Query('subject:keboola-gmail-extractor-test-email', [
-                'To',
-                'Subject',
-                'Date',
-            ])
+            new Query($query, self::SEED_HEADERS)
         ]);
 
-        $messagesFileName = $outputFiles->getMessagesFile()->getFilename();
-        $headersFileName = $outputFiles->getHeadersFile()->getFilename();
-        $partsFileName = $outputFiles->getPartsFile()->getFilename();
-        $queriesFileName = $outputFiles->getQueriesFile()->getFilename();
-
+        $this->assertSeedOutput($outputFiles, $query, self::SEED_SUBJECT, false);
         $this->assertOutputMatchesFixtures($path, [
-            $messagesFileName,
-            $headersFileName,
-            $partsFileName,
-            $queriesFileName,
+            $outputFiles->getMessagesFile()->getFilename(),
+            $outputFiles->getHeadersFile()->getFilename(),
+            $outputFiles->getPartsFile()->getFilename(),
+            $outputFiles->getQueriesFile()->getFilename(),
         ]);
     }
 }

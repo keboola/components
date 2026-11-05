@@ -2,8 +2,9 @@
 # Record locally first (docs/testing.md, "PHP components"). This workflow's live and record modes, started by hand
 # (Actions > ex-gmail > Run workflow), use the credentials of the GitHub environment ci-ex-gmail, for
 # when they exist nowhere else. Record mode uploads only sanitized cassettes as an artifact; commit them after the
-# cassette check and the validator review. Record from the dedicated test mailbox only:
-# record mode also writes the expected output (tests/fixtures) from what that mailbox returned.
+# cassette check and the validator review. The mailbox must hold the seed emails of
+# components/ex-gmail/tests/vcr-seed.md; the tests read only those. Record mode also writes the expected output
+# (tests/fixtures) from what the mailbox returned.
 name: ex-gmail
 on:
   pull_request:
