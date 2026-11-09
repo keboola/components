@@ -7,10 +7,6 @@
 version: "0.1.7"
 release: image
 apps:
-  - id: kds-team.app-embeddings
-    vendor: kds-team
-    publish: false
-    # never released; a release must not create it
   - id: kds-team.embed-lancedb
     vendor: kds-team
     publish: true

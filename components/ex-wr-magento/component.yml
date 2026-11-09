@@ -7,10 +7,6 @@
 version: "0.1.0"
 release: image
 apps:
-  - id: kds-team.ex-magento
-    vendor: kds-team
-    publish: false
-    # never released; a release must not create it
   - id: kds-team.wr-magento
     vendor: kds-team
     publish: true

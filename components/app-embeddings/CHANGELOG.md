@@ -2,5 +2,5 @@
 
 ## Unreleased
 
-- Release metadata: a release no longer publishes this folder's image as `kds-team.app-embeddings`, which was never
-  released.
+- Release metadata: removed `kds-team.app-embeddings`, an app that was never released. `kds-team.embed-lancedb` is
+  unchanged.
