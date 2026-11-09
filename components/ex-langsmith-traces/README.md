@@ -1,123 +1,61 @@
-# LangSmith Trace Extractor
+# LangSmith Traces Extractor
 
-A comprehensive tool for extracting traces from LangSmith projects and outputting them as tables for analysis in Keboola.
+This component synchronises LangSmith run history and feedback into Keboola Storage. It wraps the official LangSmith Python SDK, applies project/date filters, and writes two incremental tables (`langsmith_traces.csv` and `langsmith_feedback.csv`) with a fixed schema so downstream transformations remain stable.
 
-## Features
+## What It Does
+- Streams LangSmith runs per project in hourly windows and keeps track of the latest timestamp with Keboola state.
+- Normalises tool calls, prompts, outputs, tags, and evaluator feedback into flattened columns for analytics.
+- Writes a companion feedback table keyed by `feedback_id` and `run_id`.
+- Provides sync actions that list LangSmith projects and validate credentials directly from the UI.
 
-- **Comprehensive feedback data extraction** with evaluator scores and corrections
-- **Conversation analysis** with detailed tool call/result extraction
-- **Rate limiting** with exponential backoff for API stability
-- **Thread ID extraction** from multiple sources
-- **Raw message extraction** as seen in LangSmith UI
-- **Comprehensive metadata extraction**
+## Prerequisites
+- A LangSmith account with an API key that has access to the projects you want to export.
+- Keboola project with this component installed.
 
-## Package Structure
+## Key Configuration Fields
+- `#langsmith_api_key` – encrypted LangSmith API token.
+- `project_names` – optional async multi-select of project names; leave empty to fetch all accessible projects.
+- `date_from` / `date_to` – ISO 8601 timestamps or relative phrases (e.g. `"7 days ago"`). `date_to` defaults to current time.
+- `advanced` – nested object with retry controls (`max_retries`).
 
-```
-langsmith_trace_extractor/
-├── __init__.py                    # Package initialization
-├── main.py                        # Main entry point
-├── core/                          # Core functionality
-│   ├── __init__.py
-│   └── extractor.py              # Main LangSmithTraceExtractor class
-├── utils/                         # Utility modules
-│   ├── __init__.py
-│   ├── rate_limiter.py           # Rate limiting with exponential backoff
-│   ├── json_utils.py             # Safe JSON serialization
-│   └── validation.py             # Data validation and quality checks
-├── extractors/                    # Data extraction modules
-│   ├── __init__.py
-│   ├── feedback.py               # Feedback and evaluator score extraction
-│   ├── tools.py                  # Tool calls and results extraction
-│   ├── conversation.py           # Conversation analysis
-│   ├── messages.py               # Raw message extraction
-│   └── metadata.py               # Extended metadata extraction
-└── converters/                    # Data conversion modules
-    ├── __init__.py
-    └── table_converter.py        # Convert runs to table rows
+### Example `config.json` (`parameters` section)
+```json
+{
+  "#langsmith_api_key": "LSK-REDACTED",
+  "project_names": [
+    "customer-support-prod"
+  ],
+  "date_from": "2024-05-01",
+  "date_to": "now",
+  "advanced": {
+    "max_retries": 5
+  }
+}
 ```
 
-## Usage
+## Outputs
+- `langsmith_traces.csv` (incremental, primary key `run_id`)
+- `langsmith_feedback.csv` (incremental, composite primary key `feedback_id`, `run_id`)
 
-The package is designed to be used as a Keboola component:
+Each run row includes request/response payloads, tool-call metadata, timestamps, evaluator scores, and extended LangSmith metadata such as `thread_id` and `trace_id`.
 
-```python
-from langsmith_trace_extractor import LangSmithTraceExtractor
-from keboola.component import CommonInterface
+## Sync Actions
+- `testConnection` – confirms the API key can access LangSmith.
+- `listProjects` – returns the list of projects for the multi-select field.
 
-# Initialize with Keboola CommonInterface
-ci = CommonInterface()
-extractor = LangSmithTraceExtractor(ci)
-
-# Extract and save traces
-rows_extracted = extractor.extract_and_save_traces()
-```
-
-Or run directly:
-
+## Local Development
 ```bash
-python3 main.py
+uv sync
+uv run python -m compileall src  # quick syntax check
+uv run ruff check 
+uv run component.py              # run with data in ./data
 ```
 
-## Configuration
-
-The extractor accepts the following configuration parameters:
-
-- `#langchain_api_key`: LangChain API key (required)
-- `project_names`: List of LangSmith project names to extract from
-- `project_name`: Single project name (fallback if project_names not provided)
-- `days_back`: Number of days back to query (default: 7)
-- `limit_per_project`: Maximum runs per project (default: 50)
-- `debug`: Enable debug logging (default: false)
-
-### Rate Limiting Parameters
-
-- `base_delay_seconds`: Base delay between requests (default: 5.0)
-- `max_retries`: Maximum retry attempts (default: 8)
-- `backoff_multiplier`: Exponential backoff multiplier (default: 2.5)
-- `max_delay_seconds`: Maximum delay between retries (default: 120.0)
-
-## Architecture
-
-### Modular Design
-
-The refactored architecture separates concerns into logical modules:
-
-1. **Core**: Main extraction orchestration
-2. **Utils**: Reusable utilities (rate limiting, JSON handling, validation)
-3. **Extractors**: Specialized extraction logic for different data types
-4. **Converters**: Data transformation and table conversion logic
-
-### Rate Limiting
-
-All API requests go through a centralized rate limiter that implements:
-- Exponential backoff with jitter
-- Configurable retry attempts
-- Intelligent error detection (rate limit vs other errors)
-
-### Data Validation
-
-Comprehensive data validation ensures:
-- Tool input/output validation
-- Conversation parsing verification
-- Token usage validation
-- Computed performance metrics
-
-## Migration from Single File
-
-The original `langsmith_extractory.py` has been refactored into this modular structure while maintaining:
-- All existing functionality
-- Backward compatibility with configuration parameters
-- Same output format and schema
-
-## Development
-
-To work with the package:
-
+To lint and run tests inside Docker:
 ```bash
-# Test imports
-python3 -c "from langsmith_trace_extractor import LangSmithTraceExtractor; print('✅ Import successful')"
-
-# Test individual modules
-python3 -c "from langsmith_trace_extractor.utils.rate_limiter import RateLimiter; print('✅ Utils working')"
+docker-compose run --rm test
 ```
+
+## Deployment Notes
+- The component writes incremental tables; keep state files between runs to avoid reprocessing.
+- Respect LangSmith rate limits by adjusting the `max_retries` setting if you encounter throttling.

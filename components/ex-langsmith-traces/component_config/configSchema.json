@@ -1,0 +1,113 @@
+{
+  "type": "object",
+  "title": "LangSmith Traces Extractor",
+  "required": [
+    "#langsmith_api_key",
+    "date_from"
+  ],
+  "properties": {
+    "#langsmith_api_key": {
+      "type": "string",
+      "title": "LangSmith API Key",
+      "format": "password",
+      "description": "Create a LangSmith user API key and paste it here. The value is stored encrypted.",
+      "propertyOrder": 10
+    },
+    "langsmith_api_url": {
+      "type": "string",
+      "title": "LangSmith API URL",
+      "description": "Optional custom LangSmith API URL. Use 'https://eu.api.smith.langchain.com' for the EU instance. Leave empty to use the default US instance (https://api.smith.langchain.com).",
+      "propertyOrder": 12
+    },
+    "test_connection": {
+      "type": "button",
+      "format": "test-connection",
+      "propertyOrder": 15
+    },
+    "project_names": {
+      "type": "array",
+      "title": "Projects",
+      "description": "Leave empty to sync every project available to the API key, or pick specific projects from the list.",
+      "items": {
+        "type": "string",
+        "enum": []
+      },
+      "format": "select",
+      "uniqueItems": true,
+      "propertyOrder": 20,
+      "options": {
+        "async": {
+          "label": "Reload projects",
+          "action": "listProjects",
+          "autoload": [
+            "parameters.#langsmith_api_key"
+          ]
+        }
+      }
+    },
+    "date_from": {
+      "type": "string",
+      "title": "Fetch From",
+      "default": "7 days ago",
+      "description": "Supports ISO 8601 timestamps (e.g. 2024-01-01T00:00:00Z) or relative phrases like '7 days ago'.",
+      "propertyOrder": 30
+    },
+    "date_to": {
+      "type": "string",
+      "title": "Fetch To",
+      "default": "Now",
+      "description": "End of the interval.",
+      "propertyOrder": 40
+    },
+    "advanced": {
+      "type": "object",
+      "title": "Advanced Parameters",
+      "propertyOrder": 200,
+      "properties": {
+        "max_retries": {
+          "type": "integer",
+          "title": "Max Retries",
+          "default": 5,
+          "minimum": 0,
+          "description": "Number of retry attempts when the LangSmith API throttles requests."
+        },
+        "feedback_batch_size": {
+          "type": "integer",
+          "title": "Feedback Batch Size",
+          "default": 200,
+          "minimum": 1,
+          "description": "Number of runs processed together when fetching feedback; decrease if you hit memory limits."
+        }
+      }
+    }
+  },
+  "ui:order": [
+    {
+      "type": "block",
+      "title": "Credentials",
+      "elements": [
+        "#langsmith_api_key",
+        "langsmith_api_url",
+        "test_connection"
+      ]
+    },
+    {
+      "type": "block",
+      "title": "Scope",
+      "description": "Control which LangSmith projects and time range are extracted.",
+      "elements": [
+        "project_names",
+        "date_from",
+        "date_to"
+      ]
+    },
+    {
+      "type": "block",
+      "title": "Advanced Parameters",
+      "collapsible": true,
+      "elements": [
+        "advanced"
+      ]
+    }
+  ]
+}

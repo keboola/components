@@ -6,6 +6,10 @@
 
 version: "1.1.2"
 release: image
+# commands format is off: the component's own CI lints with flake8 and never ran ruff format; reformatting the
+# re-imported code would move it away from the repo that deploys it (AGENTS.md hard rule 5).
+commands:
+  format: ""
 apps:
   - id: kds-team.processor-rename-headers
     vendor: kds-team

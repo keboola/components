@@ -1703,7 +1703,7 @@
       "folder": "ex-bing-ads",
       "kind": "repo",
       "source": {
-        "repo": "bitbucket.org/kds_consulting_team/kds-team.ex-bingads",
+        "repo": "github.com/keboola/component-bingads-ex",
         "path": ""
       },
       "vendors": [
@@ -1715,10 +1715,10 @@
           "name": "Microsoft Advertising (Bing Ads)",
           "type": "extractor",
           "public": true,
-          "sourceCodeUrl": "https://bitbucket.org/kds_consulting_team/kds-team.ex-bingads/"
+          "sourceCodeUrl": "https://github.com/keboola/component-bingads-ex"
         }
       ],
-      "commit": "dff0acf78d0b5f6301edc791b0edb6d5202a24ba",
+      "commit": "d1ac0abe6f796f5838a9551ecda0e3a3031aeb88",
       "language": "python"
     },
     {
@@ -3664,7 +3664,7 @@
       "folder": "ex-langsmith-traces",
       "kind": "repo",
       "source": {
-        "repo": "github.com/keboola-rnd/langsmith-trace-extractor",
+        "repo": "github.com/keboola/component-langsmith-traces",
         "path": ""
       },
       "vendors": [
@@ -3676,11 +3676,11 @@
           "name": "LangSmith Traces",
           "type": "extractor",
           "public": true,
-          "sourceCodeUrl": "https://github.com/keboola-rnd/langsmith-trace-extractor"
+          "sourceCodeUrl": "https://github.com/keboola/component-langsmith-traces"
         }
       ],
-      "commit": "9df729b4fd8c5de21d71ec56cf0056ac173c2e8f",
-      "language": "unknown"
+      "commit": "ae8ca5d84109f2585591dba70ee2c9ab871cbfe3",
+      "language": "python"
     },
     {
       "folder": "ex-lever",
@@ -6589,7 +6589,7 @@
       "folder": "processor-data-anonymization",
       "kind": "repo",
       "source": {
-        "repo": "bitbucket.org/kds_consulting_team/kds-team.processor-data-anonymization",
+        "repo": "github.com/keboola/kds-team.processor-data-anonymization",
         "path": ""
       },
       "vendors": [
@@ -6601,10 +6601,10 @@
           "name": "Data Anonymization",
           "type": "processor",
           "public": true,
-          "sourceCodeUrl": "https://bitbucket.org/kds_consulting_team/kds-team.processor-data-anonymization/src/master/"
+          "sourceCodeUrl": "https://github.com/keboola/kds-team.processor-data-anonymization"
         }
       ],
-      "commit": "02de9d48ff9fc9eda154afb667e568324dd7d24c",
+      "commit": "f56a97cf43b4e5c4977917c033e1b1740f56624b",
       "language": "python"
     },
     {
@@ -6633,7 +6633,7 @@
       "folder": "processor-deduplicate-headers",
       "kind": "repo",
       "source": {
-        "repo": "bitbucket.org/kds_consulting_team/kds-team.processor-deduplicate-headers",
+        "repo": "github.com/keboola/kds-team.processor-deduplicate-headers",
         "path": ""
       },
       "vendors": [
@@ -6645,10 +6645,10 @@
           "name": "Deduplicate Headers",
           "type": "processor",
           "public": true,
-          "sourceCodeUrl": "https://bitbucket.org/kds_consulting_team/kds-team.processor-deduplicate-headers/src/master/"
+          "sourceCodeUrl": "https://github.com/keboola/kds-team.processor-deduplicate-headers"
         }
       ],
-      "commit": "eeea51a5b94405393a921c4a08cdb126705360dd",
+      "commit": "1c03e4eac950e0d3983c741d014f4c9f4adde293",
       "language": "python"
     },
     {
@@ -7279,7 +7279,7 @@
       "folder": "processor-rename-headers",
       "kind": "repo",
       "source": {
-        "repo": "bitbucket.org/kds_consulting_team/kds-team.processor-rename-headers",
+        "repo": "github.com/keboola/processor-rename-headers",
         "path": ""
       },
       "vendors": [
@@ -7291,10 +7291,10 @@
           "name": "Rename Columns",
           "type": "processor",
           "public": true,
-          "sourceCodeUrl": "https://bitbucket.org/kds_consulting_team/kds-team.processor-rename-headers/src/master"
+          "sourceCodeUrl": "https://github.com/keboola/processor-rename-headers"
         }
       ],
-      "commit": "56092ada3ac4c065aecd4e91d7fc161d4565df2b",
+      "commit": "1c534254e1575ecc72092ffd2d6ac3c8dad9d0b9",
       "language": "python"
     },
     {
