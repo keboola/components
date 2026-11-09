@@ -9,4 +9,5 @@ release: image
 apps:
   - id: kds-team.ex-confluence-extractor
     vendor: kds-team
-    publish: true
+    publish: false
+    # never released; a release must not create it

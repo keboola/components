@@ -9,7 +9,8 @@ release: image
 apps:
   - id: kds-team.ex-reddit-ads
     vendor: kds-team
-    publish: true
+    publish: false
+    liveTag: "0.0.2"  # built from another repo, not from this folder; never changed by a release
   - id: keboola.ex-reddit-ads
     vendor: keboola
     publish: true
