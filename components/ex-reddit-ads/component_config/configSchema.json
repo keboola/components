@@ -1,19 +1,87 @@
 {
   "type": "object",
-  "title": "extractor configuration",
+  "title": "Reddit Ads Extractor Configuration",
   "required": [
-    "print_hello"
+    "#client_id",
+    "#client_secret",
+    "#refresh_token"
   ],
   "properties": {
-    "print_hello": {
-      "type": "boolean",
-      "title": "Print Hello",
+    "#client_id": {
+      "type": "string",
+      "title": "Client ID",
+      "format": "password",
+      "description": "The App ID of your Reddit Developer Application.",
       "propertyOrder": 1
     },
-    "debug": {
-      "type": "boolean",
-      "title": "Debug",
+    "business_id": {
+      "enum": [],
+      "type": "string",
+      "title": "Business",
+      "format": "select",
+      "options": {
+        "async": {
+          "label": "Load Businesses",
+          "action": "listBusinesses",
+          "autoload": [
+            "#client_id",
+            "#client_secret",
+            "#refresh_token"
+          ]
+        },
+        "tooltip": "Required for business-scoped objects (ad accounts, product catalogs) and to load ad accounts."
+      },
+      "description": "The Reddit Ads business.",
+      "propertyOrder": 5
+    },
+    "ad_account_id": {
+      "enum": [],
+      "type": "string",
+      "title": "Ad Account",
+      "format": "select",
+      "options": {
+        "async": {
+          "label": "Load Ad Accounts",
+          "action": "listAdAccounts",
+          "autoload": [
+            "#client_id",
+            "#client_secret",
+            "#refresh_token",
+            "business_id"
+          ]
+        },
+        "tooltip": "Required for account-scoped objects and reports. Select a business first."
+      },
+      "description": "The Reddit Ads account.",
+      "propertyOrder": 6
+    },
+    "#client_secret": {
+      "type": "string",
+      "title": "Client Secret",
+      "format": "password",
+      "description": "The secret of your Reddit Developer Application.",
       "propertyOrder": 2
+    },
+    "#refresh_token": {
+      "type": "string",
+      "title": "Refresh Token",
+      "format": "password",
+      "options": {
+        "tooltip": "Minted once via the one-time browser authorization. See the component documentation for how to obtain it."
+      },
+      "description": "OAuth refresh token for your Reddit account.",
+      "propertyOrder": 3
+    },
+    "test_connection": {
+      "type": "button",
+      "format": "test-connection",
+      "options": {
+        "async": {
+          "label": "Test Connection",
+          "action": "testConnection"
+        }
+      },
+      "propertyOrder": 4
     }
   }
 }

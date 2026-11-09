@@ -5768,7 +5768,7 @@
       "language": "unknown"
     },
     {
-      "folder": "ex-wr-magento",
+      "folder": "wr-magento",
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-magento",
