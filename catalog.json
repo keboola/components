@@ -1455,7 +1455,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-ares-opendata",
-        "path": ""
+        "path": "",
+        "ref": "src/ from tag 1.0.1 (the live image; the tag is on no branch); CI and component_config files from main"
       },
       "vendors": [
         "kds-team"
@@ -1469,7 +1470,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-ares-opendata"
         }
       ],
-      "commit": "e01f887a734951700cc63ea54945f0696bcc7102",
+      "commit": "64ad3a5a3599640cc77f20b95431b234be6c6a60",
       "language": "python"
     },
     {
