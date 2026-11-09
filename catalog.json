@@ -412,14 +412,6 @@
       ],
       "apps": [
         {
-          "id": "kds-team.app-embeddings",
-          "name": "embeddings",
-          "type": "application",
-          "public": false,
-          "sourceCodeUrl": null,
-          "sourceMatchedBy": "repoName"
-        },
-        {
           "id": "kds-team.embed-lancedb",
           "name": "Embeddings",
           "type": "application",
