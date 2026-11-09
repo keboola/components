@@ -400,7 +400,7 @@
       "language": "python"
     },
     {
-      "folder": "app-embeddings",
+      "folder": "app-embed-lancedb",
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/app-embeddings",
