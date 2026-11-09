@@ -8,3 +8,4 @@
 - Folder renamed from `app-embeddings` to `app-embed-lancedb` to match its only app, `kds-team.embed-lancedb`.
   `component_config/` now holds the live Developer Portal texts and logger, so a release keeps them; the links point
   at this folder.
+- Sample configuration: template secret values replaced by `dummy`.
