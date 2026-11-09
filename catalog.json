@@ -828,29 +828,6 @@
       "language": "python"
     },
     {
-      "folder": "app-prophet-forecasting",
-      "kind": "repo",
-      "source": {
-        "repo": "bitbucket.org/kds_consulting_team/kds-team.app-prophet-forecasting",
-        "path": ""
-      },
-      "vendors": [
-        "kds-team"
-      ],
-      "apps": [
-        {
-          "id": "kds-team.app-prophet-forecasting",
-          "name": "Prophet Forecasting",
-          "type": "application",
-          "public": false,
-          "sourceCodeUrl": null,
-          "sourceMatchedBy": "repoName"
-        }
-      ],
-      "commit": "3622f152ad0adef5f4796cf5d357cc6fd02524f4",
-      "language": "unknown"
-    },
-    {
       "folder": "app-rest-api-deployment-tool",
       "kind": "repo",
       "source": {
@@ -1723,29 +1700,6 @@
       "language": "python"
     },
     {
-      "folder": "ex-bigquery-query-history",
-      "kind": "repo",
-      "source": {
-        "repo": "bitbucket.org/kds_consulting_team/kds-team.ex-bigquery-query-history",
-        "path": ""
-      },
-      "vendors": [
-        "kds-team"
-      ],
-      "apps": [
-        {
-          "id": "kds-team.ex-bigquery-query-history",
-          "name": "bigquery-query-history",
-          "type": "extractor",
-          "public": false,
-          "sourceCodeUrl": null,
-          "sourceMatchedBy": "repoName"
-        }
-      ],
-      "commit": "04c50b7b28e87f95ee880b332e5319ada651af57",
-      "language": "unknown"
-    },
-    {
       "folder": "ex-bing-ads",
       "kind": "repo",
       "source": {
@@ -2165,29 +2119,6 @@
       ],
       "commit": "17369725538b92ed7ad8aa7db4a6fd60d85835d4",
       "language": "python"
-    },
-    {
-      "folder": "ex-dateparser",
-      "kind": "repo",
-      "source": {
-        "repo": "bitbucket.org/kds_consulting_team/kds-team.ex-dateparser",
-        "path": ""
-      },
-      "vendors": [
-        "kds-team"
-      ],
-      "apps": [
-        {
-          "id": "kds-team.ex-dateparser",
-          "name": "Dateparser",
-          "type": "extractor",
-          "public": false,
-          "sourceCodeUrl": null,
-          "sourceMatchedBy": "repoName"
-        }
-      ],
-      "commit": "58f207be6865a28bdce3571479bf8d6c72f3158c",
-      "language": "unknown"
     },
     {
       "folder": "ex-db-db2",
@@ -5796,29 +5727,6 @@
       "language": "python"
     },
     {
-      "folder": "ex-warsaw-19115-incidents",
-      "kind": "repo",
-      "source": {
-        "repo": "bitbucket.org/kds_consulting_team/kds-team.ex-warsaw-19115-incidents",
-        "path": ""
-      },
-      "vendors": [
-        "kds-team"
-      ],
-      "apps": [
-        {
-          "id": "kds-team.ex-warsaw-19115-incidents",
-          "name": "Warsaw 19115 Incidents",
-          "type": "extractor",
-          "public": false,
-          "sourceCodeUrl": null,
-          "sourceMatchedBy": "repoName"
-        }
-      ],
-      "commit": "c3fabb6edfeca6e93f745b0562535e53494cf850",
-      "language": "unknown"
-    },
-    {
       "folder": "ex-warsaw-open-data",
       "kind": "repo",
       "source": {
@@ -7324,29 +7232,6 @@
       "language": "python"
     },
     {
-      "folder": "processor-remove-bom",
-      "kind": "repo",
-      "source": {
-        "repo": "bitbucket.org/kds_consulting_team/kds-team.processor-remove-bom",
-        "path": ""
-      },
-      "vendors": [
-        "kds-team"
-      ],
-      "apps": [
-        {
-          "id": "kds-team.processor-remove-bom",
-          "name": "remove BOM",
-          "type": "processor",
-          "public": false,
-          "sourceCodeUrl": null,
-          "sourceMatchedBy": "repoName"
-        }
-      ],
-      "commit": "2b6779cea7b664e4bad66305a868dc11ef78c4b5",
-      "language": "unknown"
-    },
-    {
       "folder": "processor-remove-empty-files-and-folders",
       "kind": "repo",
       "source": {
@@ -7795,29 +7680,6 @@
       ],
       "commit": "268575d8a560497115b9184238dc02a0e3666823",
       "language": "php"
-    },
-    {
-      "folder": "wr-db-exasol",
-      "kind": "repo",
-      "source": {
-        "repo": "github.com/keboola/db-writer-exasol",
-        "path": ""
-      },
-      "vendors": [
-        "keboola"
-      ],
-      "apps": [
-        {
-          "id": "keboola.db-writer-exasol",
-          "name": "Exasol",
-          "type": "writer",
-          "public": false,
-          "sourceCodeUrl": null,
-          "sourceMatchedBy": "repoName"
-        }
-      ],
-      "commit": "5c5ef7783bc9fbe9e5e219c5e37f454d10134263",
-      "language": "unknown"
     },
     {
       "folder": "wr-db-hive",
