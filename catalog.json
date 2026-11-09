@@ -404,7 +404,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/app-embeddings",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.1.7 (the live kds-team.embed-lancedb image; the tag is only on the unmerged branch chunking, one commit ahead of main)"
       },
       "vendors": [
         "kds-team"
@@ -426,7 +427,7 @@
           "sourceCodeUrl": "https://github.com/keboola/app-embeddings"
         }
       ],
-      "commit": "d4a0a5f61738d178cb2294c9de583f0da4ab7e51",
+      "commit": "65c4928af0cc7b2faae6731f7bb69838723bb2e5",
       "language": "python"
     },
     {
