@@ -42,7 +42,7 @@
     "upsert_field_name": {
       "title": "External ID",
       "type": "string",
-      "description": "Specify which column in the input table is used an External ID for the upsert operation. Values in the External ID column must be unique. More information on importing with External IDs can be found in the <a href='https://help.salesforce.com/s/articleView?id=sf.faq_import_general_what_is_an_external.htm&type=5'>Salesforce documentation</a>.",
+      "description": "Specify which column in the input table is used as an External ID for the upsert operation. Values in the External ID column must be unique. More information on importing with External IDs can be found in the <a href='https://help.salesforce.com/s/articleView?id=sf.faq_import_general_what_is_an_external.htm&type=5'>Salesforce documentation</a>.",
       "options": {
         "dependencies": {
           "operation": "Upsert"

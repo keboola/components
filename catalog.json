@@ -8616,7 +8616,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-salesforce",
-        "path": ""
+        "path": "",
+        "ref": "tag 1.0.5 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "kds-team"
@@ -8630,7 +8631,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-salesforce"
         }
       ],
-      "commit": "72bd7e7b14a004273fea3c2cef8ab56157d3f1cd",
+      "commit": "e16c910b62630db16209e8ed6debcc0c5244ac8e",
       "language": "python"
     },
     {
