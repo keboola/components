@@ -6,6 +6,7 @@ Template Component main class.
 import logging
 import os
 import sys
+from pathlib import Path
 
 import requests
 from kbc.env_handler import KBCEnvHandler
@@ -46,7 +47,9 @@ SUPPORTED_SCD_TYPES = ['scd2', 'scd4']
 
 URL_REGION = {"connection.keboola.com": "US",
               "connection.eu-central-1.keboola.com": "EU"}
-
+# for easier local project setup
+DEFAULT_DATA_DIR = Path(__file__).resolve().parent.parent.joinpath('data').as_posix() \
+    if not os.environ.get('KBC_DATADIR') else None
 # #### Keep for debug
 KEY_DEBUG = 'debug'
 MANDATORY_PARS = [KEY_SRC_TABLE, KEY_DST_TABLE, KEY_SCD_PARAMETERS, KEY_OUTPUT_TR_BUCKET]
@@ -58,7 +61,7 @@ APP_VERSION = '0.0.1'
 class Component(KBCEnvHandler):
 
     def __init__(self, debug=False):
-        KBCEnvHandler.__init__(self, MANDATORY_PARS)
+        KBCEnvHandler.__init__(self, MANDATORY_PARS, data_path=DEFAULT_DATA_DIR)
         # override debug from config
         if self.cfg_params.get(KEY_DEBUG):
             debug = True
@@ -73,7 +76,7 @@ class Component(KBCEnvHandler):
         logging.info('Loading configuration...')
 
         try:
-            self.validate_config()
+            self.validate_config(MANDATORY_PARS)
             self.validate_image_parameters(MANDATORY_IMAGE_PARS)
         except ValueError as e:
             logging.exception(e)
@@ -110,12 +113,19 @@ class Component(KBCEnvHandler):
             exit(1)
         logging.info("Validating configuration..")
         self.validate_output_objects()
+        monitored_columns = table_details['columns']
+        primary_key_cols = table_details['primaryKey']
+        for p in primary_key_cols:
+            monitored_columns.remove(p)
 
-        monitored_columns = self._parse_comma_sep_params(params[KEY_SRC_TABLE][KEY_MONITORED_PARAMS])
-        primary_key_cols = self._parse_comma_sep_params(params[KEY_SRC_TABLE][KEY_PRIMARY_KEY])
+        if params[KEY_SRC_TABLE][KEY_MONITORED_PARAMS]:
+            monitored_columns = self._parse_comma_sep_params(params[KEY_SRC_TABLE][KEY_MONITORED_PARAMS])
+        if params[KEY_SRC_TABLE][KEY_PRIMARY_KEY]:
+            primary_key_cols = self._parse_comma_sep_params(params[KEY_SRC_TABLE][KEY_PRIMARY_KEY])
 
         self.validate_columns(table_details, monitored_columns)
         self.validate_columns(table_details, primary_key_cols)
+        int_table_name = table_details['name']
 
         conf_tr_bucket = params[KEY_OUTPUT_TR_BUCKET][KEY_DST_BUCKET]
 
@@ -135,7 +145,7 @@ class Component(KBCEnvHandler):
             dest_bucket = self.create_tr_bucket(conf_tr_bucket)
         else:
             dest_bucket = self.get_tr_bucket(conf_tr_bucket)
-
+        curr_snapshot_name = f"curr_snapshot_{int_table_name}".lower()
         if scd_type == 'scd2':
             logging.info("Generating SCD type 2 transformation SQL code.")
             sql_queries = scd_sql_generators.generate_scd2_code(monitored_columns, primary_key_cols,
@@ -143,9 +153,11 @@ class Component(KBCEnvHandler):
                                                                 params[KEY_SCD_PARAMETERS][KEY_KEEP_DELETED_ACTIVE],
                                                                 params[KEY_SCD_PARAMETERS][DELETED_FLAG],
                                                                 params[KEY_SCD_PARAMETERS][KEY_TIMEZONE],
-                                                                params[KEY_SCD_PARAMETERS][KEY_USE_DATETIME])
+                                                                int_table_name,
+                                                                params[KEY_SCD_PARAMETERS][KEY_USE_DATETIME],
+                                                                curr_snapshot_name=curr_snapshot_name)
             new_tr = self.create_transformation_row(sql_queries, table_details['id'], dst_table, dest_bucket['id'],
-                                                    [scd_sql_generators.COL_SNAP_PK])
+                                                    [scd_sql_generators.COL_SNAP_PK], curr_snapshot_name)
         elif scd_type == 'scd4':
             logging.info("Generating SCD type 4 transformation SQL code.")
             sql_queries = scd_sql_generators.generate_scd4_code(monitored_columns, primary_key_cols,
@@ -153,9 +165,11 @@ class Component(KBCEnvHandler):
                                                                 params[KEY_SCD_PARAMETERS][KEY_KEEP_DELETED_ACTIVE],
                                                                 params[KEY_SCD_PARAMETERS][DELETED_FLAG],
                                                                 params[KEY_SCD_PARAMETERS][KEY_TIMEZONE],
-                                                                params[KEY_SCD_PARAMETERS][KEY_USE_DATETIME])
+                                                                int_table_name,
+                                                                params[KEY_SCD_PARAMETERS][KEY_USE_DATETIME],
+                                                                curr_snapshot_name=curr_snapshot_name)
             new_tr = self.create_transformation_row(sql_queries, table_details['id'], dst_table, dest_bucket['id'],
-                                                    [scd_sql_generators.COL_SNAP_PK])
+                                                    [scd_sql_generators.COL_SNAP_PK], curr_snapshot_name)
 
         logging.info(
             f'Transformation created sucessfully! The new configuration named "{new_tr["name"]}" '
@@ -165,7 +179,7 @@ class Component(KBCEnvHandler):
         validation_errors = ''
         try:
             self.validate_parameters(self.cfg_params[KEY_SRC_TABLE],
-                                     [KEY_PRIMARY_KEY, KEY_MONITORED_PARAMS, KEY_SRC_TABLE_ID], 'Source table')
+                                     [KEY_SRC_TABLE_ID], 'Source table')
         except ValueError as e:
             validation_errors += str(e)
 
@@ -190,22 +204,24 @@ class Component(KBCEnvHandler):
         if validation_errors:
             raise ValueError(validation_errors)
 
-    def create_transformation_row(self, queries, input_table_id, dst_table_id, dst_config_id, pkey_cols):
+    def create_transformation_row(self, queries, input_table_id, dst_table_id, dst_config_id, pkey_cols,
+                                  curr_snapshot_name='curr_snapshot'):
         row_cfg = self._build_tr_config(queries, dst_table_id, input_table_id,
                                         self.cfg_params[KEY_OUTPUT_TR_BUCKET][KEY_TR_NAME],
-                                        pkey_cols)
+                                        pkey_cols, curr_snapshot_name)
         return kbcapi_scripts._create_config_row(self.storage_token, URL_REGION[self.stack_id], 'transformation',
                                                  dst_config_id,
                                                  self.cfg_params[KEY_OUTPUT_TR_BUCKET][KEY_TR_NAME], row_cfg)
 
-    def _build_tr_config(self, queries, dst_table, input_table, name, pkey_columns):
+    def _build_tr_config(self, queries, dst_table, input_table, name, pkey_columns, curr_snapshot_name='curr_snapshot'):
         pkey_columns = [pk.lower() for pk in pkey_columns]
+        in_table_name = input_table.split('.')[-1]
         cfg = {
             "output": [
                 {
                     "primaryKey": pkey_columns,
                     "destination": dst_table,
-                    "source": "final_snapshot",
+                    "source": f"final_snapshot_{in_table_name}",
                     "incremental": True
                 }
             ],
@@ -213,7 +229,7 @@ class Component(KBCEnvHandler):
             "input": [
                 {
                     "source": dst_table,
-                    "destination": "curr_snapshot",
+                    "destination": curr_snapshot_name,
                     "whereColumn": "actual",
                     "whereValues": [
                         "1"
@@ -223,7 +239,7 @@ class Component(KBCEnvHandler):
                 },
                 {
                     "source": input_table,
-                    "destination": "in_table"
+                    "destination": in_table_name
                 }
             ],
             "name": name,
