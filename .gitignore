@@ -3,3 +3,6 @@ tools/migration/.cache/
 .dev/
 .env
 __pycache__/
+# team-pack skills, linked per checkout by .claude/hooks/team-pack.py
+.claude/skills/team-*
+.agents/skills/team-*
