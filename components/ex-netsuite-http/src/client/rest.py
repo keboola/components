@@ -6,6 +6,7 @@ where each page is an independent signed request). Transient failures are retrie
 ``401``/``403`` surface as :class:`UserException` (they are config/permission errors, not transient).
 """
 
+import re
 from collections.abc import Iterator
 from typing import Any
 
@@ -17,6 +18,30 @@ from client.http_base import SignedHttpClient
 _RECORD_PATH = "/services/rest/record/v1"
 _SUITEQL_PATH = "/services/rest/query/v1/suiteql"
 _METADATA_PATH = "/services/rest/record/v1/metadata-catalog"
+_SUITEQL_ERROR_DETAIL_MAX_CHARS = 1000
+
+_ORDER_BY_RE = re.compile(r"\border\s+by\b", re.IGNORECASE)
+# One left-to-right scan, so a quote inside a comment or a ``--`` inside a string is not misread.
+_NON_CODE_RE = re.compile(r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"|--[^\n]*|/\*.*?(?:\*/|\Z)", re.DOTALL)
+
+
+def _blank_non_code(match: re.Match[str]) -> str:
+    token = match.group()
+    return token[0] * 2 if token[0] in "'\"" else " "
+
+
+def _has_top_level_order_by(query: str) -> bool:
+    """True when the query has an ``ORDER BY`` outside any parentheses, i.e. not only in a subquery.
+
+    String literals, quoted identifiers and comments are blanked first: an ``ORDER BY`` in them does
+    not order the result, and a parenthesis in them would break the depth count.
+    """
+    text = _NON_CODE_RE.sub(_blank_non_code, query)
+    for match in _ORDER_BY_RE.finditer(text):
+        prefix = text[: match.start()]
+        if prefix.count("(") == prefix.count(")"):
+            return True
+    return False
 
 
 def _json(response: requests.Response, surface: str) -> dict[str, Any]:
@@ -30,6 +55,24 @@ def _json(response: requests.Response, surface: str) -> dict[str, Any]:
         return response.json()
     except (ValueError, requests.exceptions.JSONDecodeError) as exc:
         raise UserException(f"NetSuite returned a non-JSON response for {surface}.") from exc
+
+
+def _suiteql_error_detail(response: requests.Response) -> str:
+    """Return NetSuite's own error codes and texts for a rejected SuiteQL query.
+
+    These texts describe the query (an unknown table or field, a syntax error, a search timeout),
+    not record data, so they are safe to show. Other response bodies stay hidden.
+    """
+    try:
+        details = response.json().get("o:errorDetails", [])
+    except ValueError, AttributeError:
+        return ""
+    texts = [
+        f"{item.get('o:errorCode', 'ERROR')}: {item.get('detail', '')}".strip()
+        for item in details
+        if isinstance(item, dict)
+    ]
+    return " ".join(texts)[:_SUITEQL_ERROR_DETAIL_MAX_CHARS]
 
 
 class RestClient(SignedHttpClient):
@@ -84,15 +127,31 @@ class RestClient(SignedHttpClient):
             params={"limit": min(limit, 1000), "offset": offset},
             json_body={"q": query},
             extra_headers={"Prefer": "transient"},
+            error_detail=_suiteql_error_detail,
         )
         return _json(response, "SuiteQL query")
 
     def iter_suiteql(self, query: str, limit: int = 1000) -> Iterator[dict[str, Any]]:
-        """Yield SuiteQL result rows, paging on ``hasMore`` with a fresh signature per page."""
+        """Yield SuiteQL result rows, paging on ``hasMore`` with a fresh signature per page.
+
+        Offset paging is only stable when the query orders its rows. Without a top-level ``ORDER BY``
+        NetSuite may return the rows in a different order on each page, so some rows are skipped and
+        others duplicated with no error. A result that fits in one page is unaffected. A multi-page
+        result without ``ORDER BY`` therefore fails before any row is yielded, instead of silently
+        losing data.
+        """
         offset = 0
         page_size = min(limit, 1000)
         while True:
             payload = self.suiteql_page(query, limit=page_size, offset=offset)
+            if offset == 0 and payload.get("hasMore") and not _has_top_level_order_by(query):
+                raise UserException(
+                    f"The SuiteQL result has more than {page_size} rows but the query has no ORDER BY "
+                    "on the outer query (an ORDER BY in a comment, a subquery or OVER (...) does not "
+                    "count). NetSuite's offset paging does not keep a stable row order without it, so "
+                    "rows would be silently skipped or duplicated across pages. Add an ORDER BY on a "
+                    "unique column (for example ORDER BY id) and run again."
+                )
             yield from payload.get("items", [])
             if not payload.get("hasMore"):
                 break

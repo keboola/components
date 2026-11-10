@@ -78,6 +78,23 @@ class SublistHandling(StrEnum):
     child_table = "child_table"
 
 
+class ColumnType(StrEnum):
+    string = "string"
+    integer = "integer"
+    numeric = "numeric"
+    float = "float"
+    boolean = "boolean"
+    date = "date"
+    timestamp = "timestamp"
+
+
+class ColumnTypeSetting(BaseModel):
+    """A Storage data type the user sets for one output column."""
+
+    column: str
+    type: ColumnType
+
+
 class HttpMethod(StrEnum):
     GET = "GET"
     POST = "POST"
@@ -169,6 +186,12 @@ class SuiteQLRow(BaseRow):
     # exceed NetSuite's ~100k SuiteQL row ceiling should be narrowed.
     date_from: str = ""
     date_to: str = "now"
+    # SuiteQL returns every value as text, so the output column types cannot come from the data.
+    column_types: list[ColumnTypeSetting] = Field(default_factory=list)
+    # Optional SuiteQL query that returns the primary key of records deleted in NetSuite (typically
+    # from the ``deletedrecord`` table). An incremental load only upserts, so without it a deleted
+    # record stays in the table forever.
+    deleted_query: str = ""
 
     @model_validator(mode="after")
     def _validate_required(self, info: ValidationInfo) -> SuiteQLRow:
@@ -176,10 +199,22 @@ class SuiteQLRow(BaseRow):
             return self
         if not self.query:
             raise UserException("suiteql mode requires a 'query'.")
-        has_placeholders = _DATE_FROM_PLACEHOLDER in self.query or _DATE_TO_PLACEHOLDER in self.query
+        columns = [setting.column for setting in self.column_types]
+        if "" in columns:
+            raise UserException("Column Types: every entry needs a column name.")
+        duplicates = sorted({col for col in columns if columns.count(col) > 1})
+        if duplicates:
+            raise UserException(f"Column Types: each column can have only one type; repeated: {duplicates}.")
+        if self.deleted_query and not self.incremental:
+            raise UserException(
+                "Deleted Records Query needs Incremental Load. A full load rewrites the table, so a "
+                "deleted record is already gone from it."
+            )
+        queries = (self.query, self.deleted_query)
+        has_placeholders = any(_DATE_FROM_PLACEHOLDER in q or _DATE_TO_PLACEHOLDER in q for q in queries)
         if self.date_from and not has_placeholders:
             raise UserException(
-                "A date range (Start Date) is set but the query has no ':date_from'/':date_to' "
+                "A date range (Start Date) is set but no query has ':date_from'/':date_to' "
                 "placeholders, so it would do nothing. Add the placeholders to the WHERE clause "
                 "(e.g. WHERE lastmodifieddate BETWEEN :date_from AND :date_to) or clear Start Date."
             )

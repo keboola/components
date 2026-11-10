@@ -4219,7 +4219,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/ex-netsuite-http",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.4.0 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "keboola"
@@ -4233,7 +4234,7 @@
           "sourceCodeUrl": "https://github.com/keboola/ex-netsuite-http"
         }
       ],
-      "commit": "019328a11dc820e0b695cc1e8cd2975ceafc3a25",
+      "commit": "b6a1369cb797651c46d71f313842320a9d5b7b01",
       "language": "python"
     },
     {
