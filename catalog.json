@@ -49,7 +49,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-bigquery-byodb-view-writer",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.0.23 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "kds-team"
@@ -63,7 +64,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-bigquery-byodb-view-writer"
         }
       ],
-      "commit": "04af77e7ef42ad6ad25f1010c2da550664c17b65",
+      "commit": "b16d109cbc187754a4e4cd38d0abed635dd787f7",
       "language": "python"
     },
     {
