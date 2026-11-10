@@ -7527,29 +7527,6 @@
       "language": "python"
     },
     {
-      "folder": "wr-daktela-covid",
-      "kind": "repo",
-      "source": {
-        "repo": "github.com/keboola/wr-daktela-covid",
-        "path": ""
-      },
-      "vendors": [
-        "keboola"
-      ],
-      "apps": [
-        {
-          "id": "keboola.wr-daktela-covid",
-          "name": "daktela-covid",
-          "type": "writer",
-          "public": false,
-          "sourceCodeUrl": null,
-          "sourceMatchedBy": "repoName"
-        }
-      ],
-      "commit": "268575d8a560497115b9184238dc02a0e3666823",
-      "language": "php"
-    },
-    {
       "folder": "wr-db-hive",
       "kind": "repo",
       "source": {
