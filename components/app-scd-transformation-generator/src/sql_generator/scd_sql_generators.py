@@ -10,8 +10,9 @@ COL_SNAP_DATE = 'snapshot_date'
 
 
 def generate_scd2_code(monitored_columns, primary_key_cols, keep_all_cols, keep_deleted_active, deleted_flag, timezone,
-                       use_datetime=False):
-    query_raw_template = """
+                       in_table_name,
+                       use_datetime=False, curr_snapshot_name='curr_snapshot'):
+    query_raw_template = f"""
         -- Auto-generated code using Snapshotting Generator. Modify as you please.
 
         SET CURR_DATE = (SELECT CONVERT_TIMEZONE('%(timezone)s', current_timestamp()))::DATE;
@@ -26,11 +27,11 @@ def generate_scd2_code(monitored_columns, primary_key_cols, keep_all_cols, keep_
                 -- get records that have changed or have been added
                 SELECT
                     %(input_table_cols_w_alias)s
-                FROM "in_table" input
+                FROM "{in_table_name}" input
                 MINUS
                 SELECT
                     %(snap_table_cols_w_alias)s
-                FROM "curr_snapshot" snap
+                FROM "{curr_snapshot_name}" snap
                 WHERE
                     "actual" = 1
             )
@@ -53,8 +54,8 @@ def generate_scd2_code(monitored_columns, primary_key_cols, keep_all_cols, keep_
           , %(actual_deleted_value)s                   AS "actual"
           , 1 AS "is_deleted"
         FROM
-            "curr_snapshot" snap
-                LEFT JOIN "in_table" input
+            "{curr_snapshot_name}" snap
+                LEFT JOIN {in_table_name} input
                           ON %(snap_input_join_condition)s
         WHERE
             snap."actual" = 1 AND input.%(input_random_col)s IS NULL;
@@ -68,14 +69,14 @@ def generate_scd2_code(monitored_columns, primary_key_cols, keep_all_cols, keep_
           , 0                   AS "actual"
           , 0 AS "is_deleted"
         FROM
-            "curr_snapshot" snap
+            "{curr_snapshot_name}" snap
                 JOIN changed_records_snapshot input
                      ON %(snap_input_join_condition)s
         WHERE
             snap."actual" = 1;
 
         -- final snapshot table
-        CREATE OR REPLACE TABLE "final_snapshot" AS
+        CREATE OR REPLACE TABLE "final_snapshot_{in_table_name}" AS
         SELECT
         %(snap_primary_key_lower)s
           ,%(snap_table_cols)s
@@ -152,8 +153,9 @@ def generate_scd2_code(monitored_columns, primary_key_cols, keep_all_cols, keep_
 
 
 def generate_scd4_code(monitored_columns, primary_key_cols, keep_all_cols, keep_deleted_active, deleted_flag, timezone,
-                       use_datetime=False):
-    query_raw_template = """
+                       in_table_name,
+                       use_datetime=False, curr_snapshot_name='curr_snapshot'):
+    query_raw_template = f"""
         -- Auto-generated code using Snapshotting Generator. Modify as you please.
 
 
@@ -168,7 +170,7 @@ def generate_scd4_code(monitored_columns, primary_key_cols, keep_all_cols, keep_
                , $CURR_TIMESTAMP_TXT AS "snapshot_date"
                , 1 AS "actual"
                , 0 AS "is_deleted"
-        FROM "in_table";
+        FROM {in_table_name};
 
         -- last snapshot rows to update actual flag
         CREATE OR REPLACE TABLE last_curr_records AS
@@ -176,7 +178,7 @@ def generate_scd4_code(monitored_columns, primary_key_cols, keep_all_cols, keep_
                , "snapshot_date"
                , 0 AS "actual"
                %(is_deleted_flag)s
-        FROM "curr_snapshot"
+        FROM "{curr_snapshot_name}"
         WHERE "actual" = 1 ;
 
         CREATE OR REPLACE TABLE deleted_records_snapshot AS
@@ -184,14 +186,14 @@ def generate_scd4_code(monitored_columns, primary_key_cols, keep_all_cols, keep_
                , $CURR_TIMESTAMP_TXT AS "snapshot_date"
                , 1 AS "actual"
                , 1 AS "is_deleted"
-        FROM "curr_snapshot" snap
-        LEFT JOIN "in_table" INPUT ON snap."id"=input."ID"
+        FROM "{curr_snapshot_name}" snap
+        LEFT JOIN {in_table_name} INPUT ON snap."id"=input."ID"
         WHERE snap."actual" = 1
           AND input."ID" IS NULL;
 
         -- final snapshot table
 
-        CREATE OR REPLACE TABLE "final_snapshot" AS
+        CREATE OR REPLACE TABLE "final_snapshot_{in_table_name}" AS
         SELECT %(snap_primary_key_lower)s
                   ,%(snap_table_cols)s
                   ,%(snap_default_cols)s

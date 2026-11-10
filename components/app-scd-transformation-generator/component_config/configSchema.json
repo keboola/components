@@ -24,7 +24,7 @@
           "type": "string",
           "title": "ID",
           "options": {
-        "grid_columns": "2"
+            "grid_columns": "2"
           },
           "propertyOrder": 1
         },
@@ -35,7 +35,7 @@
           "options": {
             "input_height": "50px"
           },
-          "description": "Comma separated list of columns that will be monitored, e.g. changes in these columns will be considered for snapshotting.",
+          "description": "Comma separated list of columns that will be monitored, e.g. changes in these columns will be considered for snapshotting. If left empty, all source table columns are used.",
           "uniqueItems": true,
           "propertyOrder": 3
         },
@@ -46,7 +46,7 @@
           "options": {
             "input_height": "50px"
           },
-          "description": "Comma separated list of columns that form a unique key of the source table.",
+          "description": "Comma separated list of columns that form a unique key of the source table. If left empty, source table pkey is used.",
           "uniqueItems": true,
           "propertyOrder": 2
         }
