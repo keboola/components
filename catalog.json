@@ -1658,7 +1658,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-bingads-ex",
-        "path": ""
+        "path": "",
+        "ref": "tag 1.3.0 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "kds-team"
@@ -1672,7 +1673,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-bingads-ex"
         }
       ],
-      "commit": "d1ac0abe6f796f5838a9551ecda0e3a3031aeb88",
+      "commit": "b73bb9b07c5d111a3ffbde64f8c76ba3bce3675a",
       "language": "python"
     },
     {
