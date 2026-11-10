@@ -2031,7 +2031,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-daktela",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.1.0 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "keboola"
@@ -2045,7 +2046,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-daktela"
         }
       ],
-      "commit": "17369725538b92ed7ad8aa7db4a6fd60d85835d4",
+      "commit": "e05174a5ea21e2a4781731a411f43caa0f74a18b",
       "language": "python"
     },
     {
