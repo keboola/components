@@ -6,3 +6,4 @@
 - Tests log in to Snowflake with the key pair; the test user's password no longer works without MFA.
 
 - CI: test settings point at the shared CI test project 123.
+- Storage table and column descriptions are written as Snowflake table and column comments (`propagateDescriptions`, on by default; a failure is only a warning).
