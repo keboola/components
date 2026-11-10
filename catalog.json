@@ -8274,7 +8274,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-microsoft-dynamics-wr",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.1.21 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "kds-team"
@@ -8288,7 +8289,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-microsoft-dynamics-wr"
         }
       ],
-      "commit": "eb0947a4e75b79826947b3bf5df4ee9ae20fcbcd",
+      "commit": "8c7d95228e195f5e01619fd7eaa69ca9f818ba59",
       "language": "python"
     },
     {
