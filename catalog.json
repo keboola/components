@@ -2797,7 +2797,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-github",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.2.0 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "keboola"
@@ -2811,7 +2812,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-github"
         }
       ],
-      "commit": "71ef91d15e7c986bb32ce94aca2227b4142cc106",
+      "commit": "74e9c5044c495e5a039020e2970448e25e503de5",
       "language": "python"
     },
     {
