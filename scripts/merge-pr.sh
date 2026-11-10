@@ -97,10 +97,13 @@ if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
 fi
 # Newer gh already removes the local worktree and branch on --delete-branch; clean up whatever is left.
 if [[ -n $wt ]] && git -C "$main" worktree list --porcelain | grep -qx "worktree $wt"; then
-  if ! git -C "$main" worktree remove "$wt"; then
+  # git refuses to remove a worktree with a submodule (the private repo's public/) without --force, so check for
+  # uncommitted work ourselves, submodules included, and force only a clean worktree
+  if [[ -n $(git -C "$wt" status --porcelain --ignore-submodules=none) ]]; then
     echo "worktree $wt has uncommitted changes; look at them, then: git worktree remove --force $wt" >&2
     exit 1
   fi
+  git -C "$main" worktree remove --force "$wt"
 fi
 if [[ -n $main ]] && git -C "$main" show-ref --verify --quiet "refs/heads/$branch"; then
   git -C "$main" branch -D "$branch"
