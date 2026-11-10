@@ -4,7 +4,7 @@
 # apps     Dev Portal apps served by this folder. publish: false means a release never changes that app's tag
 #          (the app runs another app's image, for example flow and orchestrator on the end-of-life image).
 
-version: "0.3.3"
+version: "0.3.5"
 release: image
 apps:
   - id: kds-team.ex-linkedin-pages

@@ -3675,7 +3675,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-linkedin-pages",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.3.5 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "kds-team"
@@ -3689,7 +3690,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-linkedin-pages"
         }
       ],
-      "commit": "5844f42d1b90fa49e8871061b6b105fce5f51279",
+      "commit": "5b2926f7a179728ea8a08b8f28af95547fff106b",
       "language": "python"
     },
     {
