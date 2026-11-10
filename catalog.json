@@ -8108,7 +8108,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-hlidac-shopu-s3",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.1.13 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "kds-team"
@@ -8122,7 +8123,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-hlidac-shopu-s3"
         }
       ],
-      "commit": "53dc16bd44396d9f0fd63f4ff2f16b59fcb5d3e8",
+      "commit": "490c23418a9cbfd99d78a4803e446bf3f06a2386",
       "language": "python"
     },
     {
