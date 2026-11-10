@@ -8,6 +8,7 @@ One line per directory: what it does. Updated in the same PR as the directory.
 | `components/<folder>/component.yml` | release metadata: version, release kind, apps ([release](release.md)) |
 | `catalog.json` | migration record: folder -> source repo, commit, app IDs ([migration](migration.md)) |
 | `tools/component` | runs a component's own checks, audit (with schema checks), `secrets` check, test-image tag, `new`, `upgrade`, `cassettes`, `api-versions` ([testing](testing.md)) |
+| `tools/release` | steps of the root CI (`ci-plan`, `ci-check`), the test images (`image-plan`) and the publish job ([release](release.md)) |
 | `tools/cassette_check.py` | the recordings check behind `tools/component cassettes` |
 | `tools/api-versions/` | vendor API versions each component watches ([api versions](api-versions.md)) |
 | `templates/python-component/` | the target-standard Python component; `tools/component new` copies it |

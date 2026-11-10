@@ -1,7 +1,9 @@
 # Release model
 
 Status: `component.yml`, PR-only `main`, the merge queue and the release environments are active.
-The root CI (`ci-ok`), test images, the publish job and the drift check are **planned**. Until a component's CI moves here, its old repo still deploys it.
+Active: the root CI (`ci` workflow, check `ci-ok`). Built but off:
+the publish job (`publish`), until the repository variable `PUBLISH_ENABLED` is `true`. Test images (`test-image`) run
+on every branch push. Until a component's CI moves here, its old repo still deploys it.
 
 Same idea as the Airbyte connector monorepo: each component carries its own version in its folder, and a merge to
 `main` publishes only the components whose version changed. No git tags, no GitHub Releases. The Dev Portal shows
@@ -13,9 +15,32 @@ Every folder has one (`components/<folder>/component.yml`):
 
 | Field | Meaning |
 |---|---|
-| `version` | Last released semver. It started as the highest semver from the live Dev Portal tags and the old repo's git tags (`0.0.0` if none), so the next release can never reuse an image tag that already exists in ECR. |
+| `version` | Last released semver. It started as the highest semver from the live Dev Portal tags and the old repo's git tags (`0.0.0` if none), so the next release can never reuse an image tag that already exists in ECR. An app's own `version` wins over it; a folder whose apps all carry one leaves it out. |
 | `release` | `image` (build and publish the image), `template` (Generic Extractor template: sync config only, the image tag stays `latest`), `external` (released by its owners outside this repo, e.g. `tr-dbt-transformation`). |
-| `apps[]` | `id`, `vendor`, `publish`. `publish: false` marks an app that runs another app's image (e.g. `keboola.flow` and `keboola.orchestrator` on the end-of-life image); a release never changes its tag, `liveTag` records it. |
+| `apps[]` | `id`, `vendor`, `publish`. `publish: false` marks an app that runs another app's image (e.g. `keboola.flow` and `keboola.orchestrator` on the end-of-life image); a release never changes its tag, `liveTag` records it. Optional `dockerfile` and `config` (paths in the folder). `dockerfile` defaults to `Dockerfile`. `config` defaults to `component_config` only when the folder has one app; in a folder with several apps, an app without `config` gets no properties synced, so one app's schema never lands on another. Optional `version`: see [several apps, own versions](#several-apps-own-versions). |
+
+### Several apps, own versions
+
+Some folders build one image per app from shared code (each app's `dockerfile` in its own subfolder, the shared
+code next to them), and each app keeps its own version line. Give each such app its own `version`:
+
+```yaml
+apps:
+  - id: <vendor>.<app-a>
+    vendor: <vendor>
+    dockerfile: apps/app_a/Dockerfile
+    version: "1.2.0"
+  - id: <vendor>.<app-b>
+    vendor: <vendor>
+    dockerfile: apps/app_b/Dockerfile
+    version: "0.9.3"
+```
+
+- A release raises the version of each app it ships; publish takes only apps whose version rose.
+- Shared code goes into every image that copies it (check each app's Dockerfile). When a release ships a shared
+  change, decide for each other app whether it needs the change too, and raise its version in the same PR if so.
+  Nothing checks this: a shared fix released in one app only stays out of the others until their next release.
+- Lowering a version (to match the live tag) is not a release: publish skips it, `ci-ok` shows a warning.
 | `commands` | Optional `verify`, `format`, `build` overrides for `tools/component` when detection picks the wrong command. |
 
 These files were generated during the migration; from now on they change only through PRs.
@@ -27,17 +52,52 @@ These files were generated during the migration; from now on they change only th
 - **Release:** a PR that raises `version` in `component.yml` and moves the `## Unreleased` lines under the new
   version. It needs the same one approval as every PR; no code-owner rule applies (removed by decision, 2026-10-12).
   Agents open a release PR only when a human asks for it.
-- **Test images:** every push builds the changed folders and pushes `<branch>-<short sha>` (never semver) to each
-  app's ECR repo. To test in the platform, set `runtime.tag` on a test configuration to `tools/component test-tag`.
-- **Publish (on merge to `main`):** for each folder whose `version` changed and each app with `publish: true`:
-  build, push the image with that semver tag, set it in the Dev Portal, sync `component_config/`.
+- **Test images (`test-image` workflow):** every push to a branch other than `main` builds the folders whose code
+  changed and pushes `<last branch segment>-<run number>` (never semver, never `latest`) to each app's ECR repo,
+  as component-ci did in the old repos. When the folder's `ci-<folder>` environment has `KBC_TEST_PROJECT_CONFIGS` and `KBC_STORAGE_TOKEN`, those
+  configurations then run in the platform with that tag (`KBC_HOST` picks another stack). To test by hand, set
+  `runtime.tag` on a test configuration to what `tools/component test-tag` prints.
+- **Publish (on merge to `main`):** for each app with `publish: true` whose version rose (its own `version`, or the
+  folder's): build, push the image with that semver tag, set it in the Dev Portal, sync `component_config/`.
 
 ## Credentials
 
 One GitHub environment per vendor, `release-keboola` and `release-kds-team`, each limited to `main`, with the same
 names inside: variable `KBC_DEVELOPERPORTAL_USERNAME`, secret `KBC_DEVELOPERPORTAL_PASSWORD`. Publish jobs run once
 per app and pick `environment: release-<vendor>`, so a folder serving both vendors (`ex-netsuite`, `ex-reddit-ads`,
-`processor-unzip`, `wr-db-pgsql`) uses the right credentials per app. A job on any other branch gets no password.
+`processor-unzip`, `wr-db-pgsql`) uses the right credentials per app.
+
+Test images use repository-level credentials that work on every branch, as the old repos did: variable
+`KBC_DEVELOPERPORTAL_USERNAME_<VENDOR>` and secret `KBC_DEVELOPERPORTAL_PASSWORD_<VENDOR>` (`KEBOOLA`, `KDS_TEAM`).
+The root CI never passes them to component tests.
+
+## Tools
+
+`tools/release` holds the steps of the two workflows. It reads the live Developer Portal and never writes to it.
+
+| Command | What it does |
+|---|---|
+| `publish-plan`, `publish-check`, `properties`, `live-tag` | The steps the publish job runs |
+| `ci-plan`, `ci-check` | The steps of the root CI: folders to verify, and the release rules of `ci-ok` |
+
+Without `KBC_DEVELOPERPORTAL_USERNAME` and `KBC_DEVELOPERPORTAL_PASSWORD` it reads only public apps.
+
+## Root CI and publish job
+
+- **`ci`** (every PR and the merge queue): runs `tools/component verify` for each changed folder, except folders whose
+  change is metadata only and folders with their own workflow in `.github/workflows/<folder>.yml`. A folder with a
+  `ci-<folder>` environment gets its variables and secrets as environment variables. `ci-ok` also enforces the
+  release rules (`tools/release ci-check`): a CHANGELOG line, a version higher than live, an audit score that does
+  not drop; it warns when a PR changes more than one component.
+- **`publish`** (push to `main`, only with `PUBLISH_ENABLED=true`): per app, checks the live tag and ECR, builds,
+  pushes, sets the tag, checks it is live, syncs `component_config/`. Started by hand from `main` with a folder, it is
+  a dry run: it logs in, checks the version and ECR, builds and lists the properties, but pushes and writes nothing.
+
+## Cutover from the old repos
+
+Before `PUBLISH_ENABLED` is set to `true`, the old repos must stop deploying, and every folder must hold what its old
+repo last released (code, and a `version` not lower than the live tag). How to get there is decided when the cutover
+date is set; a publish dry run of one folder checks the credentials and the build from `main` at any time.
 
 ## Guardrails
 
@@ -46,11 +106,11 @@ per app and pick `environment: release-<vendor>`, so a folder serving both vendo
 | Direct push to `main`, force push, branch deletion | Org ruleset `keboola` (PR required) |
 | Two PRs land conflicting changes or the same version | Merge queue: checks run again on the merged result |
 | An agent releases without a human | **Open:** only the org rule of one approval, which the PR reviewer bot can also give |
-| Code changed without a CHANGELOG line | Required check `ci-ok` (planned) |
-| Version not semver, or not higher than the live Dev Portal tag of every app | `ci-ok` compares against the live Dev Portal (planned) |
-| A version is published twice | Publish job re-checks ECR and the live tag right before it pushes; one publish per component at a time (planned). ECR tags are mutable, so this check is the only block |
-| Release from a branch through CI | Credentials exist only in environments limited to `main` |
-| Manual Dev Portal tag change | Vendor credentials stay on developer machines on purpose. `kbagent dev-portal` writes need a human TTY confirmation; a scheduled drift check reports live tags that differ from `main` (planned) |
+| Code changed without a CHANGELOG line | Check `ci-ok` (`tools/release ci-check`); make it required in the ruleset |
+| Version not semver, or not higher than the live Dev Portal tag of every app | `ci-ok` compares against the live tag of public apps; the publish job checks every app again with credentials |
+| A version is published twice | Publish job re-checks ECR and the live tag right before it pushes; one publish per app at a time. ECR tags are mutable, so this check is the only block |
+| Release from a branch through CI | The publish job's credentials sit in environments limited to `main`. The test-image credentials work on every branch, as in the old repos. The workflows never set a tag from a branch; only a workflow changed on purpose could |
+| Manual Dev Portal tag change | Vendor credentials stay on developer machines on purpose. `kbagent dev-portal` writes need a human TTY confirmation |
 | Old repo deploys over the monorepo | The old repo is archived when its component's CI moves here |
 | A test tag becomes the default | Only the `main` publish job creates semver tags |
 

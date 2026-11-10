@@ -10,6 +10,10 @@ apps:
   - id: keboola.ex-iceberg
     vendor: keboola
     publish: true
+    dockerfile: components/ex-iceberg/Dockerfile
+    config: components/ex-iceberg/component_config
   - id: keboola.wr-iceberg
     vendor: keboola
     publish: true
+    dockerfile: components/wr-iceberg/Dockerfile
+    config: components/wr-iceberg/component_config

@@ -1,0 +1,425 @@
+#!/usr/bin/env python3
+"""Release tools for the root CI and the publish workflow.
+
+    tools/release publish-plan --before SHA [--after SHA] | --folder F   apps to publish: apps whose version
+                                                            rose, or every app of one folder (JSON)
+    tools/release publish-check <vendor> <app-id> <version>  image tag to push; fails if the version is not
+                                                            higher than the live tag
+    tools/release properties <folder> <app-id>              component_config/ files a publish syncs (TSV)
+    tools/release live-tag <vendor> <app-id>                the app's live tag in the Developer Portal
+    tools/release ci-plan --base SHA [--head SHA]           folders the root CI verifies (JSON)
+    tools/release image-plan --base SHA [--head SHA]        apps that get a test image: every published app of
+                                                            a folder with more than metadata changed (JSON)
+    tools/release ci-check --base SHA [--head SHA]          release rules of ci-ok: CHANGELOG line, version higher
+                                                            than live, audit score not lower
+
+Live data: with KBC_DEVELOPERPORTAL_USERNAME and KBC_DEVELOPERPORTAL_PASSWORD set, the vendor API of that account
+(every app of its vendor). Without them, the public API: public apps only.
+Nothing here writes to the Developer Portal. Writes happen only in the publish workflow on `main`.
+"""
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+PORTAL = os.environ.get("KBC_DEVELOPERPORTAL_URL", "https://apps-api.keboola.com").rstrip("/")
+SEMVER = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
+
+# component_config/ file -> Developer Portal property, the same map as the old update_properties.sh scripts
+PROPERTY_FILES = [
+    ("longDescription", "component_long_description.md"),
+    ("shortDescription", "component_short_description.md"),
+    ("configurationSchema", "configSchema.json"),
+    ("configurationRowSchema", "configRowSchema.json"),
+    ("configurationDescription", "configuration_description.md"),
+    ("logger", "logger"),
+    ("loggerConfiguration", "loggerConfiguration.json"),
+    ("licenseUrl", "licenseUrl.md"),
+    ("documentationUrl", "documentationUrl.md"),
+    ("sourceCodeUrl", "sourceCodeUrl.md"),
+    ("uiOptions", "uiOptions.md"),
+    ("actions", "actions.md"),
+]
+JSON_PROPERTIES = {"configurationSchema", "configurationRowSchema", "loggerConfiguration", "uiOptions", "actions"}
+
+
+def _repo_root():
+    """The repo you run this from, so the private repo (kit in public/) works on its own components."""
+    res = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    top = Path(res.stdout.strip()) if res.returncode == 0 else None
+    return top if top and (top / "components").is_dir() else Path(__file__).resolve().parents[1]
+
+
+ROOT = _repo_root()
+COMPONENTS = ROOT / "components"
+
+
+def die(msg, code=2):
+    print(msg, file=sys.stderr)
+    sys.exit(code)
+
+
+def semver(tag):
+    m = SEMVER.match(tag or "")
+    return tuple(int(x) for x in m.groups()) if m else None
+
+
+# ---------------------------------------------------------------- component.yml
+
+
+def parse_component_yml(text):
+    """version, release and apps[] (id, vendor, publish, dockerfile, config) of one component.yml."""
+    data = {"version": "", "release": "", "apps": []}
+    section, app = None, None
+    for raw in text.splitlines():
+        line = raw.split(" #", 1)[0].rstrip() if not raw.lstrip().startswith("#") else ""
+        if not line:
+            continue
+        if not line.startswith(" ") and not line.startswith("-"):
+            key, _, value = line.partition(":")
+            section = key.strip()
+            if section in ("version", "release"):
+                data[section] = value.strip().strip('"').strip("'")
+            continue
+        if section != "apps":
+            continue
+        stripped = line.strip()
+        if stripped.startswith("- "):
+            app = {}
+            data["apps"].append(app)
+            stripped = stripped[2:]
+        key, _, value = stripped.partition(":")
+        if app is not None and value.strip():
+            app[key.strip()] = value.strip().strip('"').strip("'")
+    for app in data["apps"]:
+        app["publish"] = app.get("publish", "true") == "true"
+        # an app's own version wins: a folder whose apps release separately (shared code, one image per app)
+        app["version"] = app.get("version") or data["version"]
+    return data
+
+
+def app_versions(text):
+    """app id -> version of one component.yml text ({} when the file did not exist)."""
+    return {a["id"]: a["version"] for a in parse_component_yml(text)["apps"]} if text else {}
+
+
+def component(folder, text=None):
+    if text is None:
+        text = (COMPONENTS / folder / "component.yml").read_text()
+    data = parse_component_yml(text)
+    data["folder"] = folder
+    # a shared component_config/ belongs to the only app of the folder; with several apps each one names its own,
+    # so a publish never copies one app's schema onto another
+    single = len(data["apps"]) == 1 and (COMPONENTS / folder / "component_config").is_dir()
+    for app in data["apps"]:
+        app["dockerfile"] = app.get("dockerfile", "Dockerfile")
+        app["config"] = app.get("config", "component_config" if single else "")
+    return data
+
+
+# ---------------------------------------------------------------- Developer Portal (read only)
+
+
+class Portal:
+    def __init__(self):
+        self.user = os.environ.get("KBC_DEVELOPERPORTAL_USERNAME", "")
+        password = os.environ.get("KBC_DEVELOPERPORTAL_PASSWORD", "")
+        self.vendor = self.user.split("+", 1)[0] if self.user else ""
+        self.token = self._login(self.user, password) if self.user and password else ""
+
+    def _request(self, method, path, body=None, auth=True):
+        headers = {"Accept": "application/json"}
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode()
+            headers["Content-Type"] = "application/json"
+        if auth and self.token:
+            headers["Authorization"] = self.token
+        req = urllib.request.Request(PORTAL + path, data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                return resp.status, json.loads(resp.read() or b"null")
+        except urllib.error.HTTPError as err:
+            return err.code, None
+
+    def _login(self, user, password):
+        status, payload = self._request("POST", "/auth/login", {"email": user, "password": password}, auth=False)
+        if status != 200 or not isinstance(payload, dict) or not payload.get("token"):
+            die(f"Developer Portal login failed for {user} (HTTP {status})")
+        return payload["token"]
+
+    def app(self, vendor, app_id):
+        """The app's live entry, or None when this reader cannot see it."""
+        if self.token and vendor == self.vendor:
+            status, payload = self._request("GET", f"/vendors/{vendor}/apps/{app_id}")
+        else:
+            status, payload = self._request("GET", f"/apps/{app_id}", auth=False)
+        return payload if status == 200 and isinstance(payload, dict) else None
+
+
+def property_value(path, prop):
+    text = path.read_text().strip()
+    if prop in JSON_PROPERTIES and text:
+        try:
+            return json.loads(text)
+        except json.JSONDecodeError:
+            return text
+    return text
+
+
+def property_files(folder, app):
+    """(property, path) a publish syncs for one app: present, not empty, and never an empty `{}` schema."""
+    if not app.get("config"):
+        return []
+    base = COMPONENTS / folder / app["config"]
+    out = []
+    for prop, name in PROPERTY_FILES:
+        path = base / name
+        if not path.is_file():
+            continue
+        value = property_value(path, prop)
+        if value in ("", {}, []):
+            continue
+        out.append((prop, path))
+    return out
+
+
+# ---------------------------------------------------------------- commands
+
+
+def git_show(ref, path):
+    res = subprocess.run(["git", "-C", str(ROOT), "show", f"{ref}:{path}"], capture_output=True, text=True)
+    return res.stdout if res.returncode == 0 else None
+
+
+def cmd_publish_plan(args):
+    if args.folder:
+        if not (COMPONENTS / args.folder / "component.yml").is_file():
+            die(f"unknown folder {args.folder}")
+        paths = [f"components/{args.folder}/component.yml"]
+    else:
+        if not args.before:
+            die("give --before SHA, or --folder for a dry run of one folder")
+        res = subprocess.run(["git", "-C", str(ROOT), "diff", "--name-only", args.before, args.after, "--",
+                              "components/*/component.yml"], capture_output=True, text=True)
+        if res.returncode:
+            die(res.stderr.strip())
+        paths = res.stdout.split()
+    matrix, notes = [], []
+    for path in paths:
+        folder = path.split("/")[1]
+        after_text = git_show(args.after, path)
+        if after_text is None:
+            continue
+        before_text = git_show(args.before, path) if args.before else None
+        old = app_versions(before_text)
+        # an app added to an existing folder compares with the folder's old version, as before per-app versions
+        old_default = parse_component_yml(before_text)["version"] if before_text else ""
+        comp = component(folder, after_text)
+        apps = []
+        for app in comp["apps"]:
+            before = old.get(app["id"], old_default)
+            if args.folder or not before:
+                apps.append(app)
+            elif app["version"] == before:
+                continue
+            elif semver(before) and semver(app["version"]) and semver(app["version"]) < semver(before):
+                # a lowered version corrects the metadata (the live tag is the higher one); it never publishes
+                notes.append(f"{folder}: {app['id']} version lowered from {before} to {app['version']}, not published")
+            else:
+                apps.append(app)
+        if not apps:
+            continue
+        if comp["release"] != "image":
+            notes.append(f"{folder}: release {comp['release']}, not published by this job")
+            continue
+        for app in apps:
+            if app["publish"]:
+                matrix.append({"folder": folder, "app": app["id"], "vendor": app["vendor"],
+                               "version": app["version"], "dockerfile": app["dockerfile"],
+                               "config": app["config"]})
+    for note in notes:
+        print(note, file=sys.stderr)
+    print(json.dumps({"include": matrix}))
+    return 0
+
+
+def cmd_publish_check(args):
+    if not semver(args.version) or args.version.startswith("v"):
+        die(f"version {args.version} is not semver X.Y.Z", 1)
+    portal = Portal()
+    live = portal.app(args.vendor, args.app)
+    if live is None:
+        die(f"cannot read {args.app} in the Developer Portal", 1)
+    tag = ((live.get("repository") or {}).get("tag")) or ""
+    if semver(tag) and semver(args.version) <= semver(tag):
+        die(f"{args.app}: version {args.version} is not higher than the live tag {tag}", 1)
+    prefix = "v" if tag.startswith("v") and semver(tag) else ""
+    print(prefix + args.version)
+    return 0
+
+
+NO_CHANGELOG = re.compile(r"^(component\.yml|(.*/)?component_config/(sourceCodeUrl|documentationUrl|licenseUrl)\.md)$")
+METADATA_ONLY = re.compile(r"^(component\.yml|CHANGELOG\.md|(.*/)?component_config/.*|[^/]*\.md)$")
+
+
+def changed_by_folder(base, head):
+    res = subprocess.run(["git", "-C", str(ROOT), "diff", "--name-only", f"{base}...{head}", "--", "components/"],
+                         capture_output=True, text=True)
+    if res.returncode:
+        die(res.stderr.strip())
+    out = {}
+    for path in res.stdout.split():
+        parts = path.split("/", 2)
+        if len(parts) == 3 and (COMPONENTS / parts[1]).is_dir():
+            out.setdefault(parts[1], []).append(parts[2])
+    return out
+
+
+def own_workflow(folder):
+    """A folder tested by its own root workflow (for example a recording-proxy replay) is not verified twice."""
+    return (ROOT / ".github" / "workflows" / f"{folder}.yml").is_file()
+
+
+def code_changed(base, head):
+    """Folders where more than metadata changed."""
+    changed = changed_by_folder(base, head)
+    return sorted(f for f, files in changed.items()
+                  if (COMPONENTS / f).is_dir() and not all(METADATA_ONLY.match(p) for p in files))
+
+
+def cmd_ci_plan(args):
+    """Folders the root CI verifies: changed, with more than metadata changed, and without their own workflow."""
+    print(json.dumps([f for f in code_changed(args.base, args.head) if not own_workflow(f)]))
+    return 0
+
+
+def cmd_image_plan(args):
+    """Apps the test-image workflow builds and pushes: every published image app of a folder with code changes."""
+    matrix = []
+    for folder in code_changed(args.base, args.head):
+        comp = component(folder)
+        if comp["release"] != "image":
+            continue
+        for app in comp["apps"]:
+            if app["publish"]:
+                matrix.append({"folder": folder, "app": app["id"], "vendor": app["vendor"],
+                               "dockerfile": app["dockerfile"]})
+    print(json.dumps({"include": matrix}))
+    return 0
+
+
+def audit_scores(cwd, folder_list):
+    res = subprocess.run([str(ROOT / "tools" / "component"), "audit", "--json", *folder_list], cwd=cwd,
+                         capture_output=True, text=True)
+    if res.returncode:
+        return {}
+    return {r["folder"]: r["score"] for r in json.loads(res.stdout)}
+
+
+def cmd_ci_check(args):
+    """The release rules of ci-ok (docs/release.md): errors fail the check, warnings only show."""
+    errors, warnings = [], []
+    changed = changed_by_folder(args.base, args.head)
+    if len(changed) > 1:
+        warnings.append(f"this PR changes {len(changed)} components ({', '.join(sorted(changed)[:8])}"
+                        f"{' ...' if len(changed) > 8 else ''}); one component per PR is the rule")
+    for folder, files in sorted(changed.items()):
+        if not (COMPONENTS / folder).is_dir():
+            continue  # the folder was removed
+        if all(NO_CHANGELOG.match(p) for p in files):
+            continue  # release metadata and portal links only: nothing for users to read
+        log = COMPONENTS / folder / "CHANGELOG.md"
+        if "CHANGELOG.md" not in files or not log.is_file():
+            errors.append(f"{folder}: add a line under `## Unreleased` in components/{folder}/CHANGELOG.md")
+    plan = subprocess.run([sys.executable, __file__, "publish-plan", "--before", args.base, "--after", args.head],
+                          capture_output=True, text=True, check=True)
+    warnings.extend(line for line in plan.stderr.splitlines() if line.strip())
+    for row in json.loads(plan.stdout)["include"]:
+        if not semver(row["version"]) or row["version"].startswith("v"):
+            errors.append(f"{row['folder']}: version {row['version']} is not semver X.Y.Z")
+            continue
+        res = subprocess.run([sys.executable, __file__, "publish-check", row["vendor"], row["app"], row["version"]],
+                             capture_output=True, text=True)
+        message = res.stderr.strip()
+        if res.returncode and "cannot read" in message:
+            warnings.append(f"{message} (not public; the publish job checks it with credentials)")
+        elif res.returncode:
+            errors.append(message)
+    folder_list = sorted(f for f in changed if (COMPONENTS / f).is_dir())
+    if folder_list:
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["git", "-C", str(ROOT), "worktree", "add", "--detach", "--quiet", tmp, args.base],
+                           check=True, capture_output=True)
+            try:
+                before = audit_scores(tmp, folder_list)
+            finally:
+                subprocess.run(["git", "-C", str(ROOT), "worktree", "remove", "--force", tmp], capture_output=True)
+        after = audit_scores(ROOT, folder_list)
+        for folder in folder_list:
+            if folder in before and folder in after and after[folder] < before[folder]:
+                errors.append(f"{folder}: audit score dropped from {before[folder]} to {after[folder]} "
+                              f"(tools/component audit {folder} --reasons)")
+    for w in warnings:
+        print(f"::warning::{w}")
+    for e in errors:
+        print(f"::error::{e}")
+    print(f"release rules: {len(errors)} errors, {len(warnings)} warnings")
+    return 1 if errors else 0
+
+
+def cmd_live_tag(args):
+    live = Portal().app(args.vendor, args.app)
+    if live is None:
+        die(f"cannot read {args.app} in the Developer Portal", 1)
+    print(((live.get("repository") or {}).get("tag")) or "")
+    return 0
+
+
+def cmd_properties(args):
+    comp = component(args.folder)
+    app = next((a for a in comp["apps"] if a["id"] == args.app), None)
+    if app is None:
+        die(f"{args.app} is not an app of {args.folder}")
+    for prop, path in property_files(args.folder, app):
+        print(f"{prop}\t{path.relative_to(ROOT)}")
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="tools/release", description=__doc__.split("\n\n")[0])
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("publish-plan")
+    p.add_argument("--before")
+    p.add_argument("--after", default="HEAD")
+    p.add_argument("--folder", help="every published app of this folder, changed or not (dry runs)")
+    p = sub.add_parser("publish-check")
+    p.add_argument("vendor")
+    p.add_argument("app")
+    p.add_argument("version")
+    p = sub.add_parser("properties")
+    p.add_argument("folder")
+    p.add_argument("app")
+    p = sub.add_parser("live-tag")
+    p.add_argument("vendor")
+    p.add_argument("app")
+    for name in ("ci-plan", "image-plan", "ci-check"):
+        p = sub.add_parser(name)
+        p.add_argument("--base", required=True)
+        p.add_argument("--head", default="HEAD")
+    args = parser.parse_args()
+    handler = {"publish-plan": cmd_publish_plan, "publish-check": cmd_publish_check, "properties": cmd_properties,
+               "live-tag": cmd_live_tag, "ci-plan": cmd_ci_plan, "image-plan": cmd_image_plan,
+               "ci-check": cmd_ci_check}[args.cmd]
+    sys.exit(handler(args))
+
+
+if __name__ == "__main__":
+    main()

@@ -10,6 +10,10 @@ apps:
   - id: keboola.ex-kafka
     vendor: keboola
     publish: true
+    dockerfile: components/ex-kafka/Dockerfile
+    config: components/ex-kafka/component_config
   - id: keboola.wr-kafka
     vendor: keboola
     publish: true
+    dockerfile: components/wr-kafka/Dockerfile
+    config: components/wr-kafka/component_config

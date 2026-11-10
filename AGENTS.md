@@ -19,7 +19,7 @@ processors): about 530 folders, each released on its own. Users are Keboola cust
 these components every day, so existing configurations must keep working.
 
 **Guardrails, not instructions.** This file explains *why*. What keeps the repo safe are mechanisms an agent cannot
-bypass: the PR-only `main`, the merge queue, required checks, credentials that only CI on `main` holds.
+bypass: the PR-only `main`, the merge queue, required checks, release credentials limited to `main`.
 A rule that exists only in a doc is a wish: when you add a rule, add the mechanism. When a mechanism blocks you,
 fix the cause or stop and ask; never look for another path.
 
@@ -35,8 +35,9 @@ Live state: the Developer Portal ([how to read it](docs/developer-portal.md)). I
 
 ## 2. Direction and architecture
 
-Current direction: finish the move into this repo ([migration](docs/migration.md)), then root CI with test images
-and publish on version change ([release](docs/release.md)). Parts and boundaries: [architecture](docs/architecture.md).
+Current direction: finish the move into this repo ([migration](docs/migration.md)) and cut over from the old repos;
+the root CI runs, publishing stays off until the cutover ([release](docs/release.md)).
+Parts and boundaries: [architecture](docs/architecture.md).
 Decisions: [ADRs](docs/adr/README.md); only Accepted ones bind.
 
 Until a component's CI moves here, its old repo still deploys it: a change merged here does not reach the platform.
