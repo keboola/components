@@ -114,7 +114,7 @@
         "editor": {
           "mode": "text/x-sql"
         },
-        "tooltip": "A [SuiteQL](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_156257770590.html) query. To filter by the date range below, put the `:date_from` and `:date_to` placeholders in the WHERE clause, e.g. `WHERE lastmodifieddate BETWEEN :date_from AND :date_to`. A single range is issued as-is (no automatic chunking), so narrow the range if it would exceed NetSuite's ~100k-row SuiteQL result ceiling."
+        "tooltip": "A [SuiteQL](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_156257770590.html) query. To filter by the date range below, put the `:date_from` and `:date_to` placeholders in the WHERE clause, e.g. `WHERE lastmodifieddate BETWEEN :date_from AND :date_to`. A single range is issued as-is (no automatic chunking), so narrow the range if it would exceed NetSuite's ~100k-row SuiteQL result ceiling. NetSuite returns every value as text, with dates in the date format of the NetSuite user; use e.g. `TO_CHAR(trandate, 'YYYY-MM-DD') AS trandate` to get ISO dates."
       },
       "propertyOrder": 20
     },
@@ -155,6 +155,59 @@
         }
       },
       "propertyOrder": 23
+    },
+    "column_types": {
+      "type": "array",
+      "title": "Column Types",
+      "description": "Storage data types for the columns that should not be strings",
+      "format": "table",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "title": "Column",
+        "required": ["column", "type"],
+        "properties": {
+          "column": {
+            "type": "string",
+            "title": "Column",
+            "minLength": 1,
+            "propertyOrder": 1
+          },
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "enum": ["string", "integer", "numeric", "float", "boolean", "date", "timestamp"],
+            "default": "string",
+            "options": {
+              "enum_titles": ["String", "Integer", "Numeric", "Float", "Boolean", "Date", "Timestamp"]
+            },
+            "propertyOrder": 2
+          }
+        }
+      },
+      "options": {
+        "dependencies": {
+          "mode": "suiteql"
+        },
+        "tooltip": "SuiteQL returns every value as text, so the output columns are strings unless you set a type here. Use the column name as it appears in the output table. Date values are converted from the date format of the NetSuite user to ISO. NetSuite returns a date with time as the date only, so for a Timestamp column convert it in the query, e.g. `TO_CHAR(lastmodifieddate, 'YYYY-MM-DD\"T\"HH24:MI:SS') AS lastmodifieddate`. Boolean `T`/`F` values are converted to `true`/`false`. Storage does not change the type of an existing column, so the run fails. To change the type, delete the table (or the column) and run again."
+      },
+      "propertyOrder": 24
+    },
+    "deleted_query": {
+      "type": "string",
+      "title": "Deleted Records Query",
+      "description": "Optional SuiteQL query that returns the primary keys of deleted records",
+      "format": "editor",
+      "options": {
+        "dependencies": {
+          "mode": "suiteql"
+        },
+        "editor": {
+          "mode": "text/x-sql"
+        },
+        "tooltip": "An incremental load only updates and adds rows, so a record deleted in NetSuite stays in the table. This query returns the primary key of each deleted record, under the same column name(s) as the main query, typically from NetSuite's `deletedrecord` table, e.g. `SELECT recordid AS id FROM deletedrecord WHERE scriptid = 'invoice' AND deleteddate >= :date_from ORDER BY recordid`. The table then gets an `is_deleted` column: `0` for the rows of the main query, `1` for the deleted records. The other columns of a deleted record become empty. Needs Incremental Load and a primary key. If NetSuite answers \"Record 'deletedrecord' was not found\", check that the NetSuite role can read deleted records."
+      },
+      "propertyOrder": 25
     },
 
     "saved_search_id": {
