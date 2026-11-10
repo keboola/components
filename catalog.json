@@ -5689,7 +5689,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-acumatica",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.1.3 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "keboola"
@@ -5710,7 +5711,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-acumatica"
         }
       ],
-      "commit": "640fc9ae41cda238234b4a500447ea81b626913b",
+      "commit": "b399eac77d333b80e7ae8f84e14a0169db471a68",
       "language": "python"
     },
     {
