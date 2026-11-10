@@ -7953,7 +7953,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-google-cloud-storage-writer",
-        "path": ""
+        "path": "",
+        "ref": "tag 1.1.5 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "kds-team"
@@ -7967,7 +7968,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-google-cloud-storage-writer"
         }
       ],
-      "commit": "69e1c5c61ebe635cdc667e67753b588e8d894644",
+      "commit": "f509915f010d9a31b0e85d217b955faa690cce63",
       "language": "python"
     },
     {
