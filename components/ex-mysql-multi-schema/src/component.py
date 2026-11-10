@@ -3,20 +3,21 @@ Template Component main class.
 
 '''
 
-import gzip
-
 import base64
 import csv
+import gzip
 import json
 import logging
 import os
 import sys
 import time
+
 from kbc.env_handler import KBCEnvHandler
 
 from mysql_connect.client import Client
 
 # configuration variables
+KEY_INCR_LOADING = 'incremental_loading'
 KEY_DEST_BUCKET = 'dest_bucket'
 KEY_ROW_LIMIT = 'row_limit'
 KEY_PKEY = 'pkey'
@@ -119,14 +120,21 @@ class Component(KBCEnvHandler):
 
         # store manifest
         default_bucket = f'in.c-kds-team-ex-mysql-multi-schema-{os.getenv("KBC_CONFIGID")}'
+
         if params.get(KEY_DEST_BUCKET):
             default_bucket = params.get(KEY_DEST_BUCKET)
         for t in res_tables:
             self.configuration.write_table_manifest(os.path.join(self.tables_out_path, t),
                                                     destination=f'{default_bucket}.{t}',
                                                     columns=res_tables[t]['columns'],
-                                                    incremental=True, primary_key=res_tables[t]['pk'])
+                                                    incremental=self._is_table_load_mode_incremental(t),
+                                                    primary_key=res_tables[t]['pk'])
         self._close_res_stream()
+
+    def _is_table_load_mode_incremental(self, table_name):
+        for t in self.cfg_params.get('tables', []):
+            if t['name'] == table_name:
+                return t.get(KEY_INCR_LOADING, True)
 
     def download_tables(self, schema, params, last_state, client):
         """
@@ -160,7 +168,7 @@ class Component(KBCEnvHandler):
             logging.debug(f"Downloading table '{name}' from schema '{schema}''.")
 
             buffered_cursor = False if not incremental_fetch or (
-                    incremental_fetch and int(row_limit) > 500000) else True
+                    incremental_fetch and (int(row_limit) > 500000 or int(row_limit) == 0)) else True
             if buffered_cursor:
                 downloaded_tables, downloaded_tables_indexes = self.get_table_data(name, schema, columns, pkey,
                                                                                    row_limit, last_index,

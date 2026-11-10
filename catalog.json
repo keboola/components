@@ -4209,7 +4209,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-mysql-multi-schema",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.11.0 (the live image; the tag is on no branch): its two tag-only commits applied on main; CI and component_config files from main"
       },
       "vendors": [
         "kds-team"
@@ -4223,7 +4224,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-mysql-multi-schema"
         }
       ],
-      "commit": "fe9adf63f83df427595957ed0b6d3770305297fc",
+      "commit": "0506f1ec58b9ee6652216b1ec50ebbeda50d371c",
       "language": "python"
     },
     {
