@@ -3276,7 +3276,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-http-extended",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.2.3 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "kds-team"
@@ -3290,7 +3291,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-http-extended"
         }
       ],
-      "commit": "41b735082fbede49a0cb559dce702e0d4938b525",
+      "commit": "21b4a3f204d563eb4388577026cc9a9332743593",
       "language": "python"
     },
     {
