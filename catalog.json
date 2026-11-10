@@ -4942,7 +4942,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-servicenow-tables",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.1.1 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "kds-team"
@@ -4956,7 +4957,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-servicenow-tables"
         }
       ],
-      "commit": "a6edef87a03f92e4ee38f193a6979f2ec58c085c",
+      "commit": "02df67f085fbe57072c4ec1779d322aec20fe5d4",
       "language": "python"
     },
     {
