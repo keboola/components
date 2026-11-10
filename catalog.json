@@ -2141,7 +2141,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/db-extractor-mssql",
-        "path": ""
+        "path": "",
+        "ref": "tag 8.12.0 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "keboola"
@@ -2155,7 +2156,7 @@
           "sourceCodeUrl": "https://github.com/keboola/db-extractor-mssql"
         }
       ],
-      "commit": "51e04dbe5fc0f71c49b3e84749fcaa54e6be9058",
+      "commit": "8b2429306185cc074fe51d9c2d1d2820a268ccc1",
       "language": "php"
     },
     {
