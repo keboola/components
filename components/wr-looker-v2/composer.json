@@ -2,6 +2,23 @@
     "name": "keboola/looker-writer",
     "description": "Writes data from Keboola Connection to looker",
     "license": "MIT",
+    "repositories": [
+        {
+            "type": "path",
+            "url": "lib/syrup-php-client",
+            "options": {
+                "symlink": false,
+                "versions": {
+                    "keboola/syrup-php-client": "5.6.1"
+                }
+            }
+        },
+        {
+            "name": "php-vcr-tests",
+            "type": "vcs",
+            "url": "https://github.com/keboola/php-vcr-tests"
+        }
+    ],
     "require": {
         "php": "^7.4",
         "ext-json": "*",
@@ -16,6 +33,7 @@
         "keboola/coding-standard": ">=7.0.2",
         "keboola/datadir-tests": "^5.2",
         "keboola/php-temp": "^2.0",
+        "keboola/php-vcr-tests": "^0.2",
         "phpstan/phpstan": "^0.12.46",
         "phpunit/phpunit": "^9.0",
         "symfony/process": "^5.0"

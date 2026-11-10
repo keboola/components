@@ -1,0 +1,110 @@
+# wr-looker-v2 tests. Pull requests replay the recorded HTTP traffic offline (no secrets, no network).
+# Record locally first (docs/testing.md, "PHP components"). This workflow's live and record modes, started by hand
+# (Actions > wr-looker-v2 > Run workflow), use the credentials of the GitHub environment ci-wr-looker-v2, for when they
+# exist nowhere else. Record mode uploads only sanitized cassettes as an artifact; commit them after the cassette
+# check and the validator review.
+name: wr-looker-v2
+on:
+  pull_request:
+    paths:
+      - components/wr-looker-v2/**
+      - .github/workflows/wr-looker-v2.yml
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: replay (offline), live (old live test suite) or record (new cassettes as an artifact)
+        type: choice
+        options: [replay, live, record]
+        default: replay
+  workflow_call:
+    inputs:
+      mode:
+        type: string
+        default: replay
+permissions:
+  contents: read
+concurrency:
+  group: wr-looker-v2-${{ github.ref }}-${{ inputs.mode || 'replay' }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: components/wr-looker-v2
+jobs:
+  replay:
+    if: (inputs.mode || 'replay') == 'replay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker compose build --quiet vcr tests-vcr
+      - name: Lint and static analysis
+        run: docker compose run --rm --no-deps tests-vcr sh -c "composer phplint && composer phpcs && composer phpstan"
+      - name: Unit and functional tests, replayed offline
+        run: |
+          # no route out: every answer must come from a cassette
+          printf 'networks:\n  default:\n    internal: true\n' > "$RUNNER_TEMP/offline.yml"
+          docker compose -f docker-compose.yml -f "$RUNNER_TEMP/offline.yml" run --rm tests-vcr
+      - name: Replay left the cassettes unchanged
+        run: git diff --exit-code -- tests/
+
+  live:
+    if: inputs.mode == 'live' || inputs.mode == 'record'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ci-wr-looker-v2
+    env:
+      KBC_TOKEN: ${{ secrets.KBC_STORAGE_TOKEN }}
+      SNOWFLAKE_BACKEND_DB_PASSWORD: ${{ secrets.SNOWFLAKE_BACKEND_DB_PASSWORD }}
+      BIGQUERY_BACKEND_PRIVATE_KEY: ${{ secrets.BIGQUERY_BACKEND_PRIVATE_KEY }}
+      SNOWFLAKE_BACKEND_CONFIG_ID: ${{ vars.SNOWFLAKE_BACKEND_CONFIG_ID }}
+      BIGQUERY_BACKEND_CONFIG_ID: ${{ vars.BIGQUERY_BACKEND_CONFIG_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Live tests
+        if: inputs.mode == 'live'
+        run: |
+          # the compose stack with VCR_CONTROL_URL unset would still proxy; run the plain image instead
+          docker build -q -t wr-looker-v2 .
+          docker run --rm -e KBC_TOKEN -e SNOWFLAKE_BACKEND_DB_PASSWORD -e BIGQUERY_BACKEND_PRIVATE_KEY \
+            -e KBC_URL=https://connection.keboola.com/ \
+            -e SNOWFLAKE_BACKEND_CONFIG_ID -e BIGQUERY_BACKEND_CONFIG_ID \
+            wr-looker-v2 composer ci
+      - name: Record cassettes through the proxy
+        if: inputs.mode == 'record'
+        run: |
+          rm -rf tests/functional/*/source/data/cassettes
+          docker compose build --quiet vcr tests-vcr
+          VCR_MODE=record docker compose run --rm tests-vcr
+      - name: No secret value in the recordings
+        id: leak
+        if: always() && inputs.mode == 'record'
+        run: |
+          # values are only compared, never printed. The private key is a multi-line PEM: check the whole value, its
+          # JSON-escaped form and each of its long key lines. grep -F would take every line as a pattern, and the
+          # PEM header line is also in a unit test fixture (with a dummy key), so the armor lines are not checked.
+          python3 - <<'PY'
+          import json, os, pathlib, sys
+          files = [p.read_bytes() for p in pathlib.Path("tests").rglob("*") if p.is_file()]
+          leaked = []
+          for name in ("KBC_TOKEN", "SNOWFLAKE_BACKEND_DB_PASSWORD", "BIGQUERY_BACKEND_PRIVATE_KEY"):
+              value = os.environ.get(name, "")
+              if not value:
+                  continue
+              needles = {value, json.dumps(value)[1:-1], json.dumps(value)[1:-1].replace("/", "\\/")}
+              lines = {line.strip() for line in value.replace("\\n", "\n").splitlines()}
+              needles |= {line for line in lines if len(line) >= 16 and not line.startswith("-----")}
+              if any(n.encode() in data for n in needles for data in files):
+                  leaked.append(name)
+          for name in leaked:
+              print(f"::error::the value of {name} is in tests/ after recording; no artifact is uploaded")
+          sys.exit(1 if leaked else 0)
+          PY
+      - name: Upload sanitized cassettes
+        if: always() && inputs.mode == 'record' && steps.leak.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wr-looker-v2-cassettes
+          retention-days: 3
+          if-no-files-found: error
+          path: components/wr-looker-v2/tests/functional/*/source/data/cassettes/

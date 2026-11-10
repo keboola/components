@@ -7,11 +7,15 @@ namespace Keboola\LookerWriter\FunctionalTests;
 use Keboola\DatadirTests\DatadirTestCase;
 use Keboola\DatadirTests\Exception\DatadirTestsException;
 use Keboola\StorageApi\Client;
+use Keboola\VcrTests\VcrTestCaseTrait;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 
 class DatadirTest extends DatadirTestCase
 {
+    // One cassette per case, started before setUp(): the Storage calls of setUp() are recorded with the case
+    use VcrTestCaseTrait;
+
     public const COMPONENT_ID = 'keboola.wr-looker-v2';
 
     private Client $client;
@@ -76,6 +80,22 @@ class DatadirTest extends DatadirTestCase
         putenv('BIGQUERY_SA_TOKEN_URI=' . $bigQueryDb['service_account']['token_uri']);
         putenv('BIGQUERY_SA_AUTH_X509_CERT_URL=' . $bigQueryDb['service_account']['auth_provider_x509_cert_url']);
         putenv('BIGQUERY_SA_CLIENT_X509_CERT_URL=' . $bigQueryDb['service_account']['client_x509_cert_url']);
+    }
+
+    // Cases with no recording: skipped when the proxy records or replays, still run by the live suite
+    private const NOT_RECORDABLE_CASES = [
+        'testConnectionSnowflake' => 'the Storage index points the docker-runner service at a host that no longer '
+            . 'resolves, so the Snowflake connection test fails live and cannot be recorded',
+    ];
+
+    // Called by VcrTestCaseTrait before the cassette starts, only when the proxy is in use
+    protected function vcrCassettePathForTest(): string
+    {
+        $case = (string) $this->dataName();
+        if (isset(self::NOT_RECORDABLE_CASES[$case])) {
+            $this->markTestSkipped('Not recorded: ' . self::NOT_RECORDABLE_CASES[$case]);
+        }
+        return sprintf('%s/%s/source/data/cassettes/requests.json', __DIR__, $case);
     }
 
     protected function runScript(string $datadirPath, ?string $runId = null): Process

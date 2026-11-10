@@ -1,0 +1,28 @@
+{
+  "$comment": "Recording proxy config (keboola.vcr.proxy) for tests/functional. secret_env: values redacted and checked before a cassette is written. The Storage configs read in setUp() may hold encrypted '#' values and hold the service account key id: redacted by field name. They also carry the person and token that last changed them (actor, creatorToken) and the service account e-mail (also URL-encoded in client_x509_cert_url): not needed by the tests.",
+  "secret_env": [
+    "KBC_TOKEN",
+    "SNOWFLAKE_BACKEND_DB_PASSWORD",
+    "BIGQUERY_BACKEND_PRIVATE_KEY"
+  ],
+  "sanitizers": [
+    {
+      "class": "DefaultSanitizer",
+      "additional_sensitive_fields": [
+        "#password",
+        "#private_key",
+        "#token",
+        "private_key_id"
+      ]
+    },
+    {
+      "class": "BodyFieldSanitizer",
+      "fields": [
+        "actor",
+        "creatorToken",
+        "client_email",
+        "client_x509_cert_url"
+      ]
+    }
+  ]
+}

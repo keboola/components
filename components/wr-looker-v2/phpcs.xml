@@ -5,4 +5,5 @@
         <exclude name="SlevomatCodingStandard.TypeHints.PropertyTypeHint"/>
         <exclude name="SlevomatCodingStandard.TypeHints.ReturnTypeHint"/>
     </rule>
+    <exclude-pattern>lib/*</exclude-pattern>
 </ruleset>

@@ -1,0 +1,91 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.1",
+    "recorded_at": "2026-11-04T20:58:28.867020+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 3
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {
+          "Content-Length": [
+            "0"
+          ]
+        },
+        "method": "POST",
+        "uri": "https://connection.keboola.com/v2/storage/tickets"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\": \"1340459068\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "19"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/components/keboola.wr-looker-v2/configs/01m6h56s5hcx83sacjxwse26d2"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\": \"01m6h56s5hcx83sacjxwse26d2\", \"name\": \"CI test job - Snowflake\", \"description\": \"CI test config for wr-looker-v2. Copy of config 636916992 from project 8296; encrypted values removed.\", \"created\": \"2026-11-03T17:52:16+0100\", \"creatorToken\": \"REDACTED\", \"actor\": \"REDACTED\", \"version\": 1, \"changeDescription\": \"Configuration created\", \"isDisabled\": false, \"isDeleted\": false, \"folder\": null, \"folderUpdated\": null, \"configuration\": {\"parameters\": {\"db\": {\"port\": \"443\", \"schema\": \"WORKSPACE_638549680\", \"warehouse\": \"KEBOOLA_PROD\", \"driver\": \"snowflake\", \"host\": \"keboola.snowflakecomputing.com\", \"user\": \"SAPI_WORKSPACE_638549680\", \"database\": \"SAPI_8296\"}, \"looker\": {\"credentialsId\": \"DPwfnzYrxzFYmyPKc9Yf\", \"host\": \"https://keboolads.looker.com:443/api/4.0/\", \"connectionName\": \"Looker\"}, \"tables\": [{\"dbName\": \"TABLES\", \"export\": true, \"tableId\": \"in.c-onedrive-copy.tables\", \"items\": [{\"name\": \"date\", \"dbName\": \"DATE\", \"type\": \"string\", \"nullable\": false, \"default\": \"\", \"size\": \"255\"}, {\"name\": \"user_email\", \"dbName\": \"USER_EMAIL\", \"type\": \"string\", \"nullable\": false, \"default\": \"\", \"size\": \"255\"}, {\"name\": \"logins\", \"dbName\": \"LOGINS\", \"type\": \"string\", \"nullable\": false, \"default\": \"\", \"size\": \"255\"}, {\"name\": \"config_changes\", \"dbName\": \"CONFIG_CHANGES\", \"type\": \"string\", \"nullable\": false, \"default\": \"\", \"size\": \"255\"}, {\"name\": \"job_credits\", \"dbName\": \"JOB_CREDITS\", \"type\": \"string\", \"nullable\": false, \"default\": \"\", \"size\": \"255\"}, {\"name\": \"job_runs\", \"dbName\": \"JOB_RUNS\", \"type\": \"string\", \"nullable\": false, \"default\": \"\", \"size\": \"255\"}], \"primaryKey\": []}]}, \"storage\": {\"input\": {\"tables\": [{\"source\": \"in.c-onedrive-copy.tables\", \"destination\": \"in.c-onedrive-copy.tables.csv\", \"columns\": [\"date\", \"user_email\", \"logins\", \"config_changes\", \"job_credits\", \"job_runs\"]}]}}}, \"rowsSortOrder\": [], \"rows\": [], \"state\": {}, \"currentVersion\": {\"created\": \"2026-11-03T17:52:16+0100\", \"creatorToken\": \"REDACTED\", \"actor\": \"REDACTED\", \"changeDescription\": \"Configuration created\", \"versionIdentifier\": \"01M6H56S5MDP092K63C5FY4VNJ\"}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "927"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/components/keboola.wr-looker-v2/configs/01m6h56sw5d8vadj0n4zshsvx6"
+      },
+      "response": {
+        "body": {
+          "string": "{\"id\": \"01m6h56sw5d8vadj0n4zshsvx6\", \"name\": \"CI test job - BigQuery\", \"description\": \"CI test config for wr-looker-v2. Copy of config 638537315 from project 8296; encrypted values removed.\", \"created\": \"2026-11-03T17:52:17+0100\", \"creatorToken\": \"REDACTED\", \"actor\": \"REDACTED\", \"version\": 1, \"changeDescription\": \"Configuration created\", \"isDisabled\": false, \"isDeleted\": false, \"folder\": null, \"folderUpdated\": null, \"configuration\": {\"parameters\": {\"db\": {\"driver\": \"bigquery\", \"dataset\": \"test\", \"service_account\": {\"project_id\": \"looker-writer-bigquery\", \"token_uri\": \"https://oauth2.googleapis.com/token\", \"client_email\": \"REDACTED\", \"client_id\": \"REDACTED\", \"auth_uri\": \"https://accounts.google.com/o/oauth2/auth\", \"auth_provider_x509_cert_url\": \"https://www.googleapis.com/oauth2/v1/certs\", \"private_key_id\": \"REDACTED\", \"client_x509_cert_url\": \"REDACTED\", \"type\": \"service_account\"}}, \"looker\": {\"credentialsId\": \"DPwfnzYrxzFYmyPKc9Yf\", \"host\": \"https://keboolads.looker.com:443/api/4.0/\", \"connectionName\": \"Looker\"}, \"tables\": [{\"dbName\": \"TABLES\", \"export\": true, \"tableId\": \"in.c-onedrive-copy.tables\", \"items\": [{\"name\": \"date\", \"dbName\": \"DATE\", \"type\": \"string\", \"nullable\": false, \"default\": \"\", \"size\": \"255\"}, {\"name\": \"user_email\", \"dbName\": \"USER_EMAIL\", \"type\": \"string\", \"nullable\": false, \"default\": \"\", \"size\": \"255\"}, {\"name\": \"logins\", \"dbName\": \"LOGINS\", \"type\": \"string\", \"nullable\": false, \"default\": \"\", \"size\": \"255\"}, {\"name\": \"config_changes\", \"dbName\": \"CONFIG_CHANGES\", \"type\": \"string\", \"nullable\": false, \"default\": \"\", \"size\": \"255\"}, {\"name\": \"job_credits\", \"dbName\": \"JOB_CREDITS\", \"type\": \"string\", \"nullable\": false, \"default\": \"\", \"size\": \"255\"}, {\"name\": \"job_runs\", \"dbName\": \"JOB_RUNS\", \"type\": \"string\", \"nullable\": false, \"default\": \"\", \"size\": \"255\"}], \"primaryKey\": []}]}, \"storage\": {\"input\": {\"tables\": [{\"source\": \"in.c-onedrive-copy.tables\", \"destination\": \"in.c-onedrive-copy.tables.csv\", \"columns\": [\"date\", \"user_email\", \"logins\", \"config_changes\", \"job_credits\", \"job_runs\"]}]}}}, \"rowsSortOrder\": [], \"rows\": [], \"state\": {}, \"currentVersion\": {\"created\": \"2026-11-03T17:52:17+0100\", \"creatorToken\": \"REDACTED\", \"actor\": \"REDACTED\", \"changeDescription\": \"Configuration created\", \"versionIdentifier\": \"01M6H56SW97PA5GY7AJPZAF04J\"}}"
+        },
+        "headers": {
+          "Content-Length": [
+            "1099"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ],
+  "version": 1
+}
