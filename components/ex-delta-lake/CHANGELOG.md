@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Catch-up: the folder now holds the code of the live tag 0.1.1 (dependencies pinned to the majors the image ships with). Version set to the live tag; nothing new is released.
+
 ## [CFTL-719] Service principal auth + Databricks SQL query mode
 
 ### Added
