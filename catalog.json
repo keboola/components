@@ -8372,7 +8372,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-wr-onedrive-v2",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.1.0 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "keboola"
@@ -8386,7 +8387,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-wr-onedrive-v2"
         }
       ],
-      "commit": "3ecdbf5d3e15abadced5b42c0ced79d20d67e22d",
+      "commit": "b4dd6c6c26297dd8020a0ad4facd71a78d7d7e55",
       "language": "python"
     },
     {
