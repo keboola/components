@@ -24,6 +24,9 @@ queue: GitHub issues are not used for component work, and agents never open them
 
 - **Worktree per task from fresh `origin/main`:** `scripts/ship-start.sh <branch>` (collision check, worktree in
   `../<repo>-wt/<branch>`, setup, free port). Never work in the main checkout; never copy `.env`.
+  In a repo that holds this kit as `public/`, a kit change starts inside it: `cd public && scripts/ship-start.sh
+  <branch>` gives `../<that repo>-wt/public-<branch>`, a worktree of this repo; the ship scripts there act on this
+  repo and run `tools/public-check` with that repo's `tools/public-check-patterns.txt`.
 - Never change the shared git config or export `GIT_DIR`/`GIT_WORK_TREE`.
 - **Check open PRs and branches**, not only main, before you design and before you open a PR; build on related work.
 - Branch `<ticket key or slug>-<what>` in lower case; the PR names the ticket (key or URL) when there is one.
