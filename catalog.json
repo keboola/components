@@ -5468,7 +5468,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-treez",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.0.7 (main held only a README; the code was on the unmerged branch initial_implementation)"
       },
       "vendors": [
         "keboola"
@@ -5482,8 +5483,8 @@
           "sourceCodeUrl": "https://github.com/keboola/component-treez"
         }
       ],
-      "commit": "04c9fb2b7fa047d24a87f19b2a314a4cc2cdbf83",
-      "language": "unknown"
+      "commit": "99ec6de47b3e6b13ce67484c69f19bab3cb5d662",
+      "language": "python"
     },
     {
       "folder": "ex-trustpilot",
