@@ -4742,7 +4742,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-ex-retain-cloud",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.1.3 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "keboola"
@@ -4756,7 +4757,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-ex-retain-cloud"
         }
       ],
-      "commit": "2ecec00a560b44684d82d4182e765f5c431827ff",
+      "commit": "983516442cb430b3acc7243ae4b9d423cb9895d6",
       "language": "python"
     },
     {
