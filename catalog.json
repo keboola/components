@@ -8438,7 +8438,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-wr-oracle-hyperion",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.1.2 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "keboola"
@@ -8452,7 +8453,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-wr-oracle-hyperion"
         }
       ],
-      "commit": "4b1111784deb7799960471f6d510ad690d04d4c8",
+      "commit": "1609511e10f570b0f1f24886dce267a0f930fb57",
       "language": "python"
     },
     {
