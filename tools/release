@@ -317,7 +317,8 @@ def cmd_image_plan(args):
 
 
 def audit_scores(cwd, folder_list):
-    res = subprocess.run([str(ROOT / "tools" / "component"), "audit", "--json", *folder_list], cwd=cwd,
+    # the kit's own script, next to this one: a repo with the kit as a submodule has no tools/component at its root
+    res = subprocess.run([str(Path(__file__).resolve().parent / "component"), "audit", "--json", *folder_list], cwd=cwd,
                          capture_output=True, text=True)
     if res.returncode:
         return {}

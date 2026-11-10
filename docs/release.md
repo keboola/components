@@ -81,6 +81,8 @@ The root CI never passes them to component tests.
 | `ci-plan`, `ci-check` | The steps of the root CI: folders to verify, and the release rules of `ci-ok` |
 
 Without `KBC_DEVELOPERPORTAL_USERNAME` and `KBC_DEVELOPERPORTAL_PASSWORD` it reads only public apps.
+It works on the `components/` of the repo you run it from, also when that repo holds this kit as a git submodule;
+it calls the `tools/component` next to it, not one at that repo's root.
 
 ## Root CI and publish job
 
