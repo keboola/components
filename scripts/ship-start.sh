@@ -13,8 +13,9 @@ branch=${1:?usage: scripts/ship-start.sh <branch>}
 source "$(dirname "$0")/ship.config.sh"
 command -v gh >/dev/null || { echo "gh is not on PATH" >&2; exit 1; }
 
-main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
-wt="$(dirname "$main")/$(basename "$main")$SHIP_WT_SUFFIX/${branch//\//-}"
+main=$(ship_main)
+wt="$(ship_wt_root "$main")${branch//\//-}"
+export GH_REPO=${GH_REPO:-$(ship_repo "$main")}
 git -C "$main" fetch -q origin
 
 port_file() { echo "$(git -C "$1" rev-parse --path-format=absolute --git-dir)/ship-port"; }

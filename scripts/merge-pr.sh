@@ -7,13 +7,14 @@ set -euo pipefail
 
 pr=${1:?usage: scripts/merge-pr.sh <pr> [worktree-path]}
 wt=${2:-}
-# ship-pr.sh runs a temporary copy of this script from the main checkout, so read the config from the repo root
-source "${SHIP_CONFIG:-$(git rev-parse --show-toplevel)/scripts/ship.config.sh}"
+# ship-pr.sh runs a temporary copy of this script and passes SHIP_CONFIG; run directly, the config sits next to it
+source "${SHIP_CONFIG:-$(cd "$(dirname "$0")" && pwd)/ship.config.sh}"
 
 main=""
 if [[ -n $wt ]]; then
   wt=$(cd "$wt" && pwd)
-  main=$(dirname "$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir)")
+  main=$(ship_main "$wt")
+  export GH_REPO=${GH_REPO:-$(ship_repo "$wt")}
   if git -C "$wt" grep -n '^<<<<<<< '; then
     echo "conflict markers in $wt (above); resolve them, commit, push, then run this again" >&2
     exit 1
