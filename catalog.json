@@ -3342,7 +3342,8 @@
       "kind": "repo",
       "source": {
         "repo": "bitbucket.org/kds_consulting_team/kds-team.ex-hubspot-cms-analytics",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.2.4 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "kds-team"
@@ -3357,7 +3358,7 @@
           "sourceMatchedBy": "repoName"
         }
       ],
-      "commit": "accad7a10aca178779e5a2a82044105d39647c9b",
+      "commit": "c3cb519357b7162f6a38a273ed5a287c86e74545",
       "language": "python"
     },
     {

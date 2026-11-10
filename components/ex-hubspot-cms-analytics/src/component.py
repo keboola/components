@@ -95,7 +95,10 @@ class Component(ComponentBase):
             object_type = breakdown_fields['type']
             time_period = breakdown_fields['time_period']
 
-            results = self._download_analytics_breakdowns(breakdown_type, object_type,
+            logging.info(f"Downloading {breakdown_type},"
+                         f"in period {self._parameters.loading_options.date_since} "
+                         f"- {self._parameters.loading_options.date_to}")
+            results = self._download_analytics_breakdowns(f'{breakdown_type}_summarized', object_type,
                                                           start_date=start_date,
                                                           end_date=end_date,
                                                           time_period=time_period)
@@ -110,6 +113,9 @@ class Component(ComponentBase):
         date_chunks = kbdateutils.split_dates_to_chunks(start, end, 0, strformat='%Y%m%d')
         breakdown_name, breakdown_object = self._get_object_type()
         result_tables = set()
+        logging.info(f"Downloading {breakdown_name},"
+                     f"in period {self._parameters.loading_options.date_since} "
+                     f"- {self._parameters.loading_options.date_to}")
         for chunk in date_chunks:
             parser_method = parse_analytics_breakdown_total(chunk['start_date'])
             result_table = self._download_analytics_breakdowns(breakdown_type=breakdown_name,
@@ -134,8 +140,8 @@ class Component(ComponentBase):
         incremental = self._parameters.loading_options.incremental_output
         result_tables = []
 
-        primary_key = ['date_period', breakdown_type]
-        if time_period == TimePeriod.daily or filter_list:
+        primary_key = ['date_period', 'content_type']
+        if time_period in [TimePeriod.daily, TimePeriod.total] or filter_list:
             primary_key.append('breakdown')
 
         out_table = self.create_out_table_definition(f'analytics_breakdown_by_{breakdown_type}.csv',
@@ -143,10 +149,6 @@ class Component(ComponentBase):
                                                      incremental=incremental)
 
         writer = self._get_writer_from_cache(out_table)
-
-        logging.info(f"Downloading {breakdown_type},"
-                     f"in period {self._parameters.loading_options.date_since} "
-                     f"- {self._parameters.loading_options.date_to}")
 
         results = self._client.get_data_breakdowns_generic(object_type,
                                                            time_period=time_period,
