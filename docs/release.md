@@ -82,6 +82,13 @@ These files were generated during the migration; from now on they change only th
 
 ## Credentials
 
+Driver downloads: some database components fetch their drivers from the private bucket `s3://keboola-drivers` while
+the image builds (`ARG AWS_ACCESS_KEY_ID`, `ARG AWS_SECRET_ACCESS_KEY`). Every image build in test-image and publish
+passes both from one read-only key at repository level: variable `DRIVERS_AWS_ACCESS_KEY_ID`, secret
+`DRIVERS_AWS_SECRET_ACCESS_KEY` (both monorepos). Root CI verify gets the same values from each folder's
+`ci-<folder>` environment (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`).
+
+
 One GitHub environment per vendor, `release-keboola` and `release-kds-team`, each limited to `main`, with the same
 names inside: variable `KBC_DEVELOPERPORTAL_USERNAME`, secret `KBC_DEVELOPERPORTAL_PASSWORD`. Publish jobs run once
 per app and pick `environment: release-<vendor>`, so a folder serving both vendors (`ex-netsuite`, `ex-reddit-ads`,

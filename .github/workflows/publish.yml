@@ -103,7 +103,14 @@ jobs:
         if: env.DOCKERHUB_USER != ''
         run: docker login --username "$DOCKERHUB_USER" --password-stdin <<<"$DOCKERHUB_TOKEN"
       - name: Build
-        run: docker build -t "$APP:latest" -f "components/$FOLDER/${{ matrix.dockerfile }}" "components/$FOLDER"
+        env:
+          # the database components download drivers from s3://keboola-drivers while building (ARG AWS_*);
+          # one read-only key at repository level; an image without these ARGs ignores them
+          AWS_ACCESS_KEY_ID: ${{ vars.DRIVERS_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.DRIVERS_AWS_SECRET_ACCESS_KEY }}
+        run: |
+          docker build --build-arg AWS_ACCESS_KEY_ID --build-arg AWS_SECRET_ACCESS_KEY \
+            -t "$APP:latest" -f "components/$FOLDER/${{ matrix.dockerfile }}" "components/$FOLDER"
       - name: What a publish would sync
         run: tools/release properties "$FOLDER" "$APP"
       - name: Push the image to ECR
