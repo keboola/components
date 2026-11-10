@@ -8328,7 +8328,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-ms-sharepoint-lists",
-        "path": ""
+        "path": "",
+        "ref": "tag 1.0.4 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "kds-team"
@@ -8342,7 +8343,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-ms-sharepoint-lists"
         }
       ],
-      "commit": "36b3aaea9e036e4edab33658df0f1aed7c07d46e",
+      "commit": "de7d850ebdf22b01d967cc0289dfe9e535ff9e0c",
       "language": "python"
     },
     {
