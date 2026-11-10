@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Release tools for the root CI and the publish workflow.
 
-    tools/release publish-plan --before SHA [--after SHA] | --folder F   apps to publish: folders whose version
-                                                            changed, or every app of one folder (JSON)
+    tools/release publish-plan --before SHA [--after SHA] | --folder F   apps to publish: apps whose version
+                                                            rose, or every app of one folder (JSON)
     tools/release publish-check <vendor> <app-id> <version>  image tag to push; fails if the version is not
                                                             higher than the live tag
     tools/release properties <folder> <app-id>              component_config/ files a publish syncs (TSV)
@@ -11,7 +11,8 @@
     tools/release image-plan --base SHA [--head SHA]        apps that get a test image: every published app of
                                                             a folder with more than metadata changed (JSON)
     tools/release ci-check --base SHA [--head SHA]          release rules of ci-ok: CHANGELOG line, version higher
-                                                            than live, audit score not lower
+                                                            than live, every app a shared change reaches released
+                                                            together, audit score not lower
 
 Live data: with KBC_DEVELOPERPORTAL_USERNAME and KBC_DEVELOPERPORTAL_PASSWORD set, the vendor API of that account
 (every app of its vendor). Without them, the public API: public apps only.
@@ -100,7 +101,20 @@ def parse_component_yml(text):
             app[key.strip()] = value.strip().strip('"').strip("'")
     for app in data["apps"]:
         app["publish"] = app.get("publish", "true") == "true"
+        # an app's own version wins: a folder whose apps release separately (shared code, one image per app)
+        app["version"] = app.get("version") or data["version"]
     return data
+
+
+def app_versions(text):
+    """app id -> version of one component.yml text ({} when the file did not exist)."""
+    return {a["id"]: a["version"] for a in parse_component_yml(text)["apps"]} if text else {}
+
+
+def own_dir(app):
+    """The app's own subfolder: where its Dockerfile is. "" (the whole folder) for a Dockerfile at the root."""
+    parent = str(Path(app.get("dockerfile", "Dockerfile")).parent)
+    return "" if parent == "." else parent + "/"
 
 
 def component(folder, text=None):
@@ -212,17 +226,31 @@ def cmd_publish_plan(args):
         if after_text is None:
             continue
         before_text = git_show(args.before, path) if args.before else None
-        old = parse_component_yml(before_text)["version"] if before_text else ""
+        old = app_versions(before_text)
+        # an app added to an existing folder compares with the folder's old version, as before per-app versions
+        old_default = parse_component_yml(before_text)["version"] if before_text else ""
         comp = component(folder, after_text)
-        if comp["version"] == old and not args.folder:
+        apps = []
+        for app in comp["apps"]:
+            before = old.get(app["id"], old_default)
+            if args.folder or not before:
+                apps.append(app)
+            elif app["version"] == before:
+                continue
+            elif semver(before) and semver(app["version"]) and semver(app["version"]) < semver(before):
+                # a lowered version corrects the metadata (the live tag is the higher one); it never publishes
+                notes.append(f"{folder}: {app['id']} version lowered from {before} to {app['version']}, not published")
+            else:
+                apps.append(app)
+        if not apps:
             continue
         if comp["release"] != "image":
             notes.append(f"{folder}: release {comp['release']}, not published by this job")
             continue
-        for app in comp["apps"]:
+        for app in apps:
             if app["publish"]:
                 matrix.append({"folder": folder, "app": app["id"], "vendor": app["vendor"],
-                               "version": comp["version"], "dockerfile": app["dockerfile"],
+                               "version": app["version"], "dockerfile": app["dockerfile"],
                                "config": app["config"]})
     for note in notes:
         print(note, file=sys.stderr)
@@ -274,6 +302,49 @@ def code_changed(base, head):
                   if (COMPONENTS / f).is_dir() and not all(METADATA_ONLY.match(p) for p in files))
 
 
+def raised(new, old):
+    """App ids whose version is higher in `new` than in `old` (two app_versions maps)."""
+    return {a for a, v in new.items() if semver(v) and (not semver(old.get(a, "")) or semver(v) > semver(old[a]))}
+
+
+def last_release(folder, ref):
+    """The newest commit up to `ref` that raised a version of the folder, or "" when there is none."""
+    path = f"components/{folder}/component.yml"
+    res = subprocess.run(["git", "-C", str(ROOT), "log", "--format=%H", ref, "--", path], capture_output=True,
+                         text=True)
+    for sha in res.stdout.split():
+        if raised(app_versions(git_show(sha, path)), app_versions(git_show(f"{sha}^", path))):
+            return sha
+    return ""
+
+
+def apps_left_behind(folder, released, base, head):
+    """Published apps of a multi-app folder that this PR must release too, because a change it ships reaches them.
+
+    A file in an app's own subfolder (where its Dockerfile is) goes into that app; any other file (shared code)
+    goes into every app. Changes count from the folder's last release, so a shared fix cannot ship in one app and
+    stay out of the other.
+    """
+    published = [a for a in component(folder)["apps"] if a["publish"]]
+    if len(published) < 2:
+        return []
+    start = last_release(folder, base) or base
+    res = subprocess.run(["git", "-C", str(ROOT), "diff", "--name-only", start, head, "--", f"components/{folder}/"],
+                         capture_output=True, text=True)
+    if res.returncode:
+        die(res.stderr.strip())
+    left = set()
+    for path in res.stdout.split():
+        rel = path.split("/", 2)[2]
+        if METADATA_ONLY.match(rel):
+            continue
+        owners = {a["id"] for a in published if own_dir(a) and rel.startswith(own_dir(a))}
+        reach = (owners | {a["id"] for a in published if not own_dir(a)}) if owners else {a["id"] for a in published}
+        if reach & released:  # a change only in another app's subfolder waits for that app's own release
+            left |= reach - released
+    return sorted(left)
+
+
 def cmd_ci_plan(args):
     """Folders the root CI verifies: changed, with more than metadata changed, and without their own workflow."""
     print(json.dumps([f for f in code_changed(args.base, args.head) if not own_workflow(f)]))
@@ -318,8 +389,16 @@ def cmd_ci_check(args):
         log = COMPONENTS / folder / "CHANGELOG.md"
         if "CHANGELOG.md" not in files or not log.is_file():
             errors.append(f"{folder}: add a line under `## Unreleased` in components/{folder}/CHANGELOG.md")
-    for row in json.loads(subprocess.run([sys.executable, __file__, "publish-plan", "--before", args.base, "--after",
-                                          args.head], capture_output=True, text=True, check=True).stdout)["include"]:
+    plan = subprocess.run([sys.executable, __file__, "publish-plan", "--before", args.base, "--after", args.head],
+                          capture_output=True, text=True, check=True)
+    warnings.extend(line for line in plan.stderr.splitlines() if line.strip())
+    rows = json.loads(plan.stdout)["include"]
+    for folder in sorted({row["folder"] for row in rows}):
+        left = apps_left_behind(folder, {row["app"] for row in rows if row["folder"] == folder}, args.base, args.head)
+        if left:
+            errors.append(f"{folder}: changes since its last release also go into {', '.join(left)}; "
+                          f"raise that app's version in this PR too")
+    for row in rows:
         if not semver(row["version"]) or row["version"].startswith("v"):
             errors.append(f"{row['folder']}: version {row['version']} is not semver X.Y.Z")
             continue

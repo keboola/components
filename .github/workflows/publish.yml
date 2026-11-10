@@ -1,5 +1,5 @@
-# Publish on version change (docs/release.md). For each folder whose `version` in component.yml changed on main and
-# each app with `publish: true`: re-check the live tag and ECR, build, push the semver image, set the tag in the
+# Publish on version change (docs/release.md). For each app with `publish: true` whose version in component.yml rose
+# on main (its own `version`, or the folder's): re-check the live tag and ECR, build, push the semver image, set the tag in the
 # Developer Portal, sync component_config/. Credentials come only from the release-<vendor> environments (main only).
 #
 # Off until the cutover: a push to main publishes only when the repository variable PUBLISH_ENABLED is `true`.
