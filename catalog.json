@@ -3998,7 +3998,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-microsoft-dynamics-ex",
-        "path": ""
+        "path": "",
+        "ref": "tag 1.1.3 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "kds-team"
@@ -4012,7 +4013,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-microsoft-dynamics-ex"
         }
       ],
-      "commit": "6e1e2d88ef49f5b8efc024d4a3208a9448892261",
+      "commit": "d4b04f14dce067c96abee84c60f542863a4951d6",
       "language": "python"
     },
     {
