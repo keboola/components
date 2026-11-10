@@ -1,0 +1,5 @@
+# Changelog
+
+## Unreleased
+
+- Catch-up: the folder now holds the code of the live tag 1.6.6 (a non-text API base URL now fails with a clear user error instead of an internal error). Version set to the live tag; nothing new is released.

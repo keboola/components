@@ -7879,7 +7879,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-generic",
-        "path": ""
+        "path": "",
+        "ref": "tag 1.6.6 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "kds-team"
@@ -7901,7 +7902,7 @@
           "sourceMatchedBy": "sharedImage"
         }
       ],
-      "commit": "9b2b2eb9d24da3978dc84629f131173ddee4a9c7",
+      "commit": "a15d7dcf2f1e3fc272e9345702b05a60f095488d",
       "language": "python"
     },
     {
