@@ -134,28 +134,6 @@
       "language": "python"
     },
     {
-      "folder": "app-crewai-agentic-flow",
-      "kind": "repo",
-      "source": {
-        "repo": "github.com/keboola/component-crewai-agentic-flow",
-        "path": ""
-      },
-      "vendors": [
-        "keboola"
-      ],
-      "apps": [
-        {
-          "id": "keboola.app-crewai-agentic-flow",
-          "name": "CrewAI Agentic Flow",
-          "type": "application",
-          "public": false,
-          "sourceCodeUrl": "https://github.com/keboola/component-crewai-agentic-flow"
-        }
-      ],
-      "commit": "ddb79061011956b3d3245f152b641c7b1e3031ea",
-      "language": "unknown"
-    },
-    {
       "folder": "app-custom-python",
       "kind": "repo",
       "source": {
@@ -1360,28 +1338,6 @@
       ],
       "commit": "fed0720a00a9fee308270b6258191d36d04f2149",
       "language": "php"
-    },
-    {
-      "folder": "ex-aiq",
-      "kind": "repo",
-      "source": {
-        "repo": "github.com/keboola/component-aiq",
-        "path": ""
-      },
-      "vendors": [
-        "keboola"
-      ],
-      "apps": [
-        {
-          "id": "keboola.ex-aiq",
-          "name": "AIQ",
-          "type": "extractor",
-          "public": false,
-          "sourceCodeUrl": "https://github.com/keboola/component-aiq"
-        }
-      ],
-      "commit": "d9ec483fa4f3431490de315471364edd55db0400",
-      "language": "unknown"
     },
     {
       "folder": "ex-airtable",
@@ -4448,28 +4404,6 @@
       "language": "python"
     },
     {
-      "folder": "ex-opentable",
-      "kind": "repo",
-      "source": {
-        "repo": "github.com/keboola/component-opentable",
-        "path": ""
-      },
-      "vendors": [
-        "keboola"
-      ],
-      "apps": [
-        {
-          "id": "keboola.ex-opentable",
-          "name": "OpenTable",
-          "type": "extractor",
-          "public": false,
-          "sourceCodeUrl": "https://github.com/keboola/component-opentable"
-        }
-      ],
-      "commit": "73e335ac8f9e67206cef3ea6250e3eb46ee86f24",
-      "language": "unknown"
-    },
-    {
       "folder": "ex-oracle-ebs",
       "kind": "repo",
       "source": {
@@ -4906,28 +4840,6 @@
       ],
       "commit": "f3b3bda73dc4ca26d78de4dfda8a6d85d95660cb",
       "language": "python"
-    },
-    {
-      "folder": "ex-rosnet",
-      "kind": "repo",
-      "source": {
-        "repo": "github.com/keboola/component-rosnet",
-        "path": ""
-      },
-      "vendors": [
-        "keboola"
-      ],
-      "apps": [
-        {
-          "id": "keboola.ex-rosnet",
-          "name": "Rosnet",
-          "type": "extractor",
-          "public": false,
-          "sourceCodeUrl": "https://github.com/keboola/component-rosnet"
-        }
-      ],
-      "commit": "d3f9ff494b21d8f0fd753e79abc0bf2aa81f2e43",
-      "language": "unknown"
     },
     {
       "folder": "ex-sage-intacct",
@@ -5617,28 +5529,6 @@
       "language": "unknown"
     },
     {
-      "folder": "ex-tripleseat",
-      "kind": "repo",
-      "source": {
-        "repo": "github.com/keboola/component-tripleseat",
-        "path": ""
-      },
-      "vendors": [
-        "keboola"
-      ],
-      "apps": [
-        {
-          "id": "keboola.ex-tripleseat",
-          "name": "Tripleseat",
-          "type": "extractor",
-          "public": false,
-          "sourceCodeUrl": "https://github.com/keboola/component-tripleseat"
-        }
-      ],
-      "commit": "542800738326a3039b04f5ea53e257d39c392fcf",
-      "language": "unknown"
-    },
-    {
       "folder": "ex-trustpilot",
       "kind": "repo",
       "source": {
@@ -5681,28 +5571,6 @@
       ],
       "commit": "c96885051c735f9fa93fba9e59da61f454606b82",
       "language": "python"
-    },
-    {
-      "folder": "ex-turvo",
-      "kind": "repo",
-      "source": {
-        "repo": "github.com/keboola/component-turvo",
-        "path": ""
-      },
-      "vendors": [
-        "keboola"
-      ],
-      "apps": [
-        {
-          "id": "keboola.ex-turvo",
-          "name": "Turvo",
-          "type": "extractor",
-          "public": false,
-          "sourceCodeUrl": "https://github.com/keboola/component-turvo"
-        }
-      ],
-      "commit": "342614fd2a6d4af681d2e42e2ed9b95a6adb59fc",
-      "language": "unknown"
     },
     {
       "folder": "ex-uol",
