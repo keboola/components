@@ -1876,7 +1876,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-confluence",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.0.7 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "kds-team"
@@ -1890,7 +1891,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-confluence"
         }
       ],
-      "commit": "55570105b1887898b08e79c96a6588883ed9f719",
+      "commit": "371bdb888dfe05aab64ee3e7644c328e4de90507",
       "language": "python"
     },
     {
