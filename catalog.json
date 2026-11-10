@@ -5841,7 +5841,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-odoo",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.1.8 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "keboola"
@@ -5862,7 +5863,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-odoo"
         }
       ],
-      "commit": "888f0ba459f3ca3e5f2222d9a0ff28b531dcf9ce",
+      "commit": "4d827c61f4dd39b555af459fe8c7e1e03a700f51",
       "language": "python"
     },
     {
