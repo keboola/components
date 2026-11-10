@@ -161,11 +161,18 @@ class BingAdsExtractor(ComponentBase):
         #     ssl._create_default_https_context = _create_unverified_https_context
 
     def _init_configuration(self, from_sync_action: bool = False):
-        self.validate_configuration_parameters(REQUIRED_PARAMETERS)
+        # A configuration that was only just authorized has no `parameters.authorization`
+        # section yet. The Customer ID field autoloads `get_customers` as soon as the form
+        # opens, so this check ran before the section could exist and failed the sync action
+        # with "Missing mandatory config parameters fields: [authorization]".
+        # Sync actions must work on an empty configuration; the run() path is unchanged.
+        if not from_sync_action:
+            self.validate_configuration_parameters(REQUIRED_PARAMETERS)
         self._validate_configuration(from_sync_action)
 
     def _init_authorization(self, account_id=None, customer_id=None):
-        authorization_dict = self.configuration.parameters[KEY_AUTHORIZATION]
+        # Copy, so the developer token is not written back into the live configuration.
+        authorization_dict = dict(self.configuration.parameters.get(KEY_AUTHORIZATION) or {})
         authorization_dict['#developer_token'] = authorization_dict.get(
             '#developer_token') or self.configuration.image_parameters.get('developer_token')
         try:
@@ -176,7 +183,8 @@ class BingAdsExtractor(ComponentBase):
                                                account_id=account_id, customer_id=customer_id, tenant_id=self.tenant_id)
         except Exception as ex:
             raise UserException(
-                "Authorization failed, please try to reauthorize the configuration!") from ex
+                f"Authorization failed, please try to reauthorize the configuration! Detail: {ex}"
+            ) from ex
 
     def run(self):
         """
@@ -226,7 +234,10 @@ class BingAdsExtractor(ComponentBase):
                 last_sync_time_in_utc=self.last_sync_time_in_utc,
             )
 
-            download_request.process()
+            try:
+                download_request.process()
+            except Exception as e:
+                raise UserException(f"Unable to download data: {e}") from e
 
             file = os.path.join(
                 download_request.result_file_directory, download_request.result_file_name)
@@ -279,6 +290,15 @@ class BingAdsExtractor(ComponentBase):
                 if not params.get(KEY_REPORT_SETTINGS_CUSTOM, {}).get('aggregation'):
                     errors.append("You must select aggregation type!")
 
+            # Presence-only check, mirroring the config row schema, which requires the key to be
+            # present but explicitly allows an empty value ("Default object name used if left empty").
+            # Without it, a config missing the key reaches destination[KEY_OUTPUT_TABLE_NAME] in
+            # run() and dies with a bare KeyError, i.e. exit code 2 / internal error.
+            if KEY_OUTPUT_TABLE_NAME not in (params.get(KEY_DESTINATION) or {}):
+                errors.append(
+                    "Required parameter Storage Table Name (destination.output_table_name) is missing! "
+                    "Open the configuration and save it once to fill in the Destination section.")
+
         if errors:
             raise UserException("\n".join(errors))
 
@@ -298,6 +318,8 @@ class BingAdsExtractor(ComponentBase):
 
     @sync_action('get_accounts')
     def get_accounts(self):
+        if not self.get_oauth_credentials():
+            return []
         if not self.configuration.parameters.get(KEY_AUTHORIZATION, {}).get("customer_id"):
             raise UserException("Required parameter Customer ID is missing!")
         self._init_configuration(from_sync_action=True)
@@ -316,6 +338,8 @@ class BingAdsExtractor(ComponentBase):
 
     @sync_action('get_customers')
     def get_customers(self):
+        if not self.get_oauth_credentials():
+            return []
         self._init_configuration(from_sync_action=True)
         self._init_authorization()
         customer_client = CustomerManagementServiceClient(

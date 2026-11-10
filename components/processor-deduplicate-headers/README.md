@@ -70,7 +70,7 @@ If required, change local data folder (the `CUSTOM_FOLDER` placeholder) path to 
 Clone this repository, init the workspace and run the component with following command:
 
 ```
-git clone https://bitbucket.org:kds_consulting_team/kds-team.processor-deduplicate-headers.git my-new-component
+git clone https://github.com/keboola/kds-team.processor-deduplicate-headers.git my-new-component
 cd my-new-component
 docker-compose build
 docker-compose run --rm dev

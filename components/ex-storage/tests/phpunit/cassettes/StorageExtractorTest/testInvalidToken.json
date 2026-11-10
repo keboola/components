@@ -1,0 +1,80 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.2",
+    "recorded_at": "2026-11-05T15:39:34.977570+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 3
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/buckets/in.c-ex-storage/tables"
+      },
+      "response": {
+        "body": {
+          "string": "[{\"uri\":\"https:\\/\\/connection.keboola.com\\/v2\\/storage\\/tables\\/in.c-ex-storage.some-table-1\",\"id\":\"in.c-ex-storage.some-table-1\",\"name\":\"some-table-1\",\"displayName\":\"some-table-1\",\"transactional\":false,\"primaryKey\":[\"id\"],\"indexType\":null,\"indexKey\":[],\"distributionType\":null,\"distributionKey\":[],\"syntheticPrimaryKeyEnabled\":false,\"created\":\"2026-11-05T16:39:19+0100\",\"lastImportDate\":\"2026-11-05T16:39:25+0100\",\"lastChangeDate\":\"2026-11-05T16:39:25+0100\",\"rowsCount\":3,\"dataSizeBytes\":1024,\"isAlias\":false,\"isAliasable\":true,\"isTyped\":false,\"isDescriptionSystemManaged\":true,\"timestampType\":\"MANAGED\",\"tableType\":\"table\",\"path\":\"\\/1696907-some-table-1\",\"attributes\":[],\"metadata\":[]}]"
+        },
+        "headers": {
+          "Content-Length": [
+            "391"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "DELETE",
+        "uri": "https://connection.keboola.com/v2/storage/tables/in.c-ex-storage.some-table-1"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {},
+        "status": {
+          "code": 204,
+          "message": "No Content"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/tokens/verify"
+      },
+      "response": {
+        "body": {
+          "string": "{\"error\": \"Invalid access token\", \"exceptionId\": \"kbc-us-east-1-connection-68f0cfbc56cb9fd3791708ff25567e2b\", \"code\": \"storage.tokenInvalid\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "136"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 401,
+          "message": "Unauthorized"
+        }
+      }
+    }
+  ],
+  "version": 1
+}

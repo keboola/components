@@ -1,0 +1,109 @@
+# ex-gmail tests. Pull requests replay the recorded HTTP traffic offline (no secrets, no network).
+# Record locally first (docs/testing.md, "PHP components"). This workflow's live and record modes, started by hand
+# (Actions > ex-gmail > Run workflow), use the credentials of the GitHub environment ci-ex-gmail, for
+# when they exist nowhere else. Record mode uploads only sanitized cassettes as an artifact; commit them after the
+# cassette check and the validator review. The mailbox must hold the seed emails of
+# components/ex-gmail/tests/vcr-seed.md; the tests read only those. Record mode also writes the expected output
+# (tests/fixtures) from what the mailbox returned.
+name: ex-gmail
+on:
+  pull_request:
+    paths:
+      - components/ex-gmail/**
+      - .github/workflows/ex-gmail.yml
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: replay (offline), live (old live test suite) or record (new cassettes as an artifact)
+        type: choice
+        options: [replay, live, record]
+        default: replay
+  workflow_call:
+    inputs:
+      mode:
+        type: string
+        default: replay
+permissions:
+  contents: read
+concurrency:
+  group: ex-gmail-${{ github.ref }}-${{ inputs.mode || 'replay' }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: components/ex-gmail
+jobs:
+  replay:
+    if: (inputs.mode || 'replay') == 'replay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker compose build --quiet tests-vcr vcr
+      - name: Lint and coding standard
+        run: docker compose run --rm --no-deps tests-vcr sh -c "composer phplint && composer phpcs"
+      - name: Unit and mailbox tests, replayed offline
+        run: |
+          # no route out: every answer must come from a cassette
+          printf 'networks:\n  default:\n    internal: true\n' > "$RUNNER_TEMP/offline.yml"
+          docker compose -f docker-compose.yml -f "$RUNNER_TEMP/offline.yml" run --rm tests-vcr
+      - name: Replay left the cassettes unchanged
+        run: git diff --exit-code -- tests/
+
+  live:
+    if: inputs.mode == 'live' || inputs.mode == 'record'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ci-ex-gmail
+    env:
+      ENV_GMAIL_EXTRACTOR_APP_KEY: ${{ secrets.ENV_GMAIL_EXTRACTOR_APP_KEY }}
+      ENV_GMAIL_EXTRACTOR_APP_SECRET: ${{ secrets.ENV_GMAIL_EXTRACTOR_APP_SECRET }}
+      ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN_JSON: ${{ secrets.ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN_JSON }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Live tests
+        if: inputs.mode == 'live'
+        run: |
+          # the compose stack would still proxy; run the plain image instead
+          docker build -q -t ex-gmail .
+          docker run --rm -e ENV_GMAIL_EXTRACTOR_APP_KEY -e ENV_GMAIL_EXTRACTOR_APP_SECRET \
+            -e ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN_JSON ex-gmail composer ci
+      - name: Record cassettes through the proxy
+        if: inputs.mode == 'record'
+        run: |
+          # the proxy redacts the token values inside the JSON secret too (never printed)
+          ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN=$(printenv ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN_JSON | jq -r '.access_token // empty')
+          ENV_GMAIL_EXTRACTOR_REFRESH_TOKEN=$(printenv ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN_JSON | jq -r '.refresh_token // empty')
+          export ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN ENV_GMAIL_EXTRACTOR_REFRESH_TOKEN
+          rm -rf tests/cassettes tests/fixtures
+          docker compose build --quiet tests-vcr vcr
+          VCR_MODE=record docker compose run --rm tests-vcr
+      - name: No secret value in the recordings
+        id: leak
+        if: always() && inputs.mode == 'record'
+        run: |
+          # values are only compared, never printed
+          for name in ENV_GMAIL_EXTRACTOR_APP_KEY ENV_GMAIL_EXTRACTOR_APP_SECRET; do
+            value=$(printenv "$name")
+            if [ -n "$value" ] && grep -rqF -e "$value" tests/; then
+              echo "::error::the value of $name is in tests/ after recording; no artifact is uploaded"
+              exit 1
+            fi
+          done
+          for field in access_token refresh_token; do
+            value=$(printenv ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN_JSON | jq -r ".$field // empty")
+            if [ -n "$value" ] && grep -rqF -e "$value" tests/; then
+              echo "::error::the $field of ENV_GMAIL_EXTRACTOR_ACCESS_TOKEN_JSON is in tests/ after recording; no artifact is uploaded"
+              exit 1
+            fi
+          done
+      - name: Upload sanitized cassettes
+        if: always() && inputs.mode == 'record' && steps.leak.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ex-gmail-cassettes
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            components/ex-gmail/tests/cassettes/
+            components/ex-gmail/tests/fixtures/

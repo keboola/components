@@ -1,0 +1,98 @@
+{
+  "_metadata": {
+    "freeze_time": null,
+    "keboola_vcr_version": "0.9.2",
+    "recorded_at": "2026-11-05T15:40:18.695110+00:00",
+    "recorder": "keboola.vcr.proxy",
+    "request_pairs": 4
+  },
+  "interactions": [
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/buckets/in.c-ex-storage/tables"
+      },
+      "response": {
+        "body": {
+          "string": "[{\"uri\":\"https:\\/\\/connection.keboola.com\\/v2\\/storage\\/tables\\/in.c-ex-storage.some-table-5\",\"id\":\"in.c-ex-storage.some-table-5\",\"name\":\"some-table-5\",\"displayName\":\"some-table-5\",\"transactional\":false,\"primaryKey\":[\"id\"],\"indexType\":null,\"indexKey\":[],\"distributionType\":null,\"distributionKey\":[],\"syntheticPrimaryKeyEnabled\":false,\"created\":\"2026-11-05T16:40:02+0100\",\"lastImportDate\":\"2026-11-05T16:40:09+0100\",\"lastChangeDate\":\"2026-11-05T16:40:09+0100\",\"rowsCount\":3,\"dataSizeBytes\":1024,\"isAlias\":false,\"isAliasable\":true,\"isTyped\":false,\"isDescriptionSystemManaged\":true,\"timestampType\":\"MANAGED\",\"tableType\":\"table\",\"path\":\"\\/1696907-some-table-5\",\"attributes\":[],\"metadata\":[]},{\"uri\":\"https:\\/\\/connection.keboola.com\\/v2\\/storage\\/tables\\/in.c-ex-storage.some-table-6\",\"id\":\"in.c-ex-storage.some-table-6\",\"name\":\"some-table-6\",\"displayName\":\"some-table-6\",\"transactional\":false,\"primaryKey\":[\"id\"],\"indexType\":null,\"indexKey\":[],\"distributionType\":null,\"distributionKey\":[],\"syntheticPrimaryKeyEnabled\":false,\"created\":\"2026-11-05T16:40:10+0100\",\"lastImportDate\":\"2026-11-05T16:40:17+0100\",\"lastChangeDate\":\"2026-11-05T16:40:17+0100\",\"rowsCount\":3,\"dataSizeBytes\":1024,\"isAlias\":false,\"isAliasable\":true,\"isTyped\":false,\"isDescriptionSystemManaged\":true,\"timestampType\":\"MANAGED\",\"tableType\":\"table\",\"path\":\"\\/1696907-some-table-6\",\"attributes\":[],\"metadata\":[]}]"
+        },
+        "headers": {
+          "Content-Length": [
+            "430"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "DELETE",
+        "uri": "https://connection.keboola.com/v2/storage/tables/in.c-ex-storage.some-table-5"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {},
+        "status": {
+          "code": 204,
+          "message": "No Content"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "DELETE",
+        "uri": "https://connection.keboola.com/v2/storage/tables/in.c-ex-storage.some-table-6"
+      },
+      "response": {
+        "body": {
+          "string": ""
+        },
+        "headers": {},
+        "status": {
+          "code": 204,
+          "message": "No Content"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": "",
+        "headers": {},
+        "method": "GET",
+        "uri": "https://connection.keboola.com/v2/storage/tokens/verify"
+      },
+      "response": {
+        "body": {
+          "string": "{\"error\": \"Invalid access token\", \"exceptionId\": \"kbc-us-east-1-connection-833094ff8536a2442fe151ce86f73b50\", \"code\": \"storage.tokenInvalid\"}"
+        },
+        "headers": {
+          "Content-Length": [
+            "136"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 401,
+          "message": "Unauthorized"
+        }
+      }
+    }
+  ],
+  "version": 1
+}
