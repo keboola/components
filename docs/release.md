@@ -37,9 +37,9 @@ apps:
 ```
 
 - A release raises the version of each app it ships; publish takes only apps whose version rose.
-- A change in an app's own subfolder (where its Dockerfile is) reaches only that app. Any other change in the
-  folder (shared code) reaches every app. `ci-ok` fails a release PR that leaves out an app reached by a change
-  since the folder's last release, so a shared fix never ships in one app and stays out of the other.
+- Shared code goes into every image that copies it (check each app's Dockerfile). When a release ships a shared
+  change, decide for each other app whether it needs the change too, and raise its version in the same PR if so.
+  Nothing checks this: a shared fix released in one app only stays out of the others until their next release.
 - Lowering a version (to match the live tag) is not a release: publish skips it, `ci-ok` shows a warning.
 | `commands` | Optional `verify`, `format`, `build` overrides for `tools/component` when detection picks the wrong command. |
 
@@ -87,9 +87,8 @@ Without `KBC_DEVELOPERPORTAL_USERNAME` and `KBC_DEVELOPERPORTAL_PASSWORD` it rea
 - **`ci`** (every PR and the merge queue): runs `tools/component verify` for each changed folder, except folders whose
   change is metadata only and folders with their own workflow in `.github/workflows/<folder>.yml`. A folder with a
   `ci-<folder>` environment gets its variables and secrets as environment variables. `ci-ok` also enforces the
-  release rules (`tools/release ci-check`): a CHANGELOG line, a version higher than live, every app a shared
-  change reaches released together, an audit score that does not drop; it warns when a PR changes more than one
-  component.
+  release rules (`tools/release ci-check`): a CHANGELOG line, a version higher than live, an audit score that does
+  not drop; it warns when a PR changes more than one component.
 - **`publish`** (push to `main`, only with `PUBLISH_ENABLED=true`): per app, checks the live tag and ECR, builds,
   pushes, sets the tag, checks it is live, syncs `component_config/`. Started by hand from `main` with a folder, it is
   a dry run: it logs in, checks the version and ECR, builds and lists the properties, but pushes and writes nothing.
@@ -109,7 +108,6 @@ date is set; a publish dry run of one folder checks the credentials and the buil
 | An agent releases without a human | **Open:** only the org rule of one approval, which the PR reviewer bot can also give |
 | Code changed without a CHANGELOG line | Check `ci-ok` (`tools/release ci-check`); make it required in the ruleset |
 | Version not semver, or not higher than the live Dev Portal tag of every app | `ci-ok` compares against the live tag of public apps; the publish job checks every app again with credentials |
-| A shared fix ships in one app of a multi-app folder but not the other | `ci-ok` fails the release PR until every app the changes since the last release reach has a higher version |
 | A version is published twice | Publish job re-checks ECR and the live tag right before it pushes; one publish per app at a time. ECR tags are mutable, so this check is the only block |
 | Release from a branch through CI | The publish job's credentials sit in environments limited to `main`. The test-image credentials work on every branch, as in the old repos. The workflows never set a tag from a branch; only a workflow changed on purpose could |
 | Manual Dev Portal tag change | Vendor credentials stay on developer machines on purpose. `kbagent dev-portal` writes need a human TTY confirmation |
