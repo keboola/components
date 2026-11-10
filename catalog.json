@@ -1772,7 +1772,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-ceps",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.1.7 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "kds-team"
@@ -1786,7 +1787,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-ceps"
         }
       ],
-      "commit": "4943440955d2e4f91480f2464b6ec4ec1c7cf8d6",
+      "commit": "4e5a58d232452fc9b49234dcfe6918e558dea496",
       "language": "python"
     },
     {
