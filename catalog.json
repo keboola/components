@@ -8852,7 +8852,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/tde-exporter",
-        "path": ""
+        "path": "",
+        "ref": "tag 4.6.5 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "keboola"
@@ -8866,7 +8867,7 @@
           "sourceCodeUrl": "https://github.com/keboola/tde-exporter"
         }
       ],
-      "commit": "25babc768c8d72cba95666ed9cfa3d6f0508d5ff",
+      "commit": "8bd3858c927e7a33961a2b650b6ceacac87a12d7",
       "language": "php"
     },
     {
