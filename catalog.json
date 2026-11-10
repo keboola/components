@@ -1027,7 +1027,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-snowflake-query-runner",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.1.9 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "kds-team"
@@ -1041,7 +1042,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-snowflake-query-runner"
         }
       ],
-      "commit": "5b47afa4ddb0bee7cacb68dae9c65b3c2326bbce",
+      "commit": "2701e2cb396064ecde10a908e91fa0f3f30e420d",
       "language": "python"
     },
     {
