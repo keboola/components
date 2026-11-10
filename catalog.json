@@ -2163,7 +2163,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/db-extractor-mysql",
-        "path": ""
+        "path": "",
+        "ref": "tag 7.8.0 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "keboola"
@@ -2177,7 +2178,7 @@
           "sourceCodeUrl": "https://github.com/keboola/db-extractor-mysql"
         }
       ],
-      "commit": "1a3bd11880401a06b527bd39535b269725096fa1",
+      "commit": "83a204f92aaacc7e7b7d54fabae72b9597310f71",
       "language": "php"
     },
     {
