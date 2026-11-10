@@ -5001,7 +5001,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-shopify-v2",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.3.6 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "keboola"
@@ -5015,7 +5016,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-shopify-v2"
         }
       ],
-      "commit": "c9768029e2306182de49631a2f64768ae3ebfeb5",
+      "commit": "43af241078b6283014d34d06b2cf50537a0b46da",
       "language": "python"
     },
     {
