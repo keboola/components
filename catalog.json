@@ -5757,7 +5757,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-kafka",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.0.7 (the live image of keboola.ex-kafka): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "keboola"
@@ -5778,7 +5779,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-kafka/tree/master/components/wr-kafka"
         }
       ],
-      "commit": "c65170edbb669b02b1ab02f1525d3dd2948fc290",
+      "commit": "4c9b187c556e1a8f5aed2cdc3200ad6f6ab0cc9f",
       "language": "unknown"
     },
     {
