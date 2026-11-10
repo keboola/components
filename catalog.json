@@ -2281,7 +2281,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-delta-lake-extractor",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.1.1 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "keboola"
@@ -2295,7 +2296,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-delta-lake-extractor"
         }
       ],
-      "commit": "a6f728698a0e59c5bb94dbb82e410285fa43c8d4",
+      "commit": "164e9ce5bcc11a30d141c76e47f8586c7e1b65f7",
       "language": "python"
     },
     {
