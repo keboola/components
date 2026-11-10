@@ -8316,7 +8316,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-monday-writer",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.0.32 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "keboola"
@@ -8330,7 +8331,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-monday-writer"
         }
       ],
-      "commit": "3eaf42c957f89c28776aed8244925f976d5be824",
+      "commit": "f5ea7c22c1b3a83d448b97731b015f82314a7ca4",
       "language": "unknown"
     },
     {
