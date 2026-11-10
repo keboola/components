@@ -7464,7 +7464,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-wr-azure-service-bus",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.1.1 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "keboola"
@@ -7478,7 +7479,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-wr-azure-service-bus"
         }
       ],
-      "commit": "73508e820728cee6798ceb9d974bd4bcffbb76c2",
+      "commit": "bd1508aebb74b2163b4ef5e49dc8d53478a87e17",
       "language": "python"
     },
     {
