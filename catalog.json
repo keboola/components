@@ -139,7 +139,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-custom-python",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.3.16 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "kds-team"
@@ -153,7 +154,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-custom-python"
         }
       ],
-      "commit": "aea896324839d9a702a74cc9b94f992df08e04b1",
+      "commit": "5f7d4f8fc7f4047a86ff86012c60b6bf476e4383",
       "language": "python"
     },
     {
