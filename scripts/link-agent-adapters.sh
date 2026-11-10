@@ -34,6 +34,7 @@ for spec in "${specs[@]}"; do
   for src in public/$dir/$glob; do
     [[ -e $src ]] || continue
     name=$(basename "$src")
+    [[ $name == private-* ]] && continue   # linked per checkout by .claude/hooks/private-instructions.py
     dst="$dir/$name"
     want="$up/public/$dir/$name"
     if [[ -L $dst ]]; then

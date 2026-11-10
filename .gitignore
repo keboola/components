@@ -3,3 +3,8 @@ tools/migration/.cache/
 .dev/
 .env
 __pycache__/
+# the private repo's own skills and sub-agents, linked per checkout by .claude/hooks/private-instructions.py
+.claude/skills/private-*
+.claude/agents/private-*
+.agents/skills/private-*
+.codex/agents/private-*

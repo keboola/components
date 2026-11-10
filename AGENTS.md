@@ -55,6 +55,8 @@ Full rules: [workflow](docs/workflow.md). The essentials:
 - Every PR needs one approval (org rule): open it after the gate (`scripts/ship-gate.sh`) and review, request
   `keboola-pr-reviewer-bot` (a human approves when it does not); then `scripts/merge-pr.sh <n> <worktree>`
   enqueues, waits and cleans up. Release only when asked.
+- Team members get the team's private agent instructions (testing, secrets, contacts) through a session-start hook
+  ([how](agents/README.md#private-instructions-component-factory-members)).
 - Humans do not read the code: in chat say what a change brings, not file or function names; full PR/ticket URLs.
 - Everything you write is a proposal; a decision is recorded only when a human confirms it (an Accepted ADR).
 
