@@ -12,12 +12,12 @@ apps:
     publish: true
   - id: keboola.wr-telemetry-data
     vendor: keboola
-    publish: false
-    liveTag: "1.4.2"  # runs image keboola.wr-storage; never changed by a release
+    publish: true
+    imageFrom: keboola.wr-storage  # runs the image of keboola.wr-storage; a release moves only its tag
   - id: keboola.wr-telemetry-data-migration
     vendor: keboola
-    publish: false
-    liveTag: "1.4.2"  # runs image keboola.wr-storage; never changed by a release
+    publish: true
+    imageFrom: keboola.wr-storage  # runs the image of keboola.wr-storage; a release moves only its tag
 
 # Offline: lint, static analysis and the tests replayed from cassettes on both stacks (no secrets).
 # `compose run` leaves the vcr proxy running, so the stack is taken down before and after.
