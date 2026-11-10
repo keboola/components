@@ -4140,7 +4140,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-ms-sharepoint",
-        "path": ""
+        "path": "",
+        "ref": "tag 1.0.6 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "kds-team"
@@ -4154,7 +4155,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-ms-sharepoint"
         }
       ],
-      "commit": "b4e8aa771961e0e159d1730d4cab2d895f126ebf",
+      "commit": "3afab83c137f854ecd13c32ca64859d279466a4d",
       "language": "python"
     },
     {
