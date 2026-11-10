@@ -24,16 +24,25 @@ fails when `public/` is behind the kit's `main` or a link is missing.
 - **Resume a sub-agent:** send it a follow-up message. If your tool cannot resume, start a fresh one with the
   previous brief, its last report and the new message.
 
-## Team pack (Component Factory members)
+## Private instructions (Component Factory members)
 
-Team knowledge that must not be public (where to test, secrets, telemetry, whom to ask, L1 support) lives in
-`team/` of the private repository `keboola/components-private`: a guide, `team/TEAM.md`, and team skills,
-`team/skills/<name>/`. The session-start hook `.claude/hooks/team-pack.py` (registered in `.claude/settings.json`)
-fetches that folder with your own GitHub access into `~/.cache/keboola-components/team-pack`, refreshes it every
-12 hours, puts the guide into the session and links the skills here as `team-<name>` (git-ignored). Without access
-the fetch fails quietly, is retried once a day, and nothing changes. Cloud sessions skip it, because they reach only
-the repositories attached to them: start team work there on the private repository.
-`python3 .claude/hooks/team-pack.py --refresh` updates the cache now.
+The team keeps agent instructions that must not be public in `keboola/components-private`: its `CLAUDE.md` and
+everything that imports (its `AGENTS.md`, the team guide on testing, secrets, telemetry, contacts, L1 support, ...),
+its own skills and sub-agents, and the docs they link. A session here gets the same as a session there, for anyone
+with access to that repository. The session-start hook `.claude/hooks/private-instructions.py` (registered in
+`.claude/settings.json`):
+
+- fetches that repository, except `components/` and `public/`, with your own GitHub access into
+  `~/.cache/keboola-components/private`, refreshed in the background every 12 hours;
+- puts its `CLAUDE.md`, with the imports expanded (imports into `public/` skipped: the kit is this repo), into the
+  session;
+- links its own skills and sub-agents here as `private-<name>` (git-ignored).
+
+Anything the private repo adds to its `CLAUDE.md` imports, or as its own skill or sub-agent, reaches sessions here
+with no change in this repo. Claude Code passes at most 10,000 characters from a hook, so the private repo's gate
+checks that budget. Without access the fetch fails quietly, is retried once a day, and nothing changes. Cloud
+sessions skip it, because they reach only the repositories attached to them: start that work on the private repo.
+`python3 .claude/hooks/private-instructions.py --refresh` updates the cache now.
 
 ## How each tool runs them
 

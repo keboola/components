@@ -34,7 +34,7 @@ for spec in "${specs[@]}"; do
   for src in public/$dir/$glob; do
     [[ -e $src ]] || continue
     name=$(basename "$src")
-    [[ $name == team-* ]] && continue   # team-pack skills, linked per checkout by .claude/hooks/team-pack.py
+    [[ $name == private-* ]] && continue   # linked per checkout by .claude/hooks/private-instructions.py
     dst="$dir/$name"
     want="$up/public/$dir/$name"
     if [[ -L $dst ]]; then

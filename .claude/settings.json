@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/team-pack.py\"",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/private-instructions.py\"",
             "timeout": 30
           }
         ]

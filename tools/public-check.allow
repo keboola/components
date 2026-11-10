@@ -4,6 +4,6 @@
 components/ex-meta/tests/** customer
 components/ex-linkedin-ads/tests/** customer
 components/app-dateio-tapix/component_config/** customer
-# The team pack hook and its doc name the private repo on purpose: that is how they load it.
-.claude/hooks/team-pack.py repo
+# The private-instructions hook and its doc name the private repo on purpose: that is how they load it.
+.claude/hooks/private-instructions.py repo
 agents/README.md repo
