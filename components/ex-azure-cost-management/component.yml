@@ -12,8 +12,8 @@ apps:
     publish: true
   - id: keboola.ex-azure-cost-management-sp
     vendor: keboola
-    publish: false
-    liveTag: "1.3.0"  # runs image keboola.ex-azure-cost-management; never changed by a release
+    publish: true
+    imageFrom: keboola.ex-azure-cost-management  # runs the image of keboola.ex-azure-cost-management; a release moves only its tag
 
 # Offline: lint, static analysis, unit tests and the datadir tests replayed from cassettes (no secrets).
 # `compose run` leaves the vcr proxy running, so the stack is taken down before and after.

@@ -12,5 +12,5 @@ apps:
     publish: true
   - id: kds-team.wr-firebolt-s3
     vendor: kds-team
-    publish: false
-    liveTag: "1.4.6"  # runs image kds-team.wr-firebolt; never changed by a release
+    publish: true
+    imageFrom: kds-team.wr-firebolt  # runs the image of kds-team.wr-firebolt; a release moves only its tag

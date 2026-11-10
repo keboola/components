@@ -17,7 +17,27 @@ Every folder has one (`components/<folder>/component.yml`):
 |---|---|
 | `version` | Last released semver. It started as the highest semver from the live Dev Portal tags and the old repo's git tags (`0.0.0` if none), so the next release can never reuse an image tag that already exists in ECR. An app's own `version` wins over it; a folder whose apps all carry one leaves it out. |
 | `release` | `image` (build and publish the image), `template` (Generic Extractor template: sync config only, the image tag stays `latest`), `external` (released by its owners outside this repo, e.g. `tr-dbt-transformation`). |
-| `apps[]` | `id`, `vendor`, `publish`. `publish: false` marks an app that runs another app's image (e.g. `keboola.flow` and `keboola.orchestrator` on the end-of-life image); a release never changes its tag, `liveTag` records it. Optional `dockerfile` and `config` (paths in the folder). `dockerfile` defaults to `Dockerfile`. `config` defaults to `component_config` only when the folder has one app; in a folder with several apps, an app without `config` gets no properties synced, so one app's schema never lands on another. Optional `version`: see [several apps, own versions](#several-apps-own-versions). |
+| `apps[]` | `id`, `vendor`, `publish`. `publish: false` marks an app whose tag a release never changes (e.g. `keboola.flow` and `keboola.orchestrator` on the end-of-life image); `liveTag` records it. `imageFrom: <app-id>` marks an app that runs the image of another app of the same folder and moves with it: see [apps that share an image](#apps-that-share-an-image). Optional `dockerfile` and `config` (paths in the folder). `dockerfile` defaults to `Dockerfile`. `config` defaults to `component_config` only when the folder has one app; in a folder with several apps, an app without `config` gets no properties synced, so one app's schema never lands on another. Optional `version`: see [several apps, own versions](#several-apps-own-versions). |
+
+### Apps that share an image
+
+Some apps have no image of their own: the Developer Portal points them at another app's image repository, with other
+fixed image parameters (e.g. `keboola.ex-azure-cost-management-sp` runs `keboola.ex-azure-cost-management`). The old
+repos pushed the image once and set the same tag on both apps. Mark such an app with `imageFrom`:
+
+```yaml
+apps:
+  - id: <vendor>.<app>
+    vendor: <vendor>
+  - id: <vendor>.<app>-variant
+    vendor: <vendor>
+    imageFrom: <vendor>.<app>
+```
+
+- The app releases with the folder's version, which must equal the image app's version (`ci-ok` checks it).
+- The publish job builds and pushes nothing for it: job `follow` waits for job `publish`, checks that the image tag
+  is in ECR, sets the tag in the Developer Portal and syncs its `config` (none unless set). Test images skip it.
+- `imageFrom` must name an app of the same folder with `publish: true` and its own image.
 
 ### Several apps, own versions
 
@@ -77,7 +97,7 @@ The root CI never passes them to component tests.
 
 | Command | What it does |
 |---|---|
-| `publish-plan`, `publish-check`, `properties`, `live-tag` | The steps the publish job runs |
+| `publish-plan`, `publish-check`, `properties`, `live-tag` | The steps the publish job runs (`publish-plan --follow`: the `imageFrom` apps, whose tag only moves) |
 | `ci-plan`, `ci-check` | The steps of the root CI: folders to verify, and the release rules of `ci-ok` |
 
 Without `KBC_DEVELOPERPORTAL_USERNAME` and `KBC_DEVELOPERPORTAL_PASSWORD` it reads only public apps.

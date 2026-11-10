@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Release tools for the root CI and the publish workflow.
 
-    tools/release publish-plan --before SHA [--after SHA] | --folder F   apps to publish: apps whose version
-                                                            rose, or every app of one folder (JSON)
+    tools/release publish-plan --before SHA [--after SHA] | --folder F [--follow]   apps to publish: apps whose
+                                                            version rose, or every app of one folder (JSON); with
+                                                            --follow the `imageFrom` apps, whose tag only moves
     tools/release publish-check <vendor> <app-id> <version>  image tag to push; fails if the version is not
                                                             higher than the live tag
     tools/release properties <folder> <app-id>              component_config/ files a publish syncs (TSV)
@@ -121,7 +122,17 @@ def component(folder, text=None):
     for app in data["apps"]:
         app["dockerfile"] = app.get("dockerfile", "Dockerfile")
         app["config"] = app.get("config", "component_config" if single else "")
+        app["imageFrom"] = app.get("imageFrom", "")
     return data
+
+
+def image_source(comp, app):
+    """The app whose image `app` runs (`imageFrom`), checked: an app of the same folder that builds its own image."""
+    source = next((a for a in comp["apps"] if a["id"] == app["imageFrom"]), None)
+    if source is None or not source["publish"] or source["imageFrom"]:
+        die(f"{comp['folder']}: {app['id']} has imageFrom {app['imageFrom']}, which must be another app of the same "
+            "folder with publish: true and its own image")
+    return source
 
 
 # ---------------------------------------------------------------- Developer Portal (read only)
@@ -212,7 +223,7 @@ def cmd_publish_plan(args):
         if res.returncode:
             die(res.stderr.strip())
         paths = res.stdout.split()
-    matrix, notes = [], []
+    matrix, follow, notes = [], [], []
     for path in paths:
         folder = path.split("/")[1]
         after_text = git_show(args.after, path)
@@ -241,13 +252,22 @@ def cmd_publish_plan(args):
             notes.append(f"{folder}: release {comp['release']}, not published by this job")
             continue
         for app in apps:
-            if app["publish"]:
+            if not app["publish"]:
+                continue
+            if app["imageFrom"]:
+                # runs another app's image: no build and no push, only its tag moves (after the image app's push)
+                source = image_source(comp, app)
+                follow.append({"folder": folder, "app": app["id"], "vendor": app["vendor"],
+                               "version": app["version"], "config": app["config"],
+                               "imageApp": source["id"], "imageVendor": source["vendor"],
+                               "imageVersion": source["version"]})
+            else:
                 matrix.append({"folder": folder, "app": app["id"], "vendor": app["vendor"],
                                "version": app["version"], "dockerfile": app["dockerfile"],
                                "config": app["config"]})
     for note in notes:
         print(note, file=sys.stderr)
-    print(json.dumps({"include": matrix}))
+    print(json.dumps({"include": follow if args.follow else matrix}))
     return 0
 
 
@@ -309,7 +329,7 @@ def cmd_image_plan(args):
         if comp["release"] != "image":
             continue
         for app in comp["apps"]:
-            if app["publish"]:
+            if app["publish"] and not app["imageFrom"]:  # an imageFrom app has no image of its own
                 matrix.append({"folder": folder, "app": app["id"], "vendor": app["vendor"],
                                "dockerfile": app["dockerfile"]})
     print(json.dumps({"include": matrix}))
@@ -343,7 +363,14 @@ def cmd_ci_check(args):
     plan = subprocess.run([sys.executable, __file__, "publish-plan", "--before", args.base, "--after", args.head],
                           capture_output=True, text=True, check=True)
     warnings.extend(line for line in plan.stderr.splitlines() if line.strip())
-    for row in json.loads(plan.stdout)["include"]:
+    followers = subprocess.run([sys.executable, __file__, "publish-plan", "--before", args.base, "--after", args.head,
+                                "--follow"], capture_output=True, text=True, check=True)
+    planned = {"include": json.loads(plan.stdout)["include"], "follow": json.loads(followers.stdout)["include"]}
+    for row in planned["follow"]:
+        if row["version"] != row["imageVersion"]:
+            errors.append(f"{row['folder']}: {row['app']} runs the image of {row['imageApp']}, so its version "
+                          f"{row['version']} must equal {row['imageVersion']}")
+    for row in planned["include"] + planned["follow"]:
         if not semver(row["version"]) or row["version"].startswith("v"):
             errors.append(f"{row['folder']}: version {row['version']} is not semver X.Y.Z")
             continue
@@ -401,6 +428,7 @@ def main():
     p.add_argument("--before")
     p.add_argument("--after", default="HEAD")
     p.add_argument("--folder", help="every published app of this folder, changed or not (dry runs)")
+    p.add_argument("--follow", action="store_true", help="the imageFrom apps (tag only) instead of the image apps")
     p = sub.add_parser("publish-check")
     p.add_argument("vendor")
     p.add_argument("app")
