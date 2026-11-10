@@ -6,4 +6,4 @@ cd "$(dirname "$0")"
 
 sh tests/install-deps.sh
 flake8 ./ --exclude=venv --statistics --max-line-length 120
-python -m pytest tests test/test_schema_mapper.py -p no:cacheprovider -q
+python -m pytest tests test/test_schema_mapper.py test/test_writer_descriptions.py -p no:cacheprovider -q
