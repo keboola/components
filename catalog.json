@@ -3238,7 +3238,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-hibob",
-        "path": ""
+        "path": "",
+        "ref": "tag 1.0.14 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "kds-team"
@@ -3252,7 +3253,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-hibob"
         }
       ],
-      "commit": "b580944fc35ed39bb01246d4407116bb24235ab6",
+      "commit": "6f7a206788a3e147baa0ff7a300e723a7e2c034b",
       "language": "python"
     },
     {
