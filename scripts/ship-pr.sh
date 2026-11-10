@@ -10,13 +10,15 @@ set -euo pipefail
 wt=${1:?usage: scripts/ship-pr.sh <worktree> <title> <body-file>}
 title=${2:?usage: scripts/ship-pr.sh <worktree> <title> <body-file>}
 body=${3:?usage: scripts/ship-pr.sh <worktree> <title> <body-file>}
-source "$(dirname "$0")/ship.config.sh"
-export SHIP_CONFIG="$(cd "$(dirname "$0")" && pwd)/ship.config.sh"   # for the copied merge-pr.sh
-
+here=$(cd "$(dirname "$0")" && pwd)
 wt=$(cd "$wt" && pwd)
 body=$(cd "$(dirname "$body")" && pwd)/$(basename "$body")
 [[ -f $body ]] || { echo "body file $body not found" >&2; exit 1; }
-main=$(dirname "$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir)")
+cd "$wt"   # the worktree's own settings and repository, whatever folder this runs from
+source "$here/ship.config.sh"
+export SHIP_CONFIG="$here/ship.config.sh"   # for the copied merge-pr.sh
+main=$(ship_main "$wt")
+export GH_REPO=${GH_REPO:-$(ship_repo "$wt")}
 branch=$(git -C "$wt" rev-parse --abbrev-ref HEAD)
 
 git -C "$wt" push -u --force-with-lease origin "$branch"

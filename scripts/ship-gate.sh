@@ -10,8 +10,9 @@ set -euo pipefail
 
 wt=${1:?usage: scripts/ship-gate.sh <worktree> [verify command]}
 verify=${2:-}
-source "$(dirname "$0")/ship.config.sh"
-cd "$wt"
+here=$(cd "$(dirname "$0")" && pwd)
+cd "$wt"   # the worktree's own settings (its ship.local.sh), whatever folder this runs from
+source "$here/ship.config.sh"
 
 step() { echo "== $*"; }
 
