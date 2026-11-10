@@ -72,7 +72,8 @@
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-claude-sdk",
-        "path": ""
+        "path": "",
+        "ref": "tag 0.1.2 (the live image): released commits since the import ported on top of the monorepo changes"
       },
       "vendors": [
         "keboola"
@@ -86,7 +87,7 @@
           "sourceCodeUrl": "https://github.com/keboola/component-claude-sdk"
         }
       ],
-      "commit": "a384c57902ccce1b237c76dbb56f07ab5ade2230",
+      "commit": "1f66c2fbf7359e7a0ea2d57328b83549b51f501c",
       "language": "python"
     },
     {
