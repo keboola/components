@@ -12,4 +12,5 @@ apps:
     publish: true
   - id: keboola.processor-decompress
     vendor: keboola
-    publish: true
+    publish: false
+    liveTag: "v4.3.0"  # built from another repo, not from this folder; never changed by a release

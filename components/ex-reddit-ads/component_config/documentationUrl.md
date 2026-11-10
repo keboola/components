@@ -1,1 +1,1 @@
-/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/ex-reddit-ads/README.md

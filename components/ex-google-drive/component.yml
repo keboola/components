@@ -12,7 +12,8 @@ apps:
     publish: true
   - id: keboola.ex-google-drive-v2
     vendor: keboola
-    publish: true
+    publish: false
+    liveTag: "3.1.0"  # built from another repo, not from this folder; never changed by a release
 
 # Offline: lint, static analysis and the tests replayed from cassettes (no secrets).
 # `compose run` leaves the vcr proxy running, so the stack is taken down before and after.

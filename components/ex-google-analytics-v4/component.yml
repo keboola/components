@@ -14,6 +14,3 @@ apps:
   - id: keboola.ex-google-analytics-v4
     vendor: keboola
     publish: true
-  - id: keboola.ex-google-analytics-v5
-    vendor: keboola
-    publish: true

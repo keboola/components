@@ -1894,28 +1894,6 @@
       "language": "python"
     },
     {
-      "folder": "ex-confluence-kds",
-      "kind": "repo",
-      "source": {
-        "repo": "github.com/keboola/confluence_extractor",
-        "path": ""
-      },
-      "vendors": [
-        "kds-team"
-      ],
-      "apps": [
-        {
-          "id": "kds-team.ex-confluence-extractor",
-          "name": "Confluence Extractor",
-          "type": "extractor",
-          "public": false,
-          "sourceCodeUrl": "https://github.com/keboola/confluence_extractor"
-        }
-      ],
-      "commit": "42c22162e1944ce8f5054346e4679ea3f301ae60",
-      "language": "python"
-    },
-    {
       "folder": "ex-cosmosdb",
       "kind": "repo",
       "source": {
@@ -3016,13 +2994,6 @@
           "name": "Google Analytics",
           "type": "extractor",
           "public": true,
-          "sourceCodeUrl": "https://github.com/keboola/google-analytics-extractor"
-        },
-        {
-          "id": "keboola.ex-google-analytics-v5",
-          "name": "Google Analytics (v5)",
-          "type": "extractor",
-          "public": false,
           "sourceCodeUrl": "https://github.com/keboola/google-analytics-extractor"
         }
       ],
@@ -4746,18 +4717,9 @@
         "path": ""
       },
       "vendors": [
-        "kds-team",
         "keboola"
       ],
       "apps": [
-        {
-          "id": "kds-team.ex-reddit-ads",
-          "name": "Reddit Ads",
-          "type": "extractor",
-          "public": false,
-          "sourceCodeUrl": null,
-          "sourceMatchedBy": "repoName"
-        },
         {
           "id": "keboola.ex-reddit-ads",
           "name": "Reddit Ads",
@@ -5809,7 +5771,7 @@
       "language": "unknown"
     },
     {
-      "folder": "ex-wr-magento",
+      "folder": "wr-magento",
       "kind": "repo",
       "source": {
         "repo": "github.com/keboola/component-magento",
@@ -5819,14 +5781,6 @@
         "kds-team"
       ],
       "apps": [
-        {
-          "id": "kds-team.ex-magento",
-          "name": "Magento",
-          "type": "extractor",
-          "public": false,
-          "sourceCodeUrl": null,
-          "sourceMatchedBy": "repoName"
-        },
         {
           "id": "kds-team.wr-magento",
           "name": "Magento",
