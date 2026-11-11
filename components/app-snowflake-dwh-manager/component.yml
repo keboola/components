@@ -10,3 +10,14 @@ apps:
   - id: keboola.app-snowflake-dwh-manager
     vendor: keboola
     publish: true
+
+# Test settings that `tools/component verify` passes to the tests, taken from the old repo's CI.
+# env: public values. secrets: the name a test reads -> the secret's name in the ci-<folder> environment.
+# Values already set in the environment win. Never put a secret value here.
+ci:
+  env:
+    KBC_RUNID: "runId"
+    SNOWFLAKE_DATABASE: "DWHM_TRAVIS_TESTS"
+    SNOWFLAKE_HOST: "kebooladev.snowflakecomputing.com"
+    SNOWFLAKE_USER: "DWHM_TRAVIS_TESTS"
+    SNOWFLAKE_WAREHOUSE: "DEV"

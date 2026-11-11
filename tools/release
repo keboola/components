@@ -315,9 +315,30 @@ def code_changed(base, head):
                   if (COMPONENTS / f).is_dir() and not all(METADATA_ONLY.match(p) for p in files))
 
 
+def ci_block(ref, folder):
+    """The `ci:` block of a folder's component.yml at a git ref (empty when the file or the block is missing)."""
+    res = subprocess.run(["git", "-C", str(ROOT), "show", f"{ref}:components/{folder}/component.yml"],
+                         capture_output=True, text=True)
+    block, inside = [], False
+    for line in res.stdout.splitlines() if res.returncode == 0 else []:
+        if line and not line.startswith((" ", "#")):
+            inside = line.startswith("ci:")
+        if inside:
+            block.append(line)
+    return "\n".join(block)
+
+
+def ci_settings_changed(base, head):
+    """Folders whose test settings (`ci:` in component.yml) changed: their tests must run again."""
+    return sorted(f for f, files in changed_by_folder(base, head).items()
+                  if "component.yml" in files and ci_block(base, f) != ci_block(head, f))
+
+
 def cmd_ci_plan(args):
-    """Folders the root CI verifies: changed, with more than metadata changed, and without their own workflow."""
-    print(json.dumps([f for f in code_changed(args.base, args.head) if not own_workflow(f)]))
+    """Folders the root CI verifies: changed, with more than metadata changed or new test settings, and without
+    their own workflow."""
+    folders = set(code_changed(args.base, args.head)) | set(ci_settings_changed(args.base, args.head))
+    print(json.dumps(sorted(f for f in folders if not own_workflow(f))))
     return 0
 
 

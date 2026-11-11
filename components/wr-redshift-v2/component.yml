@@ -10,3 +10,15 @@ apps:
   - id: keboola.wr-redshift-v2
     vendor: keboola
     publish: true
+
+# Test settings that `tools/component verify` passes to the tests, taken from the old repo's CI.
+# env: public values. secrets: the name a test reads -> the secret's name in the ci-<folder> environment.
+# Values already set in the environment win. Never put a secret value here.
+ci:
+  env:
+    REDSHIFT_DB_DATABASE: "tests_rs_writer"
+    REDSHIFT_DB_HOST: "testing.cx4py8yq28xb.us-east-1.redshift.amazonaws.com"
+    REDSHIFT_DB_PORT: "5439"
+    REDSHIFT_DB_SCHEMA: "public"
+    REDSHIFT_DB_USER: "keboola"
+    STORAGE_API_URL: "https://connection.keboola.com"

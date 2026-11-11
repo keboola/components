@@ -10,3 +10,13 @@ apps:
   - id: keboola.wr-google-bigquery-v2
     vendor: keboola
     publish: true
+
+# Test settings that `tools/component verify` passes to the tests, taken from the old repo's CI.
+# env: public values. secrets: the name a test reads -> the secret's name in the ci-<folder> environment.
+# Values already set in the environment win. Never put a secret value here.
+ci:
+  env:
+    BIGQUERY_DATASET: "writer_gh_actions"
+    BIGQUERY_PROJECT: "syrup-components"
+    BIGQUERY_TABLE: "testing_3"
+    OAUTH_CLIENT_ID: "1025566943657-07hrvgkrfv1i2f2acrv68cl0pjttri3b.apps.googleusercontent.com"

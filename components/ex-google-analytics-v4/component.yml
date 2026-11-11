@@ -14,3 +14,14 @@ apps:
   - id: keboola.ex-google-analytics-v4
     vendor: keboola
     publish: true
+
+# Test settings that `tools/component verify` passes to the tests, taken from the old repo's CI.
+# env: public values. secrets: the name a test reads -> the secret's name in the ci-<folder> environment.
+# Values already set in the environment win. Never put a secret value here.
+ci:
+  env:
+    CLIENT_ID: "1025566943657-ehdolnub9s0d0lfcrbgm8kgl1oep5o63.apps.googleusercontent.com"
+    KBC_COMPONENTID: "keboola.ex-google-analytics-v4"
+    KBC_DATA_TYPE_SUPPORT: "none"
+    KBC_URL: "https://connection.keboola.com"
+    VIEW_ID: "184062725"

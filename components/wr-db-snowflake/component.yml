@@ -13,3 +13,22 @@ apps:
   - id: keboola.wr-snowflake-blob-storage
     vendor: keboola
     publish: true
+
+# Test settings that `tools/component verify` passes to the tests, taken from the old repo's CI.
+# env: public values. secrets: the name a test reads -> the secret's name in the ci-<folder> environment.
+# Values already set in the environment win. Never put a secret value here.
+ci:
+  env:
+    DB_DATABASE: "snowflake_writer"
+    DB_HOST: "kebooladev.snowflakecomputing.com"
+    DB_PORT: "443"
+    DB_ROLE_NAME: "snowflake_writer"
+    DB_SCHEMA: "snowflake_writer_s3"
+    DB_USER: "snowflake_writer"
+    DB_WAREHOUSE: "snowflake_writer"
+    KBC_RUNID: "1234"
+    KBC_URL: "https://connection.keboola.com"
+  secrets:
+    DB_PASSWORD: SNOWFLAKE_DB_PASSWORD
+    DB_PRIVATEKEY: SNOWFLAKE_DB_PRIVATEKEY
+    STORAGE_API_TOKEN: KBC_STORAGE_TOKEN_S3
