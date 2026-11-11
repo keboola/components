@@ -3,7 +3,7 @@
 FROM amazon/aws-cli:2.13.0 AS keboola-drivers
 ARG AWS_SECRET_ACCESS_KEY
 ARG AWS_ACCESS_KEY_ID
-RUN aws s3 cp s3://keboola-drivers/informix-odbc/INFORMIX_CLIENT_SDK_4.50.FC4W1_Linux_x86.tar /tmp/informix-odbc.tar
+RUN aws s3 cp --region us-east-1 s3://keboola-drivers/informix-odbc/INFORMIX_CLIENT_SDK_4.50.FC4W1_Linux_x86.tar /tmp/informix-odbc.tar
 
 FROM php:7.4-cli
 
