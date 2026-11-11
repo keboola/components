@@ -10,3 +10,14 @@ apps:
   - id: keboola.ex-snowflake-query-history
     vendor: keboola
     publish: true
+
+# Test settings that `tools/component verify` passes to the tests, taken from the old repo's CI.
+# env: public values. secrets: the name a test reads -> the secret's name in the ci-<folder> environment.
+# Values already set in the environment win. Never put a secret value here.
+ci:
+  env:
+    KBC_DATADIR: "/data"
+    SNOWFLAKE_DATABASE: "KEBOOLA_MONITORING_TESTS"
+    SNOWFLAKE_HOST: "kebooladev.snowflakecomputing.com"
+    SNOWFLAKE_USER: "KEBOOLA_MONITORING_TESTS_GH_ACTIONS"
+    SNOWFLAKE_WAREHOUSE: "DEV"

@@ -10,3 +10,13 @@ apps:
   - id: keboola.gooddata-writer
     vendor: keboola
     publish: true
+
+# Test settings that `tools/component verify` passes to the tests, taken from the old repo's CI.
+# env: public values. secrets: the name a test reads -> the secret's name in the ci-<folder> environment.
+# Values already set in the environment win. Never put a secret value here.
+ci:
+  env:
+    GD_PID: "xg8jx17f446ydgdwnftilfncpv0ggujp"
+    GD_PID_2: "bdvwlezdm8ihqe501bujwp49e1a49s69"
+    GD_USERNAME: "vlado+gdtest@keboola.com"
+    KBC_URL: "https://connection.keboola.com/"

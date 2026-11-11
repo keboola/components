@@ -10,3 +10,19 @@ apps:
   - id: keboola.ex-db-snowflake
     vendor: keboola
     publish: true
+
+# Test settings that `tools/component verify` passes to the tests, taken from the old repo's CI.
+# env: public values. secrets: the name a test reads -> the secret's name in the ci-<folder> environment.
+# Values already set in the environment win. Never put a secret value here.
+ci:
+  env:
+    KBC_COMPONENT_RUN_MODE: "run"
+    KBC_DATA_TYPE_SUPPORT: "none"
+    KBC_RUNID: "123456"
+    SNOWFLAKE_DB_DATABASE: "COMPONENT_TESTING"
+    SNOWFLAKE_DB_HOST: "kebooladev.snowflakecomputing.com"
+    SNOWFLAKE_DB_PORT: "443"
+    SNOWFLAKE_DB_ROLE_NAME: "COMPONENT_TESTER"
+    SNOWFLAKE_DB_SCHEMA: "COMPONENT_TEST"
+    SNOWFLAKE_DB_USER: "COMPONENT_TESTER"
+    SNOWFLAKE_DB_WAREHOUSE: "DEV"

@@ -40,6 +40,27 @@ Exit codes: 0 clean or no patterns, 1 hits, 2 error (bad pattern file, git failu
 | `docker-only` | only a `Dockerfile` | `docker build` |
 | `none` | nothing to run | skipped; add `commands.verify` |
 
+### Test settings (`ci:` in `component.yml`)
+
+Tests that reach a real database or API read their settings from environment variables. The public ones (host,
+user, database, warehouse, API URL, the database version to test) live in the folder's `component.yml`, so a PR
+shows them and any agent can run the tests the way CI does:
+
+```yaml
+ci:
+  env:
+    DB_HOST: "kebooladev.snowflakecomputing.com"
+    DB_USER: "snowflake_writer"
+  secrets:
+    DB_PASSWORD: SNOWFLAKE_DB_PASSWORD   # the name the test reads: the secret's name in ci-<folder>
+```
+
+- `verify` exports `env` before it runs the tests, and copies each `secrets` source to the name the test reads.
+  A value already set (the `ci-<folder>` environment in CI, your shell locally) wins.
+- Secret values stay in the GitHub environment `ci-<folder>`; never put one in `component.yml`. A folder with only
+  public settings needs no environment.
+- A change to `ci:` makes CI verify the folder again, although `component.yml` is otherwise metadata.
+
 ## Writing tests
 
 Three levels, in this order. Add a test only where running the component does not already prove the behavior.

@@ -10,3 +10,16 @@ apps:
   - id: keboola.ex-db-redshift
     vendor: keboola
     publish: true
+
+# Test settings that `tools/component verify` passes to the tests, taken from the old repo's CI.
+# env: public values. secrets: the name a test reads -> the secret's name in the ci-<folder> environment.
+# Values already set in the environment win. Never put a secret value here.
+ci:
+  env:
+    AWS_ACCESS_KEY: "AKIAQ4QRYXTAFFHFZRFP"
+    AWS_REGION: "us-east-1"
+    AWS_S3_BUCKET: "ex-db-redshift-tests-s3filesbucket-1ps6rluceepbd"
+    REDSHIFT_DB_DATABASE: "gh_actions_db_ex_tests"
+    REDSHIFT_DB_HOST: "testing.213856284345.us-east-1.redshift-serverless.amazonaws.com"
+    REDSHIFT_DB_PORT: "5439"
+    REDSHIFT_DB_USER: "gh_actions_db_ex_tests"

@@ -10,3 +10,17 @@ apps:
   - id: keboola.wr-db-snowflake-gcs
     vendor: keboola
     publish: true
+
+# Test settings that `tools/component verify` passes to the tests, taken from the old repo's CI.
+# env: public values. secrets: the name a test reads -> the secret's name in the ci-<folder> environment.
+# Values already set in the environment win. Never put a secret value here.
+ci:
+  env:
+    DB_DATABASE: "snowflake_writer_gcs"
+    DB_HOST: "kebooladev.snowflakecomputing.com"
+    DB_PORT: "443"
+    DB_SCHEMA: "snowflake_writer_gcs"
+    DB_USER: "snowflake_writer_gcs"
+    DB_WAREHOUSE: "snowflake_writer_gcs"
+    KBC_RUNID: "123456"
+    KBC_URL: "connection.europe-west3.gcp.keboola.com"

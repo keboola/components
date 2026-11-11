@@ -10,3 +10,14 @@ apps:
   - id: keboola.wr-looker-v2
     vendor: keboola
     publish: true
+
+# Test settings that `tools/component verify` passes to the tests, taken from the old repo's CI.
+# env: public values. secrets: the name a test reads -> the secret's name in the ci-<folder> environment.
+# Values already set in the environment win. Never put a secret value here.
+ci:
+  env:
+    BIGQUERY_BACKEND_CONFIG_ID: "01m6h56sw5d8vadj0n4zshsvx6"
+    KBC_URL: "https://connection.keboola.com/"
+    SNOWFLAKE_BACKEND_CONFIG_ID: "01m6h56s5hcx83sacjxwse26d2"
+  secrets:
+    KBC_TOKEN: KBC_STORAGE_TOKEN
