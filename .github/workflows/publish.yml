@@ -103,7 +103,11 @@ jobs:
         if: env.DOCKERHUB_USER != ''
         run: docker login --username "$DOCKERHUB_USER" --password-stdin <<<"$DOCKERHUB_TOKEN"
       - name: Build
-        run: docker build -t "$APP:latest" -f "components/$FOLDER/${{ matrix.dockerfile }}" "components/$FOLDER"
+        env:
+          # build inputs come from the folder's component.yml `build:`; only the names it declares reach the build
+          VARS: ${{ toJSON(vars) }}
+          SECRETS: ${{ toJSON(secrets) }}
+        run: tools/release build "$FOLDER" "$APP" --tag "$APP:latest"
       - name: What a publish would sync
         run: tools/release properties "$FOLDER" "$APP"
       - name: Push the image to ECR
