@@ -110,3 +110,29 @@ def test_invalid_load_type_raises_user_exception():
 
     with pytest.raises(UserException):
         Configuration(**dict(BASE, load_type="banana"))
+
+
+def test_report_parameters_default_sends_nothing():
+    cfg = Configuration(**BASE)
+    assert cfg.report_parameters == ""
+    assert cfg.report_params == {}
+
+
+def test_report_parameters_parsed_into_request_params():
+    cfg = Configuration(
+        **BASE, report_parameters="?ucetniObdobi=code:2025&koncovyMesicRok=12/2025&pocetMesicu=12&mena=code:CZK"
+    )
+    assert cfg.report_params == {
+        "ucetniObdobi": "code:2025",
+        "koncovyMesicRok": "12/2025",
+        "pocetMesicu": "12",
+        "mena": "code:CZK",
+    }
+
+
+@pytest.mark.parametrize("value", ["limit=5", "ucetniObdobi=code:2025&detail=full", "noequals"])
+def test_report_parameters_invalid_raises_user_exception(value):
+    from keboola.component import UserException
+
+    with pytest.raises(UserException, match="report_parameters"):
+        Configuration(**BASE, report_parameters=value)

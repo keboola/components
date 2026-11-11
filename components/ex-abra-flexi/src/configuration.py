@@ -1,6 +1,7 @@
 import logging
 from datetime import datetime
 from enum import StrEnum
+from urllib.parse import parse_qsl
 
 from keboola.component.exceptions import UserException
 from keboola.utils.date import parse_datetime_interval
@@ -13,6 +14,9 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+
+# Query parameters the extractor sets itself for paging and projection.
+RESERVED_REPORT_PARAMETERS = frozenset({"start", "limit", "detail", "add-row-count"})
 
 
 class PrimaryKeyMode(StrEnum):
@@ -151,6 +155,9 @@ class Configuration(BaseModel):
     custom_fields: str = ""
     custom_filter: str = ""
     limit: int = Field(default=200, gt=0)
+    # Extra URL query parameters sent with every record request, e.g. the period of a
+    # report evidence: "ucetniObdobi=code:2025&koncovyMesicRok=12/2025". Empty sends none.
+    report_parameters: str = ""
     # Empty => auto-detect the key from the evidence metadata (see _resolve_primary_key).
     # Non-empty => use these columns verbatim. Creatable UI field: values may be picked
     # from getEvidenceColumns or typed by hand, and arrive as a list or a CSV string.
@@ -166,6 +173,29 @@ class Configuration(BaseModel):
         if isinstance(value, str):
             return [part.strip() for part in value.split(",") if part.strip()]
         return value
+
+    @field_validator("report_parameters")
+    @classmethod
+    def _check_report_parameters(cls, value: str) -> str:
+        """Fail fast on a query string that cannot be parsed or overrides a paging parameter."""
+        value = value.strip().lstrip("?")
+        if not value:
+            return ""
+        try:
+            pairs = parse_qsl(value, keep_blank_values=True, strict_parsing=True)
+        except ValueError:
+            raise ValueError(f"'{value}' is not a query string in the form name=value&name2=value2")
+        clashes = sorted({name for name, _ in pairs} & RESERVED_REPORT_PARAMETERS)
+        if clashes:
+            raise ValueError(
+                f"{', '.join(clashes)} cannot be set here; use the Page size and Detail level fields instead"
+            )
+        return value
+
+    @property
+    def report_params(self) -> dict[str, str]:
+        """`report_parameters` as a name -> value mapping for the HTTP request."""
+        return dict(parse_qsl(self.report_parameters, keep_blank_values=True))
 
     @computed_field
     @property
