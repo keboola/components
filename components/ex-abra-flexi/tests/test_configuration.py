@@ -130,7 +130,10 @@ def test_report_parameters_parsed_into_request_params():
     }
 
 
-@pytest.mark.parametrize("value", ["limit=5", "ucetniObdobi=code:2025&detail=full", "noequals"])
+@pytest.mark.parametrize(
+    "value",
+    ["limit=5", "ucetniObdobi=code:2025&detail=full", "noequals", "ucetniObdobi=code:2024&ucetniObdobi=code:2025"],
+)
 def test_report_parameters_invalid_raises_user_exception(value):
     from keboola.component import UserException
 

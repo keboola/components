@@ -177,7 +177,7 @@ class Configuration(BaseModel):
     @field_validator("report_parameters")
     @classmethod
     def _check_report_parameters(cls, value: str) -> str:
-        """Fail fast on a query string that cannot be parsed or overrides a paging parameter."""
+        """Fail fast on a query string that cannot be parsed, overrides a paging parameter or repeats a name."""
         value = value.strip().lstrip("?")
         if not value:
             return ""
@@ -185,11 +185,15 @@ class Configuration(BaseModel):
             pairs = parse_qsl(value, keep_blank_values=True, strict_parsing=True)
         except ValueError:
             raise ValueError(f"'{value}' is not a query string in the form name=value&name2=value2")
-        clashes = sorted({name for name, _ in pairs} & RESERVED_REPORT_PARAMETERS)
+        names = [name for name, _ in pairs]
+        clashes = sorted(set(names) & RESERVED_REPORT_PARAMETERS)
         if clashes:
             raise ValueError(
                 f"{', '.join(clashes)} cannot be set here; use the Page size and Detail level fields instead"
             )
+        duplicates = sorted({name for name in names if names.count(name) > 1})
+        if duplicates:
+            raise ValueError(f"{', '.join(duplicates)} cannot be set more than once; set each parameter only once")
         return value
 
     @property
