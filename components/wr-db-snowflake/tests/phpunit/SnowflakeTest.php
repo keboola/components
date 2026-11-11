@@ -35,6 +35,7 @@ class SnowflakeTest extends TestCase
 
         $config = $this->getConfig('simple');
         $config['parameters']['db']['#privateKey'] = (string) getenv('DB_PRIVATEKEY');
+        $config['parameters']['db']['#password'] = 'any-password';
 
         $this->getConnection($config);
     }
