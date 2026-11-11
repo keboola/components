@@ -23,3 +23,11 @@ apps:
 # `compose run` leaves the vcr proxy running, so the stack is taken down before and after.
 commands:
   verify: "docker compose down -v --remove-orphans -t 1 >/dev/null 2>&1; docker compose build --quiet && docker compose run --rm --no-deps tests-vcr sh -c 'composer phplint && composer phpcs && composer phpstan' && docker compose run --rm tests-vcr; rc=$?; docker compose down -v --remove-orphans -t 1 >/dev/null 2>&1; exit $rc"
+
+# Test settings that `tools/component verify` passes to the tests, taken from the old repo's CI.
+# platform: test configurations that test-image runs with the new image (project of KBC_STORAGE_TOKEN).
+# Never put a secret value here.
+ci:
+  platform:
+    configs:
+      keboola.wr-storage: "373552770"
