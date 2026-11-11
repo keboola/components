@@ -261,8 +261,32 @@ class Redshift extends Writer implements WriterInterface
 
     private function getErrors(): array
     {
-        $query = $this->db->query('SELECT * FROM stl_load_errors WHERE query = pg_last_query_id()-1;');
-        return $query->fetchAll();
+        try {
+            $query = $this->db->query('SELECT * FROM stl_load_errors WHERE query = pg_last_query_id()-1;');
+            return $query->fetchAll();
+        } catch (\PDOException $e) {
+            // Redshift Serverless has no STL views: its load errors are in SYS_LOAD_ERROR_DETAIL
+            return $this->getServerlessErrors();
+        }
+    }
+
+    private function getServerlessErrors(): array
+    {
+        $sql = 'SELECT TRIM(column_name) AS colname, line_number, TRIM(error_message) AS err_reason
+            FROM sys_load_error_detail
+            WHERE query_id = (
+                SELECT MAX(query_id) FROM sys_load_error_detail WHERE session_id = pg_backend_pid()
+            )
+            ORDER BY line_number;';
+        // the view can lag a moment behind the failed COPY
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $errors = $this->db->query($sql)->fetchAll();
+            if ($errors) {
+                return $errors;
+            }
+            sleep(2);
+        }
+        return [];
     }
 
     private function errorsToException(string $query): UserException

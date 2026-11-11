@@ -49,7 +49,8 @@ class RedshiftTest extends BaseTest
 
         $bucketId = 'in.c-test-wr-db-redshift';
         if ($this->storageApi->bucketExists($bucketId)) {
-            $this->storageApi->dropBucket($bucketId, ['force' => true]);
+            // Storage no longer drops buckets synchronously; the client waits for the async job
+            $this->storageApi->dropBucket($bucketId, ['force' => true, 'async' => true]);
         }
 
         $this->s3Loader = new S3Loader($this->dataDir, $this->storageApi);
