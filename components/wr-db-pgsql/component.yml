@@ -14,6 +14,10 @@ apps:
   - id: keboola.wr-db-pgsql
     vendor: keboola
     publish: true
+    build:
+      target: base  # the old CI built each app from its own stage
   - id: keboola.wr-db-pgsql-disabled-pgsql-logs
     vendor: keboola
     publish: true
+    build:
+      target: disabled-pgsql-logs  # the old CI built each app from its own stage

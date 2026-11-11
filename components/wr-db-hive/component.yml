@@ -11,6 +11,13 @@ apps:
     vendor: keboola
     publish: true
 
+# Build inputs that test-image and publish pass to `docker build` (tools/release build).
+# secrets: build arg -> repository variable or secret that holds it. Never put a secret value here.
+build:
+  secrets:
+    AWS_ACCESS_KEY_ID: DRIVERS_AWS_ACCESS_KEY_ID
+    AWS_SECRET_ACCESS_KEY: DRIVERS_AWS_SECRET_ACCESS_KEY
+
 # Test settings that `tools/component verify` passes to the tests, taken from the old repo's CI.
 # env: public values. secrets: the name a test reads -> the secret's name in the ci-<folder> environment.
 # Values already set in the environment win. Never put a secret value here.
