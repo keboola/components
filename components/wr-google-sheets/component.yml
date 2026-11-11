@@ -10,3 +10,12 @@ apps:
   - id: keboola.wr-google-sheets
     vendor: keboola
     publish: true
+
+# Test settings that `tools/component verify` passes to the tests, taken from the old repo's CI.
+# env: public values. secrets: the name a test reads -> the secret's name in the ci-<folder> environment.
+# Values already set in the environment win. Never put a secret value here.
+ci:
+  env:
+    CLIENT_ID: "383797098604-19va8u1eruebrsr69ljoi3eq7vukq3lb.apps.googleusercontent.com"
+    GOOGLE_DRIVE_FOLDER: "10EHVRPVJTjHtqCJJbTLFBoge0skjc0tR"
+    GOOGLE_DRIVE_TEAM_FOLDER: "0ADr3AHEcUW6NUk9PVA"

@@ -46,8 +46,8 @@ ROOT = _repo_root()
 COMPONENTS = ROOT / "components"
 
 
-def sh(cmd, cwd=None, check=False, capture=False):
-    res = subprocess.run(cmd, cwd=cwd, shell=isinstance(cmd, str), text=True, capture_output=capture)
+def sh(cmd, cwd=None, check=False, capture=False, env=None):
+    res = subprocess.run(cmd, cwd=cwd, shell=isinstance(cmd, str), text=True, capture_output=capture, env=env)
     if check and res.returncode:
         sys.exit(res.returncode)
     return res
@@ -76,6 +76,51 @@ def read_component_yml(folder):
             key, _, value = line.strip().partition(":")
             data["commands"][key.strip()] = value.strip().strip('"').strip("'")
     return data
+
+
+def _yml_scalar(value):
+    value = value.strip()
+    if value[:1] in "\"'":
+        end = value.find(value[0], 1)
+        return value[1:end] if end > 0 else value[1:]
+    return value.split(" #", 1)[0].strip()
+
+
+def read_ci_settings(folder):
+    """The `ci:` block of component.yml: the settings the tests read, the way the old repo's CI set them.
+    `env` holds public values (hosts, users, database names, URLs); `secrets` maps the name a test reads to the
+    name of the secret in the folder's `ci-<folder>` environment. Secret values never go in this file."""
+    path = COMPONENTS / folder / "component.yml"
+    ci = {"env": {}, "secrets": {}}
+    if not path.exists():
+        return ci
+    in_ci, sub = False, None
+    for raw in path.read_text().splitlines():
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            continue
+        if not raw.startswith(" "):
+            in_ci, sub = raw.split(":", 1)[0].strip() == "ci", None
+        elif in_ci and raw.startswith("  ") and not raw.startswith("   "):
+            sub = raw.strip().split(":", 1)[0]
+        elif in_ci and sub in ci and ":" in raw:
+            key, _, value = raw.strip().partition(":")
+            ci[sub][key.strip()] = _yml_scalar(value)
+    return ci
+
+
+def ci_env(folder):
+    """The process environment for a folder's tests: values already set (CI environment, your shell) win, then the
+    folder's `ci.env`, then `ci.secrets` aliases of secrets that are set under their environment name."""
+    ci = read_ci_settings(folder)
+    if not ci["env"] and not ci["secrets"]:
+        return None
+    env = dict(os.environ)
+    for key, value in ci["env"].items():
+        env.setdefault(key, value)
+    for key, source in ci["secrets"].items():
+        if key not in env and source in env:
+            env[key] = env[source]
+    return env
 
 
 # ---------------------------------------------------------------- profile detection
@@ -222,7 +267,8 @@ def run_verb(verb, folders, base="origin/main"):
                 continue
             cmd = cmd.replace("{files}", " ".join(shlex.quote(f) for f in files))
         print(f"== {folder} [{profile}] {verb}: {cmd}", flush=True)
-        if sh(cmd, cwd=COMPONENTS / folder).returncode:
+        env = ci_env(folder) if verb == "verify" else None
+        if sh(cmd, cwd=COMPONENTS / folder, env=env).returncode:
             failed.append(folder)
     if failed:
         print(f"{verb} FAILED: {', '.join(failed)}")

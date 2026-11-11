@@ -10,3 +10,11 @@ apps:
   - id: keboola.wr-db-hive
     vendor: keboola
     publish: true
+
+# Test settings that `tools/component verify` passes to the tests, taken from the old repo's CI.
+# env: public values. secrets: the name a test reads -> the secret's name in the ci-<folder> environment.
+# Values already set in the environment win. Never put a secret value here.
+ci:
+  env:
+    AWS_ACCESS_KEY_ID: "AKIATDSWT5244OKFBS7I"
+    HIVE_VERSION: "2.3.6"
