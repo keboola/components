@@ -168,7 +168,7 @@ class FunctionalTest extends BaseFunctionalTest
         ]);
         // S3Loader creates the Storage table on every upload
         if ($storageApi->bucketExists('in.c-test-wr-db-redshift')) {
-            $storageApi->dropBucket('in.c-test-wr-db-redshift', ['force' => true]);
+            $storageApi->dropBucket('in.c-test-wr-db-redshift', ['force' => true, 'async' => true]);
         }
         $this->prepareDataFiles($config);
     }
