@@ -15,6 +15,7 @@ class TestConnection
             'port' => (string) getenv('SNOWFLAKE_DB_PORT'),
             'user' => (string) getenv('SNOWFLAKE_DB_USER'),
             'privateKey' => (string) getenv('SNOWFLAKE_DB_PRIVATE_KEY'),
+            'password' => '', // the adapter reads this key; the test user logs in with the key pair
             'database' => (string) getenv('SNOWFLAKE_DB_DATABASE'),
             'schema' => (string) getenv('SNOWFLAKE_DB_SCHEMA'),
             'warehouse' => (string) getenv('SNOWFLAKE_DB_WAREHOUSE'),
