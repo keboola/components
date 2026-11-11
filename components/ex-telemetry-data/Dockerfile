@@ -67,16 +67,19 @@ ADD https://sfc-repo.snowflakecomputing.com/snowsql/bootstrap/1.4/linux_x86_64/s
 ENV LANG en_US.UTF-8
 ENV LC_ALL=C.UTF-8
 
+# Snowflake's signing keys from Snowflake's repository; the keyservers are only a fallback (they fail often)
+ADD https://sfc-repo.snowflakecomputing.com/odbc/Snowkey-2A3149C82551A34A-gpg /tmp/snowflake-gpg-2A3149C82551A34A.asc
+ADD https://sfc-repo.snowflakecomputing.com/odbc/Snowkey-3C98F63C9292CE02-gpg /tmp/snowflake-gpg-3C98F63C9292CE02.asc
 RUN mkdir -p ~/.gnupg \
     && chmod 700 ~/.gnupg \
     && echo "disable-ipv6" >> ~/.gnupg/dirmngr.conf \
     && mkdir -p /etc/gnupg \
     && echo "allow-weak-digest-algos" >> /etc/gnupg/gpg.conf \
     && mkdir -p /usr/share/debsig/keyrings/$SNOWFLAKE_ODBC_GPG_FINGERPRINT \
-    && gpg --keyserver hkp://keyserver.ubuntu.com --keyserver-options timeout=30 \
-        --recv-keys $SNOWFLAKE_ODBC_GPG_FINGERPRINT \
-    && gpg --keyserver hkp://keyserver.ubuntu.com --keyserver-options timeout=30 \
-        --recv-keys $SNOWFLAKE_SNOWSQL_GPG_KEY_ID \
+    && { gpg --import /tmp/snowflake-gpg-3C98F63C9292CE02.asc \
+        || gpg --keyserver hkp://keyserver.ubuntu.com --keyserver-options timeout=30 --recv-keys $SNOWFLAKE_ODBC_GPG_FINGERPRINT; } \
+    && { gpg --import /tmp/snowflake-gpg-2A3149C82551A34A.asc \
+        || gpg --keyserver hkp://keyserver.ubuntu.com --keyserver-options timeout=30 --recv-keys $SNOWFLAKE_SNOWSQL_GPG_KEY_ID; } \
     && gpg --export $SNOWFLAKE_ODBC_GPG_FINGERPRINT > /usr/share/debsig/keyrings/$SNOWFLAKE_ODBC_GPG_FINGERPRINT/debsig.gpg \
     && debsig-verify /tmp/snowflake-odbc.deb \
     && gpg --verify /tmp/snowsql-linux_x86_64.bash.sig /usr/bin/snowsql-linux_x86_64.bash \
