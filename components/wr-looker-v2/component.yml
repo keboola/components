@@ -21,3 +21,6 @@ ci:
     SNOWFLAKE_BACKEND_CONFIG_ID: "01m6h56s5hcx83sacjxwse26d2"
   secrets:
     KBC_TOKEN: KBC_STORAGE_TOKEN
+  platform:
+    configs:
+      keboola.wr-looker-v2: "01m6h56s5hcx83sacjxwse26d2 01m6h56sw5d8vadj0n4zshsvx6"

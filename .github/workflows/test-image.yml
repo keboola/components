@@ -96,6 +96,9 @@ jobs:
           tag: ${{ env.TAG }}
           source_image: ${{ matrix.app }}
           push_latest: "false"
+      - name: Platform test configurations of this app
+        # component.yml `ci.platform` (host, config IDs per app) wins over the ci-<folder> environment variables
+        run: tools/release platform-tests "${{ matrix.folder }}" "$APP" >> "$GITHUB_ENV"
       - name: Run the platform test configurations
         if: env.KBC_TEST_PROJECT_CONFIGS != '' && env.KBC_STORAGE_TOKEN != ''
         uses: keboola/action-run-configs-parallel@671d17478bda6e777b0e4675f8179091751e1008

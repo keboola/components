@@ -10,3 +10,12 @@ apps:
   - id: keboola.ex-http
     vendor: keboola
     publish: true
+
+# Test settings that `tools/component verify` passes to the tests, taken from the old repo's CI.
+# env: public values. secrets: the name a test reads -> the secret's name in the ci-<folder> environment.
+# platform: test configurations that test-image runs with the new image (project of KBC_STORAGE_TOKEN).
+# Values already set in the environment win. Never put a secret value here.
+ci:
+  platform:
+    configs:
+      keboola.ex-http: "01m6h56qkpacps50a3gn22r4fj 01m6h56rcbgtnk8xzkqhsnnes2"

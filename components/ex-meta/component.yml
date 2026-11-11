@@ -16,3 +16,15 @@ apps:
   - id: keboola.ex-instagram-v2
     vendor: keboola
     publish: true
+
+# Test settings that `tools/component verify` passes to the tests, taken from the old repo's CI.
+# env: public values. secrets: the name a test reads -> the secret's name in the ci-<folder> environment.
+# platform: test configurations that test-image runs with the new image (project of KBC_STORAGE_TOKEN).
+# Values already set in the environment win. Never put a secret value here.
+ci:
+  platform:
+    host: "connection.us-east4.gcp.keboola.com"
+    configs:
+      keboola.ex-facebook-ads-v2: "01kcvn18nf0qvqg1k2fcn4fp07 01kcvnfaxd91fhxnbnct8pw1z4 01kcvng1qssj8y1xg1kaq6e659"
+      keboola.ex-facebook-pages: "01kcvn68g3rdjptrq41ptqmpc0 01kcvnnek849kfhkq54mssbfkc 01kcvnner2z8zf65wgfvmx3cvs"
+      keboola.ex-instagram-v2: "01kcvn8fv4gvth3p042jytt75e 01kcvnpfh00r9mv87c085gyg8v 01kcvnpftb09kh7m53gsz5a8tq"
