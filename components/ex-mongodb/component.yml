@@ -20,4 +20,4 @@ ci:
 # The functional tests need the MongoDB services up before composer ci runs (the old repo CI ran the
 # "wait" service first). MONGODB_VERSION defaults in docker-compose.yml.
 commands:
-  verify: "docker compose build --quiet && docker compose run --rm wait && docker compose run --rm app sh -c 'composer ci'"
+  verify: docker compose build --quiet && docker compose run --rm wait && docker compose run --rm app composer ci
