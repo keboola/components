@@ -10,9 +10,13 @@ apps:
   - id: keboola.ex-db-pgsql
     vendor: keboola
     publish: true
+    build:
+      target: base  # the old CI built each app from its own stage
   - id: keboola.ex-db-pgsql-disabled-pgsql-logs
     vendor: keboola
     publish: true
+    build:
+      target: disabled-pgsql-logs  # the old CI built each app from its own stage
 
 # Test settings that `tools/component verify` passes to the tests, taken from the old repo's CI.
 # env: public values. secrets: the name a test reads -> the secret's name in the ci-<folder> environment.

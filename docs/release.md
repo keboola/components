@@ -80,6 +80,33 @@ These files were generated during the migration; from now on they change only th
 - **Publish (on merge to `main`):** for each app with `publish: true` whose version rose (its own `version`, or the
   folder's): build, push the image with that semver tag, set it in the Dev Portal, sync `component_config/`.
 
+## Build inputs (`build:` in `component.yml`)
+
+test-image and publish build every app with `tools/release build <folder> <app>`. The workflows are the same for
+every folder; what is special about a folder's build lives in its `component.yml`:
+
+```yaml
+build:                      # every app of the folder
+  secrets:                  # build arg -> repository (or environment) variable or secret that holds the value
+    AWS_ACCESS_KEY_ID: DRIVERS_AWS_ACCESS_KEY_ID
+    AWS_SECRET_ACCESS_KEY: DRIVERS_AWS_SECRET_ACCESS_KEY
+  args:                     # build arg -> plain value
+    STACK: "prod"
+apps:
+  - id: keboola.ex-db-pgsql
+    build:
+      target: base          # an app's own build: wins over the folder's
+```
+
+- Only the names a folder declares reach its build; other secrets of the repository never do. A declared name that
+  is not set fails the build with its name, before Docker runs.
+- Without `target` Docker builds the Dockerfile's last stage.
+- A changed `build:` (or an app's `dockerfile`) builds new test images, although `component.yml` is otherwise
+  metadata.
+- Driver downloads: database components that fetch drivers from `s3://keboola-drivers` while building declare
+  the repository-level key (variable `DRIVERS_AWS_ACCESS_KEY_ID`, secret `DRIVERS_AWS_SECRET_ACCESS_KEY`, both
+  monorepos), as above.
+
 ## Credentials
 
 One GitHub environment per vendor, `release-keboola` and `release-kds-team`, each limited to `main`, with the same

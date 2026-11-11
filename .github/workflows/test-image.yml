@@ -81,7 +81,11 @@ jobs:
         if: env.DOCKERHUB_USER != ''
         run: docker login --username "$DOCKERHUB_USER" --password-stdin <<<"$DOCKERHUB_TOKEN"
       - name: Build
-        run: docker build -t "$APP:latest" -f "components/${{ matrix.folder }}/${{ matrix.dockerfile }}" "components/${{ matrix.folder }}"
+        env:
+          # build inputs come from the folder's component.yml `build:`; only the names it declares reach the build
+          VARS: ${{ toJSON(vars) }}
+          SECRETS: ${{ toJSON(secrets) }}
+        run: tools/release build "${{ matrix.folder }}" "$APP" --tag "$APP:latest"
       - name: Push ${{ needs.plan.outputs.tag }} to ECR
         uses: keboola/action-push-to-ecr@030b1c82e3c3e3581e858dee90d51f5bf007c0ae
         with:
