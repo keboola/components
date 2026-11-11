@@ -12,6 +12,8 @@ WORKDIR /code/
 COPY docker/php-prod.ini /usr/local/etc/php/php.ini
 COPY docker/composer-install.sh /tmp/composer-install.sh
 
+# php:7.4-cli is Debian 11 (bullseye), which is archived: its packages come only from archive.debian.org
+RUN sed -i -e 's|http://deb.debian.org|http://archive.debian.org|g' -e 's|http://security.debian.org|http://archive.debian.org|g' /etc/apt/sources.list
 RUN apt-get update && apt-get install -y \
         git \
         locales \
