@@ -3,7 +3,7 @@ ARG AWS_SECRET_ACCESS_KEY
 ARG AWS_ACCESS_KEY_ID
 ARG AWS_SESSION_TOKEN
 
-RUN aws s3 cp s3://keboola-drivers/db2-odbc/v11.5.4_linuxx64_dsdriver.tar.gz /tmp/dsdriver.tar.gz
+RUN aws s3 cp --region us-east-1 s3://keboola-drivers/db2-odbc/v11.5.4_linuxx64_dsdriver.tar.gz /tmp/dsdriver.tar.gz
 
 # Note 2023-02-03:
 # The ODBC driver doesn't work properly with PHP >= 8.2.
