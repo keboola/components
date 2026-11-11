@@ -9,16 +9,19 @@ release: image
 apps:
   - id: keboola.wr-pgvector-embeddings
     vendor: keboola
-    publish: true
+    publish: false
+    liveTag: "0.0.15"  # held: the folder is ahead of this live tag (code that never ran in production); review, then publish: true
     dockerfile: components/wr-pgvector-embeddings/Dockerfile
     config: components/wr-pgvector-embeddings/component_config
   - id: keboola.wr-pinecone-embeddings
     vendor: keboola
-    publish: true
+    publish: false
+    liveTag: "0.0.7"  # held: the folder is ahead of this live tag (code that never ran in production); review, then publish: true
     dockerfile: components/wr-pinecone-embeddings/Dockerfile
     config: components/wr-pinecone-embeddings/component_config
   - id: keboola.wr-qdrant-embeddings
     vendor: keboola
-    publish: true
+    publish: false
+    liveTag: "0.0.13"  # held: the folder is ahead of this live tag (code that never ran in production); review, then publish: true
     dockerfile: components/wr-qdrant-embeddings/Dockerfile
     config: components/wr-qdrant-embeddings/component_config
