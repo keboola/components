@@ -8,6 +8,7 @@
                                                             higher than the live tag
     tools/release properties <folder> <app-id>              component_config/ files a publish syncs (TSV)
     tools/release live-tag <vendor> <app-id>                the app's live tag in the Developer Portal
+    tools/release build <folder> <app> --tag T [--dry-run] docker build with the folder's and app's build: inputs
     tools/release ci-plan --base SHA [--head SHA]           folders the root CI verifies (JSON)
     tools/release image-plan --base SHA [--head SHA]        apps that get a test image: every published app of
                                                             a folder with more than metadata changed (JSON)
@@ -78,7 +79,7 @@ def semver(tag):
 def parse_component_yml(text):
     """version, release and apps[] (id, vendor, publish, dockerfile, config) of one component.yml."""
     data = {"version": "", "release": "", "apps": []}
-    section, app = None, None
+    section, app, app_indent = None, None, 0
     for raw in text.splitlines():
         line = raw.split(" #", 1)[0].rstrip() if not raw.lstrip().startswith("#") else ""
         if not line:
@@ -92,10 +93,14 @@ def parse_component_yml(text):
         if section != "apps":
             continue
         stripped = line.strip()
+        indent = len(line) - len(line.lstrip())
         if stripped.startswith("- "):
             app = {}
             data["apps"].append(app)
             stripped = stripped[2:]
+            app_indent = indent + 2
+        elif app is not None and indent > app_indent:
+            continue  # a nested map of the app (build:), read by yml_tree
         key, _, value = stripped.partition(":")
         if app is not None and value.strip():
             app[key.strip()] = value.strip().strip('"').strip("'")
@@ -124,6 +129,101 @@ def component(folder, text=None):
         app["config"] = app.get("config", "component_config" if single else "")
         app["imageFrom"] = app.get("imageFrom", "")
     return data
+
+
+def yml_tree(text):
+    """Nested maps and lists of maps of a component.yml, enough for `build:` (no PyYAML on the runners' python)."""
+    root = {}
+    stack = [(-1, root)]  # (indent, container)
+    for raw in text.splitlines():
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            continue
+        indent = len(raw) - len(raw.lstrip())
+        line = raw.strip()
+        while stack and indent <= stack[-1][0] and not (line.startswith("- ") and isinstance(stack[-1][1], list)
+                                                       and indent == stack[-1][0]):
+            stack.pop()
+        parent = stack[-1][1]
+        if line.startswith("- "):
+            if not isinstance(parent, list):
+                continue
+            item = {}
+            parent.append(item)
+            stack.append((indent, parent))  # the list itself stays open at this indent
+            stack.append((indent + 1, item))
+            line = line[2:]
+            indent += 2
+            parent = item
+        key, _, value = line.partition(":")
+        key, value = key.strip(), value.strip()
+        if value and value[:1] in "\"'":
+            end = value.find(value[0], 1)
+            value = value[1:end] if end > 0 else value[1:]
+        elif value:
+            value = value.split(" #", 1)[0].strip()
+        if not isinstance(parent, dict):
+            continue
+        if value:
+            parent[key] = value
+        else:
+            child = [] if key == "apps" else {}
+            parent[key] = child
+            stack.append((indent, child))
+    return root
+
+
+def build_settings(folder, app_id):
+    """The folder's `build:` merged with the app's own `build:` (the app wins): target, args (plain values) and
+    secrets (build arg -> repository or environment variable or secret that holds the value)."""
+    tree = yml_tree((COMPONENTS / folder / "component.yml").read_text())
+    merged = {"target": "", "args": {}, "secrets": {}}
+    app = next((a for a in tree.get("apps", []) if a.get("id") == app_id), None)
+    for build in (tree.get("build") or {}, (app or {}).get("build") or {}):
+        if not isinstance(build, dict):
+            continue
+        merged["target"] = build.get("target", merged["target"])
+        for key in ("args", "secrets"):
+            if isinstance(build.get(key), dict):
+                merged[key].update(build[key])
+    return merged
+
+
+def cmd_build(args):
+    """docker build of one app with the inputs its component.yml declares. Values of `build.secrets` come from the
+    JSON in VARS and SECRETS (the workflow's toJSON(vars) and toJSON(secrets)); only declared names reach the build."""
+    comp = component(args.folder)
+    app = next((a for a in comp["apps"] if a["id"] == args.app), None)
+    if app is None:
+        die(f"{args.folder}: no app {args.app} in component.yml")
+    settings = build_settings(args.folder, args.app)
+    known = {}
+    for name in ("VARS", "SECRETS"):
+        try:
+            known.update(json.loads(os.environ.get(name) or "{}"))
+        except json.JSONDecodeError:
+            die(f"{name} is not JSON")
+    env = dict(os.environ)
+    flags = []
+    for arg, value in settings["args"].items():
+        env[arg] = value
+        flags += ["--build-arg", arg]
+    missing = []
+    for arg, source in settings["secrets"].items():
+        if source not in known:
+            missing.append(source)
+            continue
+        env[arg] = known[source]
+        flags += ["--build-arg", arg]
+    if missing:
+        die(f"{args.folder}: build secrets not set in this repository or environment: {', '.join(missing)}")
+    if settings["target"]:
+        flags += ["--target", settings["target"]]
+    context = COMPONENTS / args.folder
+    cmd = ["docker", "build", *flags, "-t", args.tag, "-f", str(context / app["dockerfile"]), str(context)]
+    print("build:", " ".join(cmd[:2] + flags), flush=True)  # names only: values stay in the environment
+    if args.dry_run:
+        return 0
+    return subprocess.run(cmd, env=env).returncode
 
 
 def image_source(comp, app):
@@ -342,10 +442,27 @@ def cmd_ci_plan(args):
     return 0
 
 
+def build_inputs(ref, folder):
+    """The folder's and its apps' `build:` at a git ref, to see whether a change needs a new test image."""
+    res = subprocess.run(["git", "-C", str(ROOT), "show", f"{ref}:components/{folder}/component.yml"],
+                         capture_output=True, text=True)
+    if res.returncode:
+        return None
+    tree = yml_tree(res.stdout)
+    return [tree.get("build")] + [(a.get("id"), a.get("build"), a.get("dockerfile")) for a in tree.get("apps", [])]
+
+
+def build_changed(base, head):
+    """Folders whose build inputs (`build:`, an app's dockerfile) changed in component.yml."""
+    return sorted(f for f, files in changed_by_folder(base, head).items()
+                  if "component.yml" in files and build_inputs(base, f) != build_inputs(head, f))
+
+
 def cmd_image_plan(args):
-    """Apps the test-image workflow builds and pushes: every published image app of a folder with code changes."""
+    """Apps the test-image workflow builds and pushes: every published image app of a folder with code changes or
+    changed build inputs."""
     matrix = []
-    for folder in code_changed(args.base, args.head):
+    for folder in sorted(set(code_changed(args.base, args.head)) | set(build_changed(args.base, args.head))):
         comp = component(folder)
         if comp["release"] != "image":
             continue
@@ -460,6 +577,11 @@ def main():
     p = sub.add_parser("live-tag")
     p.add_argument("vendor")
     p.add_argument("app")
+    p = sub.add_parser("build")
+    p.add_argument("folder")
+    p.add_argument("app")
+    p.add_argument("--tag", required=True)
+    p.add_argument("--dry-run", action="store_true")
     for name in ("ci-plan", "image-plan", "ci-check"):
         p = sub.add_parser(name)
         p.add_argument("--base", required=True)
@@ -467,7 +589,7 @@ def main():
     args = parser.parse_args()
     handler = {"publish-plan": cmd_publish_plan, "publish-check": cmd_publish_check, "properties": cmd_properties,
                "live-tag": cmd_live_tag, "ci-plan": cmd_ci_plan, "image-plan": cmd_image_plan,
-               "ci-check": cmd_ci_check}[args.cmd]
+               "ci-check": cmd_ci_check, "build": cmd_build}[args.cmd]
     sys.exit(handler(args))
 
 
