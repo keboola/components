@@ -151,7 +151,7 @@ workflows `monorepo-ci.yml`, `monorepo-test-image.yml` and `monorepo-publish.yml
 [keboola/component-ci](https://github.com/keboola/component-ci) (next to the old repos' `component-pipeline.yml`,
 which is a separate thing); the steps they share are composite actions in its `actions/monorepo/`. The private
 monorepo calls the same files with `kit-path: public`, so a CI change is one PR there and reaches both repos on merge
-(callers use `@master`, as `public/` follows this repo's `main`).
+(callers use `@master`, decided 2026-11-12, no tag or SHA pin, as `public/` follows this repo's `main`).
 
 - `ci-ok` stays a job in the caller (`needs: ci`); a job of a called workflow reports as `ci / <job>`, so the
   required check of the merge-queue ruleset keeps its name.
