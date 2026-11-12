@@ -35,10 +35,14 @@ the value. How strict it is depends on the file:
 - **Data files outside `tests/`** (json, yaml, env, ...): every key or header value that is not a placeholder is a
   finding, the same rule as the cassette check.
 - **Source code anywhere and test data** (py, php, js, md, ..., and any other file under `tests/`): only a value that
-  looks real. A value that is shorter than 12 characters, made of words and numbers (`password=password`,
-  `secret-1`), a placeholder (`XXXXX-TOKEN`, `<token>`), names a dummy (`fake`, `example`, `mock`, ...), points at a
-  local or reserved host (`mongomock://localhost`) or is base64 of such text is a test dummy, not a secret.
-- **Everywhere:** a PEM private key with a body, a JWT and the literal `#` values of the folder's `data/config.json`.
+  looks real. A value that is shorter than 12 characters, made of words and short numbers (`password=password`,
+  `secret-1`, `clientId`), a placeholder (`XXXXX-TOKEN`, `<token>`), names a dummy (`fake`, `example`, `mock`, ...),
+  points at a local or reserved host (`mongomock://localhost`) or is base64 of such text is a test dummy, not a
+  secret. In a URI only the password is judged; a Basic credential's password counts unless it is short, a
+  placeholder or names itself (`clientSecret`). Code is also checked for quoted assignments (`password = "..."`,
+  `'api_key' => '...'`).
+- **Everywhere:** a PEM or PGP private key with a body, a JWT and the literal `#` values of the folder's
+  `data/config.json`.
 
 A real-looking value is a finding even in a test: generate test keys at run time instead of committing them. The
 cassette check keeps the strict rule for cassettes, expected outputs and functional test input configs. A false

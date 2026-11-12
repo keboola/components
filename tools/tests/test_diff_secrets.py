@@ -34,6 +34,10 @@ REAL_PASSWORD = "Xq7" + rand(9) + "!z"
 SYMBOL_PASSWORD = "".join(rand(2) + "7" + "!@#$%"[i] for i in range(5))  # only short parts between symbols
 PEM_BODY = "\\n".join(rand(64, string.ascii_letters + string.digits + "+/") for _ in range(3))
 REAL_PEM = "-----BEGIN RSA " + "PRIVATE KEY-----\\n" + PEM_BODY + "\\n-----END RSA " + "PRIVATE KEY-----"
+NARROW_BODY = "\\n".join(rand(32, string.ascii_letters + string.digits + "+/") for _ in range(3))
+PGP_KEY = "-----BEGIN PGP " + "PRIVATE KEY BLOCK-----\\n" + NARROW_BODY
+NARROW_PEM = "-----BEGIN " + "PRIVATE KEY-----\\n" + NARROW_BODY
+LETTERS_TOKEN = "aQ" + rand(28, string.ascii_letters)
 
 TEST_PY = "components/ex-foo/tests/test_component.py"
 TEST_JSON = "components/ex-foo/tests/setup/configs.json"
@@ -123,6 +127,10 @@ class TestRealLookingValuesAreFlagged(unittest.TestCase):
             (f'"#password": "{REAL_PASSWORD}",', "secret-key"),
             (f'"#password": "{SYMBOL_PASSWORD}",', "secret-key"),
             (f'"#private_key": "{REAL_PEM}",', "private-key"),
+            (f'"private_key": "{PGP_KEY}",', "private-key"),
+            (f'"private_key": "{NARROW_PEM}",', "private-key"),
+            (f'"#api_token": "{LETTERS_TOKEN}",', "secret-key"),
+            (f'"#uri": "postgres://admin:{REAL_PASSWORD}@db.example.com/app",', "secret-key"),
         ]
 
     def test_in_test_source(self):
@@ -145,12 +153,28 @@ class TestRealLookingValuesAreFlagged(unittest.TestCase):
     def test_base64_of_a_real_credential(self):
         import base64
 
-        encoded = base64.b64encode(f"svc-user:{REAL_PASSWORD}".encode()).decode()
-        self.assertIn("auth-header", scan(TEST_PY, f'"Authorization": "Basic {encoded}"'))
+        for password in [REAL_PASSWORD, "correcthorsebatterystaple"]:
+            encoded = base64.b64encode(f"svc-user:{password}".encode()).decode()
+            with self.subTest(password=password):
+                self.assertIn("auth-header", scan(TEST_PY, f'"Authorization": "Basic {encoded}"'))
+
+    def test_quoted_assignment_in_code(self):
+        for line in [f'Client(token="{REAL_TOKEN}")', f"password = '{REAL_TOKEN}'", f"API_KEY = '{REAL_TOKEN}'",
+                     f"'password' => '{REAL_TOKEN}',", f"$cfg['api_key'] = '{REAL_TOKEN}';"]:
+            with self.subTest(line=line):
+                self.assertIn("secret-key", scan(TEST_PY, line))
+
+    def test_pgp_key_in_a_recording(self):
+        found = [c for _, c in cc.scan_text(f'{{"private_key": "{PGP_KEY}"}}')]
+        self.assertIn("private-key", found)
+        self.assertIn("secret-key", found)  # the armor line of a key value is not a placeholder
 
 
 class TestStrictDataFiles(unittest.TestCase):
     """Data files outside tests/ keep the cassette check's rule: any unredacted value."""
+
+    def test_armor_line_in_a_config_is_flagged(self):
+        self.assertEqual(scan(CONFIG_JSON, '"#private_key": "-----BEGIN PRIVATE KEY-----\\nabc",'), ["secret-key"])
 
     def test_short_password_in_a_config_is_flagged(self):
         self.assertEqual(scan(CONFIG_JSON, '"#password": "winstrom",'), ["secret-key"])
@@ -183,7 +207,8 @@ class TestWordShapes(unittest.TestCase):
                 self.assertTrue(ds.is_word(part))
 
     def test_random_parts_are_not(self):
-        for part in [rand(16), "aB" + rand(10) + "9z", "kGwQpZxRbTnM"]:
+        for part in [rand(16), "aB" + rand(10) + "9z", "kGwQpZxRbTnM", LETTERS_TOKEN, rand(30, string.ascii_lowercase),
+                     rand(20, string.digits)]:
             with self.subTest(part=part):
                 self.assertFalse(ds.is_word(part))
 
@@ -193,13 +218,14 @@ class TestRedactionRules(unittest.TestCase):
 
     def test_redacted(self):
         for value in ["mongomock://localhost", "https://api.example.com/v1", "redis://cache.test:6379/0",
-                      "XXXXX-TOKEN", "***_secret", "-----BEGIN PRIVATE KEY-----"]:
+                      "XXXXX-TOKEN", "***_secret"]:
             with self.subTest(value=value):
                 self.assertTrue(cc.is_redacted(value))
 
     def test_not_redacted(self):
         for value in ["mongodb://user:pw@localhost", "https://api.example.com/v1?token=abc", "https://real.host/x",
-                      "XXXXX-" + REAL_TOKEN, "x" + REAL_TOKEN]:
+                      "XXXXX-" + REAL_TOKEN, "x" + REAL_TOKEN, "-----BEGIN PRIVATE KEY-----",
+                      f"https://{REAL_TOKEN}@localhost/", f"https://hooks.example.com/services/{REAL_TOKEN}"]:
             with self.subTest(value=value):
                 self.assertFalse(cc.is_redacted(value))
 
@@ -208,7 +234,7 @@ class TestRunOnABranch(unittest.TestCase):
     """End to end: `run` scans only the lines a branch adds, through git."""
 
     def git(self, root, *args):
-        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args], cwd=root, check=True,
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", *args], cwd=root, check=True,
                        capture_output=True)
 
     def test_run(self):

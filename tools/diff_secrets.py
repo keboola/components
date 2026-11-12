@@ -11,15 +11,16 @@ cassette check's job. Exit 0 clean, 1 findings, 2 error.
 How strict a value is judged depends on the file:
 - data files (json, yaml, env, ...) outside tests/: the cassette check's rule, every value that is not a placeholder;
 - source code anywhere (py, php, js, md, ...) and test data (any other file under tests/): only a value that looks
-  real (`looks_real`). `password=password`, `subTest(token=token)`, `"#password": "x"`, `"ghp_x"`,
-  `fake-client-secret-0000` or base64 of `fakekey...` are test dummies or code, not secrets; a 40-character random
-  token or a PEM key with a body is flagged wherever it is.
+  real (`looks_real`), also in quoted assignments (`password = "..."`, `'api_key' => '...'`). `password=password`,
+  `subTest(token=token)`, `"#password": "x"`, `"ghp_x"`, `fake-client-secret-0000` or base64 of `fakekey...` are test
+  dummies or code, not secrets; a 40-character random token or a PEM key with a body is flagged wherever it is.
 The cassette check still applies the strict rule to cassettes, expected outputs and functional test input configs.
 """
 
 import base64
 import binascii
 import bisect
+import itertools
 import re
 import subprocess
 import sys
@@ -36,8 +37,16 @@ CODE_SUFFIXES = {
 MIN_REAL = 12  # a shorter value in code or a test fixture is a dummy: real keys and tokens are longer
 DUMMY_RX = re.compile(r"fake|dummy|example|sample|placeholder|redacted|changeme|notreal|mock|bogus|invalid", re.I)
 WORD_RX = re.compile(r"^([A-Za-z]+)\d{0,3}$")
+HUMP_RX = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+")
 B64_RUN_RX = re.compile(r"[A-Za-z0-9+/_-]{12,}={0,2}")
 JWT_HEADER = re.compile(r'^\{\s*"(?:alg|typ|kid)"')
+URI_PASSWORD_RX = re.compile(r"^[a-z][a-z0-9+.-]*://[^:@/\s]*:(?P<pw>[^@/\s]+)@", re.I)
+CREDENTIAL_RX = re.compile(r"^(?P<user>[^:\s]{1,64}):(?P<pw>\S+)$")  # user:password, as inside Basic auth
+CREDENTIAL_WORD_RX = re.compile(r"pass|pwd|secret|token|key|test", re.I)
+# a quoted value assigned in code: password = "...", 'api_key' => '...', $cfg['token'] = '...', token: '...'
+ASSIGN_RX = re.compile(
+    rf"(?P<k>{cc.KEY_NAMES}|{cc.HASH_KEY})[\"'\]]*[ \t]*(?:=>|:=|=|:)[ \t]*[rbuf]{{0,2}}([\"'])(?P<v>[^\"'\n]+)\2", re.I
+)
 HUNK_RX = re.compile(r"^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 
@@ -91,12 +100,18 @@ def looks_real(value, depth=0):
 
 def _token_looks_real(value, depth):
     value = value.strip("\"'`\\").rstrip(",;.)]}")
+    uri = URI_PASSWORD_RX.match(value)
+    if uri:  # judge the password, not the host: db.example.com does not make a real password a dummy
+        value = uri["pw"]
     if len(value) < MIN_REAL or cc.is_redacted(value) or DUMMY_RX.search(value):
         return False
 
     def drop_encoded_dummy(m):
         text = decoded_text(m[0])
-        dummy = text is not None and (JWT_HEADER.match(text) or (depth < 1 and not looks_real(text, depth + 1)))
+        if text is None or JWT_HEADER.match(text):
+            return m[0] if text is None else " "
+        cred = CREDENTIAL_RX.match(text)
+        dummy = not credential_looks_real(cred) if cred else depth < 1 and not looks_real(text, depth + 1)
         return " " if dummy else m[0]
 
     parts = [p for p in re.split(r"[^A-Za-z0-9]+", B64_RUN_RX.sub(drop_encoded_dummy, value)) if p]
@@ -106,19 +121,38 @@ def _token_looks_real(value, depth):
     return mixed or any(not is_word(p) for p in parts if len(p) >= 4)
 
 
+def credential_looks_real(cred):
+    """user:password (decoded Basic auth): a passphrase of plain words is still a password, so no word rule here."""
+    pw = cred["pw"]
+    if len(pw) < 8 or pw == cred["user"] or cc.is_redacted(pw) or DUMMY_RX.search(pw):
+        return False
+    return not CREDENTIAL_WORD_RX.search(pw)
+
+
+def code_findings(text):
+    """(offset, "secret-key") for a real-looking quoted value assigned to a secret name, which the cassette check's
+    JSON, YAML and query patterns miss in code (`password = "..."`, `'api_key' => '...'`)."""
+    if not any(k in text.lower() for k in ("token", "secret", "password", "passwd", "key", "signature", "#")):
+        return
+    for m in ASSIGN_RX.finditer(text):
+        if looks_real(m["v"]):
+            yield m.start("v"), "secret-key"
+
+
 def is_word(part):
-    """A name, not a key: a number, or one case of letters or CamelCase (clientId, GraphQL, TSecretValue), with up
-    to 3 digits after it. Random keys mix digits in, or switch case every letter or two."""
+    """A name, not a key: a short number, or letters with up to 3 digits after them in one case (up to 24 letters)
+    or CamelCase (clientId, GraphQL, TSecretValue, HTTPServer). Random keys mix digits in, or switch case so often
+    that a hump inside the part is shorter than 3 letters."""
     if part.isdigit():
-        return True
+        return len(part) < 16 or len(set(part)) <= 2
     m = WORD_RX.match(part)
     if not m:
         return False
     letters = m[1]
     if letters.islower() or letters.isupper():
-        return True
-    lower = re.findall(r"[a-z]+", letters)  # CamelCase words keep most lower-case letters in runs of 3 or more
-    return sum(len(r) for r in lower if len(r) >= 3) >= 0.5 * sum(len(r) for r in lower)
+        return len(letters) <= 24
+    humps = HUMP_RX.findall(letters)
+    return all(len(h) >= 3 for h in humps[1:-1])
 
 
 def is_fixture_dummy(value):
@@ -208,7 +242,10 @@ def scan_blocks(root, blocks, folders=(), scanned=None):
         redacted = cc.is_redacted if is_strict_file(path) else is_fixture_dummy
         text = "\n".join(lines)
         newlines = [m.start() for m in re.finditer("\n", text)]
-        for offset, category in cc.scan_text(text, local.get(folder, ()), redacted):
+        found = cc.scan_text(text, local.get(folder, ()), redacted)
+        if redacted is is_fixture_dummy:
+            found = itertools.chain(found, code_findings(text))
+        for offset, category in found:
             line = first + bisect.bisect_left(newlines, offset)
             if category not in CATEGORIES or cc.is_allowed(path, category, allowed) or (path, line, category) in seen:
                 continue

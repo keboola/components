@@ -7,15 +7,15 @@ Categories (output is `<path>:<line>: <category>`, the matched text is never pri
   auth-header   Authorization, Cookie, Set-Cookie, API-key header with a value that is not redacted
   secret-key    access, refresh or id token, client secret, password, API key or signature with a real value
                 (JSON body, query string)
-  private-key   a PEM private key block with a body (an armor line alone, as in an error message, is not a key)
+  private-key   a PEM or PGP private key block with a body (an armor line alone, as in an error message, is not)
   jwt           a JWT-shaped string
   email         an email address outside the reserved example domains
   local-secret  the literal value of a `#` key from the folder's data/config.json or secrets.json (compared only)
 
 A value counts as redacted when it is empty, only mask characters, or a whole-value placeholder (REDACTED, ***, <token>,
 {{token}}, ${{ secrets.X }}, dummy, PLACEHOLDER_SECRET, your_api_key, ...), mask characters plus placeholder words
-(XXXXX-TOKEN), a PEM armor line alone, or a URI of a local or reserved host without a password (mongomock://localhost,
-https://api.example.com/v1); a placeholder word inside a longer value does not count. Accepted exceptions: tools/cassettes.allow, one `<path-glob> <category>` per line (fnmatch on
+(XXXXX-TOKEN), or a URI of a local or reserved host without user info or a token-like path segment
+(mongomock://localhost, https://api.example.com/v1); a placeholder word inside a longer value does not count. Accepted exceptions: tools/cassettes.allow, one `<path-glob> <category>` per line (fnmatch on
 the repo-relative path, category `*` allows all). Never put pattern text or values in it.
 """
 
@@ -43,13 +43,12 @@ WORDLIKE = re.compile(
     r"[_-]?\d{0,3}$"
 )
 MASK_PART = re.compile(r"^[*xX#]+$")
-PEM_ARMOR = re.compile(r"^-----(?:BEGIN|END) [A-Z0-9 ]+-----$")
 RESERVED_HOST = (
     r"(?:localhost|127\.0\.0\.1|\[::1\]|(?:[\w-]+\.)*(?:example|test|invalid|localhost)"
     r"|(?:[\w-]+\.)*example\.(?:com|org|net))"
 )
-# scheme://[user@]reserved-host[:port][/path]: no password, no query string
-LOCAL_URI = re.compile(rf"^[a-z][a-z0-9+.-]*://(?:[^:@/\s]+@)?{RESERVED_HOST}(?::\d+)?(?:/[^\s?#]*)?$", re.I)
+# scheme://reserved-host[:port][/path]: no user info, no query string (path segments: see is_local_uri)
+LOCAL_URI = re.compile(rf"^[a-z][a-z0-9+.-]*://{RESERVED_HOST}(?::\d+)?(?P<path>/[^\s?#@]*)?$", re.I)
 SCHEME = re.compile(r"^(?:bearer|basic|token|apikey|digest|oauth|sso-key)\s+", re.I)
 COOKIE_ATTRS = {"path", "domain", "expires", "max-age", "samesite", "secure", "httponly", "version", "priority"}
 
@@ -75,7 +74,7 @@ KEY_YAML_RX = re.compile(
 )
 KEY_QUERY_RX = re.compile(rf"(?<![\w-])(?P<k>{KEY_NAMES})=(?P<v>[^&\"'\s\\;]*)", re.I)
 # the armor line, optional headers (Proc-Type, DEK-Info), then base64 body (also with escaped newlines)
-PEM_RX = re.compile(r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----(?:(?!-----END)[\s\S]){0,300}?[A-Za-z0-9+/]{40}")
+PEM_RX = re.compile(r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----(?:(?!-----END)[\s\S]){0,300}?[A-Za-z0-9+/]{24}")
 JWT_RX = re.compile(r"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*")
 EMAIL_RX = re.compile(r"(?<![\w.%+-])[\w.%+-]+@(?P<domain>[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})")
 RESERVED_TLDS = {"test", "example", "invalid", "localhost"}
@@ -97,10 +96,18 @@ def is_redacted(value):
     return bool(
         PLACEHOLDER.match(value)
         or WORDLIKE.match(value)
-        or PEM_ARMOR.match(value)
-        or LOCAL_URI.match(value)
+        or is_local_uri(value)
         or is_masked_word(value)
     )
+
+
+def is_local_uri(value):
+    """A URI of a local or reserved host (mongomock://localhost) whose path holds no token-like segment."""
+    m = LOCAL_URI.match(value)
+    if not m:
+        return False
+    segments = (m["path"] or "").split("/")
+    return not any(len(s) >= 16 and re.search(r"\d", s) and re.search(r"[A-Za-z]", s) for s in segments)
 
 
 def is_masked_word(value):
