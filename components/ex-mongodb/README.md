@@ -33,6 +33,13 @@ The configuration `config.json` contains following properties in `parameters` ke
             - `keys` - object (optional): SSH keys.
                 - `public` - string (optional): Public SSH key.
                 - `#private` - string (optional): Private SSH key.
+    - `ssl` - object (optional): Settings for TLS/SSL connection.
+        - `enabled` - bool (optional): Enables TLS/SSL connection.
+        - `ca` - string (optional): Certificate of the certificate authority (PEM).
+        - `cert` - string (optional): Client certificate (PEM). Used only together with `#key`.
+        - `#key` - string (optional): Private key of the client certificate (PEM). Used only together with `cert`.
+        - `cipher` - string (optional): Accepted for backward compatibility, currently not used.
+        - `verifyServerCert` - bool (optional): Accepted for backward compatibility (default `true`), currently not used.
 - `quiet` - boolean (optional): Default `false`, pass `--quiet` to `mongoexport` command to hide logs. It should help with `Failed: EOF` problem, [read more](https://stackoverflow.com/a/39122219).
 - `exports` - object[] (required): [Exports configuration](https://help.keboola.com/components/extractors/database/mongodb/#configure-exports).
     - `enabled` - boolean (optional): Default `true`.
@@ -44,6 +51,15 @@ The configuration `config.json` contains following properties in `parameters` ke
         - Must be specified in a [strict format](https://help.keboola.com/components/extractors/database/mongodb/#strict-format).
     - `incremental` - boolean (optional): Enables [Incremental Loading](https://help.keboola.com/storage/tables/#incremental-loading). Default `false`.
     - `incrementalFetchingColumn` - string (optional): Name of column for [Incremental Fetching](https://help.keboola.com/components/extractors/database/#incremental-fetching)
+    - `incrementalFetchingLookback` - string or number (optional): How far to look back before the stored last fetched value on the next incremental fetch, so documents that became visible only after the previous run (write/replication lag, timestamp order differs from insert order) are not skipped.
+        - Date column (`ISODate` state): a duration, a number with a unit of `seconds`, `minutes`, `hours`, `days` or `weeks`, e.g. `"300 seconds"`, `"5 minutes"`, `"2 days"`, `"1 hour 30 minutes"`.
+        - Numeric column (integer, double or `Decimal128` state): a number, e.g. `100` or `"0.5"`. Decimal values are subtracted exactly.
+        - The value is always subtracted from the stored value: a sign or a trailing `ago` is ignored, so `"5 minutes"`, `"-5 minutes"` and `"5 minutes ago"` mean the same.
+        - Other column types (e.g. `ObjectId`), a number for a date column or a duration for a numeric column fail with a user error. The first run (no state yet) fetches everything and ignores the lookback.
+        - The saved state stays the real maximum value, so the next run starts from it again.
+        - Requires `incrementalFetchingColumn`. Cannot be combined with `limit`: with a `limit` the saved state is the last exported document, so a lookback would move the state backwards and the export would never reach newer documents.
+        - The lookback re-reads overlapping documents on purpose. It pays off with `incremental: true` and a primary key in the `mapping`, where the re-read documents are updated in Storage. With a full load it only widens the exported slice. With `incremental: true` and no primary key, the re-read documents are appended as duplicates.
+        - It replaces `incrementalFetchingOverlap` (seconds) of an unreleased version; a configuration with `incrementalFetchingOverlap` fails with an error that asks to rename it.
     - `sort`- string (optional):
         - JSON string specifying the order of documents in exported data.
         - Must be specified in a [strict format](https://help.keboola.com/components/extractors/database/mongodb/#strict-format).

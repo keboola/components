@@ -1,0 +1,1 @@
+"incrementalFetchingOverlap" was renamed to "incrementalFetchingLookback", which takes a duration, e.g. "300 seconds" or "5 minutes".

@@ -14,6 +14,13 @@ class ConfigRowDefinition extends BaseConfigDefinition
     {
         $parametersNode = parent::getParametersDefinition();
 
+        $parametersNode->beforeNormalization()
+            ->ifTrue(fn($v): bool => is_array($v) && array_key_exists('incrementalFetchingOverlap', $v))
+            ->then(function (): never {
+                throw new InvalidConfigurationException(ExportOptions::RENAMED_OVERLAP_MESSAGE);
+            })
+        ->end();
+
         $parametersNode->validate()->always(function (array $v) {
             if (isset($v['query'], $v['incrementalFetchingColumn']) && $v['query'] !== '') {
                 throw new InvalidConfigurationException(
@@ -24,6 +31,7 @@ class ConfigRowDefinition extends BaseConfigDefinition
                 $message = 'Both incremental fetching and sort cannot be set together.';
                 throw new InvalidConfigurationException($message);
             }
+            ExportOptions::validateIncrementalFetchingLookback($v);
 
             // Normalize incrementalFetchingColumn:
             // In mapping are dates exported as "PARENT.FIELD.$date",
@@ -56,6 +64,7 @@ class ConfigRowDefinition extends BaseConfigDefinition
                 ->end()
                 ->scalarNode('query')->end()
                 ->scalarNode('incrementalFetchingColumn')->end()
+                ->scalarNode('incrementalFetchingLookback')->end()
                 ->scalarNode('sort')->end()
                 ->scalarNode('limit')->end()
                 ->enumNode('mode')

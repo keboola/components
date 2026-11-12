@@ -69,6 +69,54 @@ class ConfigRowDefinitionTest extends TestCase
      */
     public function validOldConfigsData(): Generator
     {
+        yield 'incremental fetching lookback as duration' => [
+            'configData' => [
+                'parameters' => [
+                    'db' => [
+                        'host' => '127.0.0.1',
+                        'database' => 'test',
+                        'user' => 'user',
+                        'password' => 'password',
+                    ],
+                    'exports' => [
+                        [
+                            'name' => 'bronx-bakeries',
+                            'id' => 123,
+                            'collection' => 'restaurants',
+                            'incremental' => true,
+                            'incrementalFetchingColumn' => 'someColumn',
+                            'incrementalFetchingLookback' => '5 minutes',
+                            'mapping' => ['_id' => null],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        yield 'incremental fetching lookback as numeric string' => [
+            'configData' => [
+                'parameters' => [
+                    'db' => [
+                        'host' => '127.0.0.1',
+                        'database' => 'test',
+                        'user' => 'user',
+                        'password' => 'password',
+                    ],
+                    'exports' => [
+                        [
+                            'name' => 'bronx-bakeries',
+                            'id' => 123,
+                            'collection' => 'restaurants',
+                            'incremental' => true,
+                            'incrementalFetchingColumn' => 'someColumn',
+                            'incrementalFetchingLookback' => '300',
+                            'mapping' => ['_id' => null],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
         yield 'valid config' => [
             'configData' => [
                 'parameters' =>
@@ -228,6 +276,58 @@ class ConfigRowDefinitionTest extends TestCase
      */
     public function invalidOldConfigsData(): Generator
     {
+        yield 'invalid incremental fetching lookback boolean' => [
+            'configData' => [
+                'parameters' => [
+                    'db' => [
+                        'host' => '127.0.0.1',
+                        'database' => 'test',
+                        'user' => 'user',
+                        'password' => 'password',
+                    ],
+                    'exports' => [
+                        [
+                            'name' => 'bronx-bakeries',
+                            'id' => 123,
+                            'collection' => 'restaurants',
+                            'incremental' => true,
+                            'incrementalFetchingColumn' => 'someColumn',
+                            'incrementalFetchingLookback' => true,
+                            'mapping' => ['_id' => null],
+                        ],
+                    ],
+                ],
+            ],
+            'expectedError' => 'The "incrementalFetchingLookback" must be a duration, e.g. "5 minutes", '
+                . 'or a number for a numeric incremental fetching column.',
+        ];
+
+        yield 'renamed incremental fetching overlap' => [
+            'configData' => [
+                'parameters' => [
+                    'db' => [
+                        'host' => '127.0.0.1',
+                        'database' => 'test',
+                        'user' => 'user',
+                        'password' => 'password',
+                    ],
+                    'exports' => [
+                        [
+                            'name' => 'bronx-bakeries',
+                            'id' => 123,
+                            'collection' => 'restaurants',
+                            'incremental' => true,
+                            'incrementalFetchingColumn' => 'someColumn',
+                            'incrementalFetchingOverlap' => 300,
+                            'mapping' => ['_id' => null],
+                        ],
+                    ],
+                ],
+            ],
+            'expectedError' => '"incrementalFetchingOverlap" was renamed to "incrementalFetchingLookback", '
+                . 'which takes a duration, e.g. "300 seconds" or "5 minutes".',
+        ];
+
         yield 'config row' => [
             'configData' => [
                 'parameters' =>
@@ -463,6 +563,60 @@ class ConfigRowDefinitionTest extends TestCase
      */
     public function validConfigsData(): Generator
     {
+        yield 'incremental fetching lookback as duration' => [
+            'configData' => [
+                'parameters' => [
+                    'db' => [
+                        'host' => '127.0.0.1',
+                        'database' => 'test',
+                        'user' => 'user',
+                        'password' => 'password',
+                    ],
+                    'tableName' => 'bronx-bakeries',
+                    'collection' => 'restaurants',
+                    'incremental' => true,
+                    'incrementalFetchingColumn' => 'someColumn',
+                    'incrementalFetchingLookback' => '1 hour 30 minutes',
+                ],
+            ],
+        ];
+
+        yield 'incremental fetching lookback as number' => [
+            'configData' => [
+                'parameters' => [
+                    'db' => [
+                        'host' => '127.0.0.1',
+                        'database' => 'test',
+                        'user' => 'user',
+                        'password' => 'password',
+                    ],
+                    'tableName' => 'bronx-bakeries',
+                    'collection' => 'restaurants',
+                    'incremental' => true,
+                    'incrementalFetchingColumn' => 'someColumn',
+                    'incrementalFetchingLookback' => 300,
+                ],
+            ],
+        ];
+
+        yield 'incremental fetching lookback as float' => [
+            'configData' => [
+                'parameters' => [
+                    'db' => [
+                        'host' => '127.0.0.1',
+                        'database' => 'test',
+                        'user' => 'user',
+                        'password' => 'password',
+                    ],
+                    'tableName' => 'bronx-bakeries',
+                    'collection' => 'restaurants',
+                    'incremental' => true,
+                    'incrementalFetchingColumn' => 'someColumn',
+                    'incrementalFetchingLookback' => 0.5,
+                ],
+            ],
+        ];
+
         yield 'valid config' => [
             'configData' => [
                 'parameters' =>
@@ -574,6 +728,86 @@ class ConfigRowDefinitionTest extends TestCase
      */
     public function invalidConfigsData(): Generator
     {
+        yield 'invalid incremental fetching lookback boolean' => [
+            'configData' => [
+                'parameters' => [
+                    'db' => [
+                        'host' => '127.0.0.1',
+                        'database' => 'test',
+                        'user' => 'user',
+                        'password' => 'password',
+                    ],
+                    'tableName' => 'bronx-bakeries',
+                    'collection' => 'restaurants',
+                    'incremental' => true,
+                    'incrementalFetchingColumn' => 'someColumn',
+                    'incrementalFetchingLookback' => false,
+                ],
+            ],
+            'expectedError' => 'The "incrementalFetchingLookback" must be a duration, e.g. "5 minutes", '
+                . 'or a number for a numeric incremental fetching column.',
+        ];
+
+        yield 'renamed incremental fetching overlap' => [
+            'configData' => [
+                'parameters' => [
+                    'db' => [
+                        'host' => '127.0.0.1',
+                        'database' => 'test',
+                        'user' => 'user',
+                        'password' => 'password',
+                    ],
+                    'tableName' => 'bronx-bakeries',
+                    'collection' => 'restaurants',
+                    'incremental' => true,
+                    'incrementalFetchingColumn' => 'someColumn',
+                    'incrementalFetchingOverlap' => 300,
+                ],
+            ],
+            'expectedError' => '"incrementalFetchingOverlap" was renamed to "incrementalFetchingLookback", '
+                . 'which takes a duration, e.g. "300 seconds" or "5 minutes".',
+        ];
+
+        yield 'incremental fetching lookback without incremental fetching column' => [
+            'configData' => [
+                'parameters' => [
+                    'db' => [
+                        'host' => '127.0.0.1',
+                        'database' => 'test',
+                        'user' => 'user',
+                        'password' => 'password',
+                    ],
+                    'tableName' => 'bronx-bakeries',
+                    'collection' => 'restaurants',
+                    'incremental' => true,
+                    'incrementalFetchingLookback' => '5 minutes',
+                ],
+            ],
+            'expectedError' => 'The "incrementalFetchingLookback" can be used only together with '
+                . '"incrementalFetchingColumn".',
+        ];
+
+        yield 'incremental fetching lookback together with limit' => [
+            'configData' => [
+                'parameters' => [
+                    'db' => [
+                        'host' => '127.0.0.1',
+                        'database' => 'test',
+                        'user' => 'user',
+                        'password' => 'password',
+                    ],
+                    'tableName' => 'bronx-bakeries',
+                    'collection' => 'restaurants',
+                    'incremental' => true,
+                    'incrementalFetchingColumn' => 'someColumn',
+                    'incrementalFetchingLookback' => '5 minutes',
+                    'limit' => 2,
+                ],
+            ],
+            'expectedError' => 'The "incrementalFetchingLookback" cannot be used together with "limit", because the '
+                . 'saved state would move backwards and the export would never reach newer documents.',
+        ];
+
         yield 'old config' => [
             'configData' => [
                 'parameters' =>
@@ -605,7 +839,7 @@ class ConfigRowDefinitionTest extends TestCase
             ],
             'expectedError' => 'Unrecognized option "exports" under "root.parameters". Available options are ' .
                 '"collection", "db", "includeParentInPK", "incremental", "incrementalFetchingColumn"' .
-                ', "limit", "mapping", "mode", "query", "quiet", "sort", "tableName".',
+                ', "incrementalFetchingLookback", "limit", "mapping", "mode", "query", "quiet", "sort", "tableName".',
         ];
 
         yield 'missing keys' => [

@@ -1,0 +1,4 @@
+Incremental fetching lookback "2": fetching from 2, the last fetched value is 4.
+Connected to mongodb://mongodb:27017/test
+Exporting "incremental"
+Done "incremental", parsed 3 records in total
