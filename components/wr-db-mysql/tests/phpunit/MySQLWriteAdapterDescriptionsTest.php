@@ -27,6 +27,9 @@ class MySQLWriteAdapterDescriptionsTest extends TestCase
 
     private string $version = '8.4.0';
 
+    /** @var string[] */
+    private array $checkConstraintColumns = [];
+
     private ?string $tableComment = '';
 
     private TestLogger $logger;
@@ -39,6 +42,7 @@ class MySQLWriteAdapterDescriptionsTest extends TestCase
         $this->fetched = [];
         $this->lockWaitTimeouts = [];
         $this->version = '8.4.0';
+        $this->checkConstraintColumns = [];
         $this->tableComment = '';
         $this->columns = [
             self::column('id', 'int', 'NO', null),
@@ -63,10 +67,13 @@ class MySQLWriteAdapterDescriptionsTest extends TestCase
             if (str_starts_with($sql, 'SELECT VERSION()')) {
                 return [['version' => $this->version]];
             }
-            if (str_contains($sql, 'INFORMATION_SCHEMA.TABLES')) {
-                return [['TABLE_COMMENT' => $this->tableComment]];
+            if (str_contains($sql, 'INFORMATION_SCHEMA.CHECK_CONSTRAINTS')) {
+                return array_map(fn(string $name) => ['CONSTRAINT_NAME' => $name], $this->checkConstraintColumns);
             }
-            return $this->columns;
+            if (str_contains($sql, 'FROM INFORMATION_SCHEMA.COLUMNS')) {
+                return $this->columns;
+            }
+            return [['TABLE_COMMENT' => $this->tableComment]];
         });
 
         $this->adapter = new MySQLWriteAdapter($connection, new MySQLQueryBuilder('utf8mb4'), $this->logger);
@@ -317,6 +324,118 @@ class MySQLWriteAdapterDescriptionsTest extends TestCase
         ], $this->executed);
     }
 
+    public function testMariaDbColumnWithCheckConstraintIsSkippedWithWarning(): void
+    {
+        $this->version = '11.4.13-MariaDB-ubu2404';
+        $this->checkConstraintColumns = ['Doc'];
+        $this->columns = [
+            self::column('id', 'int(11)', 'NO', null),
+            self::column('doc', 'longtext', 'YES', 'NULL', 'utf8mb4', 'utf8mb4_bin'),
+        ];
+
+        $this->adapter->applyDescriptions('simple', new TableDescriptions(
+            null,
+            ['id' => 'Identifier', 'doc' => 'JSON document'],
+        ));
+
+        self::assertSame([
+            'ALTER TABLE `simple` MODIFY COLUMN `id` int(11) NOT NULL COMMENT \'Identifier\'',
+        ], $this->executed);
+        self::assertStringContainsString(
+            'FROM INFORMATION_SCHEMA.CHECK_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() '
+            . 'AND TABLE_NAME = \'simple\' AND LEVEL = \'Column\'',
+            $this->fetched[2],
+        );
+        self::assertTrue($this->logger->hasWarning(
+            'Column "doc" in table "simple" has a CHECK constraint, its description was not written.',
+        ));
+    }
+
+    public function testCheckConstraintsAreNotReadOnMySql(): void
+    {
+        $this->checkConstraintColumns = ['id'];
+
+        $this->adapter->applyDescriptions('simple', new TableDescriptions(null, ['id' => 'Identifier']));
+
+        self::assertSame([
+            'ALTER TABLE `simple` MODIFY COLUMN `id` int NOT NULL COMMENT \'Identifier\'',
+        ], $this->executed);
+        foreach ($this->fetched as $sql) {
+            self::assertStringNotContainsString('CHECK_CONSTRAINTS', $sql);
+        }
+    }
+
+    public function testBinaryColumnWithDefaultIsSkippedWithWarning(): void
+    {
+        $this->columns = [
+            self::column('hash', 'varbinary(10)', 'YES', '0x41'),
+            self::column('payload', 'blob', 'YES', null),
+        ];
+
+        $this->adapter->applyDescriptions('simple', new TableDescriptions(
+            null,
+            ['hash' => 'Hash', 'payload' => 'Payload'],
+        ));
+
+        self::assertSame([
+            'ALTER TABLE `simple` MODIFY COLUMN `payload` blob NULL COMMENT \'Payload\'',
+        ], $this->executed);
+        self::assertTrue($this->logger->hasWarning(
+            'Column "hash" in table "simple" is a binary column with a default value, '
+            . 'its description was not written.',
+        ));
+    }
+
+    public function testMariaDbBinaryColumnWithNullDefaultIsModified(): void
+    {
+        $this->version = '10.6.28-MariaDB-ubu2204';
+        $this->columns = [self::column('hash', 'binary(4)', 'YES', 'NULL')];
+
+        $this->adapter->applyDescriptions('simple', new TableDescriptions(null, ['hash' => 'Hash']));
+
+        self::assertSame([
+            'ALTER TABLE `simple` MODIFY COLUMN `hash` binary(4) NULL COMMENT \'Hash\'',
+        ], $this->executed);
+        self::assertFalse($this->logger->hasWarningRecords());
+    }
+
+    public function testSkippedColumnIsNotLoggedAsSet(): void
+    {
+        $this->columns = [
+            self::column('id', 'int', 'NO', null),
+            self::column('hash', 'varbinary(10)', 'YES', '0x41'),
+        ];
+
+        $this->adapter->applyDescriptions('simple', new TableDescriptions(
+            null,
+            ['id' => 'Identifier', 'hash' => 'Hash'],
+        ));
+
+        self::assertSame(
+            ['Setting comment on column "id" in table "simple"'],
+            array_column($this->logger->recordsByLevel['info'], 'message'),
+        );
+    }
+
+    public function testColumnOnTableDefaultCollationKeepsCharsetImplicit(): void
+    {
+        $tableCollation = 'utf8mb4_unicode_ci';
+        $this->columns = [
+            self::column('name', 'varchar(255)', 'YES', null, 'utf8mb4', 'utf8mb4_unicode_ci', '', '', $tableCollation),
+            self::column('code', 'varchar(10)', 'YES', null, 'utf8mb4', 'utf8mb4_bin', '', '', $tableCollation),
+        ];
+
+        $this->adapter->applyDescriptions('simple', new TableDescriptions(
+            null,
+            ['name' => 'Name', 'code' => 'Code'],
+        ));
+
+        self::assertSame([
+            'ALTER TABLE `simple` MODIFY COLUMN `name` varchar(255) NULL COMMENT \'Name\', '
+            . 'MODIFY COLUMN `code` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL COMMENT \'Code\'',
+        ], $this->executed);
+    }
+
     /**
      * @return array<string, ?string>
      */
@@ -329,6 +448,7 @@ class MySQLWriteAdapterDescriptionsTest extends TestCase
         ?string $collation = null,
         string $extra = '',
         string $comment = '',
+        ?string $tableCollation = null,
     ): array {
         return [
             'COLUMN_NAME' => $name,
@@ -339,6 +459,7 @@ class MySQLWriteAdapterDescriptionsTest extends TestCase
             'CHARACTER_SET_NAME' => $charset,
             'COLLATION_NAME' => $collation,
             'COLUMN_COMMENT' => $comment,
+            'TABLE_COLLATION' => $tableCollation,
         ];
     }
 }

@@ -24,6 +24,8 @@ class MySQLWriteAdapter extends PdoWriteAdapter implements DescriptionWriteAdapt
     private const SPATIAL_TYPE_PATTERN = '/^(geometry|point|linestring|polygon|multipoint|multilinestring'
         . '|multipolygon|geometrycollection)$/i';
 
+    private const BINARY_TYPE_PATTERN = '/^((var)?binary|(tiny|medium|long)?blob)\b/i';
+
     public const LOCK_WAIT_TIMEOUT_SECONDS = 10;
 
     // The connection retries a failed query by default, which would multiply the lock wait.
@@ -131,8 +133,10 @@ class MySQLWriteAdapter extends PdoWriteAdapter implements DescriptionWriteAdapt
             $definitions[mb_strtolower($definition['COLUMN_NAME'])] = $definition;
         }
         $isMariaDb = $this->isMariaDb();
+        $checkedColumns = $isMariaDb ? $this->fetchColumnsWithCheckConstraint($tableName) : [];
 
         $columns = [];
+        $columnNames = [];
         foreach ($columnComments as $columnName => $comment) {
             $columnName = (string) $columnName;
             $definition = $definitions[mb_strtolower($columnName)] ?? null;
@@ -162,6 +166,30 @@ class MySQLWriteAdapter extends PdoWriteAdapter implements DescriptionWriteAdapt
                 ));
                 continue;
             }
+            // A MariaDB column-level CHECK (also the json_valid() check of a JSON column) is not in
+            // INFORMATION_SCHEMA.COLUMNS, so restating the definition would drop it - and a JSON column
+            // would be rebuilt as LONGTEXT with a full table copy.
+            if (isset($checkedColumns[mb_strtolower($columnName)])) {
+                $this->logger->warning(sprintf(
+                    'Column "%s" in table "%s" has a CHECK constraint, its description was not written.',
+                    $columnName,
+                    $tableName,
+                ));
+                continue;
+            }
+            // INFORMATION_SCHEMA.COLUMNS.COLUMN_DEFAULT cannot represent every binary default
+            // (bytes after 0x00 are cut, non-UTF-8 bytes are replaced), so restating it could change it.
+            if (preg_match(self::BINARY_TYPE_PATTERN, $definition['COLUMN_TYPE'])
+                && !$this->isNullDefault($definition['COLUMN_DEFAULT'], $isMariaDb)
+            ) {
+                $this->logger->warning(sprintf(
+                    'Column "%s" in table "%s" is a binary column with a default value, '
+                    . 'its description was not written.',
+                    $columnName,
+                    $tableName,
+                ));
+                continue;
+            }
 
             $target = sprintf('column "%s" in table "%s"', $columnName, $tableName);
             $comment = $this->truncateComment(
@@ -173,7 +201,7 @@ class MySQLWriteAdapter extends PdoWriteAdapter implements DescriptionWriteAdapt
                 continue;
             }
 
-            $this->logger->info(sprintf('Setting comment on column "%s" in table "%s"', $columnName, $tableName));
+            $columnNames[] = $columnName;
             $columns[$definition['COLUMN_NAME']] = [
                 'definition' => $this->queryBuilder->columnDefinition($this->connection, $definition, $isMariaDb),
                 'comment' => $comment,
@@ -183,9 +211,35 @@ class MySQLWriteAdapter extends PdoWriteAdapter implements DescriptionWriteAdapt
         if ($columns === []) {
             return;
         }
+        foreach ($columnNames as $columnName) {
+            $this->logger->info(sprintf('Setting comment on column "%s" in table "%s"', $columnName, $tableName));
+        }
         $this->execDdl(
             $this->queryBuilder->modifyColumnCommentsQueryStatement($this->connection, $tableName, $columns),
         );
+    }
+
+    private function isNullDefault(?string $default, bool $isMariaDb): bool
+    {
+        // MariaDB returns the word NULL for a NULL default.
+        return $default === null || ($isMariaDb && strtoupper($default) === 'NULL');
+    }
+
+    /**
+     * @return array<string, true> lowercased names of columns with a column-level CHECK constraint
+     */
+    private function fetchColumnsWithCheckConstraint(string $tableName): array
+    {
+        /** @var array{CONSTRAINT_NAME: string}[] $rows */
+        $rows = $this->connection->fetchAll(
+            $this->queryBuilder->columnCheckConstraintsQueryStatement($this->connection, $tableName),
+        );
+        $columns = [];
+        foreach ($rows as $row) {
+            // MariaDB names a column-level constraint after its column.
+            $columns[mb_strtolower($row['CONSTRAINT_NAME'])] = true;
+        }
+        return $columns;
     }
 
     /**
@@ -226,6 +280,7 @@ class MySQLWriteAdapter extends PdoWriteAdapter implements DescriptionWriteAdapt
      *     CHARACTER_SET_NAME: ?string,
      *     COLLATION_NAME: ?string,
      *     COLUMN_COMMENT: ?string,
+     *     TABLE_COLLATION: ?string,
      * }[]
      */
     private function fetchColumnDefinitions(string $tableName): array
@@ -239,6 +294,7 @@ class MySQLWriteAdapter extends PdoWriteAdapter implements DescriptionWriteAdapt
          *     CHARACTER_SET_NAME: ?string,
          *     COLLATION_NAME: ?string,
          *     COLUMN_COMMENT: ?string,
+         *     TABLE_COLLATION: ?string,
          * }[] $rows
          */
         $rows = $this->connection->fetchAll(

@@ -19,6 +19,7 @@ class MySQLQueryBuilderColumnDefinitionTest extends TestCase
      *     EXTRA: ?string,
      *     CHARACTER_SET_NAME: ?string,
      *     COLLATION_NAME: ?string,
+     *     TABLE_COLLATION: ?string,
      * } $column
      */
     public function testColumnDefinition(array $column, bool $isMariaDb, string $expected): void
@@ -97,6 +98,31 @@ class MySQLQueryBuilderColumnDefinitionTest extends TestCase
             false,
             'bigint unsigned NOT NULL auto_increment',
         ];
+        yield 'charset on the table default collation is left implicit' => [
+            self::column('varchar(255)', 'YES', null, '', 'utf8mb4', 'utf8mb4_0900_ai_ci', 'utf8mb4_0900_ai_ci'),
+            false,
+            'varchar(255) NULL',
+        ];
+        yield 'charset different from the table default collation is kept' => [
+            self::column('varchar(255)', 'YES', null, '', 'latin1', 'latin1_swedish_ci', 'utf8mb4_0900_ai_ci'),
+            false,
+            'varchar(255) CHARACTER SET latin1 COLLATE latin1_swedish_ci NULL',
+        ];
+        yield 'now() expression default stays an expression' => [
+            self::column('datetime', 'YES', 'now()', 'DEFAULT_GENERATED'),
+            false,
+            'datetime NULL DEFAULT (now())',
+        ];
+        yield 'current timestamp default on datetime, MySQL 8' => [
+            self::column('datetime(6)', 'NO', 'CURRENT_TIMESTAMP(6)', 'DEFAULT_GENERATED'),
+            false,
+            'datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)',
+        ];
+        yield 'CURRENT_TIMESTAMP string default on varchar is a literal' => [
+            self::column('varchar(30)', 'YES', 'CURRENT_TIMESTAMP'),
+            false,
+            "varchar(30) NULL DEFAULT 'CURRENT_TIMESTAMP'",
+        ];
         yield 'MariaDB literal default' => [
             self::column('varchar(10)', 'NO', "'it''s'", '', 'utf8mb4', 'utf8mb4_general_ci'),
             true,
@@ -122,6 +148,7 @@ class MySQLQueryBuilderColumnDefinitionTest extends TestCase
      *     EXTRA: ?string,
      *     CHARACTER_SET_NAME: ?string,
      *     COLLATION_NAME: ?string,
+     *     TABLE_COLLATION: ?string,
      * }
      */
     private static function column(
@@ -131,6 +158,7 @@ class MySQLQueryBuilderColumnDefinitionTest extends TestCase
         string $extra = '',
         ?string $charset = null,
         ?string $collation = null,
+        ?string $tableCollation = null,
     ): array {
         return [
             'COLUMN_TYPE' => $type,
@@ -139,6 +167,7 @@ class MySQLQueryBuilderColumnDefinitionTest extends TestCase
             'EXTRA' => $extra,
             'CHARACTER_SET_NAME' => $charset,
             'COLLATION_NAME' => $collation,
+            'TABLE_COLLATION' => $tableCollation,
         ];
     }
 }

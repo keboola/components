@@ -194,9 +194,24 @@ SQL;
         return sprintf(
             'SELECT COLUMN_NAME AS COLUMN_NAME, COLUMN_TYPE AS COLUMN_TYPE, IS_NULLABLE AS IS_NULLABLE, '
             . 'COLUMN_DEFAULT AS COLUMN_DEFAULT, EXTRA AS EXTRA, CHARACTER_SET_NAME AS CHARACTER_SET_NAME, '
-            . 'COLLATION_NAME AS COLLATION_NAME, COLUMN_COMMENT AS COLUMN_COMMENT '
+            . 'COLLATION_NAME AS COLLATION_NAME, COLUMN_COMMENT AS COLUMN_COMMENT, '
+            . '(SELECT TABLE_COLLATION FROM INFORMATION_SCHEMA.TABLES '
+            . 'WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s) AS TABLE_COLLATION '
             . 'FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s '
             . 'ORDER BY ORDINAL_POSITION',
+            $connection->quote($tableName),
+            $connection->quote($tableName),
+        );
+    }
+
+    /**
+     * MariaDB only: column-level CHECK constraints, which include the json_valid() check of a JSON column.
+     */
+    public function columnCheckConstraintsQueryStatement(Connection $connection, string $tableName): string
+    {
+        return sprintf(
+            'SELECT CONSTRAINT_NAME AS CONSTRAINT_NAME FROM INFORMATION_SCHEMA.CHECK_CONSTRAINTS '
+            . "WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = %s AND LEVEL = 'Column'",
             $connection->quote($tableName),
         );
     }
@@ -211,12 +226,17 @@ SQL;
      *     EXTRA: ?string,
      *     CHARACTER_SET_NAME: ?string,
      *     COLLATION_NAME: ?string,
+     *     TABLE_COLLATION?: ?string,
      * } $column
      */
     public function columnDefinition(Connection $connection, array $column, bool $isMariaDb): string
     {
         $definition = $column['COLUMN_TYPE'];
-        if ($column['CHARACTER_SET_NAME'] !== null && $column['COLLATION_NAME'] !== null) {
+        // A column on the table's default collation is left implicit, so MySQL 8 does not start showing it.
+        if ($column['CHARACTER_SET_NAME'] !== null
+            && $column['COLLATION_NAME'] !== null
+            && $column['COLLATION_NAME'] !== ($column['TABLE_COLLATION'] ?? null)
+        ) {
             $definition .= sprintf(
                 ' CHARACTER SET %s COLLATE %s',
                 $column['CHARACTER_SET_NAME'],
@@ -429,19 +449,19 @@ SQL;
             return strtoupper($default) === 'NULL' ? null : $default;
         }
 
-        if (preg_match('/^(CURRENT_TIMESTAMP|NOW|LOCALTIME|LOCALTIMESTAMP)(\(\d*\))?$/i', $default)) {
+        $type = strtolower($column['COLUMN_TYPE']);
+        // MySQL reports the CURRENT_TIMESTAMP default of a temporal column as is, and an expression default
+        // such as (now()) in lower case with DEFAULT_GENERATED; on other types it is a string literal.
+        if (preg_match('/^(timestamp|datetime)\b/', $type)
+            && preg_match('/^CURRENT_TIMESTAMP(\(\d*\))?$/', $default)
+        ) {
             return $default;
         }
         if (preg_match('/\bDEFAULT_GENERATED\b/i', (string) $column['EXTRA'])) {
             // INFORMATION_SCHEMA returns expression defaults with quotes and backslashes escaped once more.
             return sprintf('(%s)', preg_replace('/\\\\([\\\\\'])/', '$1', $default));
         }
-        $type = strtolower($column['COLUMN_TYPE']);
         if (str_starts_with($type, 'bit') && preg_match("/^b'[01]*'$/", $default)) {
-            return $default;
-        }
-        $isBinaryType = (bool) preg_match('/^((var)?binary|(tiny|medium|long)?blob)\b/', $type);
-        if ($isBinaryType && preg_match('/^0x[0-9a-f]*$/i', $default)) {
             return $default;
         }
 
