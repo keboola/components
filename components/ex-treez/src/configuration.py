@@ -46,9 +46,14 @@ class Endpoints(BaseModel):
 
 
 class SyncOptions(BaseModel):
-    sync_mode: Literal["full_sync", "incremental_sync"] = Field(default="full_sync")
+    # The form sends "incremental"; "incremental_sync" stays accepted for configs written against older code.
+    sync_mode: Literal["full_sync", "incremental", "incremental_sync"] = Field(default="full_sync")
     date_from: str = Field(default="1 month ago")
     date_to: str = Field(default="now")
+
+    @property
+    def is_incremental(self) -> bool:
+        return self.sync_mode in {"incremental", "incremental_sync"}
 
     def _parse_natural_date(self, input_str: str) -> datetime:
         date_obj = parse_natural_date(input_str, settings={"TIMEZONE": "UTC"})
