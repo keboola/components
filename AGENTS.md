@@ -52,9 +52,12 @@ Full rules: [workflow](docs/workflow.md). The essentials:
 - Procedures (any agent): [agents/](agents/README.md). Judge a task: `agents/playbooks/triage.md`; ship it:
   `ship-task.md`; clean drift: `upkeep.md`; answer PR feedback: `review-loop.md`; health review of
   one component: `review-component.md`; new component: `new-component.md`. Roles: architect, worker, reviewer.
-- Every PR needs one approval (org rule): open it after the gate (`scripts/ship-gate.sh`) and review, request
-  `keboola-pr-reviewer-bot` (a human approves when it does not); then `scripts/merge-pr.sh <n> <worktree>`
-  enqueues, waits and cleans up. Release only when asked.
+- **Draft first.** After the gate (`scripts/ship-gate.sh`) `scripts/ship-pr.sh` opens the PR as a draft. While it is
+  a draft, answer Copilot and your own review (`review-loop.md`) and wait for any requested human review.
+- Then `scripts/ready-pr.sh <n>`: ready for review starts `keboola-pr-reviewer-bot`; never request it by hand (after
+  fix commits it has not seen, run the script again: it re-requests the bot). Every PR needs one approval (org
+  rule), the bot's or a human's; then `scripts/merge-pr.sh <n> <worktree>` enqueues, waits and cleans up.
+  Release only when asked.
 - Team members get the team's private agent instructions (testing, secrets, contacts) through a session-start hook
   ([how](agents/README.md#private-instructions-component-factory-members)).
 - Humans do not read the code: in chat say what a change brings, not file or function names; full PR/ticket URLs.

@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Marks a draft PR ready for review once its draft-stage reviews are done; that starts the PR reviewer bot, which
+# runs on ready-for-review. Refuses while a check fails, a review thread is unresolved or a requested review is
+# pending. On a PR that is already ready it re-requests the bot when the bot has not reviewed the head commit
+# (fix commits pushed after its review).
+#
+# Usage: scripts/ready-pr.sh <pr> [worktree-path]
+set -euo pipefail
+
+pr=${1:?usage: scripts/ready-pr.sh <pr> [worktree-path]}
+wt=${2:-}
+source "$(cd "$(dirname "$0")" && pwd)/ship.config.sh"
+if [[ -n $wt ]]; then export GH_REPO=${GH_REPO:-$(ship_repo "$(cd "$wt" && pwd)")}; fi
+bot=${SHIP_REVIEW_BOT:-keboola-pr-reviewer-bot}
+repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+
+read -r state draft head < <(gh pr view "$pr" --json state,isDraft,headRefOid --jq '[.state, .isDraft, .headRefOid] | @tsv')
+[[ $state == OPEN ]] || { echo "PR $pr is $state, not open" >&2; exit 1; }
+
+if [[ $draft != true ]]; then
+  seen=$(gh api --paginate "repos/$repo/pulls/$pr/reviews" \
+    --jq ".[] | select(.user.login | startswith(\"$bot\")) | .commit_id" | tail -n 1)
+  if [[ $seen == "$head" ]]; then
+    echo "PR $pr is ready and $bot has reviewed the head commit; nothing to do"
+  else
+    echo "PR $pr is ready, but $bot has not reviewed the head commit ${head:0:8}: re-requesting it"
+    gh api -X POST "repos/$repo/pulls/$pr/requested_reviewers" -f "reviewers[]=$bot" --silent
+  fi
+  exit 0
+fi
+
+blocked=0
+failed=$(gh pr view "$pr" --json statusCheckRollup --jq '[.statusCheckRollup[]
+  | select((.conclusion // .state) as $c | ["FAILURE","ERROR","TIMED_OUT","ACTION_REQUIRED"] | index($c))
+  | (.name // .context)] | join(", ")')
+if [[ -n $failed ]]; then echo "failing checks: $failed" >&2; blocked=1; fi
+
+open=$(gh api graphql -F owner="${repo%/*}" -F repo="${repo#*/}" -F number="$pr" -f query='
+query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$number){
+ reviewThreads(first:100){nodes{isResolved path line}}}}}' \
+  --jq '[.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not)
+  | "\(.path):\(.line // "-")"] | join(", ")')
+if [[ -n $open ]]; then echo "unresolved review threads (answer them with review-loop): $open" >&2; blocked=1; fi
+
+pending=$(gh api "repos/$repo/pulls/$pr/requested_reviewers" \
+  --jq "[.users[].login, .teams[].slug | select(startswith(\"$bot\") | not)] | join(\", \")")
+if [[ -n $pending ]]; then echo "requested reviews still pending: $pending" >&2; blocked=1; fi
+
+if [[ $blocked == 1 ]]; then
+  echo "PR $pr stays a draft; finish the above, then run this again" >&2
+  exit 1
+fi
+gh pr ready "$pr"
+echo "PR $pr is ready for review; $bot starts on it. After the approval: scripts/merge-pr.sh $pr <worktree>"
