@@ -28,8 +28,13 @@ jobs:
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          EVENT: ${{ github.event_name }}
+          GROUP_BASE: ${{ github.event.merge_group.base_sha }}
         run: |
+          # A PR runs on GitHub's merge of the PR into the current main; that merge's first parent is main. The event's
+          # pull_request.base.sha can be an older main, and then everything main got since would count as this PR's
+          # change: its folders get tested and release-checked as well.
+          if [ "$EVENT" = "merge_group" ]; then BASE=$GROUP_BASE; else BASE=$(git rev-parse HEAD^1); fi
           folders=$(tools/release ci-plan --base "$BASE")
           count=$(jq length <<<"$folders")
           if [ "$count" -gt 200 ]; then
