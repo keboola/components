@@ -88,6 +88,8 @@ jobs:
           fetch-depth: 0
       - name: Release rules
         run: tools/release ci-check --base "${{ needs.plan.outputs.base }}"
+      - name: Tests of the kit's tools
+        run: python3 -m unittest discover -s tools/tests
 
   ci-ok:
     needs: [plan, verify, rules]

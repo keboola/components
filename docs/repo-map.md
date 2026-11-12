@@ -10,6 +10,8 @@ One line per directory: what it does. Updated in the same PR as the directory.
 | `tools/component` | runs a component's own checks, audit (with schema checks), `secrets` check, test-image tag, `new`, `upgrade`, `cassettes`, `api-versions` ([testing](testing.md)) |
 | `tools/release` | steps of the root CI (`ci-plan`, `ci-check`), the test images (`image-plan`) and the publish job ([release](release.md)) |
 | `tools/cassette_check.py` | the recordings check behind `tools/component cassettes` |
+| `tools/diff_secrets.py` | the secret scan of added lines behind `tools/component secrets` ([testing](testing.md#secret-scan-of-added-lines)) |
+| `tools/tests/` | tests of the kit's tools (`python3 -m unittest discover -s tools/tests`; CI runs them) |
 | `tools/api-versions/` | vendor API versions each component watches ([api versions](api-versions.md)) |
 | `templates/python-component/` | the target-standard Python component; `tools/component new` copies it |
 | `scripts/` | workflow scripts (ship-*, ready-pr, merge-pr, next-adr, agents-md-check, sync-agent-adapters, link-agent-adapters) |

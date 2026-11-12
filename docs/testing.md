@@ -14,7 +14,7 @@ them. Verify a change by running the real thing; add a test when the logic is ha
 | Gate before a PR | `scripts/ship-gate.sh <worktree> '<verify>'` | every PR (rebase, format, AGENTS.md check, verify) |
 | No internal markers in public content | `tools/public-check` (`--all` for the whole tree) | every change; the gate runs it |
 | No secrets or personal data in recordings | `tools/component cassettes <folder>` (`--changed`, `--all`) | every change to cassettes, expected outputs or functional test input configs; the gate runs it |
-| No secret in the added lines | `tools/component secrets --changed` | every change; the gate runs it |
+| No secret in the added lines | `tools/component secrets --changed` | every change; the gate runs it ([below](#secret-scan-of-added-lines)) |
 | Standards score | `tools/component audit <folder>` | upgrades ([standards](component-standards.md)) |
 | In the platform | push the branch, then run a test configuration with `runtime.tag` = `tools/component test-tag` | behavior that depends on Keboola (state, storage, sync actions); the `test-image` workflow pushes the image |
 
@@ -26,6 +26,24 @@ The marker list is secret and lives outside this repo; point `PUBLIC_CHECK_PATTE
 skips with a notice (so outside contributors are not blocked); CI sets `PUBLIC_CHECK_REQUIRED=true` to make a
 missing list an error. Accepted exceptions go in `tools/public-check.allow` (`<path-glob> <category>`, no pattern text).
 Exit codes: 0 clean or no patterns, 1 hits, 2 error (bad pattern file, git failure, `REQUIRED` without patterns).
+
+## Secret scan of added lines
+
+`tools/component secrets --changed` scans only the lines a branch adds and prints `<path>:<line>: <category>`, never
+the value. How strict it is depends on the file:
+
+- **Data files outside `tests/`** (json, yaml, env, ...): every key or header value that is not a placeholder is a
+  finding, the same rule as the cassette check.
+- **Source code anywhere and test data** (py, php, js, md, ..., and any other file under `tests/`): only a value that
+  looks real. A value that is shorter than 12 characters, made of words and numbers (`password=password`,
+  `secret-1`), a placeholder (`XXXXX-TOKEN`, `<token>`), names a dummy (`fake`, `example`, `mock`, ...), points at a
+  local or reserved host (`mongomock://localhost`) or is base64 of such text is a test dummy, not a secret.
+- **Everywhere:** a PEM private key with a body, a JWT and the literal `#` values of the folder's `data/config.json`.
+
+A real-looking value is a finding even in a test: generate test keys at run time instead of committing them. The
+cassette check keeps the strict rule for cassettes, expected outputs and functional test input configs. A false
+positive that is left goes to `tools/cassettes.allow` (a human decides). The scan's own tests:
+`python3 -m unittest discover -s tools/tests` (CI runs them).
 
 ## How `verify` picks commands
 
