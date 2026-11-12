@@ -149,13 +149,15 @@ it calls the `tools/component` next to it, not one at that repo's root.
 `.github/workflows/ci.yml`, `test-image.yml` and `publish.yml` only say when they run. Their steps are the reusable
 workflows `monorepo-ci.yml`, `monorepo-test-image.yml` and `monorepo-publish.yml` in
 [keboola/component-ci](https://github.com/keboola/component-ci) (next to the old repos' `component-pipeline.yml`,
-which is a separate thing). The private monorepo calls the same files with `kit-path: public`, so a CI change is one
-PR there and reaches both repos on merge (callers use `@master`, as `public/` follows this repo's `main`).
+which is a separate thing); the steps they share are composite actions in its `actions/monorepo/`. The private
+monorepo calls the same files with `kit-path: public`, so a CI change is one PR there and reaches both repos on merge
+(callers use `@master`, as `public/` follows this repo's `main`).
 
 - `ci-ok` stays a job in the caller (`needs: ci`); a job of a called workflow reports as `ci / <job>`, so the
   required check of the merge-queue ruleset keeps its name.
-- Test a change: point a branch's callers at your component-ci branch (`@<branch>`), open it as a draft PR here, show
-  `ci-ok` green and the test image built, then close it. A publish dry run needs `main` (the release environments).
+- Test a change: point a branch's callers at your component-ci branch (`@<branch>`; the component-ci README says
+  how to point its actions there too), open it as a draft PR here, show `ci-ok` green and the test image built, then
+  close it. A publish dry run needs `main` (the release environments).
 - **Order, when a CI change needs a tool change:** first the PR here (the tool, still working with the workflows on
   `master`), merged; then the PR in component-ci. Removing a tool is the other way round.
 
