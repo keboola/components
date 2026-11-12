@@ -31,6 +31,7 @@ REAL_TOKEN = rand(40)
 REAL_HEX = rand(40, "0123456789abcdef")
 REAL_B64 = rand(43, string.ascii_letters + string.digits + "+/") + "="
 REAL_PASSWORD = "Xq7" + rand(9) + "!z"
+SYMBOL_PASSWORD = "".join(rand(2) + "7" + "!@#$%"[i] for i in range(5))  # only short parts between symbols
 PEM_BODY = "\\n".join(rand(64, string.ascii_letters + string.digits + "+/") for _ in range(3))
 REAL_PEM = "-----BEGIN RSA " + "PRIVATE KEY-----\\n" + PEM_BODY + "\\n-----END RSA " + "PRIVATE KEY-----"
 
@@ -120,6 +121,7 @@ class TestRealLookingValuesAreFlagged(unittest.TestCase):
             (f'"Authorization": "Bearer {REAL_TOKEN}"', "auth-header"),
             (f'"#connection_string": "Endpoint=sb://ns.servicebus.windows.net/;SharedAccessKey={REAL_B64}",', "secret-key"),
             (f'"#password": "{REAL_PASSWORD}",', "secret-key"),
+            (f'"#password": "{SYMBOL_PASSWORD}",', "secret-key"),
             (f'"#private_key": "{REAL_PEM}",', "private-key"),
         ]
 
@@ -171,6 +173,19 @@ class TestFileKinds(unittest.TestCase):
                      "components/ex-foo/tests/functional/a/expected/data/out/tables/t.csv"]:
             with self.subTest(path=path):
                 self.assertFalse(ds.is_strict_file(path))
+
+
+class TestWordShapes(unittest.TestCase):
+    def test_names_are_words(self):
+        for part in ["password", "clientId", "CommandIn", "GraphQL", "TSecretValue", "SharedAccessKeyName", "REST",
+                     "secret1", "2026"]:
+            with self.subTest(part=part):
+                self.assertTrue(ds.is_word(part))
+
+    def test_random_parts_are_not(self):
+        for part in [rand(16), "aB" + rand(10) + "9z", "kGwQpZxRbTnM"]:
+            with self.subTest(part=part):
+                self.assertFalse(ds.is_word(part))
 
 
 class TestRedactionRules(unittest.TestCase):

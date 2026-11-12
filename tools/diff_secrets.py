@@ -35,9 +35,7 @@ CODE_SUFFIXES = {
 }
 MIN_REAL = 12  # a shorter value in code or a test fixture is a dummy: real keys and tokens are longer
 DUMMY_RX = re.compile(r"fake|dummy|example|sample|placeholder|redacted|changeme|notreal|mock|bogus|invalid", re.I)
-# letters with up to 3 digits after them (password, clientId, GraphQL, secret1) or a number: a value made only of
-# these is a name or prose, not a secret. Random keys and tokens mix letters and digits.
-WORD_RX = re.compile(r"^(?:[A-Za-z]+\d{0,3}|\d+)$")
+WORD_RX = re.compile(r"^([A-Za-z]+)\d{0,3}$")
 B64_RUN_RX = re.compile(r"[A-Za-z0-9+/_-]{12,}={0,2}")
 JWT_HEADER = re.compile(r'^\{\s*"(?:alg|typ|kid)"')
 HUNK_RX = re.compile(r"^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
@@ -101,8 +99,26 @@ def _token_looks_real(value, depth):
         dummy = text is not None and (JWT_HEADER.match(text) or (depth < 1 and not looks_real(text, depth + 1)))
         return " " if dummy else m[0]
 
-    rest = B64_RUN_RX.sub(drop_encoded_dummy, value)
-    return any(len(part) >= 4 and not WORD_RX.match(part) for part in re.split(r"[^A-Za-z0-9]+", rest))
+    parts = [p for p in re.split(r"[^A-Za-z0-9]+", B64_RUN_RX.sub(drop_encoded_dummy, value)) if p]
+    # a password with symbols (aB3$kL9!mN2@) has only short parts: judge them together when they hold a digit
+    short = "".join(p for p in parts if len(p) < 4)
+    mixed = len(short) >= 8 and any(c.isdigit() for c in short) and not is_word(short)
+    return mixed or any(not is_word(p) for p in parts if len(p) >= 4)
+
+
+def is_word(part):
+    """A name, not a key: a number, or one case of letters or CamelCase (clientId, GraphQL, TSecretValue), with up
+    to 3 digits after it. Random keys mix digits in, or switch case every letter or two."""
+    if part.isdigit():
+        return True
+    m = WORD_RX.match(part)
+    if not m:
+        return False
+    letters = m[1]
+    if letters.islower() or letters.isupper():
+        return True
+    lower = re.findall(r"[a-z]+", letters)  # CamelCase words keep most lower-case letters in runs of 3 or more
+    return sum(len(r) for r in lower if len(r) >= 3) >= 0.5 * sum(len(r) for r in lower)
 
 
 def is_fixture_dummy(value):
