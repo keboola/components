@@ -45,8 +45,8 @@ the value. How strict it is depends on the file:
   `data/config.json`.
 
 A real-looking value is a finding even in a test: generate test keys at run time instead of committing them. The
-cassette check keeps the strict rule for cassettes, expected outputs and functional test input configs. A false
-positive that is left goes to `tools/cassettes.allow` (a human decides). The scan's own tests:
+cassette check keeps the strict rule for cassettes, expected outputs and functional test input configs. There is no
+allowlist: a finding that is not a secret is a scanner bug, fixed in a kit PR. The scan's own tests:
 `python3 -m unittest discover -s tools/tests` (CI runs them).
 
 ## How `verify` picks commands

@@ -15,12 +15,11 @@ Categories (output is `<path>:<line>: <category>`, the matched text is never pri
 A value counts as redacted when it is empty, only mask characters, or a whole-value placeholder (REDACTED, ***, <token>,
 {{token}}, ${{ secrets.X }}, dummy, PLACEHOLDER_SECRET, your_api_key, ...), mask characters plus placeholder words
 (XXXXX-TOKEN), or a URI of a local or reserved host without user info or a token-like path segment
-(mongomock://localhost, https://api.example.com/v1); a placeholder word inside a longer value does not count. Accepted exceptions: tools/cassettes.allow, one `<path-glob> <category>` per line (fnmatch on
-the repo-relative path, category `*` allows all). Never put pattern text or values in it.
+(mongomock://localhost, https://api.example.com/v1); a placeholder word inside a longer value does not count.
+There is no allowlist: redact a finding, or fix the scanner when it flags something that is not a secret.
 """
 
 import bisect
-import fnmatch
 import json
 import re
 import subprocess
@@ -290,25 +289,8 @@ def changed_targets(root, base):
     return out
 
 
-def load_allowlist(root):
-    allowed = []
-    for path in {Path(__file__).resolve().with_name("cassettes.allow"), root / "tools" / "cassettes.allow"}:
-        if path.is_file():
-            for raw in path.read_text().splitlines():
-                line = raw.strip()
-                if line and not line.startswith("#"):
-                    glob, _, category = line.partition(" ")
-                    allowed.append((glob, category.strip() or "*"))
-    return allowed
-
-
-def is_allowed(rel, category, allowed):
-    return any(fnmatch.fnmatch(rel, g) and c in ("*", category) for g, c in allowed)
-
-
 def run(root, folders=(), files=None, summary=False):
     """Scan whole folders, or only `files` ({folder: [Path]}, for --changed). Exit 0 clean, 1 findings, 2 error."""
-    allowed = load_allowlist(root)
     counts = Counter()  # (folder, category) -> number of findings
     scanned, errors = 0, 0
     targets = files if files is not None else {f: folder_files(root / "components" / f) for f in folders}
@@ -333,8 +315,6 @@ def run(root, folders=(), files=None, summary=False):
             newlines = None
             seen = set()
             for offset, category in scan_text(text, secrets):
-                if is_allowed(rel, category, allowed):
-                    continue
                 if newlines is None:
                     newlines = [m.start() for m in re.finditer("\n", text)]
                 line = bisect.bisect_left(newlines, offset) + 1
@@ -354,7 +334,7 @@ def run(root, folders=(), files=None, summary=False):
     if total:
         print(
             f"cassettes FAILED: {total} finding(s) in {len({f for f, _ in counts})} folder(s), {scanned} file(s) scanned. "
-            "Redact in the recorder's sanitizers and re-record, or ask a maintainer to allowlist it.",
+            "Redact in the recorder's sanitizers and re-record. If it is not a secret, fix the scanner in a kit PR.",
             file=sys.stderr if summary else sys.stdout,
         )
         return 1

@@ -1,7 +1,7 @@
 """Scan the lines a branch adds, in every changed file, for secrets (AGENTS.md hard rule 4).
 
-Used by `tools/component secrets`. Reuses the scanner and the allow file of `tools/component cassettes`
-(tools/cassette_check.py, tools/cassettes.allow). Only added lines are scanned (committed, uncommitted and untracked
+Used by `tools/component secrets`. Reuses the scanner of `tools/component cassettes` (tools/cassette_check.py).
+There is no allowlist. Only added lines are scanned (committed, uncommitted and untracked
 files, against the merge base), so legacy content never fails a branch that does not touch it.
 
 Output is `<path>:<line>: <category>`; the matched text is never printed. Categories: private-key, jwt, local-secret
@@ -215,7 +215,7 @@ def _run(root, base, folders):
     if findings:
         print(
             f"secrets FAILED: {findings} finding(s) in the lines this branch adds. Remove the value and rotate it "
-            "if it was real; a maintainer can allowlist a false positive in tools/cassettes.allow.",
+            "if it was real. If it is not a secret, fix the scanner in a kit PR.",
             file=sys.stderr,
         )
         return 1
@@ -225,7 +225,6 @@ def _run(root, base, folders):
 
 def scan_blocks(root, blocks, folders=(), scanned=None):
     """Yield (path, line, category) for the findings in `blocks` ([(path, first_line, [lines])])."""
-    allowed = cc.load_allowlist(root)
     local = {}  # folder -> literal secrets, held in memory only
     seen = set()
     for path, first, lines in blocks:
@@ -247,7 +246,7 @@ def scan_blocks(root, blocks, folders=(), scanned=None):
             found = itertools.chain(found, code_findings(text))
         for offset, category in found:
             line = first + bisect.bisect_left(newlines, offset)
-            if category not in CATEGORIES or cc.is_allowed(path, category, allowed) or (path, line, category) in seen:
+            if category not in CATEGORIES or (path, line, category) in seen:
                 continue
             seen.add((path, line, category))
             yield path, line, category
