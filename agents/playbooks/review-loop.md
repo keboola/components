@@ -16,7 +16,8 @@ churns the PR; dismissing a real one ships a bug. Each finding gets a verdict ba
 ## Authorization
 
 Invoking this playbook **is** the human's request to: commit and push to the PR branch **this session owns**; reply
-to review threads and PR comments; resolve a thread you answered; edit the PR description when it drifted.
+to review threads and PR comments; resolve a thread you answered; edit the PR description when it drifted; mark
+the PR ready for review with `scripts/ready-pr.sh` when the loop ends clean (see *Draft first*).
 
 It does **not** authorize: merging or enabling auto-merge, `--admin`, force-push, editing someone else's branch,
 approving or requesting changes as a review verdict, a `version` change in a `component.yml`, touching secrets.
@@ -24,6 +25,21 @@ On a branch you do not own: comment-only mode (see Pre-flight).
 
 **Never ask the human.** Take the simplest reading consistent with the code and the accepted ADRs, and say so in
 the reply. Findings that need a decision go to *Hand to a human*, not into a question.
+
+## Draft first
+
+Every PR opens as a draft ([workflow](../../docs/workflow.md)). The PR reviewer bot (`keboola-pr-reviewer-bot`)
+starts only when the PR is marked ready for review, so it reviews a head that the other reviews already cleaned:
+
+1. **Draft:** this loop answers Copilot's review, your own review (`/component-review-pr` on a component change)
+   and any human review requested on the PR. Never request the bot by hand.
+2. **Clean and no requested review pending:** `scripts/ready-pr.sh <pr> <worktree>` marks the PR ready (it refuses
+   while a check fails, a thread is unresolved or a requested review is pending). The bot starts; run the loop
+   again on its findings.
+3. **Fix commits on a ready PR:** the bot has not reviewed them; run `scripts/ready-pr.sh` again, which re-requests
+   it. On a branch you do not own (comment-only mode) never change the draft state.
+
+A PR parked with open findings stays a draft.
 
 ## Pre-flight
 
@@ -154,9 +170,12 @@ Stop when one of these holds:
   Two reviewers disagreeing in a circle is a human's call; do not loop on it.
 - **Round limit:** `rounds` reached.
 
-Otherwise wait for the next review (the bot re-runs on a push; poll
-`gh pr view <pr> --json reviews,statusCheckRollup` a few times;
+Otherwise wait for the next review (Copilot may re-run on a push to a draft; on a ready PR re-request the bot with
+`scripts/ready-pr.sh` after your push; poll `gh pr view <pr> --json reviews,statusCheckRollup` a few times;
 never block on a reviewer that is not configured) and start the next round. Never wait forever.
+
+When the loop stops *clean* on a draft, run `scripts/ready-pr.sh` (step 2 of *Draft first*) and run the loop again
+on the bot's review.
 
 ## Never
 
@@ -170,4 +189,5 @@ secret value into a reply; claim a fix you did not run.
 To the human, short, no code names: PR link; rounds run and why the loop stopped; per outcome the count of Fix,
 Already done, Rebut, Defer, Hand to human; **every rebuttal with its one-line reason** so a wrong dismissal is
 easy to catch; follow-ups for the human's tracker; verify and CI state; each open *Hand to human* thread with the concern and
-your recommendation. End with: the merge is the human's.
+your recommendation; whether the PR is still a draft or ready and reviewed by the bot. End with: the merge is the
+human's.

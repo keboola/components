@@ -40,8 +40,8 @@ which change: [testing](docs/testing.md).
    actions.
 4. Never commit secrets or customer data, also not in tests, recordings or logs.
 
-Every pull request needs one approval (the PR reviewer bot, or a human when the bot does not approve) and merges
-through the merge queue. A release happens only on request
+Every pull request opens as a draft; after its first reviews it is marked ready, which starts the PR reviewer bot.
+It needs one approval (the bot's, or a human's when the bot does not approve) and merges through the merge queue. A release happens only on request
 ([release](docs/release.md)).
 
 ## Documentation

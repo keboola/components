@@ -18,8 +18,8 @@ live in `AGENTS.md` and `docs/testing.md`.
 
 ## Authorization
 
-Invoking this playbook **is** the human's request to: create worktrees and branches; commit, push, open PRs and
-merge them through the merge queue after the approval.
+Invoking this playbook **is** the human's request to: create worktrees and branches; commit, push, open draft PRs, mark
+them ready after their reviews and merge them through the merge queue after the approval.
 
 It does **not** authorize: pushing the base branch directly; editing other people's branches; writing to the ticket
 tracker (offer a comment, post it on a yes); touching secrets or `.env`; paid or irreversible actions; deploying;
@@ -142,7 +142,8 @@ Never idle while a review runs: start the next slice, merge a green one, or do t
 - No blockers: the slice goes to the merge queue. Blockers: resume the same worker with them verbatim, then
   re-review only the fix commits.
 - **Budget:** two fix rounds; round 3 is a fresh worker at tier `<escalate>`; if that fails, **park**: push,
-  open a draft PR listing the open findings, go on. Dependent slices are parked too.
+  open a draft PR listing the open findings and leave it a draft (no `ready-pr.sh`), go on. Dependent slices are
+  parked too.
 - **Follow-ups:** collect them for the final report (what, where, why it matters). Never fix a follow-up inside
   the slice, and never open a GitHub issue for it: the human puts it into their tracker.
 
@@ -155,13 +156,18 @@ a fresh worker with the previous brief plus "Continue from HEAD; read `git log o
 
 ```bash
 scripts/ship-gate.sh "$WT" '<verify command>'      # 0 = GATE OK, 3 = rebase conflict, else the failed step
-scripts/ship-pr.sh "$WT" "<imperative title>" <body-file>   # push, open the PR, wait for the checks
+scripts/ship-pr.sh "$WT" "<imperative title>" <body-file>   # push, open the PR as a draft
+scripts/ready-pr.sh <n> "$WT"                                # after the draft reviews: ready, the bot starts
 ```
 
 - PR body: what and why, the ticket (key or URL), verify evidence. No customer names. No AI footer.
-- Request the PR reviewer bot (`keboola-pr-reviewer-bot`). Its approval is the one approval a PR needs; when it
-  does not approve, a human does. Answer its findings and any other review with
-  `agents/playbooks/review-loop.md`; a finding that needs a change is a fix round counted against the budget.
+- While the PR is a draft: answer Copilot's review and run `agents/playbooks/review-loop.md` (with
+  `/component-review-pr` on a component change); wait for any requested human review.
+- When those are done, `scripts/ready-pr.sh` marks it ready, which starts the PR reviewer bot
+  (`keboola-pr-reviewer-bot`); never request the bot by hand. Its approval is the one approval a PR needs; when it
+  does not approve, a human does. Answer its findings with `review-loop.md`; after fix commits run
+  `scripts/ready-pr.sh` again (it re-requests the bot). A finding that needs a change is a fix round counted
+  against the budget.
 - Rebase conflict: with a teammate's merged change keep their side and adapt; trivial ones the lead resolves,
   others go back to the worker.
 - **Never:** merge with a red gate, skip or weaken a test, `--admin`, push the base branch.
