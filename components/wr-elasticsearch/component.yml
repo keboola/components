@@ -18,3 +18,7 @@ ci:
   env:
     EX_ES_HOST: "elasticsearch71"
     EX_ES_HOST_PORT: "9200"
+
+# app-tests runs the built image as is; the app service mounts the checkout over /code and hides vendor/.
+commands:
+  verify: "docker compose down -v --remove-orphans -t 1 >/dev/null 2>&1; docker compose build --quiet && docker compose run --rm app-tests; rc=$?; docker compose down -v --remove-orphans -t 1 >/dev/null 2>&1; exit $rc"
