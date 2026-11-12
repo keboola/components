@@ -16,5 +16,5 @@ apps:
 # Values already set in the environment win. Never put a secret value here.
 ci:
   env:
-    EX_ES_HOST: "elasticsearch13"
+    EX_ES_HOST: "elasticsearch71"
     EX_ES_HOST_PORT: "9200"
