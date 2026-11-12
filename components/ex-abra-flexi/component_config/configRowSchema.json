@@ -98,6 +98,15 @@
       },
       "propertyOrder": 8
     },
+    "report_parameters": {
+      "type": "string",
+      "title": "Report parameters",
+      "description": "Optional URL query parameters sent with every request, e.g. the period of a report.",
+      "options": {
+        "tooltip": "Extra **URL query parameters** in the form `name=value&name2=value2`, sent unchanged to the ABRA Flexi API. Report evidences take their settings this way, for example `obratova-predvaha` (trial balance):\n\n`ucetniObdobi=code:2025&koncovyMesicRok=12/2025&pocetMesicu=12&mena=code:CZK`\n\nThis is not a filter — use **Advanced WQL filter** to filter records. `start`, `limit`, `detail` and `add-row-count` are set by the extractor and are not allowed here. Leave empty for normal evidences."
+      },
+      "propertyOrder": 9
+    },
     "primary_key": {
       "type": "array",
       "title": "Primary key",
@@ -117,7 +126,7 @@
         },
         "tooltip": "Columns that uniquely identify a record, used for incremental upsert. **Leave empty to auto-detect** from the evidence metadata (`id` on standard evidences, the evidence's own key such as `idUcetniDenik` on derived ones; report views load without a key). Pick columns from the list or type your own to override. Non-unique columns silently overwrite rows under incremental load. Changing the key of a table that already exists in Storage requires dropping the output table first."
       },
-      "propertyOrder": 9
+      "propertyOrder": 10
     },
     "limit": {
       "type": "integer",
@@ -126,7 +135,7 @@
       "options": {
         "tooltip": "Number of records fetched **per API request** (pagination page size). The extractor automatically pages through *all* matching records — this only controls how many are pulled per HTTP call. Higher values mean fewer requests but larger responses. Default `200`."
       },
-      "propertyOrder": 10
+      "propertyOrder": 11
     }
   }
 }

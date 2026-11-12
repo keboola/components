@@ -314,7 +314,7 @@ class FlexiBeeClient:
         """
         return f"{field} gte '{self._WQL_PRESENCE_SENTINEL}' or {field} lt '{self._WQL_PRESENCE_SENTINEL}'"
 
-    def count_records(self, evidence: str, wql: str | None) -> int | None:
+    def count_records(self, evidence: str, wql: str | None, extra_params: dict[str, str] | None = None) -> int | None:
         """Return how many records match `wql`, without fetching them.
 
         Asks for a single row with `add-row-count`, so the response stays small
@@ -325,7 +325,7 @@ class FlexiBeeClient:
         try:
             data = self._http.get(
                 endpoint_path=endpoint,
-                params={"start": 0, "limit": 1, "add-row-count": "true"},
+                params={**(extra_params or {}), "start": 0, "limit": 1, "add-row-count": "true"},
                 headers=self._tunnel_headers(),
                 verify=self.ssl_verify,
                 timeout=self._HTTP_TIMEOUT,
@@ -363,18 +363,21 @@ class FlexiBeeClient:
         detail: str = "full",
         custom_fields: str | None = None,
         limit: int = 200,
+        extra_params: dict[str, str] | None = None,
     ):
         """Yield flattened records for one evidence, paging via start/limit.
 
         `detail` is "full", "summary", or "custom:<fields>" — when `custom_fields`
-        is given it overrides `detail` with `custom:<fields>`.
+        is given it overrides `detail` with `custom:<fields>`. `extra_params` are sent
+        with every page (report evidences take their period this way); the paging and
+        detail parameters always win over them.
         """
         endpoint = self.build_evidence_path(evidence, wql)
         detail_value = f"custom:{custom_fields}" if custom_fields else detail
         start = 0
         first = True
         while True:
-            params = {"start": start, "limit": limit, "detail": detail_value}
+            params = {**(extra_params or {}), "start": start, "limit": limit, "detail": detail_value}
             if first:
                 params["add-row-count"] = "true"
             try:

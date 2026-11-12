@@ -468,3 +468,25 @@ def test_post_and_patch_stay_retryable():
     retry = c._http._requests_retry_session().get_adapter("https://").max_retries
     for method in ("GET", "POST", "PATCH"):
         assert method in retry.allowed_methods, method
+
+
+def test_iter_records_sends_extra_params_on_every_page_without_overriding_paging():
+    c = _client()
+    page1 = _winstrom_page("obratova-predvaha", [{"id": "1"}, {"id": "2"}])
+    page2 = _winstrom_page("obratova-predvaha", [])
+    c._http.get = mock.Mock(side_effect=[page1, page2])
+    extra = {"ucetniObdobi": "code:2025", "limit": "999"}
+
+    list(c.iter_records("obratova-predvaha", wql=None, limit=2, extra_params=extra))
+
+    for call in c._http.get.call_args_list:
+        assert call.kwargs["params"]["ucetniObdobi"] == "code:2025"
+        assert call.kwargs["params"]["limit"] == 2
+
+
+def test_count_records_sends_extra_params():
+    c = _client()
+    c._http.get = mock.Mock(return_value={"winstrom": {"@rowCount": "92"}})
+
+    assert c.count_records("obratova-predvaha", None, {"ucetniObdobi": "code:2025"}) == 92
+    assert c._http.get.call_args.kwargs["params"]["ucetniObdobi"] == "code:2025"

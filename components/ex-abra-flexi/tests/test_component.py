@@ -154,7 +154,7 @@ class _StubSummaryProbeClient:
         # `summary` has no /properties.json anchor either way.
         return EvidenceSchema()
 
-    def iter_records(self, _evidence, wql=None, detail="full", custom_fields=None, limit=200):  # noqa: ARG002
+    def iter_records(self, _evidence, wql=None, detail="full", custom_fields=None, limit=200, extra_params=None):  # noqa: ARG002
         if wql is None:
             return iter(self._wide_probe_rows)
         return iter(self._narrow_window_rows)
@@ -197,7 +197,7 @@ class _StubSummaryProbeErrorClient:
         return EvidenceSchema()
 
     @staticmethod
-    def iter_records(_evidence, wql=None, detail="full", custom_fields=None, limit=200):  # noqa: ARG004
+    def iter_records(_evidence, wql=None, detail="full", custom_fields=None, limit=200, extra_params=None):  # noqa: ARG004
         if wql is None:
             raise FlexiBeeClientError("evidence temporarily unavailable")
         return iter([{"a": "1"}])
