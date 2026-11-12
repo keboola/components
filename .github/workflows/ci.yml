@@ -88,6 +88,9 @@ jobs:
           fetch-depth: 0
       - name: Release rules
         run: tools/release ci-check --base "${{ needs.plan.outputs.base }}"
+      - uses: astral-sh/setup-uv@v6
+      - name: Tests of the kit's tools
+        run: uvx pytest@9.0.2 tools/tests -q -p no:cacheprovider
 
   ci-ok:
     needs: [plan, verify, rules]
