@@ -18,7 +18,7 @@ permissions:
 jobs:
   publish:
     if: github.event_name == 'workflow_dispatch' || vars.PUBLISH_ENABLED == 'true'
-    uses: keboola/component-ci/.github/workflows/monorepo-publish.yml@master
+    uses: keboola/component-ci/.github/workflows/monorepo-publish.yml@monorepo-workflows
     with:
       folder: ${{ inputs.folder }}
     secrets: inherit
