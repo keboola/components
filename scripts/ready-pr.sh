@@ -48,7 +48,7 @@ fi
 
 blocked=0
 failed=$(gh pr view "$pr" --json statusCheckRollup --jq '[.statusCheckRollup[]
-  | select((.conclusion // .state) as $c | ["FAILURE","ERROR","TIMED_OUT","ACTION_REQUIRED"] | index($c))
+  | select((.conclusion // .state) as $c | ["FAILURE","ERROR","TIMED_OUT","STARTUP_FAILURE","ACTION_REQUIRED"] | index($c))
   | (.name // .context)] | join(", ")')
 if [[ -n $failed ]]; then echo "failing checks: $failed" >&2; blocked=1; fi
 
