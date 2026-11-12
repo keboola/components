@@ -166,7 +166,8 @@ class HttpExtractorTest extends TestCase
         $client = new \GuzzleHttp\Client();
 
         $invalidHostResolve = [
-            CURLOPT_RESOLVE => ['keboola.com:443:142.251.36.68'], // 142.251.36.68 = https://www.google.com
+            // 1.1.1.1 serves HTTPS with a certificate for cloudflare-dns.com, not keboola.com
+            CURLOPT_RESOLVE => ['keboola.com:443:1.1.1.1'],
         ];
         $extractor = new HttpExtractor($client, ['curl' => $invalidHostResolve]);
         $temp = new Temp();
