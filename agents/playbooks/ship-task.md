@@ -160,6 +160,8 @@ scripts/ship-pr.sh "$WT" "<imperative title>" <body-file>   # push, open the PR 
 scripts/ready-pr.sh <n> "$WT"                                # after the draft reviews: ready, the bot starts
 ```
 
+- Before `ship-pr.sh`, check the diff for your own credentials: the values in the folder's `data/config.json`,
+  `secrets.json` and `.env`, and any key or token you used in this session. The gate cannot know them.
 - PR body: what and why, the ticket (key or URL), verify evidence. No customer names. No AI footer.
 - While the PR is a draft: answer Copilot's review and run `agents/playbooks/review-loop.md` (with
   `/component-review-pr` on a component change); wait for any requested human review.

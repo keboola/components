@@ -22,7 +22,8 @@ claims in its report against the code.
 - An acceptance criterion is not met, or only on paper (code exists but is not wired in).
 - Wrong behavior for a concrete, realistic input; a crash on a normal path.
 - A broken contract between components, or a violation of an accepted ADR.
-- Secrets in logs, errors, artifacts or commits.
+- Secrets in logs, errors, artifacts or commits, including the author's own credentials (values from the folder's
+  local `data/config.json`, `secrets.json` or `.env`).
 - Invented defaults for required configuration instead of failing fast.
 - Mocks, stubs, placeholders or fake data presented as real; a test that cannot fail.
 - Data loss, or a race a realistic run will hit.
