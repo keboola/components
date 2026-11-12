@@ -1,0 +1,59 @@
+# DO NOT MERGE: read-only proof of the component-ci publish actions on a branch (dry run, test-image credentials).
+name: proof-actions
+on:
+  push:
+    branches: [ci-proof-actions]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: keboola/component-ci/actions/monorepo/checkout@monorepo-workflows
+      - id: tag
+        uses: keboola/component-ci/actions/monorepo/release-tag@monorepo-workflows
+        with:
+          vendor: keboola
+          app_id: keboola.ex-facebook-pages
+          version: "0.1.5"
+          dry_run: "true"
+          kbc_developerportal_username: ${{ vars.KBC_DEVELOPERPORTAL_USERNAME_KEBOOLA }}
+          kbc_developerportal_password: ${{ secrets.KBC_DEVELOPERPORTAL_PASSWORD_KEBOOLA }}
+      - name: ECR expect absent (dry run warns, the tag exists)
+        uses: keboola/component-ci/actions/monorepo/ecr-tag@monorepo-workflows
+        with:
+          vendor: keboola
+          app_id: keboola.ex-facebook-pages
+          tag: ${{ steps.tag.outputs.tag }}
+          expect: absent
+          hint: raise the version in a new PR
+          dry_run: "true"
+          kbc_developerportal_username: ${{ vars.KBC_DEVELOPERPORTAL_USERNAME_KEBOOLA }}
+          kbc_developerportal_password: ${{ secrets.KBC_DEVELOPERPORTAL_PASSWORD_KEBOOLA }}
+      - name: ECR expect present (passes, the tag exists)
+        uses: keboola/component-ci/actions/monorepo/ecr-tag@monorepo-workflows
+        with:
+          vendor: keboola
+          app_id: keboola.ex-facebook-pages
+          tag: ${{ steps.tag.outputs.tag }}
+          expect: present
+          hint: the image app must publish it first
+          kbc_developerportal_username: ${{ vars.KBC_DEVELOPERPORTAL_USERNAME_KEBOOLA }}
+          kbc_developerportal_password: ${{ secrets.KBC_DEVELOPERPORTAL_PASSWORD_KEBOOLA }}
+      - name: ECR expect absent, real mode (must fail)
+        id: real
+        continue-on-error: true
+        uses: keboola/component-ci/actions/monorepo/ecr-tag@monorepo-workflows
+        with:
+          vendor: keboola
+          app_id: keboola.ex-facebook-pages
+          tag: ${{ steps.tag.outputs.tag }}
+          expect: absent
+          hint: raise the version in a new PR
+          kbc_developerportal_username: ${{ vars.KBC_DEVELOPERPORTAL_USERNAME_KEBOOLA }}
+          kbc_developerportal_password: ${{ secrets.KBC_DEVELOPERPORTAL_PASSWORD_KEBOOLA }}
+      - name: The real-mode check failed as it should
+        env:
+          OUTCOME: ${{ steps.real.outcome }}
+        run: test "$OUTCOME" = failure
