@@ -1,0 +1,4 @@
+Incremental fetching lookback "762.778": fetching from NumberDecimal("20.250"), the last fetched value is NumberDecimal("783.028").
+Connected to mongodb://mongodb:27017/test
+Exporting "number-decimal-incremental"
+Done "number-decimal-incremental", parsed 2 records in total

@@ -23,6 +23,12 @@ class OldConfigDefinition extends BaseConfigDefinition
                 ->end()
                 ->arrayNode('exports')
                     ->prototype('array')
+                        ->beforeNormalization()
+                        ->ifTrue(fn($v): bool => is_array($v) && array_key_exists('incrementalFetchingOverlap', $v))
+                        ->then(function (): never {
+                            throw new InvalidConfigurationException(ExportOptions::RENAMED_OVERLAP_MESSAGE);
+                        })
+                        ->end()
                         ->validate()
                         ->always(function ($v) {
                             if (isset($v['query'], $v['incrementalFetchingColumn']) && $v['query'] !== '') {
@@ -34,7 +40,7 @@ class OldConfigDefinition extends BaseConfigDefinition
                                 $message = 'Both incremental fetching and sort cannot be set together.';
                                 throw new InvalidConfigurationException($message);
                             }
-                            ExportOptions::validateIncrementalFetchingOverlap($v);
+                            ExportOptions::validateIncrementalFetchingLookback($v);
 
                             // Normalize incrementalFetchingColumn:
                             // In mapping are dates exported as "PARENT.FIELD.$date",
@@ -61,7 +67,7 @@ class OldConfigDefinition extends BaseConfigDefinition
                             ->end()
                             ->scalarNode('query')->end()
                             ->scalarNode('incrementalFetchingColumn')->end()
-                            ->scalarNode('incrementalFetchingOverlap')->end()
+                            ->scalarNode('incrementalFetchingLookback')->end()
                             ->scalarNode('sort')->end()
                             ->scalarNode('limit')->end()
                             ->enumNode('mode')

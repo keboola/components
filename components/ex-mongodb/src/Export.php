@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace MongoExtractor;
 
-use DateInterval;
-use DateTimeImmutable;
-use DateTimeZone;
 use Generator;
 use Keboola\Component\UserException;
 use MongoExtractor\Config\ExportOptions;
@@ -221,15 +218,26 @@ class Export
         throw $e;
     }
 
+    /**
+     * @throws \Keboola\Component\UserException
+     */
     public static function buildIncrementalFetchingParams(
         ExportOptions $exportOptions,
         string|int|float|null $inputState,
+        ?LoggerInterface $logger = null,
     ): ExportOptions {
         $query = (object) [];
         if (!is_null($inputState)) {
-            $overlap = $exportOptions->getIncrementalFetchingOverlap();
-            if ($overlap !== null) {
-                $inputState = self::applyIncrementalFetchingOverlap($inputState, $overlap);
+            $lookback = $exportOptions->getIncrementalFetchingLookback();
+            if ($lookback !== null) {
+                $lowerBound = IncrementalFetchingLookback::lowerBound($inputState, $lookback);
+                $logger?->info(sprintf(
+                    'Incremental fetching lookback "%s": fetching from %s, the last fetched value is %s.',
+                    $lookback,
+                    is_string($lowerBound) ? $lowerBound : json_encode($lowerBound),
+                    is_string($inputState) ? $inputState : json_encode($inputState),
+                ));
+                $inputState = $lowerBound;
             }
             $query = [
                 $exportOptions->getIncrementalFetchingColumn() => [
@@ -242,24 +250,6 @@ class Export
         $exportOptions->setSort(json_encode([$exportOptions->getIncrementalFetchingColumn() => 1]) ?: '');
 
         return $exportOptions;
-    }
-
-    /**
-     * Seconds overlap to prevent missing data
-     * @throws \Keboola\Component\UserException
-     */
-    private static function applyIncrementalFetchingOverlap(
-        string|int|float $inputState,
-        int $overlapSeconds,
-    ): string {
-        if (!is_string($inputState) || !preg_match('~^ISODate\("(.+)"\)$~', $inputState, $m)) {
-            throw new UserException('"incrementalFetchingOverlap" is supported only for date incremental columns.');
-        }
-
-        $shifted = (new DateTimeImmutable($m[1]))
-            ->setTimezone(new DateTimeZone('UTC'))
-            ->sub(new DateInterval(sprintf('PT%dS', $overlapSeconds)));
-        return sprintf('ISODate("%s")', $shifted->format('Y-m-d\TH:i:s.v\Z'));
     }
 
     /**

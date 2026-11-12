@@ -69,7 +69,7 @@ class ConfigRowDefinitionTest extends TestCase
      */
     public function validOldConfigsData(): Generator
     {
-        yield 'incremental fetching overlap as integer' => [
+        yield 'incremental fetching lookback as duration' => [
             'configData' => [
                 'parameters' => [
                     'db' => [
@@ -85,7 +85,7 @@ class ConfigRowDefinitionTest extends TestCase
                             'collection' => 'restaurants',
                             'incremental' => true,
                             'incrementalFetchingColumn' => 'someColumn',
-                            'incrementalFetchingOverlap' => 300,
+                            'incrementalFetchingLookback' => '5 minutes',
                             'mapping' => ['_id' => null],
                         ],
                     ],
@@ -93,7 +93,7 @@ class ConfigRowDefinitionTest extends TestCase
             ],
         ];
 
-        yield 'incremental fetching overlap as numeric string' => [
+        yield 'incremental fetching lookback as numeric string' => [
             'configData' => [
                 'parameters' => [
                     'db' => [
@@ -109,7 +109,7 @@ class ConfigRowDefinitionTest extends TestCase
                             'collection' => 'restaurants',
                             'incremental' => true,
                             'incrementalFetchingColumn' => 'someColumn',
-                            'incrementalFetchingOverlap' => '300',
+                            'incrementalFetchingLookback' => '300',
                             'mapping' => ['_id' => null],
                         ],
                     ],
@@ -276,7 +276,7 @@ class ConfigRowDefinitionTest extends TestCase
      */
     public function invalidOldConfigsData(): Generator
     {
-        yield 'invalid incremental fetching overlap negative' => [
+        yield 'invalid incremental fetching lookback boolean' => [
             'configData' => [
                 'parameters' => [
                     'db' => [
@@ -292,16 +292,17 @@ class ConfigRowDefinitionTest extends TestCase
                             'collection' => 'restaurants',
                             'incremental' => true,
                             'incrementalFetchingColumn' => 'someColumn',
-                            'incrementalFetchingOverlap' => -5,
+                            'incrementalFetchingLookback' => true,
                             'mapping' => ['_id' => null],
                         ],
                     ],
                 ],
             ],
-            'expectedError' => 'The "incrementalFetchingOverlap" must be between 0 and 31536000 seconds.',
+            'expectedError' => 'The "incrementalFetchingLookback" must be a duration, e.g. "5 minutes", '
+                . 'or a number for a numeric incremental fetching column.',
         ];
 
-        yield 'invalid incremental fetching overlap text' => [
+        yield 'renamed incremental fetching overlap' => [
             'configData' => [
                 'parameters' => [
                     'db' => [
@@ -317,13 +318,14 @@ class ConfigRowDefinitionTest extends TestCase
                             'collection' => 'restaurants',
                             'incremental' => true,
                             'incrementalFetchingColumn' => 'someColumn',
-                            'incrementalFetchingOverlap' => 'abc',
+                            'incrementalFetchingOverlap' => 300,
                             'mapping' => ['_id' => null],
                         ],
                     ],
                 ],
             ],
-            'expectedError' => 'The "incrementalFetchingOverlap" must be a non-negative integer (number of seconds).',
+            'expectedError' => '"incrementalFetchingOverlap" was renamed to "incrementalFetchingLookback", '
+                . 'which takes a duration, e.g. "300 seconds" or "5 minutes".',
         ];
 
         yield 'config row' => [
@@ -561,7 +563,7 @@ class ConfigRowDefinitionTest extends TestCase
      */
     public function validConfigsData(): Generator
     {
-        yield 'incremental fetching overlap as integer' => [
+        yield 'incremental fetching lookback as duration' => [
             'configData' => [
                 'parameters' => [
                     'db' => [
@@ -574,12 +576,12 @@ class ConfigRowDefinitionTest extends TestCase
                     'collection' => 'restaurants',
                     'incremental' => true,
                     'incrementalFetchingColumn' => 'someColumn',
-                    'incrementalFetchingOverlap' => 300,
+                    'incrementalFetchingLookback' => '1 hour 30 minutes',
                 ],
             ],
         ];
 
-        yield 'incremental fetching overlap as numeric string' => [
+        yield 'incremental fetching lookback as number' => [
             'configData' => [
                 'parameters' => [
                     'db' => [
@@ -592,12 +594,12 @@ class ConfigRowDefinitionTest extends TestCase
                     'collection' => 'restaurants',
                     'incremental' => true,
                     'incrementalFetchingColumn' => 'someColumn',
-                    'incrementalFetchingOverlap' => '300',
+                    'incrementalFetchingLookback' => 300,
                 ],
             ],
         ];
 
-        yield 'incremental fetching overlap zero' => [
+        yield 'incremental fetching lookback as float' => [
             'configData' => [
                 'parameters' => [
                     'db' => [
@@ -610,7 +612,7 @@ class ConfigRowDefinitionTest extends TestCase
                     'collection' => 'restaurants',
                     'incremental' => true,
                     'incrementalFetchingColumn' => 'someColumn',
-                    'incrementalFetchingOverlap' => 0,
+                    'incrementalFetchingLookback' => 0.5,
                 ],
             ],
         ];
@@ -726,7 +728,7 @@ class ConfigRowDefinitionTest extends TestCase
      */
     public function invalidConfigsData(): Generator
     {
-        yield 'invalid incremental fetching overlap negative' => [
+        yield 'invalid incremental fetching lookback boolean' => [
             'configData' => [
                 'parameters' => [
                     'db' => [
@@ -739,13 +741,14 @@ class ConfigRowDefinitionTest extends TestCase
                     'collection' => 'restaurants',
                     'incremental' => true,
                     'incrementalFetchingColumn' => 'someColumn',
-                    'incrementalFetchingOverlap' => -5,
+                    'incrementalFetchingLookback' => false,
                 ],
             ],
-            'expectedError' => 'The "incrementalFetchingOverlap" must be between 0 and 31536000 seconds.',
+            'expectedError' => 'The "incrementalFetchingLookback" must be a duration, e.g. "5 minutes", '
+                . 'or a number for a numeric incremental fetching column.',
         ];
 
-        yield 'invalid incremental fetching overlap float' => [
+        yield 'renamed incremental fetching overlap' => [
             'configData' => [
                 'parameters' => [
                     'db' => [
@@ -758,108 +761,33 @@ class ConfigRowDefinitionTest extends TestCase
                     'collection' => 'restaurants',
                     'incremental' => true,
                     'incrementalFetchingColumn' => 'someColumn',
-                    'incrementalFetchingOverlap' => 1.5,
-                ],
-            ],
-            'expectedError' => 'The "incrementalFetchingOverlap" must be a non-negative integer (number of seconds).',
-        ];
-
-        yield 'invalid incremental fetching overlap text' => [
-            'configData' => [
-                'parameters' => [
-                    'db' => [
-                        'host' => '127.0.0.1',
-                        'database' => 'test',
-                        'user' => 'user',
-                        'password' => 'password',
-                    ],
-                    'tableName' => 'bronx-bakeries',
-                    'collection' => 'restaurants',
-                    'incremental' => true,
-                    'incrementalFetchingColumn' => 'someColumn',
-                    'incrementalFetchingOverlap' => '5 minutes',
-                ],
-            ],
-            'expectedError' => 'The "incrementalFetchingOverlap" must be a non-negative integer (number of seconds).',
-        ];
-
-        yield 'invalid incremental fetching overlap empty string' => [
-            'configData' => [
-                'parameters' => [
-                    'db' => [
-                        'host' => '127.0.0.1',
-                        'database' => 'test',
-                        'user' => 'user',
-                        'password' => 'password',
-                    ],
-                    'tableName' => 'bronx-bakeries',
-                    'collection' => 'restaurants',
-                    'incremental' => true,
-                    'incrementalFetchingColumn' => 'someColumn',
-                    'incrementalFetchingOverlap' => '',
-                ],
-            ],
-            'expectedError' => 'The "incrementalFetchingOverlap" must be a non-negative integer (number of seconds).',
-        ];
-
-        yield 'incremental fetching overlap above the maximum' => [
-            'configData' => [
-                'parameters' => [
-                    'db' => [
-                        'host' => '127.0.0.1',
-                        'database' => 'test',
-                        'user' => 'user',
-                        'password' => 'password',
-                    ],
-                    'tableName' => 'bronx-bakeries',
-                    'collection' => 'restaurants',
-                    'incremental' => true,
-                    'incrementalFetchingColumn' => 'someColumn',
-                    'incrementalFetchingOverlap' => 31536001,
-                ],
-            ],
-            'expectedError' => 'The "incrementalFetchingOverlap" must be between 0 and 31536000 seconds.',
-        ];
-
-        yield 'incremental fetching overlap digit string above PHP_INT_MAX' => [
-            'configData' => [
-                'parameters' => [
-                    'db' => [
-                        'host' => '127.0.0.1',
-                        'database' => 'test',
-                        'user' => 'user',
-                        'password' => 'password',
-                    ],
-                    'tableName' => 'bronx-bakeries',
-                    'collection' => 'restaurants',
-                    'incremental' => true,
-                    'incrementalFetchingColumn' => 'someColumn',
-                    'incrementalFetchingOverlap' => '99999999999999999999',
-                ],
-            ],
-            'expectedError' => 'The "incrementalFetchingOverlap" must be between 0 and 31536000 seconds.',
-        ];
-
-        yield 'incremental fetching overlap without incremental fetching column' => [
-            'configData' => [
-                'parameters' => [
-                    'db' => [
-                        'host' => '127.0.0.1',
-                        'database' => 'test',
-                        'user' => 'user',
-                        'password' => 'password',
-                    ],
-                    'tableName' => 'bronx-bakeries',
-                    'collection' => 'restaurants',
-                    'incremental' => true,
                     'incrementalFetchingOverlap' => 300,
                 ],
             ],
-            'expectedError' => 'The "incrementalFetchingOverlap" can be used only together with '
+            'expectedError' => '"incrementalFetchingOverlap" was renamed to "incrementalFetchingLookback", '
+                . 'which takes a duration, e.g. "300 seconds" or "5 minutes".',
+        ];
+
+        yield 'incremental fetching lookback without incremental fetching column' => [
+            'configData' => [
+                'parameters' => [
+                    'db' => [
+                        'host' => '127.0.0.1',
+                        'database' => 'test',
+                        'user' => 'user',
+                        'password' => 'password',
+                    ],
+                    'tableName' => 'bronx-bakeries',
+                    'collection' => 'restaurants',
+                    'incremental' => true,
+                    'incrementalFetchingLookback' => '5 minutes',
+                ],
+            ],
+            'expectedError' => 'The "incrementalFetchingLookback" can be used only together with '
                 . '"incrementalFetchingColumn".',
         ];
 
-        yield 'incremental fetching overlap together with limit' => [
+        yield 'incremental fetching lookback together with limit' => [
             'configData' => [
                 'parameters' => [
                     'db' => [
@@ -872,11 +800,11 @@ class ConfigRowDefinitionTest extends TestCase
                     'collection' => 'restaurants',
                     'incremental' => true,
                     'incrementalFetchingColumn' => 'someColumn',
-                    'incrementalFetchingOverlap' => 300,
+                    'incrementalFetchingLookback' => '5 minutes',
                     'limit' => 2,
                 ],
             ],
-            'expectedError' => 'The "incrementalFetchingOverlap" cannot be used together with "limit", because the '
+            'expectedError' => 'The "incrementalFetchingLookback" cannot be used together with "limit", because the '
                 . 'saved state would move backwards and the export would never reach newer documents.',
         ];
 
@@ -911,7 +839,7 @@ class ConfigRowDefinitionTest extends TestCase
             ],
             'expectedError' => 'Unrecognized option "exports" under "root.parameters". Available options are ' .
                 '"collection", "db", "includeParentInPK", "incremental", "incrementalFetchingColumn"' .
-                ', "incrementalFetchingOverlap", "limit", "mapping", "mode", "query", "quiet", "sort", "tableName".',
+                ', "incrementalFetchingLookback", "limit", "mapping", "mode", "query", "quiet", "sort", "tableName".',
         ];
 
         yield 'missing keys' => [

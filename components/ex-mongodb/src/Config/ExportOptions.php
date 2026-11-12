@@ -10,8 +10,8 @@ use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 
 class ExportOptions
 {
-    /** Upper bound for "incrementalFetchingOverlap", one year in seconds. */
-    public const MAX_INCREMENTAL_FETCHING_OVERLAP = 31536000;
+    public const RENAMED_OVERLAP_MESSAGE = '"incrementalFetchingOverlap" was renamed to '
+        . '"incrementalFetchingLookback", which takes a duration, e.g. "300 seconds" or "5 minutes".';
 
     public const MODE_MAPPING = 'mapping';
     public const MODE_RAW = 'raw';
@@ -27,7 +27,7 @@ class ExportOptions
     /** @var array<string, int|string|false> */
     private array $lastValueOptions;
     private ?string $incrementalFetchingColumn;
-    private ?int $incrementalFetchingOverlap;
+    private string|int|float|null $incrementalFetchingLookback;
     private ?string $query;
     private ?string $collection;
     private ?string $sort;
@@ -43,8 +43,9 @@ class ExportOptions
         $this->enabled = (bool) ($exportOptions['enabled'] ?? true);
         $this->id = isset($exportOptions['id']) ? (string) $exportOptions['id'] : null;
         $this->incrementalFetchingColumn = $exportOptions['incrementalFetchingColumn'] ?? null;
-        $overlap = $exportOptions['incrementalFetchingOverlap'] ?? null;
-        $this->incrementalFetchingOverlap = ($overlap === null || $overlap === '') ? null : (int) $overlap;
+        $this->incrementalFetchingLookback = self::normalizeIncrementalFetchingLookback(
+            $exportOptions['incrementalFetchingLookback'] ?? null,
+        );
         $this->incrementalFetching = $exportOptions['incremental'] ?? false;
         $this->name = $exportOptions['tableName'] ?? $exportOptions['name'];
         $this->mode = $exportOptions['mode'];
@@ -129,60 +130,66 @@ class ExportOptions
         return $this->incrementalFetchingColumn ?? '';
     }
 
-    public function getIncrementalFetchingOverlap(): ?int
+    public function getIncrementalFetchingLookback(): string|int|float|null
     {
-        return $this->incrementalFetchingOverlap;
+        return $this->incrementalFetchingLookback;
     }
 
     /**
-     * Validates "incrementalFetchingOverlap" against the rest of one export/row configuration.
+     * Returns the "incrementalFetchingLookback" value, or null when it is not set or empty.
+     */
+    private static function normalizeIncrementalFetchingLookback(mixed $lookback): string|int|float|null
+    {
+        if (is_string($lookback) && trim($lookback) === '') {
+            return null;
+        }
+        if (is_string($lookback) || is_int($lookback) || is_float($lookback)) {
+            return $lookback;
+        }
+
+        return null;
+    }
+
+    /**
+     * Validates the shape of "incrementalFetchingLookback" against the rest of one export/row configuration.
+     * Whether the value fits the column (a duration for a date, a number for a numeric column) is checked
+     * at run time, when the stored state shows the column type.
      *
      * Shared by ConfigRowDefinition and OldConfigDefinition so both config formats stay in sync.
      *
      * @param array<string, mixed> $exportOptions
      */
-    public static function validateIncrementalFetchingOverlap(array $exportOptions): void
+    public static function validateIncrementalFetchingLookback(array $exportOptions): void
     {
-        $overlap = $exportOptions['incrementalFetchingOverlap'] ?? null;
-        if ($overlap === null) {
+        $lookback = $exportOptions['incrementalFetchingLookback'] ?? null;
+        if ($lookback === null || (is_string($lookback) && trim($lookback) === '')) {
             return;
         }
 
-        if (is_int($overlap)) {
-            $seconds = $overlap;
-        } elseif (is_string($overlap) && ctype_digit($overlap)) {
-            // A digit string above PHP_INT_MAX saturates on cast, so the bound is checked after it.
-            $seconds = (int) $overlap;
-        } else {
+        if (!is_string($lookback) && !is_int($lookback) && !is_float($lookback)) {
             throw new InvalidConfigurationException(
-                'The "incrementalFetchingOverlap" must be a non-negative integer (number of seconds).',
+                'The "incrementalFetchingLookback" must be a duration, e.g. "5 minutes", '
+                . 'or a number for a numeric incremental fetching column.',
             );
-        }
-
-        if ($seconds < 0 || $seconds > self::MAX_INCREMENTAL_FETCHING_OVERLAP) {
-            throw new InvalidConfigurationException(sprintf(
-                'The "incrementalFetchingOverlap" must be between 0 and %d seconds.',
-                self::MAX_INCREMENTAL_FETCHING_OVERLAP,
-            ));
         }
 
         if (!isset($exportOptions['incrementalFetchingColumn'])
             || $exportOptions['incrementalFetchingColumn'] === ''
         ) {
             throw new InvalidConfigurationException(
-                'The "incrementalFetchingOverlap" can be used only together with "incrementalFetchingColumn".',
+                'The "incrementalFetchingLookback" can be used only together with "incrementalFetchingColumn".',
             );
         }
 
         // With a "limit" the saved state is not the maximum value in the collection: it is the
         // last exported document, read as "limit 1, skip limit-1" in ascending order from the
-        // start of the query window. An overlap moves that start backwards, so the same documents
+        // start of the query window. A lookback moves that start backwards, so the same documents
         // are counted again and the saved state moves backwards too. The export would then repeat
         // the same window on every run and would never reach newer documents.
         $limit = $exportOptions['limit'] ?? null;
         if (is_numeric($limit) && (int) $limit > 0) {
             throw new InvalidConfigurationException(
-                'The "incrementalFetchingOverlap" cannot be used together with "limit", because the '
+                'The "incrementalFetchingLookback" cannot be used together with "limit", because the '
                 . 'saved state would move backwards and the export would never reach newer documents.',
             );
         }

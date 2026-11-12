@@ -51,11 +51,15 @@ The configuration `config.json` contains following properties in `parameters` ke
         - Must be specified in a [strict format](https://help.keboola.com/components/extractors/database/mongodb/#strict-format).
     - `incremental` - boolean (optional): Enables [Incremental Loading](https://help.keboola.com/storage/tables/#incremental-loading). Default `false`.
     - `incrementalFetchingColumn` - string (optional): Name of column for [Incremental Fetching](https://help.keboola.com/components/extractors/database/#incremental-fetching)
-    - `incrementalFetchingOverlap` - integer (optional): Number of seconds to shift the stored last fetched value back before the next incremental fetch, e.g. `300` for 5 minutes.
-        - The overlapping window is read again, so documents that became visible only after the previous run (write/replication lag, timestamp order differs from insert order) are not skipped.
-        - Must be a non-negative integer, at most `31536000` (one year). Supported only for date `incrementalFetchingColumn` columns, other column types fail with a user error.
-        - Requires `incrementalFetchingColumn`. Cannot be combined with `limit`: with a `limit` the saved state is the last exported document, so an overlap would move the state backwards and the export would never reach newer documents.
-        - Use it with `incremental: true` and a primary key in the `mapping`, so the re-read documents are deduplicated in Storage. Without a primary key they are appended as duplicates.
+    - `incrementalFetchingLookback` - string or number (optional): How far to look back before the stored last fetched value on the next incremental fetch, so documents that became visible only after the previous run (write/replication lag, timestamp order differs from insert order) are not skipped.
+        - Date column (`ISODate` state): a duration, a number with a unit of `seconds`, `minutes`, `hours`, `days` or `weeks`, e.g. `"300 seconds"`, `"5 minutes"`, `"2 days"`, `"1 hour 30 minutes"`.
+        - Numeric column (integer, double or `Decimal128` state): a number, e.g. `100` or `"0.5"`. Decimal values are subtracted exactly.
+        - The value is always subtracted from the stored value: a sign or a trailing `ago` is ignored, so `"5 minutes"`, `"-5 minutes"` and `"5 minutes ago"` mean the same.
+        - Other column types (e.g. `ObjectId`), a number for a date column or a duration for a numeric column fail with a user error. The first run (no state yet) fetches everything and ignores the lookback.
+        - The saved state stays the real maximum value, so the next run starts from it again.
+        - Requires `incrementalFetchingColumn`. Cannot be combined with `limit`: with a `limit` the saved state is the last exported document, so a lookback would move the state backwards and the export would never reach newer documents.
+        - The lookback re-reads overlapping documents on purpose. It pays off with `incremental: true` and a primary key in the `mapping`, where the re-read documents are updated in Storage. With a full load it only widens the exported slice. With `incremental: true` and no primary key, the re-read documents are appended as duplicates.
+        - It replaces `incrementalFetchingOverlap` (seconds) of an unreleased version; a configuration with `incrementalFetchingOverlap` fails with an error that asks to rename it.
     - `sort`- string (optional):
         - JSON string specifying the order of documents in exported data.
         - Must be specified in a [strict format](https://help.keboola.com/components/extractors/database/mongodb/#strict-format).

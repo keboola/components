@@ -9,12 +9,10 @@
     "collection": "incremental",
     "incremental": true,
     "incrementalFetchingColumn": "date",
-    "incrementalFetchingOverlap": 18000,
+    "incrementalFetchingOverlap": 300,
     "mapping": {
       "id": "id",
-      "decimal": "decimal",
-      "date.$date": "date",
-      "timestamp": "timestamp"
+      "date.$date": "date"
     }
   }
 }
