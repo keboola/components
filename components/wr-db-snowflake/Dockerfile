@@ -43,13 +43,15 @@ RUN docker-php-ext-configure intl \
     && docker-php-ext-install intl
 
 # Verify and install snowflake odbc driver
+# Snowflake's signing keys from Snowflake's repository; the keyservers are only a fallback (they fail often)
+ADD https://sfc-repo.snowflakecomputing.com/odbc/Snowkey-3C98F63C9292CE02-gpg /tmp/snowflake-gpg-3C98F63C9292CE02.asc
 RUN mkdir -p /etc/gnupg \
     && echo "allow-weak-digest-algos" >> /etc/gnupg/gpg.conf \
     && mkdir -p ~/.gnupg \
     && chmod 700 ~/.gnupg \
     && echo "disable-ipv6" >> ~/.gnupg/dirmngr.conf \
     && mkdir -p /usr/share/debsig/keyrings/$SNOWFLAKE_GPG_KEY \
-    && if ! gpg --keyserver hkp://keys.gnupg.net --recv-keys $SNOWFLAKE_GPG_KEY; then \
+    && if ! gpg --import /tmp/snowflake-gpg-3C98F63C9292CE02.asc; then \
         gpg --keyserver hkp://keyserver.ubuntu.com --recv-keys $SNOWFLAKE_GPG_KEY;  \
     fi \
     && gpg --export $SNOWFLAKE_GPG_KEY > /usr/share/debsig/keyrings/$SNOWFLAKE_GPG_KEY/debsig.gpg \

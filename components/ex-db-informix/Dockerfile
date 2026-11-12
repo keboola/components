@@ -1,9 +1,9 @@
 # Not open-source drivers are stored in "keboola-drivers" S3
 # Open-source drivers can be downloaded directly (info if you need to replace ODBC driver).
-FROM quay.io/keboola/aws-cli AS keboola-drivers
+FROM amazon/aws-cli:2.13.0 AS keboola-drivers
 ARG AWS_SECRET_ACCESS_KEY
 ARG AWS_ACCESS_KEY_ID
-RUN /usr/bin/aws s3 cp s3://keboola-drivers/informix-odbc/INFORMIX_CLIENT_SDK_4.50.FC4W1_Linux_x86.tar /tmp/informix-odbc.tar
+RUN aws s3 cp --region us-east-1 s3://keboola-drivers/informix-odbc/INFORMIX_CLIENT_SDK_4.50.FC4W1_Linux_x86.tar /tmp/informix-odbc.tar
 
 FROM php:7.4-cli
 
@@ -16,6 +16,15 @@ WORKDIR /code/
 
 COPY docker/php-prod.ini /usr/local/etc/php/php.ini
 COPY docker/composer-install.sh /tmp/composer-install.sh
+
+# Debian 11 (bullseye) reached end of life, so its packages moved from deb.debian.org to
+# archive.debian.org. Without this the image does not build ("404 Not Found" on apt-get). Same packages, frozen.
+RUN sed -i \
+        -e 's|http://deb.debian.org/debian-security|http://archive.debian.org/debian-security|g' \
+        -e 's|http://security.debian.org/debian-security|http://archive.debian.org/debian-security|g' \
+        -e 's|http://deb.debian.org/debian|http://archive.debian.org/debian|g' \
+        /etc/apt/sources.list \
+    && echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/99no-check-valid-until
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         git \
