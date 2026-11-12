@@ -35,3 +35,17 @@ Run the test suite using this command:
 ```
 docker-compose run --rm dev composer tests
 ```
+
+## Table and column descriptions
+
+`src/TableDescriptions.php` is generated from
+[`_data/telemetry_tables.yml`](https://github.com/keboola/connection-docs/blob/main/_data/telemetry_tables.yml)
+in keboola/connection-docs, the source of the [Telemetry Data docs](https://help.keboola.com/components/extractors/other/telemetry-data/).
+Don't edit it manually; regenerate it instead:
+
+```
+pip install pyyaml
+scripts/generate-table-descriptions.py
+```
+
+Rerun it when the docs change and release a new version so customers get the new texts.

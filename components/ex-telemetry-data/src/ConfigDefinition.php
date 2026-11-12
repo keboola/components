@@ -22,6 +22,7 @@ class ConfigDefinition extends BaseConfigDefinition
                 ->end()
                 ->booleanNode('incrementalFetching')->defaultFalse()->end()
                 ->booleanNode('incremental')->defaultFalse()->end()
+                ->booleanNode('columnDescriptions')->defaultFalse()->end()
             ->end()
         ;
         // @formatter:on

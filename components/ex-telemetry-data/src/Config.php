@@ -144,6 +144,11 @@ class Config extends BaseConfig
         return (bool) $this->getValue(['parameters', 'incrementalFetching']);
     }
 
+    public function isColumnDescriptions(): bool
+    {
+        return (bool) $this->getValue(['parameters', 'columnDescriptions']);
+    }
+
     public function isIncremental(?string $tableName = null): bool
     {
         if ($tableName && in_array($tableName, $this->tablesIgnoringIncrementalFetching())) {

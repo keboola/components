@@ -173,13 +173,23 @@ class Extractor
         foreach ($tableStructures as $tableStructure) {
             $schema = [];
             foreach ($tableStructure->getColumns() as $column) {
-                $schema[] = $this->createManifestOptionsSchema($column);
+                $columnSchema = $this->createManifestOptionsSchema($column);
+                if ($this->config->isColumnDescriptions()) {
+                    $columnSchema->setDescription(
+                        TableDescriptions::getColumnDescription($tableStructure->getName(), $column->getName()),
+                    );
+                }
+                $schema[] = $columnSchema;
             }
             $tableMetadata = [
                 'KBC.name' => $tableStructure->getName(),
                 'KBC.sanitizedName' => BuilderHelper::sanitizeName($tableStructure->getName()),
                 'KBC.datatype.backend' => 'snowflake',
             ];
+            $description = TableDescriptions::getTableDescription($tableStructure->getName());
+            if ($description !== null) {
+                $tableMetadata['KBC.description'] = $description;
+            }
 
             $options = new ManifestManager\Options\OutTable\ManifestOptions();
             $options
