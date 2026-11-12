@@ -73,8 +73,12 @@ KEY_YAML_RX = re.compile(
     rf"^[ \t-]*[\"']?(?P<k>{KEY_NAMES}|{HASH_KEY})[\"']?[ \t]*:[ \t]*[\"']?(?P<v>[^\"'\s#][^\"'\n]*)", re.I | re.M
 )
 KEY_QUERY_RX = re.compile(rf"(?<![\w-])(?P<k>{KEY_NAMES})=(?P<v>[^&\"'\s\\;]*)", re.I)
-# the armor line, optional headers (Proc-Type, DEK-Info), then base64 body (also with escaped newlines)
-PEM_RX = re.compile(r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----(?:(?!-----END)[\s\S]){0,300}?[A-Za-z0-9+/]{24}")
+# the armor line, optional headers (Proc-Type, DEK-Info, Version), then a base64 body run (with a digit, + or /, so a
+# long identifier is not one); a quote ends the search: a key body has none, a message naming the armor line does
+PEM_RX = re.compile(
+    r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----(?:(?!-----END)[^\"'`]){0,300}?"
+    r"(?=[A-Za-z0-9+/]{24})[A-Za-z]{0,64}[0-9+/]"
+)
 JWT_RX = re.compile(r"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*")
 EMAIL_RX = re.compile(r"(?<![\w.%+-])[\w.%+-]+@(?P<domain>[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})")
 RESERVED_TLDS = {"test", "example", "invalid", "localhost"}
