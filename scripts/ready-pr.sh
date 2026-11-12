@@ -3,6 +3,8 @@
 # runs on ready-for-review. Refuses while a check fails, a review thread is unresolved or a requested review is
 # pending. On a PR that is already ready it re-requests the bot when the bot has not reviewed the head commit
 # (fix commits pushed after its review).
+# A PR authored by a GitHub App (login ending in [bot]): the reviewer bot checks the author's write permission on
+# ready for review, and an App has none, so it does not start; a human with write access must request it.
 #
 # Usage: scripts/ready-pr.sh <pr> [worktree-path]
 set -euo pipefail
@@ -14,8 +16,15 @@ if [[ -n $wt ]]; then export GH_REPO=${GH_REPO:-$(ship_repo "$(cd "$wt" && pwd)"
 bot=${SHIP_REVIEW_BOT:-keboola-pr-reviewer-bot}
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 
-read -r state draft head < <(gh pr view "$pr" --json state,isDraft,headRefOid --jq '[.state, .isDraft, .headRefOid] | @tsv')
+read -r state draft head author < <(gh pr view "$pr" --json state,isDraft,headRefOid,author \
+  --jq '[.state, .isDraft, .headRefOid, .author.login] | @tsv')
 [[ $state == OPEN ]] || { echo "PR $pr is $state, not open" >&2; exit 1; }
+app_note() {
+  if [[ $author == *"[bot]" || $author == app/* ]]; then
+    echo "NOTE: PR $pr is authored by the GitHub App $author. $bot does not start on such a PR (it needs a" >&2
+    echo "write-access author or requester): ask a human with write access to request $bot." >&2
+  fi
+}
 
 if [[ $draft != true ]]; then
   seen=$(gh api --paginate "repos/$repo/pulls/$pr/reviews" \
@@ -25,6 +34,7 @@ if [[ $draft != true ]]; then
   else
     echo "PR $pr is ready, but $bot has not reviewed the head commit ${head:0:8}: re-requesting it"
     gh api -X POST "repos/$repo/pulls/$pr/requested_reviewers" -f "reviewers[]=$bot" --silent
+    app_note
   fi
   exit 0
 fi
@@ -52,3 +62,4 @@ if [[ $blocked == 1 ]]; then
 fi
 gh pr ready "$pr"
 echo "PR $pr is ready for review; $bot starts on it. After the approval: scripts/merge-pr.sh $pr <worktree>"
+app_note

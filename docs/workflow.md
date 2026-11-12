@@ -43,6 +43,9 @@ queue: GitHub issues are not used for component work, and agents never open them
   while a check fails, a thread is unresolved or a requested review is pending, then runs `gh pr ready`.
   `keboola-pr-reviewer-bot` starts on ready for review: never request it by hand. Exception: fix commits on a ready
   PR that the bot has not reviewed; run `scripts/ready-pr.sh` again and it re-requests the bot.
+  Limit: on a PR authored by a GitHub App (a login ending in `[bot]`) the bot does not start on ready for review,
+  and a request from the App is ignored too: it trusts only an author or requester with write access. A human with
+  write access requests it; the script says so.
 - **One approval merges it.** The org ruleset requires one approving review on every PR; the bot's approval is that
   review. When the bot does not approve, a human does. Do not turn on auto-merge: it did not enqueue the PR after a
   later approval. After the approval, run `scripts/merge-pr.sh <n> <worktree>`: it checks the approval, clears a
