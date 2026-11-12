@@ -4,13 +4,12 @@
 # apps     Dev Portal apps served by this folder. publish: false means a release never changes that app's tag
 #          (the app runs another app's image, for example flow and orchestrator on the end-of-life image).
 
-version: "1.5.3"
+version: "1.6.0"
 release: image
 apps:
   - id: keboola.wr-db-snowflake-gcs
     vendor: keboola
-    publish: false
-    liveTag: "1.5.2"  # held: the folder is ahead of this live tag (code that never ran in production); review, then publish: true
+    publish: true
 
 # Test settings that `tools/component verify` passes to the tests, taken from the old repo's CI.
 # env: public values. secrets: the name a test reads -> the secret's name in the ci-<folder> environment.
