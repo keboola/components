@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Fix: `#`-prefixed keys in `settings_json.env`, in MCP server `env` and in MCP server `headers` now reach the agent under their clean name (the `#` marker is stripped, so `#WEBHOOK_URL` becomes `$WEBHOOK_URL`). A `#KEY` and `KEY` pair in one map is rejected with a clear error, and values declared this way are scrubbed from captured output. Ported from keboola/component-claude-sdk#7.
 - Catch-up: the folder now holds the code of the live tag 0.1.2 (Claude Haiku 5.5 as a selectable model, claude-agent-sdk 0.2.165, credential proxy forwards allowlisted anthropic-beta flags). Version set to the live tag; nothing new is released.
 
 ### Added
