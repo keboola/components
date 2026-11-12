@@ -164,6 +164,11 @@ class TestRealLookingValuesAreFlagged(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertIn("secret-key", scan(TEST_PY, line))
 
+    def test_key_split_over_string_literals(self):
+        body = rand(56, string.ascii_letters + string.digits + "+/")
+        code = f'KEY = (\n    "-----BEGIN RSA {"PRIVATE"} KEY-----\\n"\n    "{body}\\n"\n    "-----END RSA PRIVATE KEY-----"\n)'
+        self.assertIn("private-key", scan(TEST_PY, code))
+
     def test_pgp_key_in_a_recording(self):
         found = [c for _, c in cc.scan_text(f'{{"private_key": "{PGP_KEY}"}}')]
         self.assertIn("private-key", found)

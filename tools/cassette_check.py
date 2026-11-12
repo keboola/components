@@ -74,9 +74,10 @@ KEY_YAML_RX = re.compile(
 )
 KEY_QUERY_RX = re.compile(rf"(?<![\w-])(?P<k>{KEY_NAMES})=(?P<v>[^&\"'\s\\;]*)", re.I)
 # the armor line, optional headers (Proc-Type, DEK-Info, Version), then a base64 body run (with a digit, + or /, so a
-# long identifier is not one); a quote ends the search: a key body has none, a message naming the armor line does
+# long identifier is not one). A quote ends the search (a message naming the armor line), unless it only joins two
+# string literals ("...-----\n" "MIIE...", '...' . '...')
 PEM_RX = re.compile(
-    r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----(?:(?!-----END)[^\"'`]){0,300}?"
+    r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----(?:(?!-----END)(?:[^\"'`]|[\"'`][\s+.]*[\"'`])){0,300}?"
     r"(?=[A-Za-z0-9+/]{24})[A-Za-z]{0,64}[0-9+/]"
 )
 JWT_RX = re.compile(r"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*")
