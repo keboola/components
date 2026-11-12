@@ -20,5 +20,6 @@ ci:
     EX_ES_HOST_PORT: "9200"
 
 # app-tests runs the built image as is; the app service mounts the checkout over /code and hides vendor/.
+# --wait holds until Elasticsearch answers its health check; the tests do not retry the first connection.
 commands:
-  verify: "docker compose down -v --remove-orphans -t 1 >/dev/null 2>&1; docker compose build --quiet && docker compose run --rm app-tests; rc=$?; docker compose down -v --remove-orphans -t 1 >/dev/null 2>&1; exit $rc"
+  verify: "docker compose down -v --remove-orphans -t 1 >/dev/null 2>&1; docker compose build --quiet && docker compose up -d --wait elasticsearch71 && docker compose run --rm app-tests; rc=$?; docker compose down -v --remove-orphans -t 1 >/dev/null 2>&1; exit $rc"
