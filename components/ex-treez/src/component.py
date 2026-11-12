@@ -38,7 +38,7 @@ class Component(ComponentBase):
                     name="tickets",
                     records=ticket_records,
                     primary_key=["ticket_id"],
-                    incremental=(config.sync_options.sync_mode == "incremental_sync")
+                    incremental=config.sync_options.is_incremental
                 )
 
                 write_output_table_if_data(
@@ -46,7 +46,7 @@ class Component(ComponentBase):
                     name="employees",
                     records=list(api_client.employees.values()),
                     primary_key=["employee_id"],
-                    incremental=(config.sync_options.sync_mode == "incremental_sync")
+                    incremental=config.sync_options.is_incremental
                 )
 
                 write_output_table_if_data(
@@ -54,7 +54,7 @@ class Component(ComponentBase):
                     name="ticket_items",
                     records=api_client.ticket_items,
                     primary_key=["id", "product_id"],
-                    incremental=(config.sync_options.sync_mode == "incremental_sync")
+                    incremental=config.sync_options.is_incremental
                 )
 
                 write_output_table_if_data(
@@ -62,7 +62,7 @@ class Component(ComponentBase):
                     name="ticket_items_discounts",
                     records=api_client.ticket_items_discounts,
                     primary_key=["discount_id", "item_id"],
-                    incremental=(config.sync_options.sync_mode == "incremental_sync")
+                    incremental=config.sync_options.is_incremental
                 )
 
                 write_output_table_if_data(
@@ -70,7 +70,7 @@ class Component(ComponentBase):
                     name="ticket_items_tax",
                     records=api_client.ticket_items_tax,
                     primary_key=["id", "item_id"],
-                    incremental=(config.sync_options.sync_mode == "incremental_sync")
+                    incremental=config.sync_options.is_incremental
                 )
 
                 write_output_table_if_data(
@@ -78,7 +78,7 @@ class Component(ComponentBase):
                     name="ticket_payments",
                     records=api_client.ticket_payments,
                     primary_key=["payment_id"],
-                    incremental=(config.sync_options.sync_mode == "incremental_sync")
+                    incremental=config.sync_options.is_incremental
                 )
 
         if config.endpoints.customers:
@@ -88,7 +88,7 @@ class Component(ComponentBase):
                 name="customers",
                 records=api_client.get_customers(),
                 primary_key=["email"],
-                incremental=(config.sync_options.sync_mode == "incremental_sync")
+                incremental=config.sync_options.is_incremental
             )
 
         if config.endpoints.products:
@@ -100,7 +100,7 @@ class Component(ComponentBase):
                 name="products",
                 records=product_records,
                 primary_key=["product_id"],
-                incremental=(config.sync_options.sync_mode == "incremental_sync")
+                incremental=config.sync_options.is_incremental
             )
 
             write_output_table_if_data(
@@ -108,7 +108,7 @@ class Component(ComponentBase):
                 name="products_configurable_fields",
                 records=api_client.products_configurable_fields,
                 primary_key=["product_id"],
-                incremental=(config.sync_options.sync_mode == "incremental_sync")
+                incremental=config.sync_options.is_incremental
             )
 
             write_output_table_if_data(
@@ -116,7 +116,7 @@ class Component(ComponentBase):
                 name="products_pricing",
                 records=api_client.products_pricing,
                 primary_key=["product_id"],
-                incremental=(config.sync_options.sync_mode == "incremental_sync")
+                incremental=config.sync_options.is_incremental
             )
 
             write_output_table_if_data(
@@ -124,7 +124,7 @@ class Component(ComponentBase):
                 name="products_discounts",
                 records=api_client.products_discounts,
                 primary_key=["product_id", "discount_id"],
-                incremental=(config.sync_options.sync_mode == "incremental_sync")
+                incremental=config.sync_options.is_incremental
             )
 
             write_output_table_if_data(
@@ -132,7 +132,7 @@ class Component(ComponentBase):
                 name="products_discount_condition_detail",
                 records=api_client.products_discount_condition_detail,
                 primary_key=["discount_id", "discount_condition_type", "discount_condition_value"],
-                incremental=(config.sync_options.sync_mode == "incremental_sync")
+                incremental=config.sync_options.is_incremental
             )
 
         if config.endpoints.caregivers:
@@ -142,7 +142,7 @@ class Component(ComponentBase):
                 name="caregivers",
                 records=api_client.get_caregivers(),
                 primary_key=["id"],
-                incremental=(config.sync_options.sync_mode == "incremental_sync")
+                incremental=config.sync_options.is_incremental
             )
 
         new_state["last_successful_run"] = run_time_str
