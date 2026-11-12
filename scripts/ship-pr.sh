@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Pushes the worktree's branch (force-with-lease: the gate may have rebased it), opens the PR as a draft (or reuses
-# the open one) and, with SHIP_AUTOMERGE=1, runs scripts/merge-pr.sh, which waits for the checks, merges and removes
-# the worktree. With SHIP_AUTOMERGE=0 it stops at the draft: answer its reviews (agents/playbooks/review-loop.md),
-# then scripts/ready-pr.sh marks it ready, which starts the PR reviewer bot; run merge-pr.sh after the approval.
+# the open one) and, with SHIP_AUTOMERGE=1, runs scripts/merge-pr.sh, which merges a PR that is already ready and
+# approved (it refuses a draft). With SHIP_AUTOMERGE=0 it stops at the draft: answer its reviews
+# (agents/playbooks/review-loop.md), then scripts/ready-pr.sh marks it ready, which starts the PR reviewer bot; run
+# merge-pr.sh after the approval.
 # Run ship-gate.sh first. Exits with merge-pr's code.
 #
 # Usage: scripts/ship-pr.sh <worktree> <title> <body-file>

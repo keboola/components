@@ -14,7 +14,9 @@ wt=${2:-}
 source "$(cd "$(dirname "$0")" && pwd)/ship.config.sh"
 if [[ -n $wt ]]; then export GH_REPO=${GH_REPO:-$(ship_repo "$(cd "$wt" && pwd)")}; fi
 bot=${SHIP_REVIEW_BOT:-keboola-pr-reviewer-bot}
-repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+# gh repo view ignores GH_REPO: take the worktree's repository when one is given
+repo=${GH_REPO:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}
+export GH_REPO=$repo
 
 read -r state draft head author < <(gh pr view "$pr" --json state,isDraft,headRefOid,author \
   --jq '[.state, .isDraft, .headRefOid, .author.login] | @tsv')
@@ -29,8 +31,13 @@ app_note() {
 if [[ $draft != true ]]; then
   seen=$(gh api --paginate "repos/$repo/pulls/$pr/reviews" \
     --jq ".[] | select(.user.login | startswith(\"$bot\")) | .commit_id" | tail -n 1)
+  requested=$(gh api "repos/$repo/pulls/$pr/requested_reviewers" \
+    --jq "[.users[].login | select(startswith(\"$bot\"))] | length")
   if [[ $seen == "$head" ]]; then
     echo "PR $pr is ready and $bot has reviewed the head commit; nothing to do"
+  elif [[ $requested != 0 ]]; then
+    echo "PR $pr is ready and $bot is already requested (or reviewing); nothing to do"
+    app_note
   else
     echo "PR $pr is ready, but $bot has not reviewed the head commit ${head:0:8}: re-requesting it"
     gh api -X POST "repos/$repo/pulls/$pr/requested_reviewers" -f "reviewers[]=$bot" --silent
