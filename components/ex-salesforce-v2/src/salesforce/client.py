@@ -210,6 +210,13 @@ class SalesforceClient(HttpClient):
             logging.info("SOQL ran successfully")
 
             return query_results
+        except SalesforceMalformedRequest as e:
+            if "blob" in str(e).lower():
+                raise SalesforceClientException(
+                    "The query contains blob (base64) fields, which Salesforce Bulk API 2.0 does not support. "
+                    f"Please remove them from the query. Original error: {e}"
+                ) from e
+            raise
         except SalesforceBulkV2LoadError as e:
             if fail_on_error:
                 raise SalesforceClientException(e)
