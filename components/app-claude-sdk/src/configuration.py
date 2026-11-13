@@ -64,7 +64,7 @@ def _strip_hash_keys(mapping: dict[str, str], where: str) -> tuple[dict[str, str
     Keboola decrypts the VALUE of a ``#``-prefixed key but keeps the key NAME
     verbatim, so passing the map through unchanged would give the agent an env
     var (or header) literally named ``#FOO`` — unreachable as ``$FOO``. The
-    ``#`` is a storage-encryption marker only; strip it here and remember the
+    ``#`` is a storage-encryption marker only; strip it here and remember
     which keys the user thereby declared secret (for output scrubbing and so MCP
     secrets can be kept out of the agent's own MCP configuration).
     """
