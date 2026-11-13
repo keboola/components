@@ -251,7 +251,9 @@ class TestBlobFieldError(unittest.TestCase):
         client = self._client()
         soql_query = mock.MagicMock(query='SELECT Id, Body FROM Attachment', sf_object='Attachment')
         with mock.patch('salesforce.client.SalesforceBulk2') as bulk2:
-            bulk2.return_value.download.side_effect = self._malformed('Blob field not supported')
+            bulk2.return_value.download.side_effect = self._malformed(
+                'Blob field not supported in Bulk V2 Query with CSV content type'
+            )
             with self.assertRaises(SalesforceClientException) as ctx:
                 client.download(soql_query, '/tmp/out')
         self.assertIn('blob', str(ctx.exception))
