@@ -49,15 +49,17 @@ timestamps everywhere, set the session timezone explicitly with `initQueries`:
 
 ```json
 {
-  "db": {
-    "host": "your-host",
-    "port": "3306",
-    "user": "your-user",
-    "#password": "your-password",
-    "database": "your-database",
-    "initQueries": [
-      "SET SESSION time_zone = '+00:00'"
-    ]
+  "parameters": {
+    "db": {
+      "host": "your-host",
+      "port": "3306",
+      "user": "your-user",
+      "#password": "your-password",
+      "database": "your-database",
+      "initQueries": [
+        "SET SESSION time_zone = '+00:00'"
+      ]
+    }
   }
 }
 ```
