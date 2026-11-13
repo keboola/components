@@ -3,6 +3,7 @@ import mock
 import os
 import json
 from freezegun import freeze_time
+from keboola.component.exceptions import UserException
 
 from component import Component, parse_last_run_to_timestamp
 
@@ -34,6 +35,21 @@ class TestComponent(unittest.TestCase):
         # Test ISO format string
         result = parse_last_run_to_timestamp("2026-01-07T13:30:06+00:00")
         self.assertEqual(result, 1767792606)
+
+    def test_get_time_range_invalid_changed_since_raises_user_exception(self):
+        """An unparsable changed_since is a user error, not a crash"""
+        comp = Component.__new__(Component)
+        for value in ("not a date", "", "-thirty minutes"):
+            with self.assertRaises(UserException) as ctx:
+                comp.get_time_range(value)
+            self.assertIn("Invalid 'changed_since' value", str(ctx.exception))
+
+    def test_get_time_range_valid_relative_changed_since(self):
+        comp = Component.__new__(Component)
+        comp.start_timestamp = 1700000000
+        since, until = comp.get_time_range("-30 minutes")
+        self.assertEqual(until, 1700000000)
+        self.assertIsInstance(since, int)
 
     # set global time to 2010-10-10 - affects functions like datetime.now()
     @freeze_time("2010-10-10")
