@@ -465,7 +465,7 @@
                     "mode": "application/json",
                     "lineNumbers": true
                   },
-                  "tooltip": "This is where a stdio server's secrets go — always use a #-prefixed key (e.g. {\"#API_TOKEN\": \"...\"}) so the value is encrypted at rest and scrubbed from logs. Non-secret config can use a plain key."
+                  "tooltip": "This is where a stdio server's secrets go — always use a #-prefixed key (e.g. {\"#API_TOKEN\": \"...\"}). A #-prefixed variable is a secret: it is encrypted at rest, scrubbed from logs, injected by the Advocate broker under its clean name (API_TOKEN) and never placed in the agent's MCP configuration. Non-secret config can use a plain key."
                 },
                 "propertyOrder": 12
               },
@@ -494,7 +494,7 @@
                     "mode": "application/json",
                     "lineNumbers": true
                   },
-                  "tooltip": "Put auth here, e.g. {\"Authorization\": \"Bearer <token>\"}. Use a #-prefixed key for the secret part so it is encrypted at rest and never logged."
+                  "tooltip": "Put auth here, e.g. {\"Authorization\": \"Bearer <token>\"}. Use a #-prefixed key for the secret part: it is encrypted at rest, scrubbed from logs, injected by the Advocate broker under its clean name (e.g. Authorization) and never placed in the agent's MCP configuration."
                 },
                 "propertyOrder": 21
               }

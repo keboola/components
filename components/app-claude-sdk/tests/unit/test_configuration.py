@@ -445,3 +445,23 @@ def test_mcp_hash_values_aggregated_into_declared_secrets():
         )
     )
     assert sorted(cfg.declared_secret_values) == sorted(["https://hook.example", "tok-value", "Bearer t"])
+
+
+def test_mcp_secret_values_follow_hash_keys_only():
+    stdio = McpStdioServer(name="s", command="npx", env={"#TOKEN": "tok-value", "PLAIN": "1"})
+    remote = McpRemoteServer(
+        type="http", name="r", url="https://mcp.example", headers={"#Authorization": "Bearer t", "X-Plain": "p"}
+    )
+    assert stdio.secret_values == ["tok-value"]
+    assert remote.secret_values == ["Bearer t"]
+
+
+def test_mcp_agent_view_drops_hash_marked_env_and_headers():
+    stdio = McpStdioServer(name="s", command="npx", env={"#TOKEN": "tok-value", "PLAIN": "1"})
+    remote = McpRemoteServer(
+        type="http", name="r", url="https://mcp.example", headers={"#Authorization": "Bearer t", "X-Plain": "p"}
+    )
+    assert stdio.agent_env == {"PLAIN": "1"}
+    assert remote.agent_headers == {"X-Plain": "p"}
+    assert stdio.env == {"TOKEN": "tok-value", "PLAIN": "1"}
+    assert remote.headers == {"Authorization": "Bearer t", "X-Plain": "p"}

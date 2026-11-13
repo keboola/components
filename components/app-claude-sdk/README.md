@@ -104,11 +104,15 @@ parameter → `ClaudeAgentOptions` mapping is in the design spec
   repo(s) the agent needs, with just the permissions required; a broad token lets
   the agent see and act on everything your account can.
 - Per-MCP-server secrets — put a `#`-prefixed key in a stdio server's `env` or an
-  HTTP/SSE server's `headers` (e.g. `{"#Authorization": "Bearer …"}`). The `#`
-  marks the value for encrypted storage only; the component strips it at runtime,
-  so the subprocess/server sees the clean name (`Authorization`). The same works
-  for agent env vars via `settings_json` — `{"env": {"#WEBHOOK_URL": "https://…"}}`
-  gives the agent `$WEBHOOK_URL` (object form only, not the raw-string form).
+  HTTP/SSE server's `headers` (e.g. `{"#Authorization": "Bearer …"}`). Such a
+  variable or header is a secret: the Advocate broker injects it server-side under
+  its clean name (`Authorization`), and it is never placed in the agent's own MCP
+  configuration. Plain (non-`#`) keys are passed to the agent's MCP configuration
+  as before. The value is scrubbed from captured output. Routing the agent's MCP
+  traffic through the broker still needs on-platform validation.
+  For agent env vars via `settings_json` the `#` marker is only stripped —
+  `{"env": {"#WEBHOOK_URL": "https://…"}}` gives the agent `$WEBHOOK_URL`
+  (object form only, not the raw-string form); that env is the agent's own.
   Defining both `#KEY` and `KEY` in one map is a config error.
 
 **Model & budget**

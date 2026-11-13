@@ -1,6 +1,7 @@
 """Unit tests for ClaudeRunner — options mapping and the _query seam."""
 
 import asyncio
+import json
 
 import pytest
 from claude_agent_sdk import (
@@ -79,6 +80,65 @@ def test_build_options_mcp_stdio_and_http():
     assert opts.mcp_servers["kbc"]["env"] == {"T": "v"}
     assert opts.mcp_servers["remote"]["url"] == "https://x/mcp"
     assert opts.mcp_servers["remote"]["headers"] == {"Authorization": "Bearer v"}
+
+
+def test_build_options_mcp_agent_config_omits_hash_marked_secrets():
+    cfg = _config(
+        mcp_servers=[
+            {"type": "stdio", "name": "kbc", "command": "uvx", "env": {"#API_TOKEN": "s3cret-tok", "PLAIN": "1"}},
+            {
+                "type": "http",
+                "name": "remote",
+                "url": "https://x/mcp",
+                "headers": {"#Authorization": "Bearer s3cret-hdr", "X-Plain": "p"},
+            },
+        ]
+    )
+    runner = ClaudeRunner(workspace_dir="/tmp/ws")
+    opts = runner.build_options(_task(), cfg, [], {})
+    assert opts.mcp_servers["kbc"]["env"] == {"PLAIN": "1"}
+    assert opts.mcp_servers["remote"]["headers"] == {"X-Plain": "p"}
+    rendered = json.dumps(opts.mcp_servers)
+    assert "s3cret-tok" not in rendered
+    assert "s3cret-hdr" not in rendered
+    assert "API_TOKEN" not in rendered
+    assert "Authorization" not in rendered
+
+
+def test_broker_mcp_configs_keep_clean_name_and_value_for_hash_marked_secrets():
+    cfg = _config(
+        mcp_servers=[
+            {"type": "stdio", "name": "kbc", "command": "uvx", "env": {"#API_TOKEN": "s3cret-tok", "PLAIN": "1"}},
+            {
+                "type": "http",
+                "name": "remote",
+                "url": "https://x/mcp",
+                "headers": {"#Authorization": "Bearer s3cret-hdr"},
+            },
+        ]
+    )
+    mcp_configs = {server.name: server for server in cfg.mcp_servers}
+    assert mcp_configs["kbc"].env == {"API_TOKEN": "s3cret-tok", "PLAIN": "1"}
+    assert mcp_configs["remote"].headers == {"Authorization": "Bearer s3cret-hdr"}
+
+
+def test_component_secret_values_still_scrub_hash_marked_mcp_secrets():
+    from component import Component
+
+    cfg = _config(
+        mcp_servers=[
+            {"type": "stdio", "name": "kbc", "command": "uvx", "env": {"#API_TOKEN": "s3cret-tok"}},
+            {
+                "type": "http",
+                "name": "remote",
+                "url": "https://x/mcp",
+                "headers": {"#Authorization": "Bearer s3cret-hdr"},
+            },
+        ]
+    )
+    scrubbed = Component._secret_values(cfg)
+    assert "s3cret-tok" in scrubbed
+    assert "Bearer s3cret-hdr" in scrubbed
 
 
 def test_build_options_plugins_passed_through():
