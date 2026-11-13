@@ -9,6 +9,7 @@
     tools/release properties <folder> <app-id>              component_config/ files a publish syncs (TSV)
     tools/release live-tag <vendor> <app-id>                the app's live tag in the Developer Portal
     tools/release build <folder> <app> --tag T [--dry-run] docker build with the folder's and app's build: inputs
+    tools/release platform-tests <folder> <app>           host and test config IDs of the app (GITHUB_ENV lines)
     tools/release ci-plan --base SHA [--head SHA]           folders the root CI verifies (JSON)
     tools/release image-plan --base SHA [--head SHA]        apps that get a test image: every published app of
                                                             a folder with more than metadata changed (JSON)
@@ -186,6 +187,21 @@ def build_settings(folder, app_id):
             if isinstance(build.get(key), dict):
                 merged[key].update(build[key])
     return merged
+
+
+def cmd_platform_tests(args):
+    """GITHUB_ENV lines for the platform test run of one app: `ci.platform` in component.yml names the host and, per
+    app, the test configuration IDs (in the project of the folder's KBC_STORAGE_TOKEN). Prints nothing without it,
+    so the ci-<folder> environment variables KBC_HOST and KBC_TEST_PROJECT_CONFIGS still apply."""
+    tree = yml_tree((COMPONENTS / args.folder / "component.yml").read_text())
+    platform = ((tree.get("ci") or {}).get("platform") or {})
+    if not isinstance(platform, dict) or not platform:
+        return 0
+    configs = (platform.get("configs") or {}).get(args.app, "") if isinstance(platform.get("configs"), dict) else ""
+    if platform.get("host"):
+        print(f"KBC_HOST={platform['host']}")
+    print(f"KBC_TEST_PROJECT_CONFIGS={' '.join(str(configs).split())}")
+    return 0
 
 
 def cmd_build(args):
@@ -449,7 +465,8 @@ def build_inputs(ref, folder):
     if res.returncode:
         return None
     tree = yml_tree(res.stdout)
-    return [tree.get("build")] + [(a.get("id"), a.get("build"), a.get("dockerfile")) for a in tree.get("apps", [])]
+    platform = (tree.get("ci") or {}).get("platform") if isinstance(tree.get("ci"), dict) else None
+    return [tree.get("build"), platform] + [(a.get("id"), a.get("build"), a.get("dockerfile")) for a in tree.get("apps", [])]
 
 
 def build_changed(base, head):
@@ -577,6 +594,9 @@ def main():
     p = sub.add_parser("live-tag")
     p.add_argument("vendor")
     p.add_argument("app")
+    p = sub.add_parser("platform-tests")
+    p.add_argument("folder")
+    p.add_argument("app")
     p = sub.add_parser("build")
     p.add_argument("folder")
     p.add_argument("app")
@@ -589,7 +609,8 @@ def main():
     args = parser.parse_args()
     handler = {"publish-plan": cmd_publish_plan, "publish-check": cmd_publish_check, "properties": cmd_properties,
                "live-tag": cmd_live_tag, "ci-plan": cmd_ci_plan, "image-plan": cmd_image_plan,
-               "ci-check": cmd_ci_check, "build": cmd_build}[args.cmd]
+               "ci-check": cmd_ci_check, "build": cmd_build,
+               "platform-tests": cmd_platform_tests}[args.cmd]
     sys.exit(handler(args))
 
 

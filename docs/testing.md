@@ -82,6 +82,18 @@ ci:
 - Secret values stay in the GitHub environment `ci-<folder>`; never put one in `component.yml`. A folder with only
   public settings needs no environment.
 - A change to `ci:` makes CI verify the folder again, although `component.yml` is otherwise metadata.
+- `platform` lists the test configurations that test-image runs with each new image, per app, in the Keboola
+  project of the folder's `KBC_STORAGE_TOKEN` (secret in `ci-<folder>`); `host` is that project's stack (default
+  `connection.keboola.com`). It wins over the older `KBC_HOST` / `KBC_TEST_PROJECT_CONFIGS` environment variables.
+  A changed `platform` also builds new test images.
+
+```yaml
+ci:
+  platform:
+    host: "connection.us-east4.gcp.keboola.com"
+    configs:                      # app ID -> space-separated configuration IDs
+      keboola.ex-facebook-pages: "01kcvn68g3rdjptrq41ptqmpc0 01kcvnnek849kfhkq54mssbfkc"
+```
 
 ## Writing tests
 
