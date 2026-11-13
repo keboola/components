@@ -18,7 +18,8 @@ from requests.exceptions import ConnectionError as RequestsConnectionError
 
 from component import DEFAULT_LOGIN_METHOD, Component, LoginType
 from keboola.component.exceptions import UserException
-from salesforce.client import SalesforceClient
+from salesforce.client import SalesforceClient, SalesforceClientException
+from simple_salesforce.exceptions import SalesforceMalformedRequest
 
 
 def dropped_connection() -> RequestsConnectionError:
@@ -230,6 +231,39 @@ class TestDroppedConnectionRetries(unittest.TestCase):
 
         self.assertEqual(429, response.status_code)
         self.assertEqual(1, server.connection_count)
+
+
+class TestBlobFieldError(unittest.TestCase):
+    """Bulk API 2.0 rejects blob fields as a malformed request; that is a user error, not a crash."""
+
+    @staticmethod
+    def _client():
+        simple_client = mock.MagicMock()
+        simple_client.base_url = 'https://example.my.salesforce.com/services/data/v52.0/'
+        simple_client.session_id = 'dummy-session-id'
+        return SalesforceClient(simple_client=simple_client, api_version='52.0')
+
+    @staticmethod
+    def _malformed(message):
+        return SalesforceMalformedRequest('url', 400, 'Account', message)
+
+    def test_blob_field_error_becomes_client_exception(self):
+        client = self._client()
+        soql_query = mock.MagicMock(query='SELECT Id, Body FROM Attachment', sf_object='Attachment')
+        with mock.patch('salesforce.client.SalesforceBulk2') as bulk2:
+            bulk2.return_value.download.side_effect = self._malformed('Blob field not supported')
+            with self.assertRaises(SalesforceClientException) as ctx:
+                client.download(soql_query, '/tmp/out')
+        self.assertIn('blob', str(ctx.exception))
+        self.assertIn('remove', str(ctx.exception))
+
+    def test_other_malformed_request_is_not_remapped(self):
+        client = self._client()
+        soql_query = mock.MagicMock(query='SELECT Id FROM Account', sf_object='Account')
+        with mock.patch('salesforce.client.SalesforceBulk2') as bulk2:
+            bulk2.return_value.download.side_effect = self._malformed('something else')
+            with self.assertRaises(SalesforceMalformedRequest):
+                client.download(soql_query, '/tmp/out')
 
 
 if __name__ == "__main__":
