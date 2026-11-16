@@ -75,8 +75,9 @@
       "format": "checkbox",
       "title": "Download Post Statistics",
       "default": false,
-      "description": "Also download the current statistics of each post (impressions, unique impressions, clicks, likes, comments, shares, engagement rate) into the table post_statistics, as a snapshot dated by the run day; with incremental load you can compute daily changes. Likes, comments and shares are lifetime totals; impressions, unique impressions and clicks cover only roughly the last 12 months, so for older posts they can decrease between snapshots. See the documentation for details.",
+      "description": "Adds the table post_statistics with a daily snapshot of the statistics of each post",
       "options": {
+        "tooltip": "Downloads impressions, unique impressions, clicks, likes, comments, shares and the engagement rate of each post. Each run saves a snapshot dated by the run day (`post_urn` and `snapshot_date` are the primary key); with incremental load, the daily change is the difference between two consecutive snapshots.\n\nLikes, comments and shares are lifetime totals. Impressions, unique impressions and clicks cover only roughly the last 12 months, so for older posts they can decrease between snapshots. Organic activity only; posts without activity are not returned.",
         "dependencies": {
           "endpoints": "posts"
         }
