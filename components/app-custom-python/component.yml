@@ -6,6 +6,8 @@
 
 version: "0.3.16"
 release: image
+commands:
+  verify: uv sync --frozen --quiet && uv run --frozen flake8 --config=flake8.cfg && PYTHONPATH=src uv run --frozen python -m unittest discover -s tests
 apps:
   - id: kds-team.app-custom-python
     vendor: kds-team
