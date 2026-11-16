@@ -18,6 +18,7 @@ from keboola.component.exceptions import UserException
 from component import (
     RESULT_COLUMNS,
     Component,
+    _fingerprint,
 )
 from configuration import CONNECTION_METHOD_GRAPH, CONNECTION_METHOD_IMAP, Configuration
 from graph_client import GraphEmailFetcher
@@ -519,6 +520,68 @@ class TestImapServerRejectsCommandDuringFetch(_ImapFetchTestBase):
         with self.assertRaises(OSError) as cm:
             self._fetch(self._fetcher(OSError(28, "No space left on device")))
         self.assertNotIsInstance(cm.exception, UserException)
+
+
+class TestOAuthTokenSelection(unittest.TestCase):
+    """Which refresh token the extractor uses: the one cached in the state or the one of the current authorization."""
+
+    def _run(self, credentials_token, state, responses):
+        configuration = MagicMock()
+        configuration.image_parameters = {}
+        configuration.oauth_credentials.data = {"refresh_token": credentials_token}
+        comp = Component.__new__(Component)
+        comp.get_state_file = MagicMock(return_value=state)
+        comp.write_state_file = MagicMock()
+        app = MagicMock()
+        app.acquire_token_by_refresh_token.side_effect = lambda token, scopes: responses[token]
+        with (
+            patch.object(Component, "configuration", new_callable=PropertyMock, return_value=configuration),
+            patch("component.msal.ConfidentialClientApplication", return_value=app),
+        ):
+            access_token = comp.get_access_token()
+        used = [c.args[0] for c in app.acquire_token_by_refresh_token.call_args_list]
+        return access_token, used, comp.write_state_file.call_args.args[0]
+
+    @staticmethod
+    def _ok(name):
+        return {"access_token": f"access-{name}", "refresh_token": f"rotated-{name}"}
+
+    def test_first_run_uses_authorized_token_and_records_authorization(self):
+        access, used, state = self._run("auth-a", {}, {"auth-a": self._ok("a")})
+        self.assertEqual(used, ["auth-a"])
+        self.assertEqual(access, "access-a")
+        self.assertEqual(state["#refresh_token"], "rotated-a")
+        self.assertEqual(state["authorization_id"], _fingerprint("auth-a"))
+
+    def test_same_authorization_uses_cached_token(self):
+        cached = {"#refresh_token": "rotated-a", "authorization_id": _fingerprint("auth-a")}
+        access, used, _ = self._run("auth-a", cached, {"rotated-a": self._ok("a2")})
+        self.assertEqual(used, ["rotated-a"])
+        self.assertEqual(access, "access-a2")
+
+    def test_reauthorized_configuration_ignores_cached_token(self):
+        cached = {"#refresh_token": "rotated-a", "authorization_id": _fingerprint("auth-a")}
+        access, used, state = self._run("auth-b", cached, {"auth-b": self._ok("b")})
+        self.assertEqual(used, ["auth-b"])
+        self.assertEqual(access, "access-b")
+        self.assertEqual(state["#refresh_token"], "rotated-b")
+        self.assertEqual(state["authorization_id"], _fingerprint("auth-b"))
+
+    def test_legacy_state_prefers_authorized_token(self):
+        access, used, _ = self._run("auth-b", {"#refresh_token": "rotated-a"}, {"auth-b": self._ok("b")})
+        self.assertEqual(used, ["auth-b"])
+        self.assertEqual(access, "access-b")
+
+    def test_legacy_state_falls_back_to_cached_token_when_authorized_token_expired(self):
+        responses = {"auth-a": {"error": "invalid_grant"}, "rotated-a": self._ok("a2")}
+        access, used, state = self._run("auth-a", {"#refresh_token": "rotated-a"}, responses)
+        self.assertEqual(used, ["auth-a", "rotated-a"])
+        self.assertEqual(access, "access-a2")
+        self.assertEqual(state["authorization_id"], _fingerprint("auth-a"))
+
+    def test_failed_login_raises_user_exception(self):
+        with self.assertRaises(UserException):
+            self._run("auth-a", {}, {"auth-a": {"error": "invalid_grant"}})
 
 
 if __name__ == "__main__":

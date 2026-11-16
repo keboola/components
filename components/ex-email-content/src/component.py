@@ -1,3 +1,4 @@
+import hashlib
 import logging
 import warnings
 
@@ -28,6 +29,7 @@ RESULT_COLUMNS = [
 
 # State keys (not config parameters)
 KEY_STATE_REFRESH_TOKEN = "#refresh_token"
+KEY_STATE_AUTHORIZATION_ID = "authorization_id"
 
 # Microsoft OAuth scopes
 MS_IMAP_SCOPE = ["https://outlook.office.com/IMAP.AccessAsUser.All"]
@@ -85,12 +87,15 @@ class Component(ComponentBase):
         self.write_manifests(results)
         logging.info("Extraction finished.")
 
-    def get_access_token(self, refresh_token, scopes=None):
+    def get_access_token(self, scopes=None):
         """
         Acquire an OAuth access token using MSAL.
 
+        Microsoft rotates the refresh token on every use, so the newest one is kept in the state together with
+        a fingerprint of the authorization it came from. When the user re-authorizes the configuration, the
+        fingerprint no longer matches and the new authorization wins over the token cached in the state.
+
         Args:
-            refresh_token: OAuth refresh token
             scopes: List of OAuth scopes (defaults to MS_IMAP_SCOPE)
 
         Returns:
@@ -104,7 +109,22 @@ class Component(ComponentBase):
             client_credential=self.configuration.oauth_credentials.appSecret,
         )
 
-        result = app.acquire_token_by_refresh_token(refresh_token, scopes)
+        authorized_token = self.configuration.oauth_credentials.data.get("refresh_token")
+        authorization_id = _fingerprint(authorized_token)
+        state = self.get_state_file() or {}
+        cached_token = state.get(KEY_STATE_REFRESH_TOKEN)
+        cached_authorization_id = state.get(KEY_STATE_AUTHORIZATION_ID)
+
+        if cached_token and cached_authorization_id == authorization_id:
+            result = app.acquire_token_by_refresh_token(cached_token, scopes)
+        else:
+            if cached_token and cached_authorization_id:
+                logging.info("The configuration was re-authorized since the last run, using the new authorization.")
+            result = app.acquire_token_by_refresh_token(authorized_token, scopes) if authorized_token else {}
+            if "access_token" not in result and cached_token and not cached_authorization_id:
+                # State written before the fingerprint existed: the authorized token may have expired long ago.
+                logging.warning("The configuration's authorization was refused, using the token saved in the state.")
+                result = app.acquire_token_by_refresh_token(cached_token, scopes)
 
         if "access_token" not in result:
             raise UserException(
@@ -115,19 +135,14 @@ class Component(ComponentBase):
                 f"Correlation ID : {result.get('correlation_id')}"
             )
 
-        self.write_state_file({KEY_STATE_REFRESH_TOKEN: result["refresh_token"]})
+        self.write_state_file(
+            {KEY_STATE_REFRESH_TOKEN: result["refresh_token"], KEY_STATE_AUTHORIZATION_ID: authorization_id}
+        )
         return result["access_token"]
 
-    def get_refresh_token(self):
-        """
-        Get OAuth refresh token from state or OAuth credentials.
 
-        Returns:
-            Refresh token string
-        """
-        state = self.get_state_file() or {}
-        data = self.configuration.oauth_credentials.data
-        return state.get(KEY_STATE_REFRESH_TOKEN) or data.get("refresh_token")
+def _fingerprint(refresh_token):
+    return hashlib.sha256((refresh_token or "").encode()).hexdigest()
 
 
 """

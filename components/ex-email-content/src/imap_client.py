@@ -154,8 +154,7 @@ class ImapEmailFetcher:
 
     def _init_client_from_oauth(self):
         """Initialize IMAP client using OAuth authentication."""
-        refresh_token = self.component.get_refresh_token()
-        access_token = self.component.get_access_token(refresh_token=refresh_token, scopes=MS_IMAP_SCOPE)
+        access_token = self.component.get_access_token(scopes=MS_IMAP_SCOPE)
         try:
             self._imap_client = MailBox(self.config.host, self.config.port).xoauth2(self.config.user_name, access_token)
         except imaplib.IMAP4.error as e:
