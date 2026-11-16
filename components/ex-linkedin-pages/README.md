@@ -108,6 +108,17 @@ The primary key is composed of only the column `URN` in case of `likes`, or the 
 
 The set of output columns is stable between runs: the `posts` table always contains the optional Posts API fields (e.g. `content_poll_*`, `content_carousel_cards`, `content_article_*`), and every table keeps the columns it had in previous runs of the configuration row (remembered in the state file). A column whose field is not present in the current batch of data is written empty instead of being left out, so the load into an existing Storage table does not fail. Resetting the state of the row makes it forget the remembered columns.
 
+#### Post Statistics
+If `Download Post Statistics` (`"post_statistics": true` in the row's parameters) is enabled, the Posts row also downloads the [share statistics](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/organizations/share-statistics) of each post into the table `post_statistics`: `impressionCount`, `uniqueImpressionsCount`, `clickCount`, `likeCount`, `commentCount`, `shareCount` and `engagement`.
+
+The statistics come from LinkedIn's `organizationalEntityShareStatistics` endpoint, which provides only current totals per post, not daily values. Each run saves a snapshot dated by the day of the run (`snapshot_date`, UTC). The primary key is `post_urn` and `snapshot_date`; with incremental load the snapshots build a history, and the daily change for a post is the difference between two consecutive snapshots. Running more than once on the same day overwrites that day's snapshot.
+
+- `likeCount`, `commentCount` and `shareCount` are lifetime totals.
+- `impressionCount`, `uniqueImpressionsCount` and `clickCount` cover a rolling window of roughly the last 12 months (LinkedIn: "returns share data only within the past 12 months, using a rolling 12-month window"). For posts older than that, they count only the recent activity and can decrease between snapshots. This was observed for `impressionCount` and `clickCount`; `uniqueImpressionsCount` is expected to behave the same.
+- `engagement` is LinkedIn's engagement rate: (clicks + likes + comments + shares) / impressions.
+- The statistics are organic only; sponsored activity is not counted.
+- Posts without any activity in the window are not returned.
+
 ### Enumerated types
 All Enumerated types' values for Countries, Functions, Industries, Regions and Seniorities are extracted as a tables called `countries`, `functions`, `industries`, `regions` and `seniorities` that contain fields needed to make sense of the pertinent dimension slicing in Lifetime Statistics tables. See the [appropriate documentation pages](https://learn.microsoft.com/en-us/linkedin/shared/references/v2/standardized-data?context=linkedin%2Fmarketing%2Fcontext&view=li-lms-2022-08) for more info.
 

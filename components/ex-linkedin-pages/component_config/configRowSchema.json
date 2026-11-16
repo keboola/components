@@ -70,6 +70,19 @@
         }
       }
     },
+    "post_statistics": {
+      "type": "boolean",
+      "format": "checkbox",
+      "title": "Download Post Statistics",
+      "default": false,
+      "description": "Also download the current statistics of each post (impressions, unique impressions, clicks, likes, comments, shares, engagement rate) into the table post_statistics, as a snapshot dated by the run day; with incremental load you can compute daily changes. Likes, comments and shares are lifetime totals; impressions, unique impressions and clicks cover only roughly the last 12 months, so for older posts they can decrease between snapshots. See the documentation for details.",
+      "options": {
+        "dependencies": {
+          "endpoints": "posts"
+        }
+      },
+      "propertyOrder": 30
+    },
     "destination": {
       "title": "Destination",
       "type": "object",
