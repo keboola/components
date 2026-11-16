@@ -48,6 +48,7 @@ If you need more endpoints, please submit your request to
  - Sync Options (sync_options) [REQ] - Options pertaining only to time bound data extraction:
     - Date From (date_from) - [REQ] Date from which data is downloaded. Either date in `YYYY-MM-DD` format or dateparser string i.e. `5 days ago`, `1 month ago`, `yesterday`, etc. You can also set this as `last run`, which will fetch data from the last run of the component; if no previous successful run exists, all data since LinkedIn launch (2003-05-05) get downloaded. Values always get rounded down to the beginning of the day.
     - Date To (date_to) - [REQ] Date to which data is downloaded. Either date in `YYYY-MM-DD` format or dateparser string i.e. `5 days ago`, `1 week ago`, `now`, etc. Values always get rounded down to the beginning of the day.
+ - Download Post Statistics (post_statistics) [OPT] - Only for Posts. Also downloads the statistics of each post into the table `post_statistics` as a snapshot dated by the run day (see Post Statistics below). Off by default.
  - Destination (destination) - [REQ] Options specifying how to save extracted data into Keboola Storage:
     - Load Type (load_type) - [REQ] If Full load is used, the destination table will be overwritten every run. If Incremental load is used, data will be upserted into the destination table.
 
