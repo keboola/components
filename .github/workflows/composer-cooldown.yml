@@ -1,0 +1,22 @@
+# Supply-chain gate: every PHP component must hold new dependency versions back for 7 days (Composer cooldown policy)
+# and commit its composer.lock. Checks all components at once, not only the changed ones. Not part of `ci-ok` and not
+# a required check yet: it fails until every PHP component is fixed; then make it required.
+name: composer-cooldown
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: composer-cooldown-${{ github.event.pull_request.number || github.event.merge_group.head_sha || github.sha }}
+  cancel-in-progress: true
+jobs:
+  composer-cooldown:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cooldown policy in every PHP component
+        run: python3 tools/composer_cooldown_check.py
