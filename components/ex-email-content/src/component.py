@@ -123,6 +123,7 @@ class Component(ComponentBase):
             result = app.acquire_token_by_refresh_token(authorized_token, scopes) if authorized_token else {}
             if "access_token" not in result and cached_token and not cached_authorization_id:
                 # State written before the fingerprint existed: the authorized token may have expired long ago.
+                logging.warning("The configuration's authorization was refused, using the token saved in the state.")
                 result = app.acquire_token_by_refresh_token(cached_token, scopes)
 
         if "access_token" not in result:

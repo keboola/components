@@ -522,10 +522,6 @@ class TestImapServerRejectsCommandDuringFetch(_ImapFetchTestBase):
         self.assertNotIsInstance(cm.exception, UserException)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TestOAuthTokenSelection(unittest.TestCase):
     """Which refresh token the extractor uses: the one cached in the state or the one of the current authorization."""
 
@@ -537,7 +533,7 @@ class TestOAuthTokenSelection(unittest.TestCase):
         comp.get_state_file = MagicMock(return_value=state)
         comp.write_state_file = MagicMock()
         app = MagicMock()
-        app.acquire_token_by_refresh_token.side_effect = [responses[token] for token in responses]
+        app.acquire_token_by_refresh_token.side_effect = lambda token, scopes: responses[token]
         with (
             patch.object(Component, "configuration", new_callable=PropertyMock, return_value=configuration),
             patch("component.msal.ConfidentialClientApplication", return_value=app),
@@ -586,3 +582,7 @@ class TestOAuthTokenSelection(unittest.TestCase):
     def test_failed_login_raises_user_exception(self):
         with self.assertRaises(UserException):
             self._run("auth-a", {}, {"auth-a": {"error": "invalid_grant"}})
+
+
+if __name__ == "__main__":
+    unittest.main()
