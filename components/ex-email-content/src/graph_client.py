@@ -282,8 +282,7 @@ class GraphEmailFetcher:
 
     def _init_graph_session(self):
         """Initialize an authenticated requests.Session for Graph API calls."""
-        refresh_token = self.component.get_refresh_token()
-        access_token = self.component.get_access_token(refresh_token=refresh_token, scopes=MS_GRAPH_SCOPE)
+        access_token = self.component.get_access_token(scopes=MS_GRAPH_SCOPE)
 
         self._graph_session = requests.Session()
         self._graph_session.headers.update(
