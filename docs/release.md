@@ -144,6 +144,23 @@ it calls the `tools/component` next to it, not one at that repo's root.
   pushes, sets the tag, checks it is live, syncs `component_config/`. Started by hand from `main` with a folder, it is
   a dry run: it logs in, checks the version and ECR, builds and lists the properties, but pushes and writes nothing.
 
+### Where the workflows live
+
+`.github/workflows/ci.yml`, `test-image.yml` and `publish.yml` only say when they run. Their steps are the reusable
+workflows `monorepo-ci.yml`, `monorepo-test-image.yml` and `monorepo-publish.yml` in
+[keboola/component-ci](https://github.com/keboola/component-ci) (next to the old repos' `component-pipeline.yml`,
+which is a separate thing); the steps they share are composite actions in its `actions/monorepo/`. The private
+monorepo calls the same files with `kit-path: public`, so a CI change is one PR there and reaches both repos on merge
+(callers use `@master`, decided 2026-11-12, no tag or SHA pin, as `public/` follows this repo's `main`).
+
+- `ci-ok` stays a job in the caller (`needs: ci`); a job of a called workflow reports as `ci / <job>`, so the
+  required check of the merge-queue ruleset keeps its name.
+- Test a change: point a branch's callers at your component-ci branch (`@<branch>`; the component-ci README says
+  how to point its actions there too), open it as a draft PR here, show `ci-ok` green and the test image built, then
+  close it. A publish dry run needs `main` (the release environments).
+- **Order, when a CI change needs a tool change:** first the PR here (the tool, still working with the workflows on
+  `master`), merged; then the PR in component-ci. Removing a tool is the other way round.
+
 ## Cutover from the old repos
 
 Before `PUBLISH_ENABLED` is set to `true`, the old repos must stop deploying, and every folder must hold what its old
@@ -160,6 +177,7 @@ date is set; a publish dry run of one folder checks the credentials and the buil
 | Code changed without a CHANGELOG line | Check `ci-ok` (`tools/release ci-check`); make it required in the ruleset |
 | Version not semver, or not higher than the live Dev Portal tag of every app | `ci-ok` compares against the live tag of public apps; the publish job checks every app again with credentials |
 | A version is published twice | Publish job re-checks ECR and the live tag right before it pushes; one publish per app at a time. ECR tags are mutable, so this check is the only block |
+| A CI change reaches the release jobs | The workflows live in `keboola/component-ci`: one approval there (org ruleset), like here. Release credentials still come only from this repo's environments limited to `main` |
 | Release from a branch through CI | The publish job's credentials sit in environments limited to `main`. The test-image credentials work on every branch, as in the old repos. The workflows never set a tag from a branch; only a workflow changed on purpose could |
 | Manual Dev Portal tag change | Vendor credentials stay on developer machines on purpose. `kbagent dev-portal` writes need a human TTY confirmation |
 | Old repo deploys over the monorepo | The old repo is archived when its component's CI moves here |

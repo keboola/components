@@ -77,6 +77,9 @@ scripts/ship-gate.sh <worktree> '<verify command>'   # gate before a PR
 
 Docker is required (most components test in their container). Secrets only in `.env` or `data/config.json` of a
 component, never committed. What to run after which change: [testing](docs/testing.md).
+Root CI (`ci`, `test-image`, `publish`): the steps live once in `keboola/component-ci` (`monorepo-*.yml`) for this
+repo and the private one. Change them there; a tool they need lands here first
+([release](docs/release.md#where-the-workflows-live)).
 
 ## 5. Repository map
 
