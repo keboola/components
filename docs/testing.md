@@ -79,9 +79,40 @@ ci:
 
 - `verify` exports `env` before it runs the tests, and copies each `secrets` source to the name the test reads.
   A value already set (the `ci-<folder>` environment in CI, your shell locally) wins.
-- Secret values stay in the GitHub environment `ci-<folder>`; never put one in `component.yml`. A folder with only
+- Secret values stay in the GitHub environment `ci-<folder>`; never put one in `component.yml`
+  ([where they come from](#where-ci-secrets-come-from-cisecret_sources)). A folder with only
   public settings needs no environment.
 - A change to `ci:` makes CI verify the folder again, although `component.yml` is otherwise metadata.
+
+### Where CI secrets come from (`ci.secret_sources`)
+
+The value of every CI secret lives in 1Password, in the vault `Component Factory CI`; the GitHub environment
+`ci-<folder>` holds a copy for the tests. The folder's `component.yml` names the source of each secret:
+
+```yaml
+ci:
+  secret_sources:        # the secret's name in ci-<folder> -> the 1Password reference of its value
+    SNOWFLAKE_DB_PASSWORD: op://<vault id>/<item id>/password   # test login
+```
+
+- **Reference by ID:** `op://<vault id>/<item id>/<field>` (in 1Password: the field's menu, "Copy Secret
+  Reference", then replace the names of the vault and the item with their IDs). Titles change, IDs do not. Add a
+  short comment that says what it is, without internal names. Two folders may point at the same field, each under
+  its own secret name.
+- **Tag `component:<folder>`** on every item the folder uses, also on an item no secret points at (an admin login
+  that only renews other credentials). `op item list --vault "Component Factory CI" --tags component:<folder>` lists
+  all of a folder's items. A folder is the key, not an app ID: secrets belong to `ci-<folder>`.
+- **Item notes** start with `Used by:` (the folders; it must be obvious when an item is shared), then `How to renew`,
+  `Whom to ask`, `Account / project`.
+- **Renew a secret:** change the value in 1Password, then `tools/component secret-sources set <folder> [<SECRET>...]`.
+  It copies the value from 1Password into `ci-<folder>` of the repository it runs in, and prints only names. It
+  writes nothing when the read fails or the value is empty. Needs `op` and `gh` signed in by a human.
+- **Agents never read a value.** They run `tools/component secret-sources`, never `op` itself (denied in
+  `.claude/settings.json`). This is a guardrail, not a guarantee: the human who unlocks 1Password stays responsible.
+- A folder without `secret_sources` is not migrated yet; when you add them, add one for every secret of
+  `ci-<folder>`. A secret counts as verified only after a test that really logs in with it passed; a replayed
+  recording proves nothing about the credential.
+- Decision and rejected alternatives: [ADR-0006](adr/0006-ci-secrets-sources-in-1password.md).
 
 ## Writing tests
 
