@@ -19,15 +19,12 @@
     }
   },
   "parameters": {
-    "#api_token": "demo",
-    "period_from": "yesterday",
-    "endpoints": [
-      "deals",
-      "companies"
-    ],
-    "company_properties": "",
-    "deal_properties": "",
-    "debug": true
+    "#token": "<your-storage-token>",
+    "region": "eu-central-1",
+    "config_id": 123,
+    "schemas": [
+      "SCHEMA_NAME"
+    ]
   },
   "image_parameters": {
     "syrup_url": "https://syrup.keboola.com/"
