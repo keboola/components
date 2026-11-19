@@ -9,6 +9,7 @@ from inflection import titleize
 from keboola.component.base import ComponentBase, sync_action
 from keboola.component.exceptions import UserException
 from keboola.component.sync_actions import SelectElement
+from keboola.vcr import BodyFieldSanitizer, DefaultSanitizer
 
 from csv_table import Table
 from data_processing import (FollowerStatisticsProcessor, PageStatisticsProcessor, ShareStatisticsProcessor,
@@ -52,6 +53,15 @@ POST_STATISTICS_TABLE_COLUMNS = [
     "post_urn", "snapshot_date", "organization_urn", "impressionCount", "uniqueImpressionsCount", "clickCount",
     "likeCount", "commentCount", "shareCount", "engagement"]
 KNOWN_COLUMNS_BY_TABLE = {"posts": POSTS_TABLE_KNOWN_COLUMNS, "post_statistics": POST_STATISTICS_TABLE_COLUMNS}
+
+
+# Recorded HTTP for the functional tests (tests/functional): what must not reach a cassette or an expected table.
+# The second sanitizer redacts the people behind likes and comments and the admin who authorized, before the
+# component reads the response. Organization and post URNs stay, the component sends them back to the API.
+VCR_SANITIZERS = [
+    DefaultSanitizer(),
+    BodyFieldSanitizer(fields=["actor", "agent", "impersonator", "roleAssignee", "$URN"], scrub_before_read=True),
+]
 
 
 # Row config enums:
