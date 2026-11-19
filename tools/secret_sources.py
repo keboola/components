@@ -11,8 +11,12 @@ import os
 import re
 import subprocess
 
+# The vault "Component Factory CI". Only its items may be copied to GitHub: a reference in a component.yml that
+# points anywhere else (a personal vault, production credentials) is refused, so a pull request cannot make the
+# human who runs `set` hand another secret to the tests.
+VAULT_ID = "aunaey3g5isrfynnjn77khwpa4"
 # op://<vault>/<item>/<field> or op://<vault>/<item>/<section>/<field>; vault and item by ID
-REFERENCE = re.compile(r"^op://[^/]+/[^/]+/[^/]+(/[^/]+)?$")
+REFERENCE = re.compile(rf"^op://{VAULT_ID}/[^/]+/[^/]+(/[^/]+)?$")
 # GitHub's rule for secret names; also keeps a name from being read as an option of `gh`
 SECRET_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -47,7 +51,8 @@ def set_secrets(root, folder, sources, names, runner=_run, out=print):
         return 1
     malformed = [name for name, ref in selected.items() if not REFERENCE.match(ref)]
     if malformed:
-        out(f"{folder}: not an op://<vault>/<item>/<field> reference: {', '.join(malformed)}")
+        expected = f"op://{VAULT_ID}/<item>/<field>"
+        out(f"{folder}: not a reference into the vault Component Factory CI ({expected}): {', '.join(malformed)}")
         return 1
 
     repo = runner(["gh", "repo", "view", "--json", "nameWithOwner"], root)

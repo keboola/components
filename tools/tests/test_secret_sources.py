@@ -16,7 +16,7 @@ sys.path.insert(0, str(TOOLS))
 
 import secret_sources as ss  # noqa: E402
 
-REF = "op://vault1234/item5678/password"
+REF = f"op://{ss.VAULT_ID}/item5678/password"
 VALUE = b"line one\nline two\n  indented\n"
 
 
@@ -97,7 +97,7 @@ def test_missing_environment_writes_nothing():
 
 
 def test_only_named_secrets_are_set_and_unknown_names_fail():
-    sources = {"A": REF, "B": "op://vault1234/item5678/section/field two"}
+    sources = {"A": REF, "B": f"op://{ss.VAULT_ID}/item5678/section/field two"}
     runner = Runner()
     assert run(runner, sources, ["B"])[0] == 0
     assert [cmd[-1] for cmd, _ in runner.writes()] == ["B"]
@@ -107,7 +107,8 @@ def test_only_named_secrets_are_set_and_unknown_names_fail():
 
 
 def test_no_sources_or_a_malformed_reference_calls_nothing():
-    for sources in ({}, {"DB_PASSWORD": "vault/item/field"}, {"DB_PASSWORD": "op://vault/item"}, {"--body": REF}):
+    other_vault = {"DB_PASSWORD": "op://othervault/item5678/password"}
+    for sources in ({}, {"DB_PASSWORD": "vault/item/field"}, {"DB_PASSWORD": "op://vault/item"}, {"--body": REF}, other_vault):
         runner = Runner()
         assert run(runner, sources)[0] == 1 and runner.calls == []
 
@@ -125,9 +126,9 @@ def test_component_yml_secret_sources_are_read(tmp_path, monkeypatch):
         "    PASSWORD: DB_PASSWORD\n"
         "  secret_sources:\n"
         f"    DB_PASSWORD: {REF}   # test login\n"
-        '    DB_KEY: "op://vault1234/item5678/private key"\n'
+        f'    DB_KEY: "op://{ss.VAULT_ID}/item5678/private key"\n'
     )
     monkeypatch.setattr(component, "COMPONENTS", tmp_path)
     ci = component.read_ci_settings("ex-thing")
-    assert ci["secret_sources"] == {"DB_PASSWORD": REF, "DB_KEY": "op://vault1234/item5678/private key"}
+    assert ci["secret_sources"] == {"DB_PASSWORD": REF, "DB_KEY": f"op://{ss.VAULT_ID}/item5678/private key"}
     assert ci["secrets"] == {"PASSWORD": "DB_PASSWORD"}

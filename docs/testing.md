@@ -86,13 +86,14 @@ ci:
 
 ### Where CI secrets come from (`ci.secret_sources`)
 
-The value of every CI secret lives in 1Password, in the vault `Component Factory CI`; the GitHub environment
-`ci-<folder>` holds a copy for the tests. The folder's `component.yml` names the source of each secret:
+The value of every CI secret lives in 1Password, in the vault `Component Factory CI` (ID
+`aunaey3g5isrfynnjn77khwpa4`); the GitHub environment `ci-<folder>` holds a copy for the tests. The folder's
+`component.yml` names the source of each secret:
 
 ```yaml
 ci:
   secret_sources:        # the secret's name in ci-<folder> -> the 1Password reference of its value
-    SNOWFLAKE_DB_PASSWORD: op://<vault id>/<item id>/password   # test login
+    SNOWFLAKE_DB_PASSWORD: op://aunaey3g5isrfynnjn77khwpa4/<item id>/password   # test login
 ```
 
 - **Reference by ID:** `op://<vault id>/<item id>/<field>` (in 1Password: the field's menu, "Copy Secret
@@ -100,13 +101,14 @@ ci:
   short comment that says what it is, without internal names. Two folders may point at the same field, each under
   its own secret name.
 - **Tag `component:<folder>`** on every item the folder uses, also on an item no secret points at (an admin login
-  that only renews other credentials). `op item list --vault "Component Factory CI" --tags component:<folder>` lists
+  that only renews other credentials). `op item list --vault aunaey3g5isrfynnjn77khwpa4 --tags component:<folder>` lists
   all of a folder's items. A folder is the key, not an app ID: secrets belong to `ci-<folder>`.
 - **Item notes** start with `Used by:` (the folders; it must be obvious when an item is shared), then `How to renew`,
   `Whom to ask`, `Account / project`.
 - **Renew a secret:** change the value in 1Password, then `tools/component secret-sources set <folder> [<SECRET>...]`.
   It copies the value from 1Password into `ci-<folder>` of the repository it runs in, and prints only names. It
-  writes nothing when the read fails or the value is empty. Needs `op` and `gh` signed in by a human.
+  writes nothing when the read fails or the value is empty, and refuses a reference into any other vault. Needs
+  `op` and `gh` signed in by a human.
 - **Agents never read a value.** They run `tools/component secret-sources`, never `op` itself (denied in
   `.claude/settings.json`). This is a guardrail, not a guarantee: the human who unlocks 1Password stays responsible.
 - A folder without `secret_sources` is not migrated yet; when you add them, add one for every secret of

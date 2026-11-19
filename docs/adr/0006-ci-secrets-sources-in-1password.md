@@ -34,7 +34,8 @@ Forces:
   folder, not the app ID.
 - Item notes start with `Used by:`, then `How to renew`, `Whom to ask`, `Account / project`.
 - `tools/component secret-sources set <folder>` copies values from 1Password into `ci-<folder>` without printing
-  them. Agents use it and never run `op` (denied in `.claude/settings.json`).
+  them. It accepts only references into this vault (the vault ID is fixed in the tool), so a
+  pull request cannot point it at another secret. Agents use it and never run `op` (denied in `.claude/settings.json`).
 - Migration is progressive: a folder without `secret_sources` is not migrated; a folder with some must have one for
   every secret of its environment. A reference no secret uses is allowed.
 - A secret counts as verified only after a test that logs in with it passed.
