@@ -46,7 +46,7 @@ Ask the system the secret logs in to, not the titles in 1Password:
 |---|---|
 | Keboola Storage token | job history of the test configuration (the description of the token that ran it); the project's token list (rights, creator, dates; no values) |
 | Snowflake user | `DESC USER` (key fingerprints, when each was set); `snowflake.account_usage.login_history` (who logs in, from where, with a key or a password, with success) |
-| Other | its own audit log or key list; if there is none, say so and let the live test decide |
+| Anything else | its own audit log, key list or "last used" data; if there is none, say so and let the live test decide |
 
 Login history also tells who else uses the account: many cloud addresses are CI runners, a few fixed ones with the
 same client are platform jobs, one steady client is a human or a service to find before anything is changed.
@@ -92,6 +92,39 @@ concealed fields, never notes. Notes: `Used by`, `How to renew` (with every copy
 
 State per secret in the PR and the report: mapped, uploaded, live verified.
 
+## When the folder is different
+
+This playbook was written from one folder (a Snowflake key pair and a Storage token). Other folders will not look
+like it. What holds for every folder are the principles; the steps above are one way to follow them:
+
+1. Know how a secret is used before you look for its value.
+2. Identify a credential at the system it logs in to; a title or a valid login proves nothing about which one it is.
+3. A value never reaches a screen, a log or a file.
+4. Prove before `set`, one secret at a time; prove live after.
+5. Renew at the source rather than guess; add next to the old credential, never replace it, until the new one is
+   proven.
+6. Least privilege, and nothing shared that does not have to be.
+
+Cases to expect, none of them tried yet (when you meet one, add what worked to the table in a kit PR):
+
+| Case | What changes |
+|---|---|
+| OAuth: refresh token that changes on use, access token that lives an hour | the copy in 1Password goes stale; store the app ID and secret and how to authorize again; say in the notes which fields are expected to be stale |
+| Cloud key (AWS access key, GCP service account JSON, Azure service principal) | the provider lists the keys by ID and last use: that is the identity check; create a second key instead of touching the first; scope it to the test resources |
+| Database password on a test server | no fingerprint to compare: a new user or a new password proven by the live test; check who else logs in first |
+| No audit log, no key list | say so; only the live test can decide, so plan for a quick way back |
+| The account belongs to a vendor, a partner or a person outside the team | do not renew anything; ask the owner, write the owner into `Whom to ask` |
+| The system behind a secret is gone (host does not resolve, account closed) | the secret is dead: report it, do not map it |
+| Tests already fail for another reason | "live verified" cannot be reached: state "uploaded, not verified" and name the blocker |
+| One account used by several folders | one shared item with a tag per folder; `set` for every folder in `Used by`; renew only with all of them in view |
+| A folder with several apps | still one item and one tag for the folder; the token gets access to each of its apps |
+| A folder with its own workflow (live or record mode) | that workflow reads the environment too: run it as part of the live proof |
+| A folder in a repository that holds this kit as `public/` | run everything from that repository's root; its folder names stay out of this repository |
+
+**Stop and ask the human** when a step would change something others use (a shared user, a shared token, a key
+slot that is taken), when you cannot tell which credential a secret is, or when the way back after `set` is not
+clear. A wrong guess here breaks other people's CI and cannot be undone from GitHub.
+
 ## 7. Finish
 
 - The old credentials (items in other vaults, tokens and keys the folder no longer uses) can go when every secret
@@ -99,4 +132,6 @@ State per secret in the PR and the report: mapped, uploaded, live verified.
   what another folder still uses.
 - The PR goes the normal way: draft, reviews, `scripts/ready-pr.sh`, merge after the approval.
 - Report: the state table, what was created (item, token with its rights), what is left (unused secrets, old
-  credentials, copies outside GitHub), and anything this playbook did not cover, so it can be fixed here.
+  credentials, copies outside GitHub).
+- **Improve this playbook in the same task** (a kit PR): a case that was not in the table, a step that was wrong
+  or missing, a check that would have caught your mistake. The next folder starts from what you learned.
