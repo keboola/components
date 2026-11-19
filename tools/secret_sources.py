@@ -13,6 +13,8 @@ import subprocess
 
 # op://<vault>/<item>/<field> or op://<vault>/<item>/<section>/<field>; vault and item by ID
 REFERENCE = re.compile(r"^op://[^/]+/[^/]+/[^/]+(/[^/]+)?$")
+# GitHub's rule for secret names; also keeps a name from being read as an option of `gh`
+SECRET_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 def _run(cmd, cwd, stdin=None):
@@ -39,6 +41,10 @@ def set_secrets(root, folder, sources, names, runner=_run, out=print):
         out(f"{folder}: no source in ci.secret_sources for {', '.join(unknown)}")
         return 1
     selected = {name: sources[name] for name in (names or sources)}
+    invalid = [name for name in selected if not SECRET_NAME.match(name)]
+    if invalid:
+        out(f"{folder}: not a secret name: {', '.join(invalid)}")
+        return 1
     malformed = [name for name, ref in selected.items() if not REFERENCE.match(ref)]
     if malformed:
         out(f"{folder}: not an op://<vault>/<item>/<field> reference: {', '.join(malformed)}")
@@ -67,7 +73,7 @@ def set_secrets(root, folder, sources, names, runner=_run, out=print):
             out(f"{folder}: {name}: {ref} is empty, nothing written")
             failed += 1
             continue
-        written = runner(["gh", "secret", "set", name, "--env", environment, "--repo", repo], root, read.stdout)
+        written = runner(["gh", "secret", "set", "--env", environment, "--repo", repo, "--", name], root, read.stdout)
         if written.returncode != 0:
             out(f"{folder}: {name}: cannot write to {environment}: {_first_line(written.stderr)}")
             failed += 1
