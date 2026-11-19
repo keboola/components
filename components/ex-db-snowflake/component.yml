@@ -29,6 +29,6 @@ ci:
   # The secret's name in the ci-ex-db-snowflake environment -> the 1Password reference of its value
   # (docs/testing.md, "Where CI secrets come from").
   secret_sources:
-    KBC_STORAGE_TOKEN: op://aunaey3g5isrfynnjn77khwpa4/wai4n65lxkunvfhdcbeboggwr4/storage token  # test project token
+    KBC_STORAGE_TOKEN: op://aunaey3g5isrfynnjn77khwpa4/7yrru7bknmnrolhhdbdhy4nsjy/storage token  # this folder's token in the test project
     SNOWFLAKE_DB_PASSWORD: op://aunaey3g5isrfynnjn77khwpa4/7yrru7bknmnrolhhdbdhy4nsjy/password  # test login, unused
     SNOWFLAKE_DB_PRIVATE_KEY: op://aunaey3g5isrfynnjn77khwpa4/7yrru7bknmnrolhhdbdhy4nsjy/private key  # test login
