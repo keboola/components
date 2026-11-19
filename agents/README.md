@@ -11,7 +11,7 @@ fails when `public/` is behind the kit's `main` or a link is missing.
 | Path | What |
 |---|---|
 | `roles/<name>.md` | A sub-agent: what it does, what it may touch, its report format. Front matter: `name`, `description`, `tier`, `access`. |
-| `playbooks/<name>.md` | A procedure a lead session follows (`triage`, `ship-task`, `upkeep`, `vcr-tests`, `review-loop`, `review-component`, `new-component`, `why-this-code`). Front matter: `name`, `description`, `argument-hint`. |
+| `playbooks/<name>.md` | A procedure a lead session follows (`triage`, `ship-task`, `upkeep`, `vcr-tests`, `review-loop`, `review-component`, `new-component`, `why-this-code`, `move-ci-secrets`). Front matter: `name`, `description`, `argument-hint`. |
 | `tiers.conf` | Which model each tier means per tool. |
 
 ## Vocabulary used in roles and playbooks
