@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- CI: `component.yml` names the 1Password source of each test secret (`ci.secret_sources`).
+
 ## 6.18.0
 
 - Snowflake table, view and column comments are written as descriptions to the output tables and columns in Storage; turn it off with `propagateDescriptions: false` in the row configuration (ported from the old repository, never released there).
