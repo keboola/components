@@ -1,8 +1,8 @@
 # Migration into the monorepo
 
 Components moved here from their own GitHub repos as snapshots, without git history. The old repos keep the
-history. Do not refactor component code as part of an import. Until a component's CI moves here, its old repo still
-deploys it, so a change made here does not reach the platform yet.
+history. Do not refactor component code as part of an import. The old repos are archived; since 2026-11-12 releases come
+only from here ([release](release.md)).
 
 `catalog.json` records, per folder, the source repo, the source commit of the snapshot and the Developer Portal
 apps. Release data lives in each folder's `component.yml` ([release](release.md)).

@@ -6,9 +6,8 @@ tests, `Dockerfile` and changelog, and each component is released on its own.
 
 ## Status
 
-The components are moving here from their own repositories. Until a component's CI moves here, its old repository
-still builds and deploys it, so a change merged here does not reach the platform yet
-([migration](docs/migration.md)).
+The components moved here from their own repositories, which are archived ([migration](docs/migration.md)). Since
+2026-11-12 a raised `version` merged to `main` is built and published from here ([release](docs/release.md)).
 
 ## Find a component
 

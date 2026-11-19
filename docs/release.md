@@ -1,9 +1,9 @@
 # Release model
 
 Status: `component.yml`, PR-only `main`, the merge queue and the release environments are active.
-Active: the root CI (`ci` workflow, check `ci-ok`). Built but off:
-the publish job (`publish`), until the repository variable `PUBLISH_ENABLED` is `true`. Test images (`test-image`) run
-on every branch push. Until a component's CI moves here, its old repo still deploys it.
+Active: the root CI (`ci` workflow, check `ci-ok`), test images (`test-image`) on every branch push, and the publish
+job (`publish`): the repository variable `PUBLISH_ENABLED` is `true` since 2026-11-12 in this repo and the private
+one. The old repos are archived.
 
 Same idea as the Airbyte connector monorepo: each component carries its own version in its folder, and a merge to
 `main` publishes only the components whose version changed. No git tags, no GitHub Releases. The Dev Portal shows
@@ -163,9 +163,9 @@ monorepo calls the same files with `kit-path: public`, so a CI change is one PR 
 
 ## Cutover from the old repos
 
-Before `PUBLISH_ENABLED` is set to `true`, the old repos must stop deploying, and every folder must hold what its old
-repo last released (code, and a `version` not lower than the live tag). How to get there is decided when the cutover
-date is set; a publish dry run of one folder checks the credentials and the build from `main` at any time.
+Done on 2026-11-12: `PUBLISH_ENABLED` is `true` and the old repos are archived. Before that, every folder was caught
+up to what its old repo last released (code, and a `version` not lower than the live tag). A publish dry run of one
+folder still checks the credentials and the build from `main` at any time.
 
 ## Guardrails
 
