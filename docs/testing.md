@@ -109,6 +109,12 @@ ci:
   It copies the value from 1Password into `ci-<folder>` of the repository it runs in, and prints only names. It
   writes nothing when the read fails or the value is empty, and refuses a reference into any other vault. Needs
   `op` and `gh` signed in by a human.
+- **A Keboola Storage token belongs to one folder:** named `CI <folder>`, with the least rights its test needs
+  (the folder's components, the buckets it reads or writes; no bucket management). Never share a token between
+  folders: a leaked one is then renewed in one place. Keep it as a field of the folder's item.
+- **Prove a value before `set`:** `set` replaces the value in GitHub, and GitHub never gives the old one back. Check
+  first that it is the credential the tests really use (for a token: run one job of the test configuration with
+  it), and set one secret at a time.
 - **Agents never read a value.** They run `tools/component secret-sources`, never `op` itself (denied in
   `.claude/settings.json`). This is a guardrail, not a guarantee: the human who unlocks 1Password stays responsible.
 - A folder without `secret_sources` is not migrated yet; when you add them, add one for every secret of

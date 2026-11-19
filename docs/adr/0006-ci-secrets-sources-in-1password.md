@@ -32,6 +32,9 @@ Forces:
   `ci.secret_sources`, `<SECRET>: op://<vault id>/<item id>/<field>`, by ID. Items and folders are many-to-many.
 - Every item a folder uses carries the tag `component:<folder>`, also items no secret points at. The key is the
   folder, not the app ID.
+- A Keboola Storage token is never shared: each folder has its own, named `CI <folder>`, with the least rights
+  its test needs, stored as a field of the folder's item. Shared items stay for credentials that are shared by
+  nature (an admin login that renews the others).
 - Item notes start with `Used by:`, then `How to renew`, `Whom to ask`, `Account / project`.
 - `tools/component secret-sources set <folder>` copies values from 1Password into `ci-<folder>` without printing
   them. It accepts only references into this vault (the vault ID is fixed in the tool), so a
@@ -65,4 +68,7 @@ Details for daily use: [testing](../testing.md#where-ci-secrets-come-from-cisecr
   other programs. The human who unlocks it stays responsible.
 - Follow-up work: the names check and the vault check (`secret-sources check`), sources for secrets outside folders
   (release, repository level), and filling the vault folder by folder.
+- The tracer (`ex-db-snowflake`, 2026-11-19) showed that an old 1Password item can hold another credential than
+  the one in GitHub, or the right one in a form the tests cannot read. A value is proven against the system it logs
+  in to before `set`, and by a live test after.
 - OAuth refresh tokens that change on use go stale in 1Password; their item notes must say how to authorize again.
