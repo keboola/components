@@ -107,7 +107,7 @@ def test_only_named_secrets_are_set_and_unknown_names_fail():
 
 
 def test_no_sources_or_a_malformed_reference_calls_nothing():
-    other_vault = {"DB_PASSWORD": "op://othervault/item5678/password"}
+    other_vault = {"DB_HOST_NAME": "op://othervault/item5678/field"}
     for sources in ({}, {"DB_PASSWORD": "vault/item/field"}, {"DB_PASSWORD": "op://vault/item"}, {"--body": REF}, other_vault):
         runner = Runner()
         assert run(runner, sources)[0] == 1 and runner.calls == []
