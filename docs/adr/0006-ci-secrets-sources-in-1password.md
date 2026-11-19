@@ -42,6 +42,10 @@ Forces:
 - Migration is progressive: a folder without `secret_sources` is not migrated; a folder with some must have one for
   every secret of its environment. A reference no secret uses is allowed.
 - A secret counts as verified only after a test that logs in with it passed.
+- The old credentials of a folder can be deleted when all of this holds: every secret of `ci-<folder>` has a
+  source, the checks pass, and a full CI run of the component (build, tests, and its platform test where it has
+  one) passed with the values from 1Password. "Old" means the items in other vaults and the tokens, keys or
+  passwords the folder no longer uses. One that another folder still uses stays until that folder has moved too.
 
 Details for daily use: [testing](../testing.md#where-ci-secrets-come-from-cisecret_sources).
 

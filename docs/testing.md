@@ -120,6 +120,9 @@ ci:
 - A folder without `secret_sources` is not migrated yet; when you add them, add one for every secret of
   `ci-<folder>`. A secret counts as verified only after a test that really logs in with it passed; a replayed
   recording proves nothing about the credential.
+- **Delete the old credentials** (items in other vaults, tokens and keys the folder no longer uses) when every
+  secret has a source, the checks pass and a full CI run of the component passed with the values from 1Password.
+  Keep one that another folder still uses.
 - Decision and rejected alternatives: [ADR-0006](adr/0006-ci-secrets-sources-in-1password.md).
 
 ## Writing tests
