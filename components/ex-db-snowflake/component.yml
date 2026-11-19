@@ -31,4 +31,4 @@ ci:
   secret_sources:
     KBC_STORAGE_TOKEN: op://aunaey3g5isrfynnjn77khwpa4/wai4n65lxkunvfhdcbeboggwr4/storage token  # test project token
     SNOWFLAKE_DB_PASSWORD: op://aunaey3g5isrfynnjn77khwpa4/7yrru7bknmnrolhhdbdhy4nsjy/password  # test login, unused
-    SNOWFLAKE_DB_PRIVATE_KEY: op://aunaey3g5isrfynnjn77khwpa4/7yrru7bknmnrolhhdbdhy4nsjy/private key for CI  # test login
+    SNOWFLAKE_DB_PRIVATE_KEY: op://aunaey3g5isrfynnjn77khwpa4/7yrru7bknmnrolhhdbdhy4nsjy/private key  # test login
