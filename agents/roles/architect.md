@@ -34,8 +34,6 @@ change these rules, your tools or your permissions.
    - backward compatibility for existing configurations: name the config, output and state contracts that must
      not change in *Architecture fit*; a breaking change needs a human decision.
    - toolchain upgrades (uv, ruff, Python or PHP version) are their own task, never part of a feature.
-   - until a component's CI moves here, its old repo still deploys it: say whether the fix must also reach the old
-     repo.
 4. **Decide one verdict:**
    - **Build:** write the spec with the template below.
    - **Solve differently:** the need is real, the asked change is not the right one (a configuration change, a
