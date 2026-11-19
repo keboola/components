@@ -1104,7 +1104,7 @@ def main():
         import secret_sources
 
         folder = args.folder.strip("/").removeprefix("components/")
-        if not (COMPONENTS / folder / "component.yml").exists():
+        if folder not in all_folders() or not (COMPONENTS / folder / "component.yml").exists():
             parser.error(f"secret-sources: no component.yml in components/{folder}")
         return secret_sources.set_secrets(ROOT, folder, read_ci_settings(folder)["secret_sources"], args.names)
     if not (args.folders or args.changed):

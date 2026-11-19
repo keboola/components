@@ -38,7 +38,7 @@ class Runner:
         if cmd[:3] == ["gh", "repo", "view"]:
             return answer(stdout=json.dumps({"nameWithOwner": "acme/widgets"}).encode())
         if cmd[:2] == ["gh", "api"]:
-            return answer(returncode=self.environment)
+            return answer(returncode=self.environment, stderr=b"HTTP 404: Not Found")
         if cmd[:2] == ["op", "read"]:
             return self.read
         return self.write
@@ -93,7 +93,7 @@ def test_missing_environment_writes_nothing():
     runner = Runner(environment=1)
     code, output = run(runner)
     assert code == 1 and runner.writes() == []
-    assert "no environment ci-ex-thing" in output
+    assert "environment ci-ex-thing of acme/widgets: HTTP 404" in output
 
 
 def test_only_named_secrets_are_set_and_unknown_names_fail():

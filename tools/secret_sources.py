@@ -7,6 +7,7 @@ Needs the `op` and `gh` CLIs, signed in by a human. Rules: docs/testing.md, "Whe
 """
 
 import json
+import os
 import re
 import subprocess
 
@@ -15,7 +16,9 @@ REFERENCE = re.compile(r"^op://[^/]+/[^/]+/[^/]+(/[^/]+)?$")
 
 
 def _run(cmd, cwd, stdin=None):
-    return subprocess.run(cmd, cwd=cwd, input=stdin, capture_output=True)
+    # GH_REPO would make `gh repo view` answer for another repository than the checkout
+    env = {key: value for key, value in os.environ.items() if key != "GH_REPO"}
+    return subprocess.run(cmd, cwd=cwd, input=stdin, capture_output=True, env=env)
 
 
 def _first_line(raw):
@@ -47,8 +50,9 @@ def set_secrets(root, folder, sources, names, runner=_run, out=print):
         return 1
     repo = json.loads(repo.stdout)["nameWithOwner"]
     # a missing environment is an error: `gh secret set` on it must never create one or write somewhere else
-    if runner(["gh", "api", f"repos/{repo}/environments/{environment}", "--silent"], root).returncode != 0:
-        out(f"{folder}: {repo} has no environment {environment}")
+    found = runner(["gh", "api", f"repos/{repo}/environments/{environment}", "--silent"], root)
+    if found.returncode != 0:
+        out(f"{folder}: cannot use the environment {environment} of {repo}: {_first_line(found.stderr)}")
         return 1
 
     failed = 0
