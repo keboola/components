@@ -370,7 +370,7 @@ def test_set_goes_ahead_when_the_backup_saw_the_current_value_and_again_after_it
     path = record(tmp_path)
     runner = GuardRunner()
     assert guarded(tmp_path, runner)[0] == 0 and len(runner.writes()) == 1
-    assert json.loads(path.read_text())["written"] == {"DB_PASSWORD": "2026-11-20T09:00:00Z"}
+    assert json.loads(path.read_text())["written"] == {"DB_PASSWORD": runner.after}
     # the second try (a wrong form fixed, say): the secret changed since the backup, but it was this tool
     assert guarded(tmp_path, runner)[0] == 0 and len(runner.writes()) == 2
 

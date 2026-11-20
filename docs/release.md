@@ -76,7 +76,8 @@ These files were generated during the migration; from now on they change only th
 - **Before a release, tidy the folder's CI credentials:** if the folder has a `ci-<folder>` environment and its
   `component.yml` has no `ci.secret_sources` yet, move its secrets to 1Password first, in a PR of its own
   (`agents/playbooks/move-ci-secrets.md`). Folders move at their release, never in bulk
-  ([why](adr/0006-ci-secrets-sources-in-1password.md)).
+  ([why](adr/0006-ci-secrets-sources-in-1password.md)). The release rules warn about it (never fail: an urgent release
+  must not wait); they learn the repository's environments from `CI_ENVIRONMENTS`, which the root CI passes.
 - **Test images (`test-image` workflow):** every push to a branch other than `main` builds the folders whose code
   changed and pushes `<last branch segment>-<run number>` (never semver, never `latest`) to each app's ECR repo,
   as component-ci did in the old repos. When the folder's `ci-<folder>` environment has `KBC_TEST_PROJECT_CONFIGS` and `KBC_STORAGE_TOKEN`, those

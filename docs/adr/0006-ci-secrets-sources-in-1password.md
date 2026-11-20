@@ -51,6 +51,7 @@ Forces:
   component nobody releases for five years returns nothing. Whoever prepares a release of a component whose
   folder has a `ci-<folder>` environment moves its secrets first (`agents/playbooks/move-ci-secrets.md`), so every
   released component has tidy credentials and its next release is easy.
+  The release rules of `ci-ok` warn when a release PR skips it; a warning, so an urgent release is never blocked.
 - A secret counts as verified only after a test that logs in with it passed.
 - The old credentials of a folder can be deleted when all of this holds: every secret of `ci-<folder>` has a
   source, the checks pass, and a full CI run of the component (build, tests, and its platform test where it has

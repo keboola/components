@@ -483,6 +483,25 @@ def audit_scores(cwd, folder_list):
     return {r["folder"]: r["score"] for r in json.loads(res.stdout)}
 
 
+def untidy_credentials(released, environments):
+    """Warnings for folders that are released while their CI secrets have no source in 1Password yet: the folder
+    has an environment `ci-<folder>` (`environments` is the JSON list of the repository's environment names, as
+    the plan job prints it) and no `ci.secret_sources` in its component.yml. A release is when a folder's
+    credentials get tidied (docs/release.md); a warning, so an urgent release is never blocked."""
+    try:
+        names = set(json.loads(environments or "[]"))
+    except ValueError:
+        return []
+    found = []
+    for folder in sorted(released):
+        meta = COMPONENTS / folder / "component.yml"
+        if f"ci-{folder}" in names and meta.is_file() and not re.search(r"^  secret_sources:", meta.read_text(), re.M):
+            found.append(f"{folder}: this release is the moment to move its CI secrets to 1Password "
+                         f"(ci-{folder} has secrets, component.yml has no ci.secret_sources): "
+                         f"agents/playbooks/move-ci-secrets.md")
+    return found
+
+
 def cmd_ci_check(args):
     """The release rules of ci-ok (docs/release.md): errors fail the check, warnings only show."""
     errors, warnings = [], []
@@ -504,6 +523,8 @@ def cmd_ci_check(args):
     followers = subprocess.run([sys.executable, __file__, "publish-plan", "--before", args.base, "--after", args.head,
                                 "--follow"], capture_output=True, text=True, check=True)
     planned = {"include": json.loads(plan.stdout)["include"], "follow": json.loads(followers.stdout)["include"]}
+    warnings.extend(untidy_credentials({row["folder"] for row in planned["include"]},
+                                       os.environ.get("CI_ENVIRONMENTS", "")))
     for row in planned["follow"]:
         if row["version"] != row["imageVersion"]:
             errors.append(f"{row['folder']}: {row['app']} runs the image of {row['imageApp']}, so its version "
