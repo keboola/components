@@ -31,6 +31,7 @@ class Runner:
         self.read = read or answer(stdout=VALUE)
         self.write = write or answer()
         self.environment = environment
+        self.tags = ["component:ex-thing"]
         self.calls = []
 
     def __call__(self, cmd, cwd, stdin=None):
@@ -41,6 +42,8 @@ class Runner:
             return answer(returncode=self.environment, stderr=b"HTTP 404: Not Found")
         if cmd[:2] == ["op", "read"]:
             return self.read
+        if cmd[:3] == ["op", "item", "get"]:
+            return answer(stdout=json.dumps({"id": cmd[3], "tags": self.tags}).encode())
         return self.write
 
     def writes(self):
@@ -108,7 +111,9 @@ def test_only_named_secrets_are_set_and_unknown_names_fail():
 
 def test_no_sources_or_a_malformed_reference_calls_nothing():
     other_vault = {"DB_HOST_NAME": "op://othervault/item5678/field"}
-    for sources in ({}, {"DB_PASSWORD": "vault/item/field"}, {"DB_PASSWORD": "op://vault/item"}, {"--body": REF}, other_vault):
+    lower_case = {"db_password": REF}  # GitHub would store it as DB_PASSWORD: never the same name as listed
+    for sources in ({}, {"DB_PASSWORD": "vault/item/field"}, {"DB_PASSWORD": "op://vault/item"}, {"--body": REF},
+                    other_vault, lower_case):
         runner = Runner()
         assert run(runner, sources)[0] == 1 and runner.calls == []
 
@@ -362,7 +367,7 @@ def test_set_refuses_to_replace_a_secret_that_no_backup_holds(tmp_path):
     runner = GuardRunner()
     code, output = guarded(tmp_path, runner)
     assert code == 1 and runner.writes() == [] and "no backup of this folder" in output
-    assert all(cmd[0] != "op" for cmd, _ in runner.calls)  # refused before anything was read from 1Password
+    assert all(cmd[:2] != ["op", "read"] for cmd, _ in runner.calls)  # refused before any value was read
     assert guarded(tmp_path, GuardRunner(), need_backup=False)[0] == 0
 
 
@@ -393,3 +398,45 @@ def test_set_ignores_backups_of_other_folders_and_environments(tmp_path):
 def test_a_secret_that_is_not_in_github_yet_needs_no_backup(tmp_path):
     runner = GuardRunner(changed=None)
     assert guarded(tmp_path, runner)[0] == 0 and len(runner.writes()) == 1
+
+
+# ---------------------------------------------------------------- findings of the review of 2026-11-20
+
+
+def test_an_item_of_another_folder_or_the_backup_key_is_never_read_or_written():
+    runner = Runner()
+    runner.tags = ["component:ex-other"]
+    code, output = run(runner)
+    assert code == 1 and "has no tag component:ex-thing" in output
+    assert runner.writes() == [] and all(cmd[:2] != ["op", "read"] for cmd, _ in runner.calls)
+    runner = Runner()
+    code, output = run(runner, {"STOLEN": ss.BACKUP_KEY})
+    assert code == 1 and "the backup key is never a source" in output
+    assert all(cmd[0] != "op" for cmd, _ in runner.calls) and runner.writes() == []
+
+
+def test_a_lower_case_twin_of_an_existing_secret_is_refused_before_github_gets_it(tmp_path):
+    runner = GuardRunner()  # GitHub holds DB_PASSWORD; no backup exists
+    lines = []
+    code = ss.set_secrets(tmp_path, "ex-thing", {"db_password": REF}, [], runner=runner, out=lines.append)
+    assert code == 1 and runner.calls == [] and "upper case" in lines[0]
+
+
+def test_a_write_whose_time_cannot_be_recorded_is_reported_as_written(tmp_path):
+    path = record(tmp_path)
+
+    class Flaky(GuardRunner):
+        def __call__(self, cmd, cwd, stdin=None):
+            if cmd[:2] == ["gh", "api"] and cmd[2].endswith("/secrets") and self.writes():
+                self.calls.append((cmd, stdin))
+                return answer(1, stderr=b"HTTP 502")
+            return super().__call__(cmd, cwd, stdin)
+
+    runner = Flaky()
+    code, output = guarded(tmp_path, runner)
+    assert code == 0 and len(runner.writes()) == 1
+    assert "DB_PASSWORD set in ci-ex-thing" in output and "written, but GitHub did not tell when" in output
+    assert json.loads(path.read_text())["written"] == {}
+    # conservative: with no note of our own write, the next set refuses instead of trusting the backup
+    again = GuardRunner(changed="2026-11-20T09:00:00Z")
+    assert guarded(tmp_path, again)[0] == 1 and again.writes() == []

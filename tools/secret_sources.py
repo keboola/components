@@ -24,8 +24,10 @@ from pathlib import Path
 VAULT_ID = "aunaey3g5isrfynnjn77khwpa4"
 # op://<vault>/<item>/<field> or op://<vault>/<item>/<section>/<field>; vault and item by ID
 REFERENCE = re.compile(rf"^op://{VAULT_ID}/[^/]+/[^/]+(/[^/]+)?$")
-# GitHub's rule for secret names; also keeps a name from being read as an option of `gh`
-SECRET_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+# A secret name as GitHub stores it: upper case (GitHub turns `api_token` into `API_TOKEN`). Anything else is
+# refused, so a name here always equals the name GitHub lists; a lower-case twin of an existing secret would
+# otherwise look new and be replaced without a backup. Also keeps a name from being read as an option of `gh`.
+SECRET_NAME = re.compile(r"^[A-Z_][A-Z0-9_]*$")
 
 # A backup is encrypted for this certificate inside the CI job. Its private key is the 1Password item "CI secrets
 # backup key" in the same vault and is read only by `restore`. Fixed here, like the vault: a pull request cannot
@@ -90,7 +92,7 @@ def set_secrets(root, folder, sources, names, runner=_run, out=print, need_backu
     selected = {name: sources[name] for name in (names or sources)}
     invalid = [name for name in selected if not SECRET_NAME.match(name)]
     if invalid:
-        out(f"{folder}: not a secret name: {', '.join(invalid)}")
+        out(f"{folder}: not a secret name as GitHub stores it (upper case, digits, _): {', '.join(invalid)}")
         return 1
     malformed = [name for name, ref in selected.items() if not REFERENCE.match(ref)]
     if malformed:
@@ -100,6 +102,10 @@ def set_secrets(root, folder, sources, names, runner=_run, out=print, need_backu
 
     repo = _repository(root, folder, environment, runner, out)
     if not repo:
+        return 1
+    foreign = _foreign_items(root, folder, selected, runner)
+    if foreign:
+        out(f"{folder}: {foreign}; nothing read, nothing written")
         return 1
     record = None
     if need_backup:
@@ -124,6 +130,27 @@ def set_secrets(root, folder, sources, names, runner=_run, out=print, need_backu
     return 1 if failed else 0
 
 
+def _foreign_items(root, folder, selected, runner):
+    """Why some reference must not be copied into this folder's environment, or None. An item may feed a folder
+    only when it carries the tag `component:<folder>`: a pull request cannot point a folder at another folder's
+    credentials, or at the key that opens the backups. Only tags are looked at."""
+    tag = f"component:{folder}"
+    for item in sorted({ref.split("/")[3] for ref in selected.values()}):
+        names = ", ".join(name for name, ref in selected.items() if ref.split("/")[3] == item)
+        if item == BACKUP_KEY.split("/")[3]:
+            return f"{names}: the backup key is never a source"
+        got = runner(["op", "item", "get", item, "--vault", VAULT_ID, "--format", "json"], root)
+        try:
+            tags = json.loads(got.stdout).get("tags") or [] if got.returncode == 0 else None
+        except (ValueError, AttributeError):
+            tags = None
+        if tags is None:
+            return f"{names}: cannot read the item {item} in 1Password: {_first_line(got.stderr)}"
+        if tag not in tags:
+            return f"{names}: the item {item} has no tag {tag}, so it is not this folder's"
+    return None
+
+
 def _repository(root, folder, environment, runner, out):
     """The repository of this checkout, if it has the environment; None (after saying why) otherwise."""
     repo = runner(["gh", "repo", "view", "--json", "nameWithOwner"], root)
@@ -144,12 +171,20 @@ def _write(root, folder, environment, repo, name, value, runner, out, record=Non
     if written.returncode != 0:
         out(f"{folder}: {name}: cannot write to {environment}: {_first_line(written.stderr)}")
         return False
+    out(f"{folder}: {name} set in {environment} of {repo}")
     if record:
         # remember our own change, so the next `set` of this secret still trusts the backup
         path, noted = record
-        noted["written"][name] = _changed(root, environment, repo, runner).get(name, "")
-        path.write_text(json.dumps(noted, indent=2) + "\n")
-    out(f"{folder}: {name} set in {environment} of {repo}")
+        when = (_changed(root, environment, repo, runner) or {}).get(name)
+        if when:
+            noted["written"][name] = when
+            path.write_text(json.dumps(noted, indent=2) + "\n")
+        else:
+            # the secret IS replaced; only the note failed. Without it the next `set` of this secret refuses and
+            # asks for a new backup, which is the safe side. The old value stays in the current backup file.
+            out(f"{folder}: {name}: written, but GitHub did not tell when; the backup record was not updated, so "
+                f"the next set of {name} will ask for a new backup (keep {path.with_suffix('.enc').name}: it "
+                f"holds the old value)")
     return True
 
 
