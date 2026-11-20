@@ -1,0 +1,1 @@
+Extract data from dbt cloud API. The dbt Cloud API makes it possible to fetch data from your dbt Cloud account and programmatically run and monitor dbt jobs. [Further documentation here](https://docs.getdbt.com/dbt-cloud/api-v2).
