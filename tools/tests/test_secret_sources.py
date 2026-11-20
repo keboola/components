@@ -271,7 +271,7 @@ class BackupRunner:
         if cmd[:3] == ["gh", "repo", "view"]:
             return answer(stdout=json.dumps({"nameWithOwner": "acme/widgets"}).encode())
         if "/environments/ci-ex-thing/secrets" in text:
-            return answer(stdout=b"API_TOKEN\nDB_KEY\n")
+            return answer(stdout=b"API_TOKEN 2026-11-01T10:00:00Z\nDB_KEY 2026-11-02T10:00:00Z\n")
         if cmd[:3] == ["gh", "api", "repos/acme/widgets"]:
             return answer(stdout=b"main\n")
         if "git/ref/heads/main" in text:
@@ -306,6 +306,9 @@ def test_backup_saves_the_encrypted_file_and_deletes_its_branch(tmp_path):
     assert runner.deleted() == ["repos/acme/widgets/git/refs/heads/secrets-backup/ex-thing-20261119T120000Z"]
     assert "API_TOKEN, DB_KEY" in output
     workflow = runner.workflow()
+    assert json.loads(saved.with_suffix(".json").read_text()) == {
+        "environment": "ci-ex-thing", "repository": "acme/widgets", "written": {},
+        "secrets": {"API_TOKEN": "2026-11-01T10:00:00Z", "DB_KEY": "2026-11-02T10:00:00Z"}}
     assert "environment: ci-ex-thing" in workflow and 'NAMES: "API_TOKEN DB_KEY"' in workflow
     assert 'branches: ["secrets-backup/ex-thing-20261119T120000Z"]' in workflow
     assert "BEGIN CERTIFICATE" in workflow and "PRIVATE KEY" not in workflow
@@ -319,3 +322,74 @@ def test_failed_backup_run_saves_nothing_and_still_deletes_the_branch(tmp_path):
     assert code == 1 and not (tmp_path / ss.BACKUP_DIR).exists()
     assert runner.deleted() == ["repos/acme/widgets/git/refs/heads/secrets-backup/ex-thing-20261119T120000Z"]
     assert "ended with failure" in output
+
+
+# ---------------------------------------------------------------- set needs a backup that still holds the old value
+
+
+class GuardRunner(Runner):
+    """GitHub with one secret, DB_PASSWORD; `changed` is when it was last changed. A write moves it to `after`."""
+
+    def __init__(self, changed="2026-11-01T10:00:00Z", after="2026-11-20T09:00:00Z"):
+        super().__init__()
+        self.changed, self.after = changed, after
+
+    def __call__(self, cmd, cwd, stdin=None):
+        if cmd[:2] == ["gh", "api"] and cmd[2].endswith("/secrets"):
+            self.calls.append((cmd, stdin))
+            return answer(stdout=f"DB_PASSWORD {self.changed}\n".encode() if self.changed else b"")
+        if cmd[:3] == ["gh", "secret", "set"]:
+            self.changed = self.after
+        return super().__call__(cmd, cwd, stdin)
+
+
+def record(root, seen="2026-11-01T10:00:00Z", name="ex-thing-20261119T000000Z", **made_in):
+    made = {"environment": "ci-ex-thing", "repository": "acme/widgets", **made_in}
+    path = root / ss.BACKUP_DIR / f"{name}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.with_suffix(".enc").write_bytes(b"encrypted")
+    path.write_text(json.dumps({**made, "secrets": {"DB_PASSWORD": seen}, "written": {}}))
+    return path
+
+
+def guarded(root, runner, **kwargs):
+    lines = []
+    code = ss.set_secrets(root, "ex-thing", {"DB_PASSWORD": REF}, [], runner=runner, out=lines.append, **kwargs)
+    return code, "\n".join(lines)
+
+
+def test_set_refuses_to_replace_a_secret_that_no_backup_holds(tmp_path):
+    runner = GuardRunner()
+    code, output = guarded(tmp_path, runner)
+    assert code == 1 and runner.writes() == [] and "no backup of this folder" in output
+    assert all(cmd[0] != "op" for cmd, _ in runner.calls)  # refused before anything was read from 1Password
+    assert guarded(tmp_path, GuardRunner(), need_backup=False)[0] == 0
+
+
+def test_set_goes_ahead_when_the_backup_saw_the_current_value_and_again_after_its_own_write(tmp_path):
+    path = record(tmp_path)
+    runner = GuardRunner()
+    assert guarded(tmp_path, runner)[0] == 0 and len(runner.writes()) == 1
+    assert json.loads(path.read_text())["written"] == {"DB_PASSWORD": "2026-11-20T09:00:00Z"}
+    # the second try (a wrong form fixed, say): the secret changed since the backup, but it was this tool
+    assert guarded(tmp_path, runner)[0] == 0 and len(runner.writes()) == 2
+
+
+def test_set_refuses_when_someone_else_changed_the_secret_since_the_backup(tmp_path):
+    record(tmp_path)
+    runner = GuardRunner(changed="2026-11-19T15:00:00Z")
+    code, output = guarded(tmp_path, runner)
+    assert code == 1 and runner.writes() == [] and "DB_PASSWORD changed in GitHub since the backup" in output
+
+
+def test_set_ignores_backups_of_other_folders_and_environments(tmp_path):
+    record(tmp_path, name="ex-thing-v2-20261120T000000Z")
+    assert guarded(tmp_path, GuardRunner())[0] == 1
+    record(tmp_path, environment="ci-something-else")
+    code, output = guarded(tmp_path, GuardRunner())
+    assert code == 1 and "not a backup record of ci-ex-thing" in output
+
+
+def test_a_secret_that_is_not_in_github_yet_needs_no_backup(tmp_path):
+    runner = GuardRunner(changed=None)
+    assert guarded(tmp_path, runner)[0] == 0 and len(runner.writes()) == 1

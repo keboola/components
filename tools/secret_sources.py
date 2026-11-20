@@ -74,9 +74,10 @@ def _first_line(raw):
     return text.splitlines()[0] if text else "no error message"
 
 
-def set_secrets(root, folder, sources, names, runner=_run, out=print):
+def set_secrets(root, folder, sources, names, runner=_run, out=print, need_backup=True):
     """Copies each named secret (all of the folder's sources when `names` is empty) from its 1Password reference
-    into the environment `ci-<folder>`. A secret is written only after its value was read whole and is not empty.
+    into the environment `ci-<folder>`. A secret is written only after its value was read whole and is not empty,
+    and only when the folder's backup still holds the value it replaces (`need_backup`).
     Returns 0 when every secret was set."""
     environment = f"ci-{folder}"
     if not sources:
@@ -100,6 +101,12 @@ def set_secrets(root, folder, sources, names, runner=_run, out=print):
     repo = _repository(root, folder, environment, runner, out)
     if not repo:
         return 1
+    record = None
+    if need_backup:
+        record, problem = _covering_backup(root, folder, environment, repo, list(selected), runner)
+        if problem:
+            out(f"{folder}: {problem}; run `secret-sources backup {folder}` first, nothing written")
+            return 1
 
     failed = 0
     for name, ref in selected.items():
@@ -113,7 +120,7 @@ def set_secrets(root, folder, sources, names, runner=_run, out=print):
             out(f"{folder}: {name}: {ref} is empty, nothing written")
             failed += 1
             continue
-        failed += not _write(root, folder, environment, repo, name, read.stdout, runner, out)
+        failed += not _write(root, folder, environment, repo, name, read.stdout, runner, out, record)
     return 1 if failed else 0
 
 
@@ -132,13 +139,60 @@ def _repository(root, folder, environment, runner, out):
     return repo
 
 
-def _write(root, folder, environment, repo, name, value, runner, out):
+def _write(root, folder, environment, repo, name, value, runner, out, record=None):
     written = runner(["gh", "secret", "set", "--env", environment, "--repo", repo, "--", name], root, value)
     if written.returncode != 0:
         out(f"{folder}: {name}: cannot write to {environment}: {_first_line(written.stderr)}")
         return False
+    if record:
+        # remember our own change, so the next `set` of this secret still trusts the backup
+        path, noted = record
+        noted["written"][name] = _changed(root, environment, repo, runner).get(name, "")
+        path.write_text(json.dumps(noted, indent=2) + "\n")
     out(f"{folder}: {name} set in {environment} of {repo}")
     return True
+
+
+def _changed(root, environment, repo, runner):
+    """When each secret of the environment was last changed: {name: time}. Names and times only; None if GitHub
+    did not answer."""
+    listed = runner(["gh", "api", f"repos/{repo}/environments/{environment}/secrets", "--paginate", "--jq",
+                     '.secrets[] | "\\(.name) \\(.updated_at)"'], root)
+    if listed.returncode != 0:
+        return None
+    return dict(line.split(" ", 1) for line in listed.stdout.decode().splitlines() if " " in line)
+
+
+def _own_files(root, folder, suffix):
+    # the folder's own files only: "ex-thing-*" would also match the backups of "ex-thing-v2"
+    own = re.compile(rf"^{re.escape(folder)}-\d{{8}}T\d{{6}}Z\.{suffix}$")
+    return sorted(p for p in (Path(root) / BACKUP_DIR).glob(f"*.{suffix}") if own.match(p.name))
+
+
+def _covering_backup(root, folder, environment, repo, names, runner):
+    """The folder's newest backup record if it still holds the value of every secret about to be replaced:
+    ((path, record), None), or (None, why not). A secret that is not in GitHub yet has nothing to lose. A secret is
+    covered when nobody but this tool changed it since the backup: its time of last change is the one the backup
+    saw, or the one this tool left."""
+    now = _changed(root, environment, repo, runner)
+    if now is None:
+        return None, f"cannot list the secrets of {environment}"
+    records = _own_files(root, folder, "json")
+    if not records:
+        return (None, None) if not any(name in now for name in names) else (None, "no backup of this folder")
+    path = records[-1]
+    try:
+        noted = json.loads(path.read_text())
+        noted.setdefault("written", {})
+        if noted["environment"] != environment or noted["repository"] != repo or not path.with_suffix(".enc").is_file():
+            raise ValueError
+    except (ValueError, KeyError, TypeError):
+        return None, f"{path.name} is not a backup record of {environment} in {repo}"
+    stale = [name for name in names if name in now
+             and now[name] not in (noted["secrets"].get(name), noted["written"].get(name) or None)]
+    if stale:
+        return None, f"{', '.join(stale)} changed in GitHub since the backup {path.name}"
+    return (path, noted), None
 
 
 # ---------------------------------------------------------------- backup and restore
@@ -192,11 +246,10 @@ def backup(root, folder, runner=_run, out=print, wait=time.sleep, now=None):
     repo = _repository(root, folder, environment, runner, out)
     if not repo:
         return 1
-    listed = runner(["gh", "api", f"repos/{repo}/environments/{environment}/secrets", "--paginate", "--jq",
-                     ".secrets[].name"], root)
-    names = listed.stdout.decode().split() if listed.returncode == 0 else []
+    seen = _changed(root, environment, repo, runner)
+    names = sorted(seen or {})
     if not names or not all(SECRET_NAME.match(name) for name in names):
-        out(f"{folder}: cannot list the secrets of {environment}: {_first_line(listed.stderr)}")
+        out(f"{folder}: cannot list the secrets of {environment}")
         return 1
 
     stamp = (now or datetime.now(timezone.utc)).strftime("%Y%m%dT%H%M%SZ")
@@ -236,6 +289,10 @@ def backup(root, folder, runner=_run, out=print, wait=time.sleep, now=None):
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(saved.read_bytes())
             target.chmod(0o600)
+        # next to it, in the clear: where the backup is from and when each secret was last changed. `set` reads
+        # it to tell whether the backup still holds what it is about to replace. Names and times, no values.
+        record = {"environment": environment, "repository": repo, "secrets": seen, "written": {}}
+        target.with_suffix(".json").write_text(json.dumps(record, indent=2) + "\n")
         out(f"{folder}: {len(names)} secret(s) of {environment} saved to {target.relative_to(root)}: {', '.join(names)}")
         return 0
     finally:
@@ -267,9 +324,7 @@ def restore(root, folder, names, file=None, runner=_run, out=print):
     """Writes secrets from a backup file (the newest of the folder by default) back to `ci-<folder>`: all of them,
     or the named ones. Returns 0 when every one was written."""
     environment = f"ci-{folder}"
-    # the folder's own files only: "ex-thing-*" would also match the backups of "ex-thing-v2"
-    own = re.compile(rf"^{re.escape(folder)}-\d{{8}}T\d{{6}}Z\.enc$")
-    files = sorted(p for p in (Path(root) / BACKUP_DIR).glob("*.enc") if own.match(p.name))
+    files = _own_files(root, folder, "enc")
     path = Path(file) if file else (files[-1] if files else None)
     if not path or not path.is_file():
         out(f"{folder}: no backup file ({BACKUP_DIR}/{folder}-*.enc); run `secret-sources backup {folder}` first")
@@ -306,11 +361,17 @@ def restore(root, folder, names, file=None, runner=_run, out=print):
         out(f"{folder}: {path.name} does not hold {', '.join(missing)}; it holds {', '.join(sorted(secrets))}")
         return 1
     out(f"{folder}: restoring from {path.name}")
+    record = None
+    try:
+        record = (path.with_suffix(".json"), json.loads(path.with_suffix(".json").read_text()))
+        record[1].setdefault("written", {})
+    except (OSError, ValueError):
+        pass  # a backup without its record restores all the same
     failed = 0
     for name in names or sorted(secrets):
         if not SECRET_NAME.match(name) or not isinstance(secrets[name], str) or not secrets[name]:
             out(f"{folder}: {name}: no usable value in the backup, nothing written")
             failed += 1
             continue
-        failed += not _write(root, folder, environment, repo, name, secrets[name].encode(), runner, out)
+        failed += not _write(root, folder, environment, repo, name, secrets[name].encode(), runner, out, record)
     return 1 if failed else 0

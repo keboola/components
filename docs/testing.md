@@ -116,6 +116,11 @@ ci:
   `ci-<folder>`: a one-off job on a temporary branch encrypts them, the file lands in `.dev/secret-backups/`
   (git-ignored), and only the key in the vault opens it. `tools/component secret-sources restore <folder>
   [<SECRET>...]` writes them back. Delete the file when the new values are proven.
+- **`set` refuses without a backup that still holds the old value.** Next to each backup is a record of when
+  every secret was last changed (names and times, no values). `set` goes ahead when nobody but this tool changed
+  the secret since: so a second try after a mistake works, and a secret a colleague changed in the meantime is
+  never lost. A secret that is not in GitHub yet needs no backup. `--no-backup` skips the check: a human's
+  decision, never an agent's.
 - **Prove a value before `set`:** `set` replaces the value in GitHub, and GitHub never gives the old one back. Check
   first that it is the credential the tests really use (for a token: run one job of the test configuration with
   it), and set one secret at a time.

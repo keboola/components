@@ -42,6 +42,9 @@ Forces:
 - Before `set` replaces anything, `tools/component secret-sources backup <folder>` saves the environment's current
   secrets: a one-off job on a temporary branch encrypts them for a certificate fixed in the tool, and `restore`
   writes them back with the key from the vault. GitHub never returns a value, so this is the only way back.
+  `set` refuses to replace a secret unless the folder's backup still holds its value: nobody but the tool changed
+  it since the backup (GitHub tells when a secret was last changed). "Fresh" is not an age: an old backup of an
+  untouched secret is good, a new one made before a colleague's change is not.
 - Migration is progressive: a folder without `secret_sources` is not migrated; a folder with some must have one for
   every secret of its environment. A reference no secret uses is allowed.
 - **A folder moves when it is released, not before.** There is no migration of all folders: a day spent on a

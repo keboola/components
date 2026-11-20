@@ -1046,6 +1046,8 @@ def main():
     p.add_argument("folder")
     p.add_argument("names", nargs="*", help="secret names (default: every secret with a source, or in the backup)")
     p.add_argument("--file", help="restore: the backup file (default: the folder's newest in .dev/secret-backups/)")
+    p.add_argument("--no-backup", action="store_true",
+                   help="set: replace a secret although no backup holds its current value (a human's decision)")
     p = sub.add_parser("audit")
     p.add_argument("folders", nargs="*")
     p.add_argument("--all", action="store_true")
@@ -1113,7 +1115,8 @@ def main():
             return secret_sources.backup(ROOT, folder)
         if args.action == "restore":
             return secret_sources.restore(ROOT, folder, args.names, args.file)
-        return secret_sources.set_secrets(ROOT, folder, read_ci_settings(folder)["secret_sources"], args.names)
+        sources = read_ci_settings(folder)["secret_sources"]
+        return secret_sources.set_secrets(ROOT, folder, sources, args.names, need_backup=not args.no_backup)
     if not (args.folders or args.changed):
         parser.error(f"{args.cmd}: give folder names or --changed")
     return run_verb(args.cmd, resolve(args), args.base)

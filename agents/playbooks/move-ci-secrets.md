@@ -84,7 +84,9 @@ concealed fields, never notes. Notes: `Used by`, `How to renew` (with every copy
   platform with the value from 1Password.
 - **Back up first:** `tools/component secret-sources backup <folder>`. A one-off job in the folder's environment
   encrypts its current secrets; the file lands in `.dev/secret-backups/` (git-ignored) and only the key in
-  1Password opens it. It is the only way back: GitHub never returns a value. No backup, no `set`.
+  1Password opens it. It is the only way back: GitHub never returns a value. `set` refuses when no backup holds
+  the value it would replace (someone changed the secret since: back up again). Never pass `--no-backup` on your
+  own; ask the human and say what would be lost.
 - Tell the human which GitHub values get replaced. Then `tools/component secret-sources set <folder> <SECRET>`,
   one secret at a time.
 
