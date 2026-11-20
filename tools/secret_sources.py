@@ -105,7 +105,7 @@ def set_secrets(root, folder, sources, names, runner=_run, out=print, need_backu
         return 1
     foreign = _foreign_items(root, folder, selected, runner)
     if foreign:
-        out(f"{folder}: {foreign}; nothing read, nothing written")
+        out(f"{folder}: {foreign}; no item opened, nothing written")
         return 1
     record = None
     if need_backup:
@@ -133,21 +133,26 @@ def set_secrets(root, folder, sources, names, runner=_run, out=print, need_backu
 def _foreign_items(root, folder, selected, runner):
     """Why some reference must not be copied into this folder's environment, or None. An item may feed a folder
     only when it carries the tag `component:<folder>`: a pull request cannot point a folder at another folder's
-    credentials, or at the key that opens the backups. Only tags are looked at."""
+    credentials, or at the key that opens the backups. The folder's items come from `op item list`, which returns
+    IDs, titles and tags and no field: an item that is not the folder's is never opened. A reference must name the
+    item by its ID."""
     tag = f"component:{folder}"
-    for item in sorted({ref.split("/")[3] for ref in selected.values()}):
-        names = ", ".join(name for name, ref in selected.items() if ref.split("/")[3] == item)
+    listed = runner(["op", "item", "list", "--vault", VAULT_ID, "--tags", tag, "--format", "json"], root)
+    try:
+        items = json.loads(listed.stdout or b"[]") if listed.returncode == 0 else None
+    except ValueError:
+        items = None
+    if not isinstance(items, list):
+        return f"cannot list the items tagged {tag} in 1Password: {_first_line(listed.stderr)}"
+    # the tag filter of `op` also matches nested tags (component:<folder>/...): keep exact matches only
+    own = {item.get("id") for item in items if isinstance(item, dict) and tag in (item.get("tags") or [])}
+    own.discard(BACKUP_KEY.split("/")[3])
+    for name, ref in selected.items():
+        item = ref.split("/")[3]
         if item == BACKUP_KEY.split("/")[3]:
-            return f"{names}: the backup key is never a source"
-        got = runner(["op", "item", "get", item, "--vault", VAULT_ID, "--format", "json"], root)
-        try:
-            tags = json.loads(got.stdout).get("tags") or [] if got.returncode == 0 else None
-        except (ValueError, AttributeError):
-            tags = None
-        if tags is None:
-            return f"{names}: cannot read the item {item} in 1Password: {_first_line(got.stderr)}"
-        if tag not in tags:
-            return f"{names}: the item {item} has no tag {tag}, so it is not this folder's"
+            return f"{name}: the backup key is never a source"
+        if item not in own:
+            return f"{name}: the item {item} is not one of this folder's (no item with that ID has the tag {tag})"
     return None
 
 

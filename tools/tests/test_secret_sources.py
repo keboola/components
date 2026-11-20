@@ -31,7 +31,7 @@ class Runner:
         self.read = read or answer(stdout=VALUE)
         self.write = write or answer()
         self.environment = environment
-        self.tags = ["component:ex-thing"]
+        self.items = [{"id": "item5678", "title": "ex-thing", "tags": ["component:ex-thing"]}]
         self.calls = []
 
     def __call__(self, cmd, cwd, stdin=None):
@@ -42,8 +42,11 @@ class Runner:
             return answer(returncode=self.environment, stderr=b"HTTP 404: Not Found")
         if cmd[:2] == ["op", "read"]:
             return self.read
-        if cmd[:3] == ["op", "item", "get"]:
-            return answer(stdout=json.dumps({"id": cmd[3], "tags": self.tags}).encode())
+        if cmd[:3] == ["op", "item", "list"]:
+            # what `op item list` gives: ids, titles and tags of the vault's items that match the tag; no fields
+            wanted = cmd[cmd.index("--tags") + 1]
+            return answer(stdout=json.dumps([i for i in self.items if any(t.startswith(wanted) for t in i["tags"])])
+                          .encode())
         return self.write
 
     def writes(self):
@@ -403,16 +406,40 @@ def test_a_secret_that_is_not_in_github_yet_needs_no_backup(tmp_path):
 # ---------------------------------------------------------------- findings of the review of 2026-11-20
 
 
-def test_an_item_of_another_folder_or_the_backup_key_is_never_read_or_written():
+def opened(runner):
+    """Calls that load an item's fields or a value."""
+    return [cmd for cmd, _ in runner.calls if cmd[:3] == ["op", "item", "get"] or cmd[:2] == ["op", "read"]]
+
+
+def test_an_item_that_is_not_the_folders_is_never_opened():
+    backup_key = ss.BACKUP_KEY.split("/")[3]
+    cases = {
+        "another folder's item": [{"id": "item5678", "title": "other", "tags": ["component:ex-other"]}],
+        "a nested tag is not this folder's tag": [{"id": "item5678", "title": "x", "tags": ["component:ex-thing/sub"]}],
+        "the reference names another item than the tagged one": [{"id": "item0000", "title": "ex-thing",
+                                                                 "tags": ["component:ex-thing"]}],
+        "no item has the tag": [],
+    }
+    for case, items in cases.items():
+        runner = Runner()
+        runner.items = items
+        code, output = run(runner)
+        assert code == 1 and "is not one of this folder's" in output, case
+        assert opened(runner) == [] and runner.writes() == [], case
+    # the backup key is refused even when someone tagged it for the folder
     runner = Runner()
-    runner.tags = ["component:ex-other"]
-    code, output = run(runner)
-    assert code == 1 and "has no tag component:ex-thing" in output
-    assert runner.writes() == [] and all(cmd[:2] != ["op", "read"] for cmd, _ in runner.calls)
-    runner = Runner()
+    runner.items = [{"id": backup_key, "title": "CI secrets backup key", "tags": ["component:ex-thing"]}]
     code, output = run(runner, {"STOLEN": ss.BACKUP_KEY})
     assert code == 1 and "the backup key is never a source" in output
-    assert all(cmd[0] != "op" for cmd, _ in runner.calls) and runner.writes() == []
+    assert opened(runner) == [] and runner.writes() == []
+
+
+def test_the_folders_own_item_is_read_only_after_the_list_confirmed_it():
+    runner = Runner()
+    assert run(runner)[0] == 0
+    kinds = [cmd[:3] if cmd[0] == "op" else cmd[:2] for cmd, _ in runner.calls]
+    assert kinds.index(["op", "item", "list"]) < kinds.index(["op", "read", "--no-newline"])
+    assert ["op", "item", "get"] not in [cmd[:3] for cmd, _ in runner.calls]
 
 
 def test_a_lower_case_twin_of_an_existing_secret_is_refused_before_github_gets_it(tmp_path):
