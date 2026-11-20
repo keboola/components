@@ -3,4 +3,4 @@
 ## Unreleased
 
 - Removed the committed local data folder (it is now gitignored). No change to the component.
-- Build fix: the base image is now `python:3.7-slim` (was `python:3.7.2-slim`, whose Debian 9 package sources no longer work), so the image builds again. Not released by this change.
+- Build fix: the base image is now `python:3.7.17-slim-bookworm` (was `python:3.7.2-slim`, whose Debian 9 package sources no longer work), and every dependency is pinned to the version in the live image 0.0.3, so the image builds again. Compared with the live image only Python (3.7.2 -> 3.7.17) and the OS (Debian 9 -> Debian 12) differ; all libraries are the same. Not released by this change.
