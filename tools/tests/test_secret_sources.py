@@ -154,11 +154,13 @@ def keypair(tmp_path):
     return key, cert
 
 
-def encrypted(root, cert, name="ex-thing-20261119T000000Z.enc", content=None):
+def encrypted(root, cert, name="ex-thing-20261119T000000Z.enc", content=None, environment="ci-ex-thing",
+              repository="acme/widgets"):
     path = root / ss.BACKUP_DIR / name
     path.parent.mkdir(parents=True, exist_ok=True)
+    saved = {"environment": environment, "repository": repository, "secrets": content or SAVED}
     subprocess.run(["openssl", "cms", "-encrypt", "-aes-256-cbc", "-binary", "-outform", "DER", "-out", str(path),
-                    str(cert)], input=json.dumps(content or SAVED).encode(), check=True, capture_output=True)
+                    str(cert)], input=json.dumps(saved).encode(), check=True, capture_output=True)
     return path
 
 
@@ -195,7 +197,8 @@ def test_restore_one_secret_from_the_newest_backup(tmp_path, keypair):
     key, cert = keypair
     encrypted(tmp_path, cert, "ex-thing-20261101T000000Z.enc", {"API_TOKEN": "older"})
     encrypted(tmp_path, cert, "ex-thing-20261119T000000Z.enc")
-    encrypted(tmp_path, cert, "ex-other-20261120T000000Z.enc", {"API_TOKEN": "another folder"})
+    # a folder whose name starts with this one's: its newer file must never be picked
+    encrypted(tmp_path, cert, "ex-thing-v2-20261120T000000Z.enc", {"API_TOKEN": "another folder"}, "ci-ex-thing-v2")
     runner = RestoreRunner(key)
     code, output = do_restore(tmp_path, runner, ["API_TOKEN"])
     assert code == 0 and runner.writes() == [
@@ -218,6 +221,42 @@ def test_restore_writes_nothing_without_a_file_with_a_wrong_key_or_an_unknown_na
     runner = RestoreRunner(key)
     code, output = do_restore(tmp_path, runner, ["NOT_SAVED"])
     assert code == 1 and runner.writes() == [] and "NOT_SAVED" in output and "synthetic" not in output
+
+
+def test_restore_refuses_a_backup_of_another_environment_or_repository(tmp_path, keypair):
+    key, cert = keypair
+    for made_in in ({"environment": "ci-ex-thing-v2"}, {"repository": "acme/other"}):
+        path = encrypted(tmp_path, cert, "elsewhere.enc", **made_in)
+        runner = RestoreRunner(key)
+        code, output = do_restore(tmp_path, runner, file=path)
+        assert code == 1 and runner.writes() == [] and "nothing written" in output
+        assert "synthetic" not in output
+
+
+def test_the_backup_job_keeps_only_listed_secrets_and_fails_when_one_is_missing(tmp_path, keypair):
+    """Runs the job's own script with real jq and openssl, then decrypts what it made."""
+    key, cert = keypair
+    runner = BackupRunner()
+    do_backup(tmp_path, runner)
+    workflow = runner.workflow()
+    script = workflow.split("        run: |\n")[1].split("      - uses:")[0]
+    script = "\n".join(line[10:] for line in script.splitlines())
+
+    def job(name, secrets):
+        env = {"PATH": "/usr/bin:/bin", "SECRETS": json.dumps(secrets), "NAMES": "API_TOKEN DB_KEY",
+               "ENVIRONMENT": "ci-ex-thing", "REPOSITORY": "acme/widgets", "CERTIFICATE": cert.read_text()}
+        work = tmp_path / name
+        work.mkdir()
+        return subprocess.run(["bash", "-c", script], cwd=work, env=env, capture_output=True), work
+
+    done, work = job("complete", {"API_TOKEN": "a", "DB_KEY": "b\nc", "ORG_WIDE": "not ours", "github_token": "x"})
+    assert done.returncode == 0 and done.stdout == b""
+    plain = subprocess.run(["openssl", "cms", "-decrypt", "-inform", "DER", "-in", str(work / "backup.enc"), "-inkey",
+                            str(key)], capture_output=True, check=True).stdout
+    assert json.loads(plain) == {"environment": "ci-ex-thing", "repository": "acme/widgets",
+                                 "secrets": {"API_TOKEN": "a", "DB_KEY": "b\nc"}}
+    done, _ = job("incomplete", {"API_TOKEN": "a", "ORG_WIDE": "not ours"})
+    assert done.returncode != 0 and b"a listed secret is missing" in done.stderr
 
 
 class BackupRunner:

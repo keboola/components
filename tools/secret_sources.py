@@ -161,6 +161,8 @@ jobs:
         env:
           SECRETS: ${{{{ toJSON(secrets) }}}}
           NAMES: "{names}"
+          ENVIRONMENT: {environment}
+          REPOSITORY: ${{{{ github.repository }}}}
           CERTIFICATE: |
 {certificate}
         run: |
@@ -168,7 +170,11 @@ jobs:
           umask 077
           printf '%s' "$CERTIFICATE" > certificate.pem
           printf '%s' "$SECRETS" \\
-            | jq -c --arg names "$NAMES" '($names | split(" ")) as $n | with_entries(select(.key as $k | $n | index($k)))' \\
+            | jq -c --arg names "$NAMES" --arg environment "$ENVIRONMENT" --arg repository "$REPOSITORY" '
+                ($names | split(" ")) as $n
+                | {{environment: $environment, repository: $repository,
+                   secrets: with_entries(select(.key as $k | $n | index($k)))}}
+                | if (.secrets | length) == ($n | length) then . else error("a listed secret is missing") end' \\
             | openssl cms -encrypt -aes-256-cbc -binary -outform DER -out backup.enc certificate.pem
           test -s backup.enc
       - uses: actions/upload-artifact@v4
@@ -243,7 +249,10 @@ def _finished_run(root, folder, repo, branch, runner, out, wait, tries=60, pause
     for _ in range(tries):
         runs = runner(["gh", "run", "list", "--repo", repo, "--branch", branch, "--json",
                        "databaseId,status,conclusion,workflowName"], root)
-        found = [r for r in json.loads(runs.stdout or b"[]") if r["workflowName"].startswith("secrets-backup")]
+        try:
+            found = [r for r in json.loads(runs.stdout or b"[]") if r["workflowName"].startswith("secrets-backup")]
+        except ValueError:
+            found = []
         if found and found[0]["status"] == "completed":
             if found[0]["conclusion"] == "success":
                 return str(found[0]["databaseId"])
@@ -258,7 +267,9 @@ def restore(root, folder, names, file=None, runner=_run, out=print):
     """Writes secrets from a backup file (the newest of the folder by default) back to `ci-<folder>`: all of them,
     or the named ones. Returns 0 when every one was written."""
     environment = f"ci-{folder}"
-    files = sorted((Path(root) / BACKUP_DIR).glob(f"{folder}-*.enc"))
+    # the folder's own files only: "ex-thing-*" would also match the backups of "ex-thing-v2"
+    own = re.compile(rf"^{re.escape(folder)}-\d{{8}}T\d{{6}}Z\.enc$")
+    files = sorted(p for p in (Path(root) / BACKUP_DIR).glob("*.enc") if own.match(p.name))
     path = Path(file) if file else (files[-1] if files else None)
     if not path or not path.is_file():
         out(f"{folder}: no backup file ({BACKUP_DIR}/{folder}-*.enc); run `secret-sources backup {folder}` first")
@@ -278,11 +289,17 @@ def restore(root, folder, names, file=None, runner=_run, out=print):
     plain = runner(["openssl", "cms", "-decrypt", "-inform", "DER", "-in", str(path), "-inkey", "/dev/stdin"], root,
                    key.stdout)
     try:
-        secrets = json.loads(plain.stdout) if plain.returncode == 0 else None
+        saved = json.loads(plain.stdout) if plain.returncode == 0 else None
     except ValueError:
-        secrets = None
+        saved = None
+    secrets = saved.get("secrets") if isinstance(saved, dict) else None
     if not isinstance(secrets, dict) or not secrets:
         out(f"{folder}: cannot decrypt {path.name} (wrong key or a damaged file)")
+        return 1
+    # the file says where it was made: never write one environment's secrets into another
+    if saved.get("environment") != environment or saved.get("repository") != repo:
+        out(f"{folder}: {path.name} is a backup of {saved.get('environment')} in {saved.get('repository')}, "
+            f"not of {environment} in {repo}; nothing written")
         return 1
     missing = [name for name in names if name not in secrets]
     if missing:
