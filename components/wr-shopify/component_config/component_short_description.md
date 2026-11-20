@@ -1,1 +1,1 @@
-Shopify is a commerce platform that allows anyone to set up an online store and sell their products.
+Creates or updates objects such as orders and products in a Shopify store via the Admin API.
