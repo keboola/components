@@ -72,7 +72,8 @@ A secret may have copies outside GitHub (a key stored in a platform test configu
 ## 4. The item
 
 One item per folder in the vault `Component Factory CI`, a field per credential, tag `component:<folder>`. A
-separate item only for something shared by nature (an admin login), with one tag per folder. Secrets go into
+separate item only for something shared by nature, with one tag per folder. A credential that only renews others
+(an admin login) always gets its own item, tagged `ci:never` as well: `set` then refuses every field of it. Secrets go into
 concealed fields, never notes. Notes: `Used by`, `How to renew` (with every copy outside GitHub), `Whom to ask`,
 `Account / project`. Old items stay untouched until step 7.
 
@@ -101,7 +102,9 @@ concealed fields, never notes. Notes: `Used by`, `How to renew` (with every copy
   (`tools/component secret-sources restore <folder> <SECRET>`), then find out what was wrong; do not leave the
   environment broken while you look.
 
-State per secret in the PR and the report: mapped, uploaded, live verified.
+State per secret in the PR and the report: mapped, uploaded, live verified. Run
+`tools/component secret-sources check <folder> --vault` and put its output into the PR: it is the proof that no
+secret of the environment was left without a source.
 
 ## When the folder is different
 
@@ -141,7 +144,9 @@ clear. A wrong guess here breaks other people's CI and cannot be undone from Git
 - The old credentials (items in other vaults, tokens and keys the folder no longer uses) can go when every secret
   has a source, the checks pass and the full CI run passed. Propose the list; the human deletes or says yes. Keep
   what another folder still uses.
-- Delete the backup file when the full CI run passed; until then it is the way back. A backup made before a
+- Delete the backup file when the full CI run passed; until then it is the way back. It is the baseline of this
+  one move: `restore` brings back what GitHub held before you began, not a value you wrote in between. The next
+  renewal makes its own backup. A backup made before a
   credential was renewed at its source holds a value that no longer works: delete it too.
 - The PR goes the normal way: draft, reviews, `scripts/ready-pr.sh`, merge after the approval.
 - Report: the state table, what was created (item, token with its rights), what is left (unused secrets, old

@@ -60,6 +60,7 @@ r+BqOCrCEBjbAl/73YmqhHua6zs6t+q2YOjp88x1vdWYfxiBWoyAwaDddHCumZcM
 tPB9NkQdN+HbXT4xPS5H6jF008hQDS8IuN5wssmfDIaR
 -----END CERTIFICATE-----
 """
+NEVER_IN_CI = "ci:never"  # tag of an item that a folder uses but whose values must not be copied to CI
 BACKUP_DIR = Path(".dev") / "secret-backups"  # .dev/ is git-ignored
 BACKUP_BRANCH = "secrets-backup/"
 BACKUP_WORKFLOW = ".github/workflows/secrets-backup-temporary.yml"
@@ -130,12 +131,45 @@ def set_secrets(root, folder, sources, names, runner=_run, out=print, need_backu
     return 1 if failed else 0
 
 
+def check(root, folder, sources, runner=_run, out=print, vault=False):
+    """Is the folder's move complete: does every secret of `ci-<folder>` have a source? Names only; with `vault`
+    also that every source is an item of this folder in 1Password (needs `op`). Returns 0 when nothing is wrong."""
+    environment = f"ci-{folder}"
+    repo = _repository(root, folder, environment, runner, out)
+    if not repo:
+        return 1
+    now = _changed(root, environment, repo, runner)
+    if now is None:
+        out(f"{folder}: cannot list the secrets of {environment}")
+        return 1
+    missing = sorted(name for name in now if name not in sources)
+    unused = sorted(name for name in sources if name not in now)
+    malformed = sorted(name for name, ref in sources.items() if not SECRET_NAME.match(name) or not REFERENCE.match(ref))
+    if not sources:
+        out(f"{folder}: not started: none of the {len(now)} secret(s) of {environment} has a source "
+            f"({', '.join(sorted(now))})")
+        return 1
+    out(f"{folder}: {len(now) - len(missing)} of {len(now)} secret(s) of {environment} have a source")
+    if missing:
+        out(f"{folder}: no source for {', '.join(missing)}")
+    if malformed:
+        out(f"{folder}: not an upper-case name with a reference into the vault: {', '.join(malformed)}")
+    if unused:
+        out(f"{folder}: a source without a secret in {environment} (allowed): {', '.join(unused)}")
+    foreign = None
+    if vault and not malformed:
+        foreign = _foreign_items(root, folder, sources, runner)
+        out(f"{folder}: {foreign}" if foreign else f"{folder}: every source is an item of this folder in 1Password")
+    return 1 if missing or malformed or foreign else 0
+
+
 def _foreign_items(root, folder, selected, runner):
     """Why some reference must not be copied into this folder's environment, or None. An item may feed a folder
     only when it carries the tag `component:<folder>`: a pull request cannot point a folder at another folder's
     credentials, or at the key that opens the backups. The folder's items come from `op item list`, which returns
     IDs, titles and tags and no field: an item that is not the folder's is never opened. A reference must name the
-    item by its ID."""
+    item by its ID. An item also tagged `ci:never` belongs to the folder (it is found by the folder's tag) but only
+    renews other credentials, an admin login for example: none of its fields may reach CI."""
     tag = f"component:{folder}"
     listed = runner(["op", "item", "list", "--vault", VAULT_ID, "--tags", tag, "--format", "json"], root)
     try:
@@ -146,11 +180,14 @@ def _foreign_items(root, folder, selected, runner):
         return f"cannot list the items tagged {tag} in 1Password: {_first_line(listed.stderr)}"
     # the tag filter of `op` also matches nested tags (component:<folder>/...): keep exact matches only
     own = {item.get("id") for item in items if isinstance(item, dict) and tag in (item.get("tags") or [])}
+    never = {item.get("id") for item in items if isinstance(item, dict) and NEVER_IN_CI in (item.get("tags") or [])}
     own.discard(BACKUP_KEY.split("/")[3])
     for name, ref in selected.items():
         item = ref.split("/")[3]
         if item == BACKUP_KEY.split("/")[3]:
             return f"{name}: the backup key is never a source"
+        if item in own and item in never:
+            return f"{name}: the item {item} is tagged {NEVER_IN_CI} (it renews credentials, it is not for CI)"
         if item not in own:
             return f"{name}: the item {item} is not one of this folder's (no item with that ID has the tag {tag})"
     return None
@@ -238,7 +275,9 @@ def _covering_backup(root, folder, environment, repo, names, runner):
 # ---------------------------------------------------------------- backup and restore
 
 # Runs once on a temporary branch, in the folder's environment. GitHub gives a secret's value only to a job, so a
-# job is the only way to save it. The job writes nothing to its log and uploads only the encrypted file.
+# job is the only way to save it. The job gets the listed secrets and no other (each one by name; never the whole
+# `secrets` context, which would also hold the repository's and the organization's), writes nothing to its log and
+# uploads only the encrypted file.
 WORKFLOW = """\
 name: secrets-backup (temporary)
 on:
@@ -253,7 +292,7 @@ jobs:
     steps:
       - name: Encrypt the secrets of {environment}
         env:
-          SECRETS: ${{{{ toJSON(secrets) }}}}
+{secrets}
           NAMES: "{names}"
           ENVIRONMENT: {environment}
           REPOSITORY: ${{{{ github.repository }}}}
@@ -263,12 +302,13 @@ jobs:
           set -euo pipefail
           umask 077
           printf '%s' "$CERTIFICATE" > certificate.pem
-          printf '%s' "$SECRETS" \\
-            | jq -c --arg names "$NAMES" --arg environment "$ENVIRONMENT" --arg repository "$REPOSITORY" '
-                ($names | split(" ")) as $n
-                | {{environment: $environment, repository: $repository,
-                   secrets: with_entries(select(.key as $k | $n | index($k)))}}
-                | if (.secrets | length) == ($n | length) then . else error("a listed secret is missing") end' \\
+          jq -cn --arg names "$NAMES" --arg environment "$ENVIRONMENT" --arg repository "$REPOSITORY" '
+              ($names | split(" ") | sort) as $n
+              | ($ENV | with_entries(select(.key | startswith("BACKUP_SECRET_")) | .key |= ltrimstr("BACKUP_SECRET_")))
+                as $s
+              | if ($s | keys) == $n and all($s[]; length > 0) then
+                  {{environment: $environment, repository: $repository, secrets: $s}}
+                else error("a listed secret is missing or empty") end' \\
             | openssl cms -encrypt -aes-256-cbc -binary -outform DER -out backup.enc certificate.pem
           test -s backup.enc
       - uses: actions/upload-artifact@v4
@@ -296,6 +336,7 @@ def backup(root, folder, runner=_run, out=print, wait=time.sleep, now=None):
     branch = f"{BACKUP_BRANCH}{folder}-{stamp}"
     workflow = WORKFLOW.format(
         branch=branch, environment=environment, names=" ".join(names),
+        secrets="\n".join(f"          BACKUP_SECRET_{name}: ${{{{ secrets.{name} }}}}" for name in names),
         certificate="\n".join("            " + line for line in BACKUP_CERTIFICATE.strip().splitlines()))
     base = runner(["gh", "api", f"repos/{repo}", "--jq", ".default_branch"], root)
     head = runner(["gh", "api", f"repos/{repo}/git/ref/heads/{base.stdout.decode().strip()}", "--jq", ".object.sha"],

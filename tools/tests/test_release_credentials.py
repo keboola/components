@@ -33,6 +33,17 @@ def test_warns_only_for_a_released_folder_with_an_environment_and_no_sources(tmp
     assert len(warnings) == 1 and warnings[0].startswith("ex-untidy: ") and "move-ci-secrets" in warnings[0]
 
 
+def test_an_empty_block_has_not_started_either(tmp_path):
+    folder(tmp_path, "ex-empty", "ci:\n  secret_sources:\n  env:\n    HOST: x\n")
+    folder(tmp_path, "ex-commented", "ci:\n  secret_sources:\n    # TOKEN: later\n")
+    folder(tmp_path, "ex-one", "ci:\n  secret_sources:\n    # the token\n    TOKEN: op://vault/item/field\n")
+    tool = release_tool(tmp_path)
+    environments = '["ci-ex-empty", "ci-ex-commented", "ci-ex-one"]'
+    warnings = tool.untidy_credentials({"ex-empty", "ex-commented", "ex-one"}, environments)
+    assert [w.split(":")[0] for w in warnings] == ["ex-commented", "ex-empty"]
+    assert all("has not started" in w for w in warnings)
+
+
 def test_says_nothing_when_the_environments_are_unknown(tmp_path):
     folder(tmp_path, "ex-untidy")
     tool = release_tool(tmp_path)

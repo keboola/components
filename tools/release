@@ -484,9 +484,10 @@ def audit_scores(cwd, folder_list):
 
 
 def untidy_credentials(released, environments):
-    """Warnings for folders that are released while their CI secrets have no source in 1Password yet: the folder
-    has an environment `ci-<folder>` (`environments` is the JSON list of the repository's environment names, as
-    the plan job prints it) and no `ci.secret_sources` in its component.yml. A release is when a folder's
+    """Warnings for folders that are released while the move of their CI secrets to 1Password has not started: the
+    folder has an environment `ci-<folder>` (`environments` is the JSON list of the repository's environment names,
+    as the plan job prints it) and not one entry under `ci.secret_sources` in its component.yml. It cannot tell a
+    complete move from a started one: the job does not see the names of an environment's secrets. A release is when a folder's
     credentials get tidied (docs/release.md); a warning, so an urgent release is never blocked."""
     try:
         names = set(json.loads(environments or "[]"))
@@ -495,10 +496,14 @@ def untidy_credentials(released, environments):
     found = []
     for folder in sorted(released):
         meta = COMPONENTS / folder / "component.yml"
-        if f"ci-{folder}" in names and meta.is_file() and not re.search(r"^  secret_sources:", meta.read_text(), re.M):
-            found.append(f"{folder}: this release is the moment to move its CI secrets to 1Password "
-                         f"(ci-{folder} has secrets, component.yml has no ci.secret_sources): "
-                         f"agents/playbooks/move-ci-secrets.md")
+        # at least one entry under `  secret_sources:`; an empty block has not started either
+        started = meta.is_file() and re.search(r"^  secret_sources:[^\n]*\n(?:[ \t]*(?:#[^\n]*)?\n)*    [^\s#]", meta.read_text(),
+                                               re.M)
+        if f"ci-{folder}" in names and meta.is_file() and not started:
+            found.append(f"{folder}: the move of its CI secrets to 1Password has not started (ci-{folder} exists, "
+                         f"component.yml names no ci.secret_sources); this release is the moment: "
+                         f"agents/playbooks/move-ci-secrets.md. This warning only tells started from not started; "
+                         f"`tools/component secret-sources check {folder}` tells whether it is complete")
     return found
 
 

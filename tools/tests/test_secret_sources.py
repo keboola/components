@@ -251,20 +251,23 @@ def test_the_backup_job_keeps_only_listed_secrets_and_fails_when_one_is_missing(
     script = "\n".join(line[10:] for line in script.splitlines())
 
     def job(name, secrets):
-        env = {"PATH": "/usr/bin:/bin", "SECRETS": json.dumps(secrets), "NAMES": "API_TOKEN DB_KEY",
-               "ENVIRONMENT": "ci-ex-thing", "REPOSITORY": "acme/widgets", "CERTIFICATE": cert.read_text()}
+        # what GitHub gives the step: one variable per listed secret (an unset secret is an empty string)
+        env = {"PATH": "/usr/bin:/bin", "NAMES": "API_TOKEN DB_KEY", "ENVIRONMENT": "ci-ex-thing",
+               "REPOSITORY": "acme/widgets", "CERTIFICATE": cert.read_text(), "UNRELATED": "not ours",
+               **{f"BACKUP_SECRET_{key}": value for key, value in secrets.items()}}
         work = tmp_path / name
         work.mkdir()
         return subprocess.run(["bash", "-c", script], cwd=work, env=env, capture_output=True), work
 
-    done, work = job("complete", {"API_TOKEN": "a", "DB_KEY": "b\nc", "ORG_WIDE": "not ours", "github_token": "x"})
+    done, work = job("complete", {"API_TOKEN": "a", "DB_KEY": "b\nc"})
     assert done.returncode == 0 and done.stdout == b""
     plain = subprocess.run(["openssl", "cms", "-decrypt", "-inform", "DER", "-in", str(work / "backup.enc"), "-inkey",
                             str(key)], capture_output=True, check=True).stdout
     assert json.loads(plain) == {"environment": "ci-ex-thing", "repository": "acme/widgets",
                                  "secrets": {"API_TOKEN": "a", "DB_KEY": "b\nc"}}
-    done, _ = job("incomplete", {"API_TOKEN": "a", "ORG_WIDE": "not ours"})
-    assert done.returncode != 0 and b"a listed secret is missing" in done.stderr
+    for name, secrets in (("missing", {"API_TOKEN": "a"}), ("empty", {"API_TOKEN": "a", "DB_KEY": ""})):
+        done, _ = job(name, secrets)
+        assert done.returncode != 0 and b"a listed secret is missing or empty" in done.stderr
 
 
 class BackupRunner:
@@ -320,6 +323,10 @@ def test_backup_saves_the_encrypted_file_and_deletes_its_branch(tmp_path):
     assert "environment: ci-ex-thing" in workflow and 'NAMES: "API_TOKEN DB_KEY"' in workflow
     assert 'branches: ["secrets-backup/ex-thing-20261119T120000Z"]' in workflow
     assert "BEGIN CERTIFICATE" in workflow and "PRIVATE KEY" not in workflow
+    # the job is handed the two listed secrets by name, never the whole context (repository and organization too)
+    assert "BACKUP_SECRET_API_TOKEN: ${{ secrets.API_TOKEN }}" in workflow
+    assert "BACKUP_SECRET_DB_KEY: ${{ secrets.DB_KEY }}" in workflow
+    assert "toJSON" not in workflow and workflow.count("${{ secrets.") == 2
     # the job never prints: its only commands write the certificate and the encrypted file
     assert "echo" not in workflow and "cat " not in workflow
 
@@ -420,6 +427,11 @@ def test_an_item_that_is_not_the_folders_is_never_opened():
                                                                  "tags": ["component:ex-thing"]}],
         "no item has the tag": [],
     }
+    # the folder's own item for renewing credentials (an admin login): found by the tag, never copied to CI
+    runner = Runner()
+    runner.items = [{"id": "item5678", "title": "admin", "tags": ["component:ex-thing", "ci:never"]}]
+    code, output = run(runner)
+    assert code == 1 and "is tagged ci:never" in output and opened(runner) == [] and runner.writes() == []
     for case, items in cases.items():
         runner = Runner()
         runner.items = items
@@ -467,3 +479,46 @@ def test_a_write_whose_time_cannot_be_recorded_is_reported_as_written(tmp_path):
     # conservative: with no note of our own write, the next set refuses instead of trusting the backup
     again = GuardRunner(changed="2026-11-20T09:00:00Z")
     assert guarded(tmp_path, again)[0] == 1 and again.writes() == []
+
+
+# ---------------------------------------------------------------- check: is the move complete
+
+
+class CheckRunner(Runner):
+    def __init__(self, names=("API_TOKEN", "DB_KEY")):
+        super().__init__()
+        self.names = names
+
+    def __call__(self, cmd, cwd, stdin=None):
+        if cmd[:2] == ["gh", "api"] and cmd[2].endswith("/secrets"):
+            return answer(stdout="".join(f"{n} 2026-11-01T10:00:00Z\n" for n in self.names).encode())
+        return super().__call__(cmd, cwd, stdin)
+
+
+def checked(sources, runner=None, **kwargs):
+    lines = []
+    runner = runner or CheckRunner()
+    return ss.check(Path("."), "ex-thing", sources, runner=runner, out=lines.append, **kwargs), "\n".join(lines), runner
+
+
+def test_check_passes_only_when_every_secret_of_the_environment_has_a_source():
+    code, output, _ = checked({"API_TOKEN": REF, "DB_KEY": REF, "NOT_IN_GITHUB_YET": REF})
+    assert code == 0 and "2 of 2" in output and "NOT_IN_GITHUB_YET" in output
+    code, output, _ = checked({"API_TOKEN": REF})
+    assert code == 1 and "1 of 2" in output and "no source for DB_KEY" in output
+    code, output, _ = checked({})
+    assert code == 1 and "not started" in output and "API_TOKEN, DB_KEY" in output
+    code, output, _ = checked({"API_TOKEN": REF, "DB_KEY": "op://othervault/item5678/field"})
+    assert code == 1 and "DB_KEY" in output
+
+
+def test_check_reads_no_value_and_looks_into_the_vault_only_when_asked():
+    sources = {"API_TOKEN": REF, "DB_KEY": REF}
+    _, _, runner = checked(sources)
+    assert all(cmd[0] != "op" for cmd, _ in runner.calls) and runner.writes() == []
+    code, output, runner = checked(sources, vault=True)
+    assert code == 0 and "every source is an item of this folder" in output and opened(runner) == []
+    runner = CheckRunner()
+    runner.items = []
+    code, output, _ = checked(sources, runner, vault=True)
+    assert code == 1 and "is not one of this folder's" in output

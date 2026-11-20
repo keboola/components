@@ -101,7 +101,8 @@ ci:
   short comment that says what it is, without internal names. Two folders may point at the same field, each under
   its own secret name.
 - **Tag `component:<folder>`** on every item the folder uses, also on an item no secret points at (an admin login
-  that only renews other credentials). `op item list --vault aunaey3g5isrfynnjn77khwpa4 --tags component:<folder>` lists
+  that only renews other credentials). Such a renewal-only item gets the tag `ci:never` too, and lives apart from
+  the folder's CI item: `set` copies no field of it. `op item list --vault aunaey3g5isrfynnjn77khwpa4 --tags component:<folder>` lists
   all of a folder's items. A folder is the key, not an app ID: secrets belong to `ci-<folder>`.
 - **Item notes** start with `Used by:` (the folders; it must be obvious when an item is shared), then `How to renew`,
   `Whom to ask`, `Account / project`.
@@ -109,7 +110,7 @@ ci:
   It copies the value from 1Password into `ci-<folder>` of the repository it runs in, and prints only names. It
   writes nothing when the read fails or the value is empty. It refuses a reference into any other vault, an item
   without the tag `component:<folder>` (another folder's credentials; it lists the folder's items by tag and
-  never opens any other) and a name that is not upper case (the form
+  never opens any other), an item tagged `ci:never` and a name that is not upper case (the form
   GitHub stores). Needs
   `op` and `gh` signed in by a human.
 - **A Keboola Storage token belongs to one folder:** named `CI <folder>`, with the least rights its test needs
@@ -129,6 +130,11 @@ ci:
   it), and set one secret at a time.
 - **Agents never read a value.** They run `tools/component secret-sources`, never `op` itself (denied in
   `.claude/settings.json`). This is a guardrail, not a guarantee: the human who unlocks 1Password stays responsible.
+- **Is the move complete?** `tools/component secret-sources check <folder>` compares the secrets of `ci-<folder>`
+  with the sources and names what is missing (`--vault` also checks the items in 1Password). The release warning
+  only tells started from not started.
+- A backup is the baseline of one move or renewal: `restore` brings back what GitHub held before it began, not a
+  value written in between, and only helps while the provider still accepts that value.
 - A folder without `secret_sources` is not migrated yet. It moves when it is released, not before: do it as part
   of preparing the release ([release](release.md)). When you add sources, add one for every secret of
   `ci-<folder>`. A secret counts as verified only after a test that really logs in with it passed; a replayed
