@@ -1,6 +1,6 @@
 ---
 name: move-ci-secrets
-description: Move the CI secrets of one component folder to 1Password - find how each secret is really used, prove which credential it is against the system it logs in to, store it in the folder's item in the vault Component Factory CI, add ci.secret_sources, copy the values to GitHub with tools/component secret-sources set and prove each one live. Use for "move the CI secrets of X to 1Password", "add secret sources to X", "rotate the CI secret of X".
+description: Move the CI secrets of one component folder to 1Password - find how each secret is really used, prove which credential it is against the system it logs in to, store it in the folder's item in the vault Component Factory CI, add ci.secret_sources, copy the values to GitHub with tools/component secret-sources set and prove each one live. Do it when a release of the component is prepared, not for folders nobody touches. Use for "move the CI secrets of X to 1Password", "add secret sources to X", "rotate the CI secret of X", and before "release X" when X has a ci-X environment without secret_sources.
 argument-hint: <folder>
 ---
 
@@ -9,6 +9,10 @@ argument-hint: <folder>
 Arguments: `$ARGUMENTS`. `<folder>` is a folder under `components/` with a GitHub environment `ci-<folder>`. The
 rules this playbook applies: `docs/testing.md`, "Where CI secrets come from"; the decision: ADR-0006. The team's
 private CI secrets doc lists the test projects, the old vaults and whom to ask.
+
+**When.** Before a release of the component, if its folder has a `ci-<folder>` environment and no
+`ci.secret_sources` yet; and whenever one of its CI secrets has to be renewed. Not as a campaign over all folders:
+a folder nobody releases is left alone.
 
 **Why.** GitHub never shows a secret, so nobody can compare a 1Password item with what CI uses. The old items are
 named after neither the folder nor the secret, and some hold another credential than CI, or the right one in a form

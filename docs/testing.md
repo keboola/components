@@ -121,7 +121,8 @@ ci:
   it), and set one secret at a time.
 - **Agents never read a value.** They run `tools/component secret-sources`, never `op` itself (denied in
   `.claude/settings.json`). This is a guardrail, not a guarantee: the human who unlocks 1Password stays responsible.
-- A folder without `secret_sources` is not migrated yet; when you add them, add one for every secret of
+- A folder without `secret_sources` is not migrated yet. It moves when it is released, not before: do it as part
+  of preparing the release ([release](release.md)). When you add sources, add one for every secret of
   `ci-<folder>`. A secret counts as verified only after a test that really logs in with it passed; a replayed
   recording proves nothing about the credential.
 - **Delete the old credentials** (items in other vaults, tokens and keys the folder no longer uses) when every

@@ -44,6 +44,10 @@ Forces:
   writes them back with the key from the vault. GitHub never returns a value, so this is the only way back.
 - Migration is progressive: a folder without `secret_sources` is not migrated; a folder with some must have one for
   every secret of its environment. A reference no secret uses is allowed.
+- **A folder moves when it is released, not before.** There is no migration of all folders: a day spent on a
+  component nobody releases for five years returns nothing. Whoever prepares a release of a component whose
+  folder has a `ci-<folder>` environment moves its secrets first (`agents/playbooks/move-ci-secrets.md`), so every
+  released component has tidy credentials and its next release is easy.
 - A secret counts as verified only after a test that logs in with it passed.
 - The old credentials of a folder can be deleted when all of this holds: every secret of `ci-<folder>` has a
   source, the checks pass, and a full CI run of the component (build, tests, and its platform test where it has
@@ -67,6 +71,8 @@ Details for daily use: [testing](../testing.md#where-ci-secrets-come-from-cisecr
   pull requests), and leave a standing "export the secrets" button. A temporary branch that the tool creates and
   deletes needs one kit change, works in both monorepos and adds no new ability: whoever can push a branch can
   already run a job in an environment.
+- **Migrating all 50 folders now:** most of them will not be touched for years, and each one needs its own
+  detective work (the first took most of a day). The cost comes when a release is due anyway.
 - **CI reads 1Password directly** (service account, no copies in GitHub): the right end state, but it changes every
   test job. Deferred until the sources are complete.
 
