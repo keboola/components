@@ -107,7 +107,9 @@ ci:
   `Whom to ask`, `Account / project`.
 - **Renew a secret:** change the value in 1Password, then `tools/component secret-sources set <folder> [<SECRET>...]`.
   It copies the value from 1Password into `ci-<folder>` of the repository it runs in, and prints only names. It
-  writes nothing when the read fails or the value is empty, and refuses a reference into any other vault. Needs
+  writes nothing when the read fails or the value is empty. It refuses a reference into any other vault, an item
+  without the tag `component:<folder>` (another folder's credentials) and a name that is not upper case (the form
+  GitHub stores). Needs
   `op` and `gh` signed in by a human.
 - **A Keboola Storage token belongs to one folder:** named `CI <folder>`, with the least rights its test needs
   (the folder's components, the buckets it reads or writes; no bucket management). Never share a token between

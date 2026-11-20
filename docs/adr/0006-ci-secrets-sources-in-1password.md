@@ -37,8 +37,9 @@ Forces:
   nature (an admin login that renews the others).
 - Item notes start with `Used by:`, then `How to renew`, `Whom to ask`, `Account / project`.
 - `tools/component secret-sources set <folder>` copies values from 1Password into `ci-<folder>` without printing
-  them. It accepts only references into this vault (the vault ID is fixed in the tool), so a
-  pull request cannot point it at another secret. Agents use it and never run `op` (denied in `.claude/settings.json`).
+  them. It accepts only references into this vault (the vault ID is fixed in the tool) and only
+  items tagged for that folder, and never the key that opens the backups: a pull request cannot point it at
+  another secret. Agents use it and never run `op` (denied in `.claude/settings.json`).
 - Before `set` replaces anything, `tools/component secret-sources backup <folder>` saves the environment's current
   secrets: a one-off job on a temporary branch encrypts them for a certificate fixed in the tool, and `restore`
   writes them back with the key from the vault. GitHub never returns a value, so this is the only way back.
