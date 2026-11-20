@@ -132,3 +132,151 @@ def test_component_yml_secret_sources_are_read(tmp_path, monkeypatch):
     ci = component.read_ci_settings("ex-thing")
     assert ci["secret_sources"] == {"DB_PASSWORD": REF, "DB_KEY": f"op://{ss.VAULT_ID}/item5678/private key"}
     assert ci["secrets"] == {"PASSWORD": "DB_PASSWORD"}
+
+
+# ---------------------------------------------------------------- backup and restore
+
+import base64  # noqa: E402
+import subprocess  # noqa: E402
+from datetime import datetime, timezone  # noqa: E402
+
+import pytest  # noqa: E402
+
+SAVED = {"DB_KEY": "first line\nsecond line\n", "API_TOKEN": "synthetic-value-1"}
+
+
+@pytest.fixture
+def keypair(tmp_path):
+    """A throwaway key and certificate; real openssl encrypts and decrypts with them."""
+    key, cert = tmp_path / "key.pem", tmp_path / "cert.pem"
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=test",
+                    "-keyout", str(key), "-out", str(cert)], check=True, capture_output=True)
+    return key, cert
+
+
+def encrypted(root, cert, name="ex-thing-20261119T000000Z.enc", content=None):
+    path = root / ss.BACKUP_DIR / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["openssl", "cms", "-encrypt", "-aes-256-cbc", "-binary", "-outform", "DER", "-out", str(path),
+                    str(cert)], input=json.dumps(content or SAVED).encode(), check=True, capture_output=True)
+    return path
+
+
+class RestoreRunner(Runner):
+    """`op read` answers with the test key; openssl is the real one."""
+
+    def __init__(self, key, **kwargs):
+        super().__init__(read=answer(stdout=key.read_bytes()), **kwargs)
+
+    def __call__(self, cmd, cwd, stdin=None):
+        if cmd[0] == "openssl":
+            self.calls.append((cmd, None))
+            return subprocess.run(cmd, input=stdin, capture_output=True)
+        return super().__call__(cmd, cwd, stdin)
+
+
+def do_restore(root, runner, names=(), file=None):
+    lines = []
+    return ss.restore(root, "ex-thing", list(names), file, runner=runner, out=lines.append), "\n".join(lines)
+
+
+def test_restore_writes_every_saved_secret_byte_exact(tmp_path, keypair):
+    key, cert = keypair
+    encrypted(tmp_path, cert)
+    runner = RestoreRunner(key)
+    code, output = do_restore(tmp_path, runner)
+    assert code == 0
+    assert {cmd[-1]: stdin for cmd, stdin in runner.writes()} == {k: v.encode() for k, v in SAVED.items()}
+    assert all(cmd[3:7] == ["--env", "ci-ex-thing", "--repo", "acme/widgets"] for cmd, _ in runner.writes())
+    assert "synthetic-value-1" not in output and "second line" not in output
+
+
+def test_restore_one_secret_from_the_newest_backup(tmp_path, keypair):
+    key, cert = keypair
+    encrypted(tmp_path, cert, "ex-thing-20261101T000000Z.enc", {"API_TOKEN": "older"})
+    encrypted(tmp_path, cert, "ex-thing-20261119T000000Z.enc")
+    encrypted(tmp_path, cert, "ex-other-20261120T000000Z.enc", {"API_TOKEN": "another folder"})
+    runner = RestoreRunner(key)
+    code, output = do_restore(tmp_path, runner, ["API_TOKEN"])
+    assert code == 0 and runner.writes() == [
+        (["gh", "secret", "set", "--env", "ci-ex-thing", "--repo", "acme/widgets", "--", "API_TOKEN"],
+         b"synthetic-value-1")
+    ]
+    assert "ex-thing-20261119T000000Z.enc" in output
+
+
+def test_restore_writes_nothing_without_a_file_with_a_wrong_key_or_an_unknown_name(tmp_path, keypair):
+    key, cert = keypair
+    runner = RestoreRunner(key)
+    assert do_restore(tmp_path, runner)[0] == 1 and runner.calls == []
+    encrypted(tmp_path, cert)
+    other = tmp_path / "other.pem"
+    subprocess.run(["openssl", "genpkey", "-algorithm", "RSA", "-out", str(other)], check=True, capture_output=True)
+    runner = RestoreRunner(other)
+    code, output = do_restore(tmp_path, runner)
+    assert code == 1 and runner.writes() == [] and "cannot decrypt" in output
+    runner = RestoreRunner(key)
+    code, output = do_restore(tmp_path, runner, ["NOT_SAVED"])
+    assert code == 1 and runner.writes() == [] and "NOT_SAVED" in output and "synthetic" not in output
+
+
+class BackupRunner:
+    """Stands in for `gh` during a backup; the 'run' produces a file as the real job would."""
+
+    def __init__(self, conclusion="success", payload=b"encrypted bytes"):
+        self.conclusion, self.payload, self.calls = conclusion, payload, []
+
+    def __call__(self, cmd, cwd, stdin=None):
+        self.calls.append(cmd)
+        text = " ".join(cmd)
+        if cmd[:3] == ["gh", "repo", "view"]:
+            return answer(stdout=json.dumps({"nameWithOwner": "acme/widgets"}).encode())
+        if "/environments/ci-ex-thing/secrets" in text:
+            return answer(stdout=b"API_TOKEN\nDB_KEY\n")
+        if cmd[:3] == ["gh", "api", "repos/acme/widgets"]:
+            return answer(stdout=b"main\n")
+        if "git/ref/heads/main" in text:
+            return answer(stdout=b"0123abc\n")
+        if cmd[:3] == ["gh", "run", "list"]:
+            return answer(stdout=json.dumps([{"databaseId": 77, "status": "completed", "conclusion": self.conclusion,
+                                              "workflowName": "secrets-backup (temporary)"}]).encode())
+        if cmd[:3] == ["gh", "run", "download"]:
+            (Path(cmd[cmd.index("--dir") + 1]) / "backup.enc").write_bytes(self.payload)
+        return answer()
+
+    def workflow(self):
+        put = next(cmd for cmd in self.calls if "PUT" in cmd)
+        return base64.b64decode(next(a for a in put if a.startswith("content=")).split("=", 1)[1]).decode()
+
+    def deleted(self):
+        return [cmd[4] for cmd in self.calls if "DELETE" in cmd]
+
+
+def do_backup(root, runner):
+    lines = []
+    code = ss.backup(root, "ex-thing", runner=runner, out=lines.append, wait=lambda _: None,
+                     now=datetime(2026, 11, 19, 12, 0, 0, tzinfo=timezone.utc))
+    return code, "\n".join(lines)
+
+
+def test_backup_saves_the_encrypted_file_and_deletes_its_branch(tmp_path):
+    runner = BackupRunner()
+    code, output = do_backup(tmp_path, runner)
+    saved = tmp_path / ss.BACKUP_DIR / "ex-thing-20261119T120000Z.enc"
+    assert code == 0 and saved.read_bytes() == b"encrypted bytes" and saved.stat().st_mode & 0o777 == 0o600
+    assert runner.deleted() == ["repos/acme/widgets/git/refs/heads/secrets-backup/ex-thing-20261119T120000Z"]
+    assert "API_TOKEN, DB_KEY" in output
+    workflow = runner.workflow()
+    assert "environment: ci-ex-thing" in workflow and 'NAMES: "API_TOKEN DB_KEY"' in workflow
+    assert 'branches: ["secrets-backup/ex-thing-20261119T120000Z"]' in workflow
+    assert "BEGIN CERTIFICATE" in workflow and "PRIVATE KEY" not in workflow
+    # the job never prints: its only commands write the certificate and the encrypted file
+    assert "echo" not in workflow and "cat " not in workflow
+
+
+def test_failed_backup_run_saves_nothing_and_still_deletes_the_branch(tmp_path):
+    runner = BackupRunner(conclusion="failure")
+    code, output = do_backup(tmp_path, runner)
+    assert code == 1 and not (tmp_path / ss.BACKUP_DIR).exists()
+    assert runner.deleted() == ["repos/acme/widgets/git/refs/heads/secrets-backup/ex-thing-20261119T120000Z"]
+    assert "ended with failure" in output

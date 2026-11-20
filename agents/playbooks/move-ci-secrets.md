@@ -18,11 +18,12 @@ system it logs in to before `set`, and by a live test after.
 ## Authorization
 
 Invoking this playbook **is** the human's request to: read secret *names*, token and job metadata and login history;
-edit the folder's `component.yml` and `CHANGELOG.md`; open a draft PR.
+edit the folder's `component.yml` and `CHANGELOG.md`; back up the environment's secrets
+(`tools/component secret-sources backup`: an encrypted file, nothing changes); open a draft PR.
 
 It does **not** authorize, each needs the human's yes in this session: running `op` (agents are denied it; the human
 lifts that for a batch and unlocks 1Password), creating or changing 1Password items, creating a token, running
-`tools/component secret-sources set`, deleting anything old. Never: print, log or store a secret value; run the
+`tools/component secret-sources set` or `restore`, deleting anything old. Never: print, log or store a secret value; run the
 component or its tests locally (live tests run in CI, jobs in the platform; a local run of a live-test folder
 downloads the whole image and cannot pass).
 
@@ -77,8 +78,11 @@ concealed fields, never notes. Notes: `Used by`, `How to renew` (with every copy
   vault and item ID, a short comment without internal names. Add the `CHANGELOG.md` line.
 - Before `set`, prove the value where you can: a token by one job of the test configuration, started in the
   platform with the value from 1Password.
-- Tell the human which GitHub values get replaced and that they cannot be restored. Then
-  `tools/component secret-sources set <folder> <SECRET>`, one secret at a time.
+- **Back up first:** `tools/component secret-sources backup <folder>`. A one-off job in the folder's environment
+  encrypts its current secrets; the file lands in `.dev/secret-backups/` (git-ignored) and only the key in
+  1Password opens it. It is the only way back: GitHub never returns a value. No backup, no `set`.
+- Tell the human which GitHub values get replaced. Then `tools/component secret-sources set <folder> <SECRET>`,
+  one secret at a time.
 
 ## 6. Live proof
 
@@ -87,8 +91,9 @@ concealed fields, never notes. Notes: `Used by`, `How to renew` (with every copy
 - **Platform secrets:** `test-image` builds only when the folder's code changes; a PR with only `component.yml`
   skips it. Push a throwaway branch with a one-line code comment in the folder, wait for its `test-image` run
   (image, platform test with the token from the environment), then delete the branch.
-- A failure after `set` means the environment holds a broken value: fix it at once (the other form of the value,
-  the reference), do not leave it for later.
+- A failure after `set` means the environment holds a broken value. Put the old one back at once
+  (`tools/component secret-sources restore <folder> <SECRET>`), then find out what was wrong; do not leave the
+  environment broken while you look.
 
 State per secret in the PR and the report: mapped, uploaded, live verified.
 
@@ -100,7 +105,7 @@ like it. What holds for every folder are the principles; the steps above are one
 1. Know how a secret is used before you look for its value.
 2. Identify a credential at the system it logs in to; a title or a valid login proves nothing about which one it is.
 3. A value never reaches a screen, a log or a file.
-4. Prove before `set`, one secret at a time; prove live after.
+4. Back up, then prove before `set`, one secret at a time; prove live after.
 5. Renew at the source rather than guess; add next to the old credential, never replace it, until the new one is
    proven.
 6. Least privilege, and nothing shared that does not have to be.
@@ -130,6 +135,8 @@ clear. A wrong guess here breaks other people's CI and cannot be undone from Git
 - The old credentials (items in other vaults, tokens and keys the folder no longer uses) can go when every secret
   has a source, the checks pass and the full CI run passed. Propose the list; the human deletes or says yes. Keep
   what another folder still uses.
+- Delete the backup file when the full CI run passed; until then it is the way back. A backup made before a
+  credential was renewed at its source holds a value that no longer works: delete it too.
 - The PR goes the normal way: draft, reviews, `scripts/ready-pr.sh`, merge after the approval.
 - Report: the state table, what was created (item, token with its rights), what is left (unused secrets, old
   credentials, copies outside GitHub).

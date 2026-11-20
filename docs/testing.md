@@ -112,6 +112,10 @@ ci:
 - **A Keboola Storage token belongs to one folder:** named `CI <folder>`, with the least rights its test needs
   (the folder's components, the buckets it reads or writes; no bucket management). Never share a token between
   folders: a leaked one is then renewed in one place. Keep it as a field of the folder's item.
+- **Back up before `set`:** `tools/component secret-sources backup <folder>` saves the current secrets of
+  `ci-<folder>`: a one-off job on a temporary branch encrypts them, the file lands in `.dev/secret-backups/`
+  (git-ignored), and only the key in the vault opens it. `tools/component secret-sources restore <folder>
+  [<SECRET>...]` writes them back. Delete the file when the new values are proven.
 - **Prove a value before `set`:** `set` replaces the value in GitHub, and GitHub never gives the old one back. Check
   first that it is the credential the tests really use (for a token: run one job of the test configuration with
   it), and set one secret at a time.

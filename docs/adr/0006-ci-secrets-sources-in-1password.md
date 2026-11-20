@@ -39,6 +39,9 @@ Forces:
 - `tools/component secret-sources set <folder>` copies values from 1Password into `ci-<folder>` without printing
   them. It accepts only references into this vault (the vault ID is fixed in the tool), so a
   pull request cannot point it at another secret. Agents use it and never run `op` (denied in `.claude/settings.json`).
+- Before `set` replaces anything, `tools/component secret-sources backup <folder>` saves the environment's current
+  secrets: a one-off job on a temporary branch encrypts them for a certificate fixed in the tool, and `restore`
+  writes them back with the key from the vault. GitHub never returns a value, so this is the only way back.
 - Migration is progressive: a folder without `secret_sources` is not migrated; a folder with some must have one for
   every secret of its environment. A reference no secret uses is allowed.
 - A secret counts as verified only after a test that logs in with it passed.
@@ -60,6 +63,10 @@ Details for daily use: [testing](../testing.md#where-ci-secrets-come-from-cisecr
   the tool that uses them lives in this kit.
 - **A check in every pull request:** the job cannot tell which secrets belong to the environment (see Context). The
   names check runs locally with the GitHub API; a scheduled run can follow.
+- **A permanent backup workflow:** it would live in the shared CI repository with a caller in each monorepo (three
+  pull requests), and leave a standing "export the secrets" button. A temporary branch that the tool creates and
+  deletes needs one kit change, works in both monorepos and adds no new ability: whoever can push a branch can
+  already run a job in an environment.
 - **CI reads 1Password directly** (service account, no copies in GitHub): the right end state, but it changes every
   test job. Deferred until the sources are complete.
 

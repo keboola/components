@@ -2,14 +2,21 @@
 `tools/component secret-sources`.
 
 `set` copies a value from 1Password into the folder's GitHub environment `ci-<folder>` of the repository it runs
-in. The value stays in this process: it is never printed, logged or written to a file, so an agent may run it.
-Needs the `op` and `gh` CLIs, signed in by a human. Rules: docs/testing.md, "Where CI secrets come from".
+in. `backup` saves the environment's current secrets, encrypted, before anything replaces them; `restore` puts them
+back. A value stays inside these processes: it is never printed, logged or written to a file in the clear, so an
+agent may run all three. Needs the `gh`, `op` and `openssl` CLIs, signed in by a human.
+Rules: docs/testing.md, "Where CI secrets come from".
 """
 
+import base64
 import json
 import os
 import re
 import subprocess
+import tempfile
+import time
+from datetime import datetime, timezone
+from pathlib import Path
 
 # The vault "Component Factory CI". Only its items may be copied to GitHub: a reference in a component.yml that
 # points anywhere else (a personal vault, production credentials) is refused, so a pull request cannot make the
@@ -19,6 +26,41 @@ VAULT_ID = "aunaey3g5isrfynnjn77khwpa4"
 REFERENCE = re.compile(rf"^op://{VAULT_ID}/[^/]+/[^/]+(/[^/]+)?$")
 # GitHub's rule for secret names; also keeps a name from being read as an option of `gh`
 SECRET_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+# A backup is encrypted for this certificate inside the CI job. Its private key is the 1Password item "CI secrets
+# backup key" in the same vault and is read only by `restore`. Fixed here, like the vault: a pull request cannot
+# make a backup readable by someone else without a change of this file.
+BACKUP_KEY = f"op://{VAULT_ID}/entred7yivvahpp3bw4smbsqga/private key"
+BACKUP_CERTIFICATE = """\
+-----BEGIN CERTIFICATE-----
+MIIEPTCCAqWgAwIBAgIUOso1Io6sYeBJ3zpV4Wl5wGvE4eEwDQYJKoZIhvcNAQEL
+BQAwLjEsMCoGA1UEAwwjY29tcG9uZW50LWZhY3RvcnktY2ktc2VjcmV0cy1iYWNr
+dXAwHhcNMjYxMTIwMDgzMDQxWhcNMzYxMTE3MDgzMDQxWjAuMSwwKgYDVQQDDCNj
+b21wb25lbnQtZmFjdG9yeS1jaS1zZWNyZXRzLWJhY2t1cDCCAaIwDQYJKoZIhvcN
+AQEBBQADggGPADCCAYoCggGBANkbtqv4X/NxJCAYtUj78umq+TfTKWjQwYGC/egN
+PY08/d+vuiDAC4dlbmICQx7cO9oFCJZwDza+WdM4DQqXd0F6ECbwT5z+ZjqIPBlj
+S98Aw1cYxn1HO23y4pAIfaTErlexVbhCmAvDBsnT3UwcbqVBJTYIaM8RZQkPGRxs
+rTIRwtRAnMZM/nXD6/8jZGTJjcTgwATMj1gJUar54fnUrtMk1lQRMv3DHzGt4frS
+LcyJT1AuvTjeROA5arhEZpbfEuqCkZD4OqAt+Nmy5run3lkXtNstD6y9DJTbQ/wK
+inh7LYR/uf6yAoy/KSrepD003NMBO1TE9gtfFhQx3oD1tnyWRPQIw5NARuzeOzgq
+PdKH+yP2H1xvUsfMem6l9k5l4wWDnlr7Lip70BLev3w6efRHaXrR7nWNoDYBF0Q/
+P4PMN3qMyn/7T1sGNVhecrUNfznfTqKD00SBZgoCDk9W1jpuE0fvd1il4UgIvbGA
+A4FEWzxFdYGKDb8ozdFLxJybpQIDAQABo1MwUTAdBgNVHQ4EFgQU+dBwzVYPNDGG
+EqFCgigX0fWEvxMwHwYDVR0jBBgwFoAU+dBwzVYPNDGGEqFCgigX0fWEvxMwDwYD
+VR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEArEPZtdYimITL3w3+dPAo
+Dym2DfQCk+xh4O3O+SNQYvJItm/iLC52vLBJ7DuazCEeVOO6dBOjrlKA7E4guA6W
+8vw4vAUy0I07Ef75dHsnoyDoptLr5/475HKnKLZjTgA030z30Cmenorqpw/s0kWw
+KTbZ7jVUW6M0VRWA3gISpjKd4USM0ngIb3IvsdpbeijJrpa7lQnPapRGfYYI+/NB
+NoEEJryDQ9lObqJgUcNphUA5camzVY7MFGvjWDgne9TmR67mCoLQX7Vp99KR2j8I
+9WFdO3LCtl8561ZlSLyEHACCnupLu+vqQ+m+qDprwQNtIiwtyeyt49uhIFBdRwIx
+29zaM/etBOdRDTFtNefroSHeoGX1vkPEDWWFHNFzy62ROfSOJP274ze99jSj11dv
+r+BqOCrCEBjbAl/73YmqhHua6zs6t+q2YOjp88x1vdWYfxiBWoyAwaDddHCumZcM
+tPB9NkQdN+HbXT4xPS5H6jF008hQDS8IuN5wssmfDIaR
+-----END CERTIFICATE-----
+"""
+BACKUP_DIR = Path(".dev") / "secret-backups"  # .dev/ is git-ignored
+BACKUP_BRANCH = "secrets-backup/"
+BACKUP_WORKFLOW = ".github/workflows/secrets-backup-temporary.yml"
 
 
 def _run(cmd, cwd, stdin=None):
@@ -55,15 +97,8 @@ def set_secrets(root, folder, sources, names, runner=_run, out=print):
         out(f"{folder}: not a reference into the vault Component Factory CI ({expected}): {', '.join(malformed)}")
         return 1
 
-    repo = runner(["gh", "repo", "view", "--json", "nameWithOwner"], root)
-    if repo.returncode != 0:
-        out(f"{folder}: cannot tell the GitHub repository: {_first_line(repo.stderr)}")
-        return 1
-    repo = json.loads(repo.stdout)["nameWithOwner"]
-    # a missing environment is an error: `gh secret set` on it must never create one or write somewhere else
-    found = runner(["gh", "api", f"repos/{repo}/environments/{environment}", "--silent"], root)
-    if found.returncode != 0:
-        out(f"{folder}: cannot use the environment {environment} of {repo}: {_first_line(found.stderr)}")
+    repo = _repository(root, folder, environment, runner, out)
+    if not repo:
         return 1
 
     failed = 0
@@ -78,10 +113,187 @@ def set_secrets(root, folder, sources, names, runner=_run, out=print):
             out(f"{folder}: {name}: {ref} is empty, nothing written")
             failed += 1
             continue
-        written = runner(["gh", "secret", "set", "--env", environment, "--repo", repo, "--", name], root, read.stdout)
-        if written.returncode != 0:
-            out(f"{folder}: {name}: cannot write to {environment}: {_first_line(written.stderr)}")
+        failed += not _write(root, folder, environment, repo, name, read.stdout, runner, out)
+    return 1 if failed else 0
+
+
+def _repository(root, folder, environment, runner, out):
+    """The repository of this checkout, if it has the environment; None (after saying why) otherwise."""
+    repo = runner(["gh", "repo", "view", "--json", "nameWithOwner"], root)
+    if repo.returncode != 0:
+        out(f"{folder}: cannot tell the GitHub repository: {_first_line(repo.stderr)}")
+        return None
+    repo = json.loads(repo.stdout)["nameWithOwner"]
+    # a missing environment is an error: `gh secret set` on it must never create one or write somewhere else
+    found = runner(["gh", "api", f"repos/{repo}/environments/{environment}", "--silent"], root)
+    if found.returncode != 0:
+        out(f"{folder}: cannot use the environment {environment} of {repo}: {_first_line(found.stderr)}")
+        return None
+    return repo
+
+
+def _write(root, folder, environment, repo, name, value, runner, out):
+    written = runner(["gh", "secret", "set", "--env", environment, "--repo", repo, "--", name], root, value)
+    if written.returncode != 0:
+        out(f"{folder}: {name}: cannot write to {environment}: {_first_line(written.stderr)}")
+        return False
+    out(f"{folder}: {name} set in {environment} of {repo}")
+    return True
+
+
+# ---------------------------------------------------------------- backup and restore
+
+# Runs once on a temporary branch, in the folder's environment. GitHub gives a secret's value only to a job, so a
+# job is the only way to save it. The job writes nothing to its log and uploads only the encrypted file.
+WORKFLOW = """\
+name: secrets-backup (temporary)
+on:
+  push:
+    branches: ["{branch}"]
+permissions: {{}}
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: {environment}
+    steps:
+      - name: Encrypt the secrets of {environment}
+        env:
+          SECRETS: ${{{{ toJSON(secrets) }}}}
+          NAMES: "{names}"
+          CERTIFICATE: |
+{certificate}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$CERTIFICATE" > certificate.pem
+          printf '%s' "$SECRETS" \\
+            | jq -c --arg names "$NAMES" '($names | split(" ")) as $n | with_entries(select(.key as $k | $n | index($k)))' \\
+            | openssl cms -encrypt -aes-256-cbc -binary -outform DER -out backup.enc certificate.pem
+          test -s backup.enc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: secrets-backup
+          path: backup.enc
+          retention-days: 1
+"""
+
+
+def backup(root, folder, runner=_run, out=print, wait=time.sleep, now=None):
+    """Saves the current secrets of `ci-<folder>` to .dev/secret-backups/, encrypted for BACKUP_CERTIFICATE.
+    Returns 0 when the file was saved; the temporary branch is deleted either way."""
+    environment = f"ci-{folder}"
+    repo = _repository(root, folder, environment, runner, out)
+    if not repo:
+        return 1
+    listed = runner(["gh", "api", f"repos/{repo}/environments/{environment}/secrets", "--paginate", "--jq",
+                     ".secrets[].name"], root)
+    names = listed.stdout.decode().split() if listed.returncode == 0 else []
+    if not names or not all(SECRET_NAME.match(name) for name in names):
+        out(f"{folder}: cannot list the secrets of {environment}: {_first_line(listed.stderr)}")
+        return 1
+
+    stamp = (now or datetime.now(timezone.utc)).strftime("%Y%m%dT%H%M%SZ")
+    branch = f"{BACKUP_BRANCH}{folder}-{stamp}"
+    workflow = WORKFLOW.format(
+        branch=branch, environment=environment, names=" ".join(names),
+        certificate="\n".join("            " + line for line in BACKUP_CERTIFICATE.strip().splitlines()))
+    base = runner(["gh", "api", f"repos/{repo}", "--jq", ".default_branch"], root)
+    head = runner(["gh", "api", f"repos/{repo}/git/ref/heads/{base.stdout.decode().strip()}", "--jq", ".object.sha"],
+                  root)
+    if base.returncode != 0 or head.returncode != 0:
+        out(f"{folder}: cannot read the default branch of {repo}: {_first_line(head.stderr or base.stderr)}")
+        return 1
+    created = runner(["gh", "api", f"repos/{repo}/git/refs", "-f", f"ref=refs/heads/{branch}", "-f",
+                      f"sha={head.stdout.decode().strip()}", "--silent"], root)
+    if created.returncode != 0:
+        out(f"{folder}: cannot create the branch {branch}: {_first_line(created.stderr)}")
+        return 1
+    try:
+        pushed = runner(["gh", "api", "-X", "PUT", f"repos/{repo}/contents/{BACKUP_WORKFLOW}", "-f",
+                         f"message=Temporary: back up the secrets of {environment}", "-f", f"branch={branch}", "-f",
+                         f"content={base64.b64encode(workflow.encode()).decode()}", "--silent"], root)
+        if pushed.returncode != 0:
+            out(f"{folder}: cannot add the workflow to {branch}: {_first_line(pushed.stderr)}")
+            return 1
+        run_id = _finished_run(root, folder, repo, branch, runner, out, wait)
+        if not run_id:
+            return 1
+        target = Path(root) / BACKUP_DIR / f"{folder}-{stamp}.enc"
+        with tempfile.TemporaryDirectory() as tmp:
+            got = runner(["gh", "run", "download", run_id, "--repo", repo, "--name", "secrets-backup", "--dir", tmp],
+                         root)
+            saved = Path(tmp) / "backup.enc"
+            if got.returncode != 0 or not saved.is_file() or not saved.stat().st_size:
+                out(f"{folder}: cannot download the backup of run {run_id}: {_first_line(got.stderr)}")
+                return 1
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(saved.read_bytes())
+            target.chmod(0o600)
+        out(f"{folder}: {len(names)} secret(s) of {environment} saved to {target.relative_to(root)}: {', '.join(names)}")
+        return 0
+    finally:
+        gone = runner(["gh", "api", "-X", "DELETE", f"repos/{repo}/git/refs/heads/{branch}", "--silent"], root)
+        if gone.returncode != 0:
+            out(f"{folder}: DELETE THE BRANCH {branch} BY HAND: {_first_line(gone.stderr)}")
+
+
+def _finished_run(root, folder, repo, branch, runner, out, wait, tries=60, pause=10):
+    """The id of the backup run on `branch` once it succeeded; None (after saying why) when it failed or never came."""
+    for _ in range(tries):
+        runs = runner(["gh", "run", "list", "--repo", repo, "--branch", branch, "--json",
+                       "databaseId,status,conclusion,workflowName"], root)
+        found = [r for r in json.loads(runs.stdout or b"[]") if r["workflowName"].startswith("secrets-backup")]
+        if found and found[0]["status"] == "completed":
+            if found[0]["conclusion"] == "success":
+                return str(found[0]["databaseId"])
+            out(f"{folder}: the backup run {found[0]['databaseId']} ended with {found[0]['conclusion']}")
+            return None
+        wait(pause)
+    out(f"{folder}: the backup run on {branch} did not finish in {tries * pause} s")
+    return None
+
+
+def restore(root, folder, names, file=None, runner=_run, out=print):
+    """Writes secrets from a backup file (the newest of the folder by default) back to `ci-<folder>`: all of them,
+    or the named ones. Returns 0 when every one was written."""
+    environment = f"ci-{folder}"
+    files = sorted((Path(root) / BACKUP_DIR).glob(f"{folder}-*.enc"))
+    path = Path(file) if file else (files[-1] if files else None)
+    if not path or not path.is_file():
+        out(f"{folder}: no backup file ({BACKUP_DIR}/{folder}-*.enc); run `secret-sources backup {folder}` first")
+        return 1
+    invalid = [name for name in names if not SECRET_NAME.match(name)]
+    if invalid:
+        out(f"{folder}: not a secret name: {', '.join(invalid)}")
+        return 1
+    repo = _repository(root, folder, environment, runner, out)
+    if not repo:
+        return 1
+    key = runner(["op", "read", "--no-newline", BACKUP_KEY], root)
+    if key.returncode != 0 or not key.stdout.strip():
+        out(f"{folder}: cannot read the backup key from 1Password: {_first_line(key.stderr)}")
+        return 1
+    # the key goes in on stdin; the decrypted secrets come back on stdout and stay in this process
+    plain = runner(["openssl", "cms", "-decrypt", "-inform", "DER", "-in", str(path), "-inkey", "/dev/stdin"], root,
+                   key.stdout)
+    try:
+        secrets = json.loads(plain.stdout) if plain.returncode == 0 else None
+    except ValueError:
+        secrets = None
+    if not isinstance(secrets, dict) or not secrets:
+        out(f"{folder}: cannot decrypt {path.name} (wrong key or a damaged file)")
+        return 1
+    missing = [name for name in names if name not in secrets]
+    if missing:
+        out(f"{folder}: {path.name} does not hold {', '.join(missing)}; it holds {', '.join(sorted(secrets))}")
+        return 1
+    out(f"{folder}: restoring from {path.name}")
+    failed = 0
+    for name in names or sorted(secrets):
+        if not SECRET_NAME.match(name) or not isinstance(secrets[name], str) or not secrets[name]:
+            out(f"{folder}: {name}: no usable value in the backup, nothing written")
             failed += 1
             continue
-        out(f"{folder}: {name} set in {environment} of {repo}")
+        failed += not _write(root, folder, environment, repo, name, secrets[name].encode(), runner, out)
     return 1 if failed else 0

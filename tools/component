@@ -20,6 +20,8 @@ each component's *own* checks the way its old CI did, inside its own container, 
     tools/component secrets <folder>... | --changed     fail on a secret in the lines the branch adds
     tools/component secret-sources set <folder> [<SECRET>...]
                                                    copy CI secrets from 1Password into the environment ci-<folder>
+    tools/component secret-sources backup <folder>      save the environment's current secrets, encrypted, to .dev/
+    tools/component secret-sources restore <folder> [<SECRET>...] [--file F]   put them back from that backup
 
 Command resolution: `commands:` in the folder's component.yml wins (set it when detection is wrong), otherwise
 the profile is detected from the files in the folder. Exit code is non-zero if any folder fails.
@@ -1039,10 +1041,11 @@ def main():
     p.add_argument("folders", nargs="*")
     p.add_argument("--changed", action="store_true")
     p.add_argument("--base", default="origin/main")
-    p = sub.add_parser("secret-sources", help="copy CI secrets from 1Password into the folder's GitHub environment")
-    p.add_argument("action", choices=["set"])
+    p = sub.add_parser("secret-sources", help="copy CI secrets from 1Password into the folder's GitHub environment; back them up before")
+    p.add_argument("action", choices=["set", "backup", "restore"])
     p.add_argument("folder")
-    p.add_argument("names", nargs="*", help="secret names (default: every secret with a source)")
+    p.add_argument("names", nargs="*", help="secret names (default: every secret with a source, or in the backup)")
+    p.add_argument("--file", help="restore: the backup file (default: the folder's newest in .dev/secret-backups/)")
     p = sub.add_parser("audit")
     p.add_argument("folders", nargs="*")
     p.add_argument("--all", action="store_true")
@@ -1106,6 +1109,10 @@ def main():
         folder = args.folder.strip("/").removeprefix("components/")
         if folder not in all_folders() or not (COMPONENTS / folder / "component.yml").exists():
             parser.error(f"secret-sources: no component.yml in components/{folder}")
+        if args.action == "backup":
+            return secret_sources.backup(ROOT, folder)
+        if args.action == "restore":
+            return secret_sources.restore(ROOT, folder, args.names, args.file)
         return secret_sources.set_secrets(ROOT, folder, read_ci_settings(folder)["secret_sources"], args.names)
     if not (args.folders or args.changed):
         parser.error(f"{args.cmd}: give folder names or --changed")
