@@ -10,9 +10,9 @@ This component uses the HubSpot API to extract data of the CRM and Marketing obj
 
 ## Prerequisites
 
-- **Account and plan:** A HubSpot account. Custom objects need an Enterprise licence.
-- **Access:** A private app token from your HubSpot account.
-- **Permissions:** The private app needs these 20 scopes:
+- Account and plan: A HubSpot account. Custom objects need an Enterprise licence.
+- Access: A private app token from your HubSpot account.
+- Permissions: The private app needs these 20 scopes:
   - crm.lists.read
   - crm.objects.companies.read
   - crm.objects.contacts.read
@@ -33,8 +33,8 @@ This component uses the HubSpot API to extract data of the CRM and Marketing obj
   - forms
   - content
   - sales-email-read
-- **Network:** No network setup needed.
-- **Set up first:** Create a [private app](https://developers.hubspot.com/docs/api/migrate-an-api-key-integration-to-a-private-app)
+- Network: No network setup needed.
+- Set up first: Create a [private app](https://developers.hubspot.com/docs/api/migrate-an-api-key-integration-to-a-private-app)
   in your HubSpot account and enable the scopes above.
 
 ## Supported Endpoints
