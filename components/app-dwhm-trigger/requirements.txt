@@ -2,4 +2,4 @@ https://bitbucket.org/kds_consulting_team/keboola-python-util-lib/get/0.2.0.zip#
 mock
 freezegun
 requests
-git+https://github.com/keboola/sapi-python-client.git#egg=kbcstorage
+git+https://github.com/keboola/sapi-python-client.git@0.10.0#egg=kbcstorage
