@@ -37,7 +37,9 @@ downloads the whole image and cannot pass).
 
 - Names: `gh api repos/<repo>/environments/ci-<folder>/secrets --jq '.secrets[].name'`; variables the same way.
   A 404 means the folder has no environment and no CI secret: skip to "Credentials outside GitHub" below; steps 5
-  and 6 then have no `secret_sources`, no `set` and no backup. Secrets named in the old workflow kept in the folder
+  and 6 then have no `secret_sources`, no `set` and no backup. The archived source repository of the folder (its
+  old workflow names it) can still tell whether a platform test ever ran: look at the names of its secrets and
+  at `KBC_TEST_PROJECT_CONFIGS` in the old workflow; empty means none did. Secrets named in the old workflow kept in the folder
   (`.github/workflows/`) were the old repository's own (Docker Hub, Developer Portal): they are not this folder's.
 - For each secret, find who reads it: grep the folder (tests, `docker-compose.yml`, the old workflow kept in the
   folder), `ci:` in `component.yml`, the root workflows. Sort each into: **CI** (a test logs in with it in
@@ -53,17 +55,24 @@ ones that get lost: nothing lists them, and they die with the account of whoever
 time, also when the folder has an environment:
 
 - **Test configurations in a Keboola test project.** Ask which project and configurations the component is tested
-  in (the team's private CI secrets doc, the README, the human); list the folder's configurations there and the
-  names of their encrypted parameters (`#...`): each one is a credential of some external system. Read names
-  only, never a value.
+  in (the team's private CI secrets doc, the README, the human); list the folder's configurations there
+  (`kbagent --deny-writes config list --project <alias> --component-id <app id>`) and the names of their
+  encrypted parameters (`#...`): each one is a credential of some external system. Read names only, never a
+  value. A project that is not registered in kbagent needs the human (a login in the browser): ask, do not guess
+  another project from its name.
 - The configuration model and schema of the component (`src/configuration.py`, `component_config/configSchema.json`):
   every `#...` parameter is a credential a test configuration can hold, and names the external system. Often the
   only evidence in the folder.
 - The README and `docs/` of the folder ("to test, you need ..."), `.env.dist`, `tests/` fixtures with dummy values
-  that stand for a real account, `deploy.sh` and scripts.
-- The team's private CI secrets doc: it has a row or a note for folders whose test environments are known. It
-  holds names only (accounts, workspaces, projects, owners): no secret value and no customer data. Read it
-  before you conclude that nothing is known. If your session still may not read it (the human's data rules, no
+  that stand for a real account, `deploy.sh` and scripts. `component_config/sample-config/` is a leftover of the
+  component template in many folders: it is not evidence of this component's credentials.
+- A component with several ways to log in (a token or a service principal, three storage backends) does not need
+  a test account for each. Name them all in the report; which ones need a working test environment before the
+  release is the human's decision (as a rule: what the release changes, and what the existing test uses).
+- The team's private CI secrets doc and its per-folder notes (a table row per folder, some with a linked note
+  of their own). In a session of this repository they are in the private instructions cache
+  (`agents/README.md`, "Private instructions"). They hold names only (accounts, workspaces, projects, owners): no
+  secret value and no customer data. Read them before you conclude that nothing is known. If your session still may not read it (the human's data rules, no
   access), do not guess: say so and ask the human, or hand that part to a session that may.
 - For each one: which system, which account or workspace, whether it still works, who can issue a new one.
 
