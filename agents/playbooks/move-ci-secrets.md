@@ -123,7 +123,7 @@ Cases to expect, none of them tried yet (when you meet one, add what worked to t
 
 | Case | What changes |
 |---|---|
-| OAuth: refresh token that changes on use, access token that lives an hour | the copy in 1Password goes stale; store the app ID and secret and how to authorize again; say in the notes which fields are expected to be stale |
+| OAuth refresh token | an ordinary credential that expires: CI reads a fixed value and never writes one back, so the token in the environment is one that survives repeated use; store its value like any other, and write into the notes when it expires and how to authorize again. An OAuth **access** token (valid about an hour) in an environment is dead or unused: report it as unused |
 | Cloud key (AWS access key, GCP service account JSON, Azure service principal) | the provider lists the keys by ID and last use: that is the identity check; create a second key instead of touching the first; scope it to the test resources |
 | Database password on a test server | no fingerprint to compare: a new user or a new password proven by the live test; check who else logs in first |
 | No audit log, no key list | say so; only the live test can decide, so plan for a quick way back |

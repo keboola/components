@@ -27,10 +27,10 @@ Forces:
 ## Decision
 
 - The source of truth for CI secret values is one 1Password vault, `Component Factory CI`. The GitHub environment
-  holds a copy. This holds for credentials the team can issue and store: passwords, keys, tokens. A credential
-  that its provider replaces on use (an OAuth refresh token) cannot be copied back from the vault; for it the vault
-  holds who owns it and how to authorize again, not the value. How such a secret counts toward a complete move is
-  decided with the first folder that has one.
+  holds a copy. Every CI secret has its value there, OAuth tokens too: a secret in a GitHub environment is a fixed
+  value that CI reads and never writes back, so a token that worked only once could not work in CI at all. A
+  refresh token in CI is a credential that expires (`ex-onedrive`: about every 90 days); the vault holds the same
+  value as GitHub, and the item notes say when it expires and how to authorize again.
 - A folder's `component.yml` maps each secret of `ci-<folder>` to the 1Password reference of its value:
   `ci.secret_sources`, `<SECRET>: op://<vault id>/<item id>/<field>`, by ID. Items and folders are many-to-many.
 - Every item a folder uses carries the tag `component:<folder>`, also items no secret points at. The key is the
@@ -55,8 +55,10 @@ Forces:
   changed it since the backup (GitHub tells when a secret was last changed). So tries within one move reuse the
   backup, and `restore` brings back the baseline, not a value written in between. When the new values are proven,
   the backup file is deleted, and the next renewal starts with a new one. "Fresh" is not an age: an old backup of
-  an untouched secret is good, a new one made before a colleague's change is not. A restored value works only
-  while its provider still accepts it. `--no-backup` skips the check when nothing can be lost (the old value is
+  an untouched secret is good, a new one made before a colleague's change is not. `set` looks at the time twice,
+  before it reads from 1Password and right before each write, and stops when it moved. GitHub has no "write only
+  if unchanged", so a gap of a moment remains: **one person renews a folder at a time.** A restored value works
+  only while its provider still accepts it. `--no-backup` skips the check when nothing can be lost (the old value is
   known to be dead); a human decides it, never an agent.
 - Migration is progressive: a folder without `secret_sources` has not started; a folder with some must have one
   for every secret of its environment. A reference no secret uses is allowed.
@@ -71,8 +73,8 @@ Forces:
 - Each secret has a state: **mapped** (it has a source), **uploaded** (`set` copied the value), **live verified**
   (a test that logs in with it passed). Only the last one proves the value.
 - The old credentials of a folder can be deleted when all of this holds: `secret-sources check` passes (every
-  secret of `ci-<folder>` is mapped), every secret is live verified or named as one that cannot be (unused, or
-  replaced by its provider), and a full CI run of the component (build, tests, and its platform test where it has
+  secret of `ci-<folder>` is mapped), every secret is live verified or named as unused (no test reads it, or
+  its value is dead: an expired access token, a password the provider no longer accepts), and a full CI run of the component (build, tests, and its platform test where it has
   one) passed with the values from 1Password. "Old" means the items in other vaults and the tokens, keys or
   passwords the folder no longer uses. One that another folder still uses stays until that folder has moved too.
 
@@ -90,8 +92,11 @@ Details for daily use: [testing](../testing.md#where-ci-secrets-come-from-cisecr
 - **A check in every pull request:** the job cannot tell which secrets belong to the environment (see Context). The
   names check (`secret-sources check`) runs locally with the GitHub API; a scheduled run can follow.
 - **Rely on the provider instead of a backup** (keep the old credential valid while the new one is tried): the
-  better way where it exists, and the playbook asks for it (a second key slot, a second token). It does not cover
-  a password, which has one value, or a value stored in a form the tests cannot read. The backup covers those.
+  better way where it exists, and the playbook asks for it (a second key slot, a second token). It does not help
+  when the mistake is on our side while the old credential is still valid at its provider: the wrong credential
+  picked, or the right one in a form the tests cannot read (both happened on the first folder). The backup covers
+  exactly those. Neither covers a password changed at its provider: the old one is gone there, and restoring its
+  bytes in GitHub restores nothing.
 - **A permanent backup workflow:** it would live in the shared CI repository with a caller in each monorepo (three
   pull requests), and leave a standing "export the secrets" button. A temporary branch that the tool creates and
   deletes needs one kit change, works in both monorepos and adds no new ability: whoever can push a branch can
@@ -108,8 +113,8 @@ Details for daily use: [testing](../testing.md#where-ci-secrets-come-from-cisecr
   internal names.
 - The deny rule is a guardrail: an agent inside a session a human unlocked could still reach 1Password through
   other programs. The human who unlocks it stays responsible.
-- Follow-up work: sources for secrets outside folders (release, repository level); a rule for credentials their
-  provider replaces on use; moving folders as they are released.
+- Follow-up work: sources for secrets outside folders (release, repository level); moving folders as they are
+  released. A token that is valid only once would need CI to write the new one back: a new design, not a move.
 - The tracer (`ex-db-snowflake`, 2026-11-19) showed that an old 1Password item can hold another credential than
   the one in GitHub, or the right one in a form the tests cannot read. A value is proven against the system it logs
   in to before `set`, and by a live test after.

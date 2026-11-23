@@ -522,3 +522,42 @@ def test_check_reads_no_value_and_looks_into_the_vault_only_when_asked():
     runner.items = []
     code, output, _ = checked(sources, runner, vault=True)
     assert code == 1 and "is not one of this folder's" in output
+
+
+def test_a_secret_changed_while_the_value_was_read_is_not_overwritten(tmp_path):
+    """A colleague renews the secret while this run waits for 1Password to be unlocked."""
+    record(tmp_path)
+
+    class Colleague(GuardRunner):
+        def __call__(self, cmd, cwd, stdin=None):
+            if cmd[:2] == ["op", "read"]:
+                self.changed = "2026-11-20T08:59:00Z"
+            return super().__call__(cmd, cwd, stdin)
+
+    runner = Colleague()
+    code, output = guarded(tmp_path, runner)
+    assert code == 1 and runner.writes() == [] and "changed in GitHub while this ran" in output
+
+
+def test_two_secrets_in_one_run_do_not_trip_over_the_tools_own_writes(tmp_path):
+    path = record(tmp_path)
+    noted = json.loads(path.read_text())
+    noted["secrets"]["API_TOKEN"] = "2026-11-02T10:00:00Z"
+    path.write_text(json.dumps(noted))
+
+    class Two(Runner):
+        first, second = "2026-11-01T10:00:00Z", "2026-11-02T10:00:00Z"
+        times = {"DB_PASSWORD": first, "API_TOKEN": second}
+
+        def __call__(self, cmd, cwd, stdin=None):
+            if cmd[:2] == ["gh", "api"] and cmd[2].endswith("/secrets"):
+                return answer(stdout="".join(f"{n} {t}\n" for n, t in self.times.items()).encode())
+            if cmd[:3] == ["gh", "secret", "set"]:
+                self.times = {**self.times, cmd[-1]: f"2026-11-20T09:00:0{len(self.writes())}Z"}
+            return super().__call__(cmd, cwd, stdin)
+
+    runner, lines = Two(), []
+    code = ss.set_secrets(tmp_path, "ex-thing", {"DB_PASSWORD": REF, "API_TOKEN": REF}, [], runner=runner,
+                          out=lines.append)
+    assert code == 0 and [cmd[-1] for cmd, _ in runner.writes()] == ["DB_PASSWORD", "API_TOKEN"]
+    assert set(json.loads(path.read_text())["written"]) == {"DB_PASSWORD", "API_TOKEN"}

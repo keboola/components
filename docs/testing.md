@@ -133,6 +133,10 @@ ci:
 - **Is the move complete?** `tools/component secret-sources check <folder>` compares the secrets of `ci-<folder>`
   with the sources and names what is missing (`--vault` also checks the items in 1Password). The release warning
   only tells started from not started.
+- **One person renews a folder at a time.** `set` stops when a secret changed in GitHub while it ran, but GitHub
+  cannot write "only if unchanged", so two people at once can still lose a value.
+- An OAuth refresh token is stored like any other value; its item notes say when it expires and how to authorize
+  again.
 - A backup is the baseline of one move or renewal: `restore` brings back what GitHub held before it began, not a
   value written in between, and only helps while the provider still accepts that value.
 - A folder without `secret_sources` is not migrated yet. It moves when it is released, not before: do it as part

@@ -108,9 +108,9 @@ def set_secrets(root, folder, sources, names, runner=_run, out=print, need_backu
     if foreign:
         out(f"{folder}: {foreign}; no item opened, nothing written")
         return 1
-    record = None
+    record, seen = None, None
     if need_backup:
-        record, problem = _covering_backup(root, folder, environment, repo, list(selected), runner)
+        record, problem, seen = _covering_backup(root, folder, environment, repo, list(selected), runner)
         if problem:
             out(f"{folder}: {problem}; run `secret-sources backup {folder}` first, nothing written")
             return 1
@@ -127,7 +127,20 @@ def set_secrets(root, folder, sources, names, runner=_run, out=print, need_backu
             out(f"{folder}: {name}: {ref} is empty, nothing written")
             failed += 1
             continue
+        if seen is not None:
+            # Reading from 1Password can wait minutes for a human to unlock it. Look once more right before the
+            # write: if the secret changed meanwhile, someone else is renewing it and their value is not in the
+            # backup. GitHub has no "write only if unchanged", so a gap of a moment remains: one person renews a
+            # folder at a time.
+            latest = _changed(root, environment, repo, runner)
+            if latest is None or latest.get(name) != seen.get(name):
+                out(f"{folder}: {name}: changed in GitHub while this ran (or GitHub did not answer); not written. "
+                    f"Someone else may be renewing it: talk to them, then back up again")
+                failed += 1
+                continue
         failed += not _write(root, folder, environment, repo, name, read.stdout, runner, out, record)
+        if seen is not None and record:
+            seen[name] = record[1]["written"].get(name, seen.get(name))
     return 1 if failed else 0
 
 
@@ -248,15 +261,16 @@ def _own_files(root, folder, suffix):
 
 def _covering_backup(root, folder, environment, repo, names, runner):
     """The folder's newest backup record if it still holds the value of every secret about to be replaced:
-    ((path, record), None), or (None, why not). A secret that is not in GitHub yet has nothing to lose. A secret is
+    ((path, record), None, times), or (None, why not, None); `times` is when GitHub says each secret was last
+    changed, as seen now. A secret that is not in GitHub yet has nothing to lose. A secret is
     covered when nobody but this tool changed it since the backup: its time of last change is the one the backup
     saw, or the one this tool left."""
     now = _changed(root, environment, repo, runner)
     if now is None:
-        return None, f"cannot list the secrets of {environment}"
+        return None, f"cannot list the secrets of {environment}", None
     records = _own_files(root, folder, "json")
     if not records:
-        return (None, None) if not any(name in now for name in names) else (None, "no backup of this folder")
+        return (None, None, now) if not any(name in now for name in names) else (None, "no backup of this folder", None)
     path = records[-1]
     try:
         noted = json.loads(path.read_text())
@@ -264,12 +278,12 @@ def _covering_backup(root, folder, environment, repo, names, runner):
         if noted["environment"] != environment or noted["repository"] != repo or not path.with_suffix(".enc").is_file():
             raise ValueError
     except (ValueError, KeyError, TypeError):
-        return None, f"{path.name} is not a backup record of {environment} in {repo}"
+        return None, f"{path.name} is not a backup record of {environment} in {repo}", None
     stale = [name for name in names if name in now
              and now[name] not in (noted["secrets"].get(name), noted["written"].get(name) or None)]
     if stale:
-        return None, f"{', '.join(stale)} changed in GitHub since the backup {path.name}"
-    return (path, noted), None
+        return None, f"{', '.join(stale)} changed in GitHub since the backup {path.name}", None
+    return (path, noted), None, now
 
 
 # ---------------------------------------------------------------- backup and restore
