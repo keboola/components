@@ -61,9 +61,10 @@ time, also when the folder has an environment:
   only evidence in the folder.
 - The README and `docs/` of the folder ("to test, you need ..."), `.env.dist`, `tests/` fixtures with dummy values
   that stand for a real account, `deploy.sh` and scripts.
-- The team's private CI secrets doc: it has a row or a note for folders whose test environments are known. If
-  your session may not read it (the human's data rules, no access), do not guess: say so and ask the human, or
-  hand that part to a session that may.
+- The team's private CI secrets doc: it has a row or a note for folders whose test environments are known. It
+  holds names only (accounts, workspaces, projects, owners): no secret value and no customer data. Read it
+  before you conclude that nothing is known. If your session still may not read it (the human's data rules, no
+  access), do not guess: say so and ask the human, or hand that part to a session that may.
 - For each one: which system, which account or workspace, whether it still works, who can issue a new one.
 
 They go into the folder's item like CI secrets do (steps 2 to 4). There is no `ci.secret_sources` line for them,
