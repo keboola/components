@@ -33,6 +33,10 @@ Source of truth: [`templates/python-component/`](../templates/python-component) 
 
 - A supported PHP 8.x image (8.2 or newer), `keboola/php-component`.
 - `composer ci` = validate, `phpcs` (Keboola coding standard), `phpstan`, `phpunit`; it runs in the compose service.
+- Supply chain: `composer.lock` committed and a Composer cooldown of at least 7 days, so `composer update` skips
+  versions too young to have been caught if hijacked (Composer 2.11+; only `keboola/*` may be exempt). The
+  `composer-cooldown` workflow checks every PHP component (`python3 tools/composer_cooldown_check.py [<folder>]`):
+  `"config": {"policy": {"cooldown": {"period": "7 days", "ignore": {"keboola/*": "Our own packages"}}}}`.
 
 ## Everything else
 
