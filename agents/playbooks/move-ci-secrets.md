@@ -36,6 +36,9 @@ downloads the whole image and cannot pass).
 ## 1. Inventory
 
 - Names: `gh api repos/<repo>/environments/ci-<folder>/secrets --jq '.secrets[].name'`; variables the same way.
+  A 404 means the folder has no environment and no CI secret: skip to "Credentials outside GitHub" below; steps 5
+  and 6 then have no `secret_sources`, no `set` and no backup. Secrets named in the old workflow kept in the folder
+  (`.github/workflows/`) were the old repository's own (Docker Hub, Developer Portal): they are not this folder's.
 - For each secret, find who reads it: grep the folder (tests, `docker-compose.yml`, the old workflow kept in the
   folder), `ci:` in `component.yml`, the root workflows. Sort each into: **CI** (a test logs in with it in
   `verify`), **platform** (only the platform test of `test-image` and the release uses it, usually
@@ -53,13 +56,26 @@ time, also when the folder has an environment:
   in (the team's private CI secrets doc, the README, the human); list the folder's configurations there and the
   names of their encrypted parameters (`#...`): each one is a credential of some external system. Read names
   only, never a value.
+- The configuration model and schema of the component (`src/configuration.py`, `component_config/configSchema.json`):
+  every `#...` parameter is a credential a test configuration can hold, and names the external system. Often the
+  only evidence in the folder.
 - The README and `docs/` of the folder ("to test, you need ..."), `.env.dist`, `tests/` fixtures with dummy values
   that stand for a real account, `deploy.sh` and scripts.
+- The team's private CI secrets doc: it has a row or a note for folders whose test environments are known. If
+  your session may not read it (the human's data rules, no access), do not guess: say so and ask the human, or
+  hand that part to a session that may.
 - For each one: which system, which account or workspace, whether it still works, who can issue a new one.
 
 They go into the folder's item like CI secrets do (steps 2 to 4). There is no `ci.secret_sources` line for them,
 because no GitHub secret holds them; the tag `component:<folder>` is how they are found. In the report, list them
-apart from the CI secrets.
+apart from the CI secrets. Their proof is one job of the test configuration in the platform that ends with
+success (or the manual test the folder documents); their states are "in the item" and "proven by a job".
+
+**Nothing found, or nothing left.** If the folder has no environment, and no test configuration or test account
+can be found or the ones found no longer work, there is nothing to move. Stop and report that: what the
+component would need to be tested live (from its configuration model), and that no working test environment is
+known. Whether to build one before the release, in a team-owned account, is the human's decision; do not build
+it on your own.
 
 ## 2. Which credential is it
 
