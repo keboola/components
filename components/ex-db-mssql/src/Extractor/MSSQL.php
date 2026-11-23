@@ -9,6 +9,7 @@ use Keboola\DbExtractor\Adapter\FallbackExportAdapter;
 use Keboola\DbExtractor\Adapter\Metadata\MetadataProvider;
 use Keboola\DbExtractor\Configuration\MssqlDatabaseConfig;
 use Keboola\DbExtractor\Configuration\MssqlExportConfig;
+use Keboola\DbExtractor\Exception\UserException;
 use Keboola\DbExtractor\Extractor\Adapters\BcpExportAdapter;
 use Keboola\DbExtractor\Extractor\Adapters\MSSQLPdoExportAdapter;
 use Keboola\DbExtractor\Manifest\ManifestGenerator;
@@ -130,6 +131,21 @@ class MSSQL extends BaseExtractor
             } catch (Throwable $e) {
                 if (MssqlCdcQueryFactory::isRecoverableLsnError($e->getMessage()) &&
                     $exportConfig->cdcModeFullLoadFallback()) {
+                    if ($exportConfig->isIncrementalLoading()) {
+                        // A full load merged into the output table by primary key cannot remove rows
+                        // deleted at the source while the CDC window was unreadable, and the run would
+                        // then advance the watermark past those deletions. Only a full load that
+                        // replaces the table (incremental loading off) is a safe recovery.
+                        throw new UserException(
+                            'The CDC change window is not available and the full-load fallback cannot be '
+                            . 'used with incremental loading, because rows deleted at the source in the '
+                            . 'meantime would stay in the output table. Load the table from scratch '
+                            . '(delete the output table and reset the row state) or turn incremental '
+                            . 'loading off for this row. ' . $e->getMessage(),
+                            0,
+                            $e,
+                        );
+                    }
                     $this->logger->info('CDC export failed, trying to export full table', [
                         'exception' => $e,
                     ]);
