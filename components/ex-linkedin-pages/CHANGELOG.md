@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sample configuration: the example OAuth block now holds masked placeholder values. No change to the component.
+
 ## 0.4.0
 
 - Posts row: optional "Download Post Statistics" adds a `post_statistics` table with a dated daily snapshot of each post's statistics (impressions, unique impressions, clicks, likes, comments, shares, engagement rate). Off by default.
