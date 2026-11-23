@@ -1,8 +1,9 @@
 # ADR-0006: Each CI secret names its source in 1Password
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-11-23, Tomáš Fejfar)
 - **Date:** 2026-11-19
-- **Ticket / PR:** CFTL-892
+- **Ticket / PR:** CFTL-892, keboola/components#289 (the tool, the playbook and this record), keboola/components#290
+  (the first folder, `ex-db-snowflake`)
 - **Supersedes:** none
 
 ## Context
