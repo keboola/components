@@ -9,6 +9,7 @@ use Keboola\DbExtractor\Adapter\FallbackExportAdapter;
 use Keboola\DbExtractor\Adapter\Metadata\MetadataProvider;
 use Keboola\DbExtractor\Configuration\MssqlDatabaseConfig;
 use Keboola\DbExtractor\Configuration\MssqlExportConfig;
+use Keboola\DbExtractor\Exception\UserException;
 use Keboola\DbExtractor\Extractor\Adapters\BcpExportAdapter;
 use Keboola\DbExtractor\Extractor\Adapters\MSSQLPdoExportAdapter;
 use Keboola\DbExtractor\Manifest\ManifestGenerator;
@@ -111,31 +112,16 @@ class MSSQL extends BaseExtractor
             // PDO too so output is consistent across runs and NULLs in typed columns are serialized
             // correctly by NullAwareCsvWriter (SUPPORT-16443) rather than switching adapters.
             $cdcExportConfig->setDisableBcp(true);
+            $cdcQueryFactory = new MssqlCdcQueryFactory();
             if (!empty($this->state['lastFetchedTime'])) {
-                // @phpcs:disable Generic.Files.LineLength
-                $query = <<<SQL
-DECLARE @begin_time datetime, @end_time datetime, @from_lsn binary(10), @to_lsn binary(10);
-SET @begin_time = CONVERT(DATETIME, '{$this->state['lastFetchedTime']}');
-SET @end_time = GETDATE();
-SET @from_lsn = sys.fn_cdc_map_time_to_lsn('smallest greater than or equal', @begin_time);
-SET @from_lsn = ISNULL(sys.fn_cdc_map_time_to_lsn('smallest greater than or equal', @begin_time), [sys].[fn_cdc_get_min_lsn]('$cdcName'));
-SET @to_lsn = sys.fn_cdc_map_time_to_lsn('largest less than or equal', @end_time);
-IF @to_lsn < @from_lsn
-BEGIN
-RAISERROR('The end LSN is less than the start LSN.', 16, 1);
-END
-SELECT $columnsString, IIF(__\$operation = 1, 1, 0) as KBC__DELETED FROM cdc.fn_cdc_get_net_changes_$cdcName(@from_lsn, @to_lsn, 'all');
-SQL;
-                // @phpcs:enable Generic.Files.LineLength
-                $cdcExportConfig->setQuery($query);
+                $cdcExportConfig->setQuery($cdcQueryFactory->getNetChangesQuery(
+                    $cdcName,
+                    $columnsString,
+                    (string) $this->state['lastFetchedTime'],
+                ));
             }
 
-            $sqlToLsnTime = <<<SQL
-DECLARE @to_lsn binary(10);
-SET @to_lsn = [sys].[fn_cdc_get_max_lsn]();
-SELECT sys.fn_cdc_map_lsn_to_time(@to_lsn) as last_fetched_time;
-SQL;
-            $sqlToLsnTime = $this->connection->query($sqlToLsnTime);
+            $sqlToLsnTime = $this->connection->query($cdcQueryFactory->getLastFetchedTimeQuery());
             $lsnTimeResponse = $sqlToLsnTime->fetchAll();
             assert(count($lsnTimeResponse) === 1, 'Expected one row');
             $lsnTime = $lsnTimeResponse[0]['last_fetched_time'];
@@ -143,8 +129,24 @@ SQL;
             try {
                 $result = parent::export($cdcExportConfig);
             } catch (Throwable $e) {
-                if (strpos($e->getMessage(), 'The end LSN is less than the start LSN') !== false &&
+                if (MssqlCdcQueryFactory::isRecoverableLsnError($e->getMessage()) &&
                     $exportConfig->cdcModeFullLoadFallback()) {
+                    if ($exportConfig->isIncrementalLoading()) {
+                        // A full load merged into the output table by primary key cannot remove rows
+                        // deleted at the source while the CDC window was unreadable, and the run would
+                        // then advance the watermark past those deletions. Switching the row to
+                        // non-incremental loading is no way out either: the next net-changes run
+                        // would replace the table with that run's changes only. The only safe
+                        // recovery is loading the table from scratch.
+                        throw new UserException(
+                            'The CDC change window is not available and the full-load fallback cannot be '
+                            . 'used with incremental loading, because rows deleted at the source in the '
+                            . 'meantime would stay in the output table. Load the table from scratch: '
+                            . 'delete the output table, reset the row state and run again. ' . $e->getMessage(),
+                            0,
+                            $e,
+                        );
+                    }
                     $this->logger->info('CDC export failed, trying to export full table', [
                         'exception' => $e,
                     ]);
@@ -166,6 +168,21 @@ SQL;
                 } else {
                     throw $e;
                 }
+            }
+            if ($lsnTime === null) {
+                // sys.fn_cdc_get_max_lsn() is NULL while cdc.lsn_time_mapping is empty, so no watermark
+                // can be resolved. Storing NULL would turn the next run into a first run, which exports
+                // the table without the KBC__DELETED column that the fallback full load has already
+                // added to the Storage table, and Storage then rejects every following import. Keep the
+                // previous watermark instead: the fallback full load already covers everything up to
+                // now, and the next successful CDC read continues from where CDC last worked.
+                $lsnTime = $this->state['lastFetchedTime'] ?? null;
+                $this->logger->warning(sprintf(
+                    'The CDC watermark could not be resolved, cdc.lsn_time_mapping holds no LSN. %s',
+                    $lsnTime === null
+                        ? 'The next run exports the whole table again.'
+                        : 'Keeping the previous "lastFetchedTime" state.',
+                ));
             }
             $result['state']['lastFetchedTime'] = $lsnTime;
         } else {
