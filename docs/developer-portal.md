@@ -20,8 +20,7 @@ Three owners. Find the owner before you change anything.
 
 ### Repo-synced (from `component_config/`)
 
-The publish job is **planned** ([release](release.md)); until a component's CI moves here, its old repo syncs
-these files. The mapping:
+The publish job syncs these files on every release ([release](release.md)). The mapping:
 
 | File in `component_config/` | Portal property |
 |---|---|

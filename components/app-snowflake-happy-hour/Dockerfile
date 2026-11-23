@@ -49,14 +49,16 @@ COPY ./docker/snowflake/generic.pol /etc/debsig/policies/$SNOWFLAKE_GPG_FINGERPR
 ADD https://sfc-repo.snowflakecomputing.com/odbc/linux/$SNOWFLAKE_ODBC_VERSION/snowflake-odbc-$SNOWFLAKE_ODBC_VERSION.x86_64.deb /tmp/snowflake-odbc.deb
 ADD ./docker/snowflake/simba.snowflake.ini /usr/lib/snowflake/odbc/lib/simba.snowflake.ini
 
+# Snowflake's signing keys from Snowflake's repository; the keyservers are only a fallback (they fail often)
+ADD https://sfc-repo.snowflakecomputing.com/odbc/Snowkey-3C98F63C9292CE02-gpg /tmp/snowflake-gpg-3C98F63C9292CE02.asc
 RUN mkdir -p ~/.gnupg \
     && chmod 700 ~/.gnupg \
     && echo "disable-ipv6" >> ~/.gnupg/dirmngr.conf \
     && mkdir -p /etc/gnupg \
     && echo "allow-weak-digest-algos" >> /etc/gnupg/gpg.conf \
     && mkdir -p /usr/share/debsig/keyrings/$SNOWFLAKE_GPG_FINGERPRINT \
-    && gpg --keyserver hkp://keyserver.ubuntu.com --keyserver-options timeout=30 \
-        --recv-keys $SNOWFLAKE_GPG_FINGERPRINT \
+    && { gpg --import /tmp/snowflake-gpg-3C98F63C9292CE02.asc \
+        || gpg --keyserver hkp://keyserver.ubuntu.com --keyserver-options timeout=30 --recv-keys $SNOWFLAKE_GPG_FINGERPRINT; } \
     && gpg --export $SNOWFLAKE_GPG_FINGERPRINT > /usr/share/debsig/keyrings/$SNOWFLAKE_GPG_FINGERPRINT/debsig.gpg \
     && debsig-verify /tmp/snowflake-odbc.deb \
     && gpg --batch --delete-key --yes $SNOWFLAKE_GPG_FINGERPRINT \

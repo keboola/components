@@ -54,7 +54,7 @@ services:
         --txt-record 'mongodb.cluster.local'
 
   mongodb: &mongodb
-    image: mongo:${MONGODB_VERSION}
+    image: mongo:${MONGODB_VERSION:-6.0}
 
   mongodb-ssl:
     <<: *mongodb

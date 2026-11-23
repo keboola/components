@@ -1,0 +1,18 @@
+{
+  "parameters": {
+    "db": {
+      "host": "mongodb",
+      "port": 27017,
+      "database": "test"
+    },
+    "tableName": "incremental",
+    "collection": "incremental",
+    "incremental": true,
+    "incrementalFetchingColumn": "date",
+    "incrementalFetchingOverlap": 300,
+    "mapping": {
+      "id": "id",
+      "date.$date": "date"
+    }
+  }
+}

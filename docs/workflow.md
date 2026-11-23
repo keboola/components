@@ -34,13 +34,23 @@ queue: GitHub issues are not used for component work, and agents never open them
   own PR. A component change adds a line under `## Unreleased` in that folder's `CHANGELOG.md`.
 - **Gate:** `scripts/ship-gate.sh <worktree> '<verify command>'` (rebase, `tools/component format` and `verify` for
   the changed folders, AGENTS.md check).
-- **Review:** a reviewer agent locally (`agents/roles/reviewer.md`), then the PR reviewer bot on GitHub. Answer each
+- **Review:** a reviewer agent locally (`agents/roles/reviewer.md`), then the reviews on GitHub. Answer each
   finding with `agents/playbooks/review-loop.md`: fix, or rebut with evidence; then resolve the thread.
-- **Open the PR, one approval merges it.** The org ruleset requires one approving review on every PR. Request
-  `keboola-pr-reviewer-bot`; its approval is that review. When the bot does not approve, a human does. After the
-  reviews pass: `scripts/ship-pr.sh` (push, PR, stops: `SHIP_AUTOMERGE=0`). Do not turn on auto-merge: it did not
-  enqueue the PR after a later approval. After the approval, run `scripts/merge-pr.sh <n> <worktree>`: it checks the
-  approval, clears a stale auto-merge, enqueues, waits for MERGED and removes the worktree. Never `--admin`, never push main, never weaken a test.
+- **Open the PR as a draft.** After the gate and the local review: `scripts/ship-pr.sh` (push, draft PR, stops:
+  `SHIP_AUTOMERGE=0`). While it is a draft: answer Copilot's review and your own review loop (`review-loop.md`,
+  `/component-review-pr` on a component change), and wait for any human review you or the task requested.
+- **Ready for review starts the bot.** When those reviews are done: `scripts/ready-pr.sh <n> <worktree>`. It refuses
+  while a check fails, a thread is unresolved or a requested review is pending, then runs `gh pr ready`.
+  `keboola-pr-reviewer-bot` starts on ready for review: never request it by hand. Exception: fix commits on a ready
+  PR that the bot has not reviewed; run `scripts/ready-pr.sh` again and it re-requests the bot.
+  Limit: on a PR authored by a GitHub App (`<name>[bot]`, `app/<name>` in `gh`) the bot does not start on ready
+  for review, and a request from the App is ignored too: it trusts only an author or requester with write access.
+  A human with write access requests it; the script says so.
+- **One approval merges it.** The org ruleset requires one approving review on every PR; the bot's approval is that
+  review. When the bot does not approve, a human does. Do not turn on auto-merge: it did not enqueue the PR after a
+  later approval. After the approval, run `scripts/merge-pr.sh <n> <worktree>`: it checks the approval, clears a
+  stale auto-merge, enqueues, waits for MERGED and removes the worktree. Never `--admin`, never push main, never
+  weaken a test.
 - **Releases need a human's request.** Open a PR that changes `version` in `components/*/component.yml` only when a
   human asks ([release](release.md)). It needs the same one approval as every PR; say what it releases.
 - PRs by other coding agents (bots) follow the same rules; a lead (human or agent) merges them, never the author.

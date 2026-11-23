@@ -20,6 +20,9 @@ services:
     links:
       - sshproxy
       - db2
+    depends_on:
+      db2:
+        condition: service_healthy
   dev:
     <<: *app
     volumes:
@@ -34,13 +37,31 @@ services:
     links:
       - db2
 
+  # IBM's free Db2 Community image (same 11.5 line as the extractor's ODBC driver). The old
+  # quay.io/keboola/db2express-c-docker (Db2 Express-C 10.5, 2016) has a v1 image manifest that current Docker
+  # cannot pull. It creates the empty SAMPLE database the tests expect; the tests create their own tables.
   db2:
-    image: quay.io/keboola/db2express-c-docker
+    image: icr.io/db2_community/db2:11.5.9.0
+    platform: linux/amd64
     privileged: true
+    environment:
+      - LICENSE=accept
+      - DB2INSTANCE=db2inst1
+      - DB2INST1_PASSWORD=db2inst1
+      - DBNAME=SAMPLE
+      - ARCHIVE_LOGS=false
+      - AUTOCONFIG=false
     ports:
       - "50000:50000"
     expose:
       - "50000"
+    # creating the database takes several minutes; the tests start only when it accepts connections
+    healthcheck:
+      test: ["CMD-SHELL", "su - db2inst1 -c 'db2 connect to SAMPLE' >/dev/null"]
+      interval: 20s
+      timeout: 30s
+      start_period: 60s
+      retries: 60
 
   wait:
     image: waisbrot/wait

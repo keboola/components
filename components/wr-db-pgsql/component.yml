@@ -4,7 +4,7 @@
 # apps     Dev Portal apps served by this folder. publish: false means a release never changes that app's tag
 #          (the app runs another app's image, for example flow and orchestrator on the end-of-life image).
 
-version: "2.2.0"
+version: "2.2.1"
 release: image
 apps:
   - id: kds-team.wr-pairity
@@ -14,6 +14,10 @@ apps:
   - id: keboola.wr-db-pgsql
     vendor: keboola
     publish: true
+    build:
+      target: base  # the old CI built each app from its own stage
   - id: keboola.wr-db-pgsql-disabled-pgsql-logs
     vendor: keboola
     publish: true
+    build:
+      target: disabled-pgsql-logs  # the old CI built each app from its own stage

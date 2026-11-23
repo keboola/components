@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Pushes the worktree's branch (force-with-lease: the gate may have rebased it), opens the PR (or reuses the open
-# one) and, with SHIP_AUTOMERGE=1, runs scripts/merge-pr.sh, which waits for the checks, merges and removes the
-# worktree. With SHIP_AUTOMERGE=0 it stops at the open PR; run merge-pr.sh after the approval.
+# Pushes the worktree's branch (force-with-lease: the gate may have rebased it), opens the PR as a draft (or reuses
+# the open one) and, with SHIP_AUTOMERGE=1, runs scripts/merge-pr.sh, which merges a PR that is already ready and
+# approved (it refuses a draft). With SHIP_AUTOMERGE=0 it stops at the draft: answer its reviews
+# (agents/playbooks/review-loop.md), then scripts/ready-pr.sh marks it ready, which starts the PR reviewer bot; run
+# merge-pr.sh after the approval.
 # Run ship-gate.sh first. Exits with merge-pr's code.
 #
 # Usage: scripts/ship-pr.sh <worktree> <title> <body-file>
@@ -27,13 +29,14 @@ pr=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number //
 if [[ -n $pr ]]; then
   echo "reusing open PR #$pr"
 else
-  url=$(gh pr create --base "$SHIP_BASE" --head "$branch" --title "$title" --body-file "$body")
+  url=$(gh pr create --draft --base "$SHIP_BASE" --head "$branch" --title "$title" --body-file "$body")
   echo "$url"
   pr=${url##*/}
 fi
 
 if [[ ${SHIP_AUTOMERGE:-1} != 1 ]]; then
-  echo "SHIP_AUTOMERGE=0: PR #$pr is open; after the approval run scripts/merge-pr.sh $pr <worktree>"
+  echo "SHIP_AUTOMERGE=0: PR #$pr is open as a draft. Answer its reviews (review-loop), then"
+  echo "scripts/ready-pr.sh $pr $wt (starts the PR reviewer bot); after the approval scripts/merge-pr.sh $pr $wt"
   exit 0
 fi
 

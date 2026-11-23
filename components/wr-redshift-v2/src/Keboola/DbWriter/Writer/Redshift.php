@@ -8,6 +8,7 @@ use Keboola\Csv\CsvFile;
 use Keboola\DbWriter\Exception\ApplicationException;
 use Keboola\DbWriter\Exception\UserException;
 use Keboola\DbWriter\Logger;
+use Keboola\DbWriter\Redshift\TableDescriptions;
 use Keboola\DbWriter\Writer;
 use Keboola\DbWriter\WriterInterface;
 
@@ -208,6 +209,29 @@ class Redshift extends Writer implements WriterInterface
         $this->drop($table['dbName']);
     }
 
+    public function applyDescriptions(string $tableName, TableDescriptions $descriptions): void
+    {
+        $table = $descriptions->getTable();
+        if ($table !== null) {
+            $this->logger->info(sprintf('Setting comment on table "%s"', $tableName));
+            $this->db->exec(sprintf(
+                'COMMENT ON TABLE %s IS %s',
+                $this->quoteIdentifier($tableName),
+                $this->db->quote($table)
+            ));
+        }
+
+        foreach ($descriptions->getColumns() as $column => $description) {
+            $this->logger->info(sprintf('Setting comment on column "%s" in table "%s"', $column, $tableName));
+            $this->db->exec(sprintf(
+                'COMMENT ON COLUMN %s.%s IS %s',
+                $this->quoteIdentifier($tableName),
+                $this->quoteIdentifier((string) $column),
+                $this->db->quote($description)
+            ));
+        }
+    }
+
     public static function getAllowedTypes(): array
     {
         return self::$allowedTypes;
@@ -261,8 +285,32 @@ class Redshift extends Writer implements WriterInterface
 
     private function getErrors(): array
     {
-        $query = $this->db->query('SELECT * FROM stl_load_errors WHERE query = pg_last_query_id()-1;');
-        return $query->fetchAll();
+        try {
+            $query = $this->db->query('SELECT * FROM stl_load_errors WHERE query = pg_last_query_id()-1;');
+            return $query->fetchAll();
+        } catch (\PDOException $e) {
+            // Redshift Serverless has no STL views: its load errors are in SYS_LOAD_ERROR_DETAIL
+            return $this->getServerlessErrors();
+        }
+    }
+
+    private function getServerlessErrors(): array
+    {
+        $sql = 'SELECT TRIM(column_name) AS colname, line_number, TRIM(error_message) AS err_reason
+            FROM sys_load_error_detail
+            WHERE query_id = (
+                SELECT MAX(query_id) FROM sys_load_error_detail WHERE session_id = pg_backend_pid()
+            )
+            ORDER BY line_number;';
+        // the view can lag a moment behind the failed COPY
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $errors = $this->db->query($sql)->fetchAll();
+            if ($errors) {
+                return $errors;
+            }
+            sleep(2);
+        }
+        return [];
     }
 
     private function errorsToException(string $query): UserException
@@ -316,6 +364,11 @@ class Redshift extends Writer implements WriterInterface
     private function escape(string $str): string
     {
         return '"' . $str . '"';
+    }
+
+    private function quoteIdentifier(string $name): string
+    {
+        return '"' . str_replace('"', '""', $name) . '"';
     }
 
     public function testConnection(): void

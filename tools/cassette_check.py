@@ -7,18 +7,19 @@ Categories (output is `<path>:<line>: <category>`, the matched text is never pri
   auth-header   Authorization, Cookie, Set-Cookie, API-key header with a value that is not redacted
   secret-key    access, refresh or id token, client secret, password, API key or signature with a real value
                 (JSON body, query string)
-  private-key   a PEM private key block
+  private-key   a PEM or PGP private key block with a body (an armor line alone, as in an error message, is not)
   jwt           a JWT-shaped string
   email         an email address outside the reserved example domains
   local-secret  the literal value of a `#` key from the folder's data/config.json or secrets.json (compared only)
 
 A value counts as redacted when it is empty, only mask characters, or a whole-value placeholder (REDACTED, ***, <token>,
-{{token}}, ${{ secrets.X }}, dummy, PLACEHOLDER_SECRET, your_api_key, ...); a placeholder word inside a longer value does not count. Accepted exceptions: tools/cassettes.allow, one `<path-glob> <category>` per line (fnmatch on
-the repo-relative path, category `*` allows all). Never put pattern text or values in it.
+{{token}}, ${{ secrets.X }}, dummy, PLACEHOLDER_SECRET, your_api_key, ...), mask characters plus placeholder words
+(XXXXX-TOKEN), or a URI of a local or reserved host without user info or a token-like path segment
+(mongomock://localhost, https://api.example.com/v1); a placeholder word inside a longer value does not count.
+There is no allowlist: redact a finding, or fix the scanner when it flags something that is not a secret.
 """
 
 import bisect
-import fnmatch
 import json
 import re
 import subprocess
@@ -40,6 +41,13 @@ WORDLIKE = re.compile(
     rf"^(?=.{{1,40}}$)(?:(?:{_LEAD})(?:[_ -]?[a-z]{{1,12}}){{0,3}}|(?:{_LEAD.upper()})(?:[_ -]?[A-Z]{{1,12}}){{0,3}})"
     r"[_-]?\d{0,3}$"
 )
+MASK_PART = re.compile(r"^[*xX#]+$")
+RESERVED_HOST = (
+    r"(?:localhost|127\.0\.0\.1|\[::1\]|(?:[\w-]+\.)*(?:example|test|invalid|localhost)"
+    r"|(?:[\w-]+\.)*example\.(?:com|org|net))"
+)
+# scheme://reserved-host[:port][/path]: no user info, no query string (path segments: see is_local_uri)
+LOCAL_URI = re.compile(rf"^[a-z][a-z0-9+.-]*://{RESERVED_HOST}(?::\d+)?(?P<path>/[^\s?#@]*)?$", re.I)
 SCHEME = re.compile(r"^(?:bearer|basic|token|apikey|digest|oauth|sso-key)\s+", re.I)
 COOKIE_ATTRS = {"path", "domain", "expires", "max-age", "samesite", "secure", "httponly", "version", "priority"}
 
@@ -64,7 +72,13 @@ KEY_YAML_RX = re.compile(
     rf"^[ \t-]*[\"']?(?P<k>{KEY_NAMES}|{HASH_KEY})[\"']?[ \t]*:[ \t]*[\"']?(?P<v>[^\"'\s#][^\"'\n]*)", re.I | re.M
 )
 KEY_QUERY_RX = re.compile(rf"(?<![\w-])(?P<k>{KEY_NAMES})=(?P<v>[^&\"'\s\\;]*)", re.I)
-PEM_RX = re.compile(r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----")
+# the armor line, optional headers (Proc-Type, DEK-Info, Version), then a base64 body run (with a digit, + or /, so a
+# long identifier is not one). A quote ends the search (a message naming the armor line), unless it only joins two
+# string literals ("...-----\n" "MIIE...", '...' . '...')
+PEM_RX = re.compile(
+    r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----(?:(?!-----END)(?:[^\"'`]|[\"'`][\s+.]*[\"'`])){0,300}?"
+    r"(?=[A-Za-z0-9+/]{24})[A-Za-z]{0,64}[0-9+/]"
+)
 JWT_RX = re.compile(r"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*")
 EMAIL_RX = re.compile(r"(?<![\w.%+-])[\w.%+-]+@(?P<domain>[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})")
 RESERVED_TLDS = {"test", "example", "invalid", "localhost"}
@@ -83,7 +97,27 @@ MIN_LOCAL_SECRET = 6
 
 def is_redacted(value):
     value = SCHEME.sub("", value.strip()).strip("\"'\\ ")
-    return bool(PLACEHOLDER.match(value) or WORDLIKE.match(value))
+    return bool(
+        PLACEHOLDER.match(value)
+        or WORDLIKE.match(value)
+        or is_local_uri(value)
+        or is_masked_word(value)
+    )
+
+
+def is_local_uri(value):
+    """A URI of a local or reserved host (mongomock://localhost) whose path holds no token-like segment."""
+    m = LOCAL_URI.match(value)
+    if not m:
+        return False
+    segments = (m["path"] or "").split("/")
+    return not any(len(s) >= 16 and re.search(r"\d", s) and re.search(r"[A-Za-z]", s) for s in segments)
+
+
+def is_masked_word(value):
+    """Mask characters with placeholder words, such as XXXXX-TOKEN or ***_secret: at least one mask part."""
+    parts = [p for p in re.split(r"[-_.:\s]+", value) if p]
+    return any(MASK_PART.match(p) for p in parts) and all(MASK_PART.match(p) or PLACEHOLDER.match(p) for p in parts)
 
 
 def is_container(text):
@@ -109,14 +143,14 @@ def is_container_string(text, pos):
         return False
 
 
-def header_is_leak(name, value):
+def header_is_leak(name, value, redacted=is_redacted):
     if name.lower() in ("cookie", "set-cookie"):
         for part in value.split(";"):
             key, eq, val = part.strip().partition("=")
-            if eq and key.strip().lower() not in COOKIE_ATTRS and not is_redacted(val):
+            if eq and key.strip().lower() not in COOKIE_ATTRS and not redacted(val):
                 return True
         return False
-    return not is_redacted(value)
+    return not redacted(value)
 
 
 def email_is_example(domain):
@@ -151,8 +185,11 @@ def local_secrets(folder_path):
     return found, errors
 
 
-def scan_text(text, secrets=()):
-    """Yield (offset, category) for every finding. Cheap substring checks first: cassettes can be megabytes."""
+def scan_text(text, secrets=(), redacted=is_redacted):
+    """Yield (offset, category) for every finding. Cheap substring checks first: cassettes can be megabytes.
+
+    `redacted(value)` decides that a header or key value is not a secret (tools/diff_secrets.py passes a looser one for
+    code and test fixtures)."""
     low = text.lower()
     if any(h in low for h in ("authorization", "cookie", "api-key", "-token", "-secret")):
         for m in HEADER_RX.finditer(text):
@@ -174,12 +211,12 @@ def scan_text(text, secrets=()):
                 if one.startswith("{") and is_container(one):  # a config object named `authorization`, not a header
                     continue
                 values = [one.lstrip("-").strip().strip('"') if one.startswith("- ") else one.strip('"')]
-            if any(header_is_leak(m["name"], v) and v.strip() for v in values):
+            if any(header_is_leak(m["name"], v, redacted) and v.strip() for v in values):
                 yield m.start("name"), "auth-header"
     if any(k in low for k in ("token", "secret", "password", "passwd", "key", "signature", "#")):
         for rx in (KEY_JSON_RX, KEY_QUERY_RX, KEY_YAML_RX):
             for m in rx.finditer(text):
-                if not m["v"] or is_redacted(m["v"]):
+                if not m["v"] or redacted(m["v"]):
                     continue
                 if m["v"][0] in "{[" and rx is not KEY_QUERY_RX:  # a nested object: its inner keys are matched on their own
                     if rx is KEY_JSON_RX or text[m.start("v") - 1] in "\"'":
@@ -252,25 +289,8 @@ def changed_targets(root, base):
     return out
 
 
-def load_allowlist(root):
-    allowed = []
-    for path in {Path(__file__).resolve().with_name("cassettes.allow"), root / "tools" / "cassettes.allow"}:
-        if path.is_file():
-            for raw in path.read_text().splitlines():
-                line = raw.strip()
-                if line and not line.startswith("#"):
-                    glob, _, category = line.partition(" ")
-                    allowed.append((glob, category.strip() or "*"))
-    return allowed
-
-
-def is_allowed(rel, category, allowed):
-    return any(fnmatch.fnmatch(rel, g) and c in ("*", category) for g, c in allowed)
-
-
 def run(root, folders=(), files=None, summary=False):
     """Scan whole folders, or only `files` ({folder: [Path]}, for --changed). Exit 0 clean, 1 findings, 2 error."""
-    allowed = load_allowlist(root)
     counts = Counter()  # (folder, category) -> number of findings
     scanned, errors = 0, 0
     targets = files if files is not None else {f: folder_files(root / "components" / f) for f in folders}
@@ -295,8 +315,6 @@ def run(root, folders=(), files=None, summary=False):
             newlines = None
             seen = set()
             for offset, category in scan_text(text, secrets):
-                if is_allowed(rel, category, allowed):
-                    continue
                 if newlines is None:
                     newlines = [m.start() for m in re.finditer("\n", text)]
                 line = bisect.bisect_left(newlines, offset) + 1
@@ -316,7 +334,7 @@ def run(root, folders=(), files=None, summary=False):
     if total:
         print(
             f"cassettes FAILED: {total} finding(s) in {len({f for f, _ in counts})} folder(s), {scanned} file(s) scanned. "
-            "Redact in the recorder's sanitizers and re-record, or ask a maintainer to allowlist it.",
+            "Redact in the recorder's sanitizers and re-record. If it is not a secret, fix the scanner in a kit PR.",
             file=sys.stderr if summary else sys.stdout,
         )
         return 1

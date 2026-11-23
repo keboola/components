@@ -204,7 +204,11 @@ class Extractor
                 } else {
                     $lastFetchedValue = $this->inputState['lastFetchedRow'] ?? null;
                 }
-                $exportOptions = Export::buildIncrementalFetchingParams($exportOptions, $lastFetchedValue);
+                $exportOptions = Export::buildIncrementalFetchingParams(
+                    $exportOptions,
+                    $lastFetchedValue,
+                    $this->logger,
+                );
             }
 
             $export = new Export($this->exportCommandFactory, $this->dbParams, $exportOptions, $this->logger);

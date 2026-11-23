@@ -4,7 +4,7 @@
 # apps     Dev Portal apps served by this folder. publish: false means a release never changes that app's tag
 #          (the app runs another app's image, for example flow and orchestrator on the end-of-life image).
 
-version: "1.4.0"
+version: "1.5.0"
 release: image
 apps:
   - id: keboola.wr-redshift-v2
@@ -17,7 +17,7 @@ apps:
 ci:
   env:
     REDSHIFT_DB_DATABASE: "tests_rs_writer"
-    REDSHIFT_DB_HOST: "testing.cx4py8yq28xb.us-east-1.redshift.amazonaws.com"
+    REDSHIFT_DB_HOST: "testing.213856284345.us-east-1.redshift-serverless.amazonaws.com"
     REDSHIFT_DB_PORT: "5439"
     REDSHIFT_DB_SCHEMA: "public"
     REDSHIFT_DB_USER: "keboola"

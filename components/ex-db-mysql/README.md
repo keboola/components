@@ -39,7 +39,31 @@ The configuration requires a `db` node with the following properties:
   - sshPort string
   - maxRetries integer
 - transactionIsolationLevel: enum (optional) - possible values `REPEATABLE READ`, `READ COMMITTED`, `READ UNCOMMITTED`, `SERIALIZABLE`
-   
+- initQueries: array of strings (optional) - SQL queries to execute on connection initialization
+
+#### Timezone Configuration
+
+By default, the extractor uses the MySQL server's session timezone. `TIMESTAMP` columns are converted according to it,
+so extracts can differ between servers (for example Azure MySQL instances that do not default to UTC). To get UTC
+timestamps everywhere, set the session timezone explicitly with `initQueries`:
+
+```json
+{
+  "parameters": {
+    "db": {
+      "host": "your-host",
+      "port": "3306",
+      "user": "your-user",
+      "#password": "your-password",
+      "database": "your-database",
+      "initQueries": [
+        "SET SESSION time_zone = '+00:00'"
+      ]
+    }
+  }
+}
+```
+
 There are 2 possible types of table extraction.  
 1. A table defined by `schema` and `tableName`, this option can also include a columns list.
 2. A `query` which is the SQL SELECT statement to be executed to produce the result table.

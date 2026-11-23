@@ -1,0 +1,4 @@
+Incremental fetching lookback "5 hours": fetching from ISODate("2020-05-18T11:00:00.000Z"), the last fetched value is ISODate("2020-05-18T16:00:00Z").
+Connected to mongodb://mongodb:27017/test
+Exporting "incremental"
+Done "incremental", parsed 2 records in total

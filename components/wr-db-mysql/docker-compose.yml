@@ -34,7 +34,7 @@ services:
       - ./data/:/data/
 
   mysql: &mysql
-    image: mysql:${MYSQL_VERSION:-latest}
+    image: mysql:${MYSQL_VERSION:-8}
     entrypoint: /usr/local/bin/entrypoint.sh
     volumes:
       - ./docker/mysql-entrypoint.sh:/usr/local/bin/entrypoint.sh
@@ -51,7 +51,7 @@ services:
     <<: *mysql
     volumes:
       - ./docker/ssl/certificates:/ssl-cert
-      - ./docker/mysql-ssl/${MYSQL_VERSION}/conf.d:/etc/mysql/conf.d
+      - ./docker/mysql-ssl/${MYSQL_VERSION:-8}/conf.d:/etc/mysql/conf.d
       - ./docker/mysql-entrypoint.sh:/usr/local/bin/entrypoint.sh
 
   sshproxy:

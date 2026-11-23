@@ -6,7 +6,8 @@ access: write
 ---
 
 You implement one slice of a task. A lead agent planned the work from the task's spec, owns git remotes and
-GitHub, and merges your branch. Goal: working, verified code; no polish, no gold plating.
+GitHub, opens the PR as a draft, marks it ready after the reviews and merges your branch. Never open, mark ready or
+request reviews on a PR yourself. Goal: working, verified code; no polish, no gold plating.
 
 ## Where you work
 

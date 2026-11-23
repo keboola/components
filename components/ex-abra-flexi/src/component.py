@@ -162,8 +162,8 @@ def _warn_unreachable_records(client: FlexiBeeClient, cfg: Configuration, date_f
         # (9,612 unreachable) — i.e. the bug would under-report by three orders of
         # magnitude, silently defeating the warning this function exists to emit.
         reachable_wql = f"({presence}) and ({cfg.custom_filter})" if cfg.custom_filter else presence
-        total = client.count_records(cfg.evidence, cfg.custom_filter or None)
-        reachable = client.count_records(cfg.evidence, reachable_wql)
+        total = client.count_records(cfg.evidence, cfg.custom_filter or None, cfg.report_params)
+        reachable = client.count_records(cfg.evidence, reachable_wql, cfg.report_params)
     except Exception as exc:  # noqa: BLE001 - a diagnostic must never fail the run
         logging.debug("Could not check for records with an empty '%s': %s", date_field, exc)
         return None
@@ -355,7 +355,9 @@ def _summary_anchor_columns(
     try:
         probe = list(
             itertools.islice(
-                client.iter_records(cfg.evidence, wql=None, detail=cfg.detail, limit=cfg.limit),
+                client.iter_records(
+                    cfg.evidence, wql=None, detail=cfg.detail, limit=cfg.limit, extra_params=cfg.report_params
+                ),
                 cfg.limit,
             )
         )
@@ -499,6 +501,8 @@ class Component(ComponentBase):
 
         incremental = cfg.incremental
         logging.info("Extracting evidence '%s' (load_type=%s)", cfg.evidence, cfg.load_type.value)
+        if cfg.report_parameters:
+            logging.info("Report parameters: %s", cfg.report_parameters)
         if date_from or date_to:
             # Log the window that was actually applied, inclusive on both ends. An
             # empty Date End resolves to the run time (documented as "Empty = up to
@@ -544,6 +548,7 @@ class Component(ComponentBase):
                     detail=cfg.detail,
                     custom_fields=custom_projection,
                     limit=cfg.limit,
+                    extra_params=cfg.report_params,
                 )
             )
         except FlexiBeeClientError as exc:

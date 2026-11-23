@@ -21,6 +21,11 @@ if [[ -n $wt ]]; then
   fi
 fi
 
+if [[ $(gh pr view "$pr" --json isDraft --jq .isDraft) == true ]]; then
+  echo "PR $pr is a draft: finish its reviews, then scripts/ready-pr.sh $pr (starts the PR reviewer bot)" >&2
+  exit 1
+fi
+
 mergeable=UNKNOWN
 for _ in $(seq 30); do
   mergeable=$(gh pr view "$pr" --json mergeable --jq .mergeable)

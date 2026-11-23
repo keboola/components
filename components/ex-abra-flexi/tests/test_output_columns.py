@@ -226,7 +226,7 @@ class _StubProbeClient:
         self.calls: list[dict] = []
         self._probe_rows = probe_rows
 
-    def iter_records(self, evidence, *, wql, detail, limit):
+    def iter_records(self, evidence, *, wql, detail, limit, extra_params=None):
         self.calls.append({"evidence": evidence, "wql": wql, "detail": detail, "limit": limit})
         return iter(self._probe_rows)
 
@@ -234,7 +234,7 @@ class _StubProbeClient:
 class _StubErrorClient:
     """Client stand-in whose probe call raises `FlexiBeeClientError`."""
 
-    def iter_records(self, evidence, *, wql, detail, limit):
+    def iter_records(self, evidence, *, wql, detail, limit, extra_params=None):
         raise FlexiBeeClientError("evidence temporarily unavailable")
 
 
@@ -271,9 +271,7 @@ def test_summary_anchor_filtered_run_probes_unfiltered_and_ignores_narrow_record
     result = _summary_anchor_columns(cfg, client, "lastUpdate gt '2026-05-27T00:00:00+00:00'", narrow_records)
 
     assert result == ["a", "b", "c"]
-    assert client.calls == [
-        {"evidence": "faktura-vydana", "wql": None, "detail": "summary", "limit": cfg.limit}
-    ]
+    assert client.calls == [{"evidence": "faktura-vydana", "wql": None, "detail": "summary", "limit": cfg.limit}]
 
 
 def test_summary_anchor_probe_is_bounded_by_limit():
@@ -287,7 +285,7 @@ def test_summary_anchor_probe_is_bounded_by_limit():
             yield {f"col{i}": "v"}
 
     class _StubUnbounded:
-        def iter_records(self, evidence, *, wql, detail, limit):
+        def iter_records(self, evidence, *, wql, detail, limit, extra_params=None):
             return _unbounded_rows()
 
     result = _summary_anchor_columns(cfg, _StubUnbounded(), "some wql", [])
