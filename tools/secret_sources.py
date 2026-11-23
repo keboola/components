@@ -54,6 +54,28 @@ def _first_line(raw):
     return text.splitlines()[0] if text else "no error message"
 
 
+TOOL_FILES = ("secret_sources.py", "component")
+
+
+def differs_from_main(tools_dir, runner=_run):
+    """Why this tool must not touch a value right now, or None: its files must be the ones on the default branch
+    of the kit's repository, fetched just now, with no local change. The vault, the tag check and the backup item
+    are fixed in these files, and a branch that adds a folder's sources could change them as well. This catches a
+    changed tool; a tool rewritten on purpose would also drop this check, which is why the playbook runs `set`
+    from a clean checkout of main when the branch was prepared by someone else."""
+    fetched = runner(["git", "fetch", "--quiet", "origin"], tools_dir)
+    head = runner(["git", "rev-parse", "--abbrev-ref", "origin/HEAD"], tools_dir)
+    base = head.stdout.decode().strip() if head.returncode == 0 and head.stdout.strip() else "origin/main"
+    if fetched.returncode != 0:
+        return f"cannot fetch {base} to compare this tool with it: {_first_line(fetched.stderr)}"
+    same = runner(["git", "diff", "--quiet", base, "--", *TOOL_FILES], tools_dir)
+    if same.returncode == 0:
+        return None
+    if same.returncode == 1:
+        return f"this tool differs from {base} ({', '.join('tools/' + name for name in TOOL_FILES)})"
+    return f"cannot compare this tool with {base}: {_first_line(same.stderr)}"
+
+
 def set_secrets(root, folder, sources, names, runner=_run, out=print, need_backup=True):
     """Copies each named secret (all of the folder's sources when `names` is empty) from its 1Password reference
     into the environment `ci-<folder>`. A secret is written only after its value was read whole and is not empty,

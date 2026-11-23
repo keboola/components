@@ -50,6 +50,12 @@ Forces:
   them. It accepts only references into this vault (the vault ID is fixed in the tool) and only
   items tagged for that folder and not tagged `ci:never`, and never the key that opens the backups: a pull
   request cannot point it at another secret. Agents use it and never run `op` (denied in `.claude/settings.json`).
+- These checks are code in the kit, and `set` is run on the folder's branch before its merge. So `backup`, `set`
+  and `restore` refuse to run unless the tool's files equal the default branch, fetched at that moment; the
+  folder's `component.yml` may come from its branch (`--from`). This stops a branch that changed the tool, by
+  mistake or as a side effect. A tool rewritten on purpose would drop the check as well: a branch prepared by
+  someone else is run from a clean checkout of `main`, and the person who unlocks 1Password looks at where the
+  command runs.
 - Before `set` replaces anything, `tools/component secret-sources backup <folder>` saves the environment's current
   secrets: a one-off job on a temporary branch encrypts them for a certificate, and `restore` writes them back
   with its private key. Both halves are fields of one item in the vault (the item is fixed in the tool, the

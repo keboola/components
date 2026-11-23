@@ -586,3 +586,48 @@ def test_the_certificate_in_the_workflow_is_the_one_from_1password(tmp_path):
     assert do_backup(tmp_path, runner)[0] == 0
     workflow = runner.workflow()
     assert "MIIBsynthetic0000" in workflow and workflow.count("BEGIN CERTIFICATE") == 1
+
+
+# ---------------------------------------------------------------- the tool runs only as it is on main
+
+
+def test_the_tool_must_equal_main_before_it_touches_a_value(tmp_path):
+    def git(*args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args], cwd=work, check=True,
+                       capture_output=True)
+
+    origin, work = tmp_path / "origin.git", tmp_path / "work"
+    subprocess.run(["git", "init", "--bare", "-b", "main", str(origin)], check=True, capture_output=True)
+    subprocess.run(["git", "clone", str(origin), str(work)], check=True, capture_output=True)
+    tools = work / "tools"
+    tools.mkdir()
+    for name in ss.TOOL_FILES:
+        (tools / name).write_text("the tool as it is on main\n")
+    git("add", "-A")
+    git("commit", "-m", "tool")
+    git("push", "origin", "HEAD:main")
+    assert ss.differs_from_main(tools) is None
+
+    git("switch", "-c", "folder-branch")
+    (work / "component.yml").write_text("a folder change, not a tool change\n")
+    git("add", "-A")
+    git("commit", "-m", "folder")
+    assert ss.differs_from_main(tools) is None
+
+    (tools / "secret_sources.py").write_text("the vault check removed\n")
+    assert "differs from origin/main" in ss.differs_from_main(tools)  # not committed yet: seen all the same
+    git("commit", "-am", "tool changed on the branch")
+    assert "differs from origin/main" in ss.differs_from_main(tools)
+
+    git("remote", "set-url", "origin", str(tmp_path / "gone.git"))
+    assert "cannot fetch" in ss.differs_from_main(tools)
+
+
+def test_sources_can_come_from_another_ref_than_the_checkout(tmp_path, monkeypatch):
+    loader = importlib.machinery.SourceFileLoader("component_tool2", str(TOOLS / "component"))
+    component = importlib.util.module_from_spec(importlib.util.spec_from_loader("component_tool2", loader))
+    loader.exec_module(component)
+    monkeypatch.setattr(component, "COMPONENTS", tmp_path)
+    text = f"ci:\n  secret_sources:\n    API_TOKEN: {REF}\n"
+    assert component.read_ci_settings("not-on-disk", text)["secret_sources"] == {"API_TOKEN": REF}
+    assert component.read_ci_settings("not-on-disk")["secret_sources"] == {}

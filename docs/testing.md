@@ -119,6 +119,10 @@ ci:
 - **A Keboola Storage token belongs to one folder:** named `CI <folder>`, with the least rights its test needs
   (the folder's components, the buckets it reads or writes; no bucket management). Never share a token between
   folders: a leaked one is then renewed in one place. Keep it as a field of the folder's item.
+- **`backup`, `set` and `restore` run only with the tool as it is on `main`.** They compare
+  `tools/secret_sources.py` and `tools/component` with `main` (fetched just now) and stop on any difference: the
+  checks above live in those files, and a branch that adds a folder's sources could change them too. From a clean
+  checkout of `main`, `--from <branch>` reads the folder's `component.yml` from its branch.
 - **Back up before `set`:** `tools/component secret-sources backup <folder>` saves the current secrets of
   `ci-<folder>`: a one-off job on a temporary branch encrypts them, the file lands in `.dev/secret-backups/`
   (git-ignored), and only the key in the vault opens it (the certificate it is encrypted for sits in the same item,

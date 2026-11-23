@@ -129,6 +129,14 @@ a person needs before they can do it), `Whom to ask` (a team or a group, not one
   vault and item ID, a short comment without internal names. Add the `CHANGELOG.md` line.
 - Before `set`, prove the value where you can: a token by one job of the test configuration, started in the
   platform with the value from 1Password.
+- **The tool must be the one on `main`.** The checks that keep a branch from pointing `set` at another secret
+  (the vault, the folder's tag, the backup key) live in `tools/secret_sources.py` and `tools/component`, and a
+  branch can change those too. `backup`, `set` and `restore` therefore refuse to run when these files differ
+  from `main`. A folder's branch does not touch them, so it passes. If the tool refuses, do not pass
+  `--changed-tool` (it exists only for testing a change of the tool itself, and a human decides it): run from a
+  clean checkout of `main` with `--from <branch>`, which reads only the folder's `component.yml` from the branch.
+  When the branch was prepared by another agent or person, run it that way from the start: a tool rewritten on
+  purpose would not check itself.
 - **Back up first:** `tools/component secret-sources backup <folder>`. A one-off job in the folder's environment
   encrypts its current secrets; the file lands in `.dev/secret-backups/` (git-ignored) and only the key in
   1Password opens it. It is the only way back: GitHub never returns a value. `set` refuses when no backup holds
