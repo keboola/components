@@ -40,7 +40,12 @@ Forces:
 - A Keboola Storage token is never shared: each folder has its own, named `CI <folder>`, with the least rights
   its test needs, stored as a field of the folder's item. Shared items stay for credentials that are shared by
   nature (an admin login that renews the others).
-- Item notes start with `Used by:`, then `How to renew`, `Whom to ask`, `Account / project`.
+- Item notes start with `Used by:`, then `How to renew`, `Whom to ask` (a team or a group, not one person),
+  `Account / project`.
+- The folder's item also holds the credentials its tests need outside GitHub: those of a test configuration in a
+  Keboola test project, or of manual tests. Nothing in the repository points at them; the tag does. (In 2026-11
+  a component without any CI secret lost all three of its test environments: one was made by a colleague who had
+  left, one sat in a deleted cloud account, and nothing said who could issue new credentials.)
 - `tools/component secret-sources set <folder>` copies values from 1Password into `ci-<folder>` without printing
   them. It accepts only references into this vault (the vault ID is fixed in the tool) and only
   items tagged for that folder and not tagged `ci:never`, and never the key that opens the backups: a pull
@@ -120,6 +125,8 @@ Details for daily use: [testing](../testing.md#where-ci-secrets-come-from-cisecr
   other programs. The human who unlocks it stays responsible.
 - Follow-up work: sources for secrets outside folders (release, repository level); moving folders as they are
   released. A token that is valid only once would need CI to write the new one back: a new design, not a move.
+- Credentials outside GitHub have no check: nothing compares a test configuration with the vault. The playbook
+  asks for them by name (test configurations in a Keboola test project first).
 - The tracer (`ex-db-snowflake`, 2026-11-19) showed that an old 1Password item can hold another credential than
   the one in GitHub, or the right one in a form the tests cannot read. A value is proven against the system it logs
   in to before `set`, and by a live test after.

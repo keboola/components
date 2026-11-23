@@ -105,7 +105,10 @@ ci:
   the folder's CI item: `set` copies no field of it. `op item list --vault aunaey3g5isrfynnjn77khwpa4 --tags component:<folder>` lists
   all of a folder's items. A folder is the key, not an app ID: secrets belong to `ci-<folder>`.
 - **Item notes** start with `Used by:` (the folders; it must be obvious when an item is shared), then `How to renew`,
-  `Whom to ask`, `Account / project`.
+  `Whom to ask` (a team or a group, never one person), `Account / project`.
+- **Credentials outside GitHub belong there too:** what a test configuration in a Keboola test project holds, or
+  what a developer needs in a local `.env` to test by hand. No `secret_sources` line points at them (no GitHub
+  secret exists); the folder's tag finds them. A folder without `ci-<folder>` can still have such an item.
 - **Renew a secret:** change the value in 1Password, then `tools/component secret-sources set <folder> [<SECRET>...]`.
   It copies the value from 1Password into `ci-<folder>` of the repository it runs in, and prints only names. It
   writes nothing when the read fails or the value is empty. It refuses a reference into any other vault, an item

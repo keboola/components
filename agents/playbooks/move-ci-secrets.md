@@ -1,17 +1,19 @@
 ---
 name: move-ci-secrets
-description: Move the CI secrets of one component folder to 1Password - find how each secret is really used, prove which credential it is against the system it logs in to, store it in the folder's item in the vault Component Factory CI, add ci.secret_sources, copy the values to GitHub with tools/component secret-sources set and prove each one live. Do it when a release of the component is prepared, not for folders nobody touches. Use for "move the CI secrets of X to 1Password", "add secret sources to X", "rotate the CI secret of X", and before "release X" when X has a ci-X environment without secret_sources.
+description: Move the test credentials of one component folder to 1Password, CI secrets and those kept outside GitHub (a test configuration in a Keboola test project, a local .env) - find how each secret is really used, prove which credential it is against the system it logs in to, store it in the folder's item in the vault Component Factory CI, add ci.secret_sources, copy the values to GitHub with tools/component secret-sources set and prove each one live. Do it when a release of the component is prepared, not for folders nobody touches. Use for "move the CI secrets of X to 1Password", "add secret sources to X", "rotate the CI secret of X", and before "release X" when X has a ci-X environment without secret_sources.
 argument-hint: <folder>
 ---
 
 # move-ci-secrets: one folder's CI secrets get their source in 1Password
 
-Arguments: `$ARGUMENTS`. `<folder>` is a folder under `components/` with a GitHub environment `ci-<folder>`. The
+Arguments: `$ARGUMENTS`. `<folder>` is a folder under `components/` whose tests need credentials: in a GitHub
+environment `ci-<folder>`, or only outside GitHub (a test configuration in a Keboola test project, a local `.env`). The
 rules this playbook applies: `docs/testing.md`, "Where CI secrets come from"; the decision: ADR-0006. The team's
 private CI secrets doc lists the test projects, the old vaults and whom to ask.
 
 **When.** Before a release of the component, if its folder has a `ci-<folder>` environment and no
-`ci.secret_sources` yet; and whenever one of its CI secrets has to be renewed. Not as a campaign over all folders:
+`ci.secret_sources` yet, or if its tests need credentials that no 1Password item of the folder holds; and whenever
+one of its credentials has to be renewed. Not as a campaign over all folders:
 a folder nobody releases is left alone.
 
 **Why.** GitHub never shows a secret, so nobody can compare a 1Password item with what CI uses. The old items are
@@ -42,6 +44,22 @@ downloads the whole image and cannot pass).
   breaks); a value put into a JSON template needs the escaped form. Never guess it.
 
 Report an unused secret to the human; do not map or delete it on your own.
+
+**Credentials outside GitHub.** A folder without `ci-<folder>` can still depend on credentials, and those are the
+ones that get lost: nothing lists them, and they die with the account of whoever made them. Look for them every
+time, also when the folder has an environment:
+
+- **Test configurations in a Keboola test project.** Ask which project and configurations the component is tested
+  in (the team's private CI secrets doc, the README, the human); list the folder's configurations there and the
+  names of their encrypted parameters (`#...`): each one is a credential of some external system. Read names
+  only, never a value.
+- The README and `docs/` of the folder ("to test, you need ..."), `.env.dist`, `tests/` fixtures with dummy values
+  that stand for a real account, `deploy.sh` and scripts.
+- For each one: which system, which account or workspace, whether it still works, who can issue a new one.
+
+They go into the folder's item like CI secrets do (steps 2 to 4). There is no `ci.secret_sources` line for them,
+because no GitHub secret holds them; the tag `component:<folder>` is how they are found. In the report, list them
+apart from the CI secrets.
 
 ## 2. Which credential is it
 
@@ -74,7 +92,8 @@ A secret may have copies outside GitHub (a key stored in a platform test configu
 One item per folder in the vault `Component Factory CI`, a field per credential, tag `component:<folder>`. A
 separate item only for something shared by nature, with one tag per folder. A credential that only renews others
 (an admin login) always gets its own item, tagged `ci:never` as well: `set` then refuses every field of it. Secrets go into
-concealed fields, never notes. Notes: `Used by`, `How to renew` (with every copy outside GitHub), `Whom to ask`,
+concealed fields, never notes. Notes: `Used by`, `How to renew` (with every copy outside GitHub, and which access
+a person needs before they can do it), `Whom to ask` (a team or a group, not one person: people leave),
 `Account / project`. Old items stay untouched until step 7.
 
 ## 5. Sources, then `set`
@@ -129,6 +148,8 @@ Cases to expect, none of them tried yet (when you meet one, add what worked to t
 | No audit log, no key list | say so; only the live test can decide, so plan for a quick way back |
 | The account belongs to a vendor, a partner or a person outside the team | do not renew anything; ask the owner, write the owner into `Whom to ask` |
 | The system behind a secret is gone (host does not resolve, account closed) | the secret is dead: report it, do not map it |
+| A credential only in a test configuration of a Keboola test project (no GitHub secret at all) | the configuration is its only copy and nobody can read it back: issue a new credential at its system, store it in the folder's item, then put it into the configuration; write the project and configuration into `How to renew` |
+| The test environment was made by a person who left, or lives in an account that was deleted | nothing to recover: build a new one in a team-owned account, and name the team or group that owns it in `Whom to ask`, never one person |
 | Tests already fail for another reason | "live verified" cannot be reached: state "uploaded, not verified" and name the blocker |
 | One account used by several folders | one shared item with a tag per folder; `set` for every folder in `Used by`; renew only with all of them in view |
 | A folder with several apps | still one item and one tag for the folder; the token gets access to each of its apps |
@@ -149,7 +170,7 @@ clear. A wrong guess here breaks other people's CI and cannot be undone from Git
   renewal makes its own backup. A backup made before a
   credential was renewed at its source holds a value that no longer works: delete it too.
 - The PR goes the normal way: draft, reviews, `scripts/ready-pr.sh`, merge after the approval.
-- Report: the state table, what was created (item, token with its rights), what is left (unused secrets, old
-  credentials, copies outside GitHub).
+- Report: the state table, what was created (item, token with its rights), the credentials outside GitHub and
+  where they are used, what is left (unused secrets, old credentials, copies outside GitHub).
 - **Improve this playbook in the same task** (a kit PR): a case that was not in the table, a step that was wrong
   or missing, a check that would have caught your mistake. The next folder starts from what you learned.
