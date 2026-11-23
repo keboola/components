@@ -49,37 +49,91 @@ class ConfigTest extends TestCase
     {
         yield [
             [],
-            ['mode' => Config::MODE_PROJECT, 'incrementalFetching' => false, 'incremental' => false],
+            [
+                'mode' => Config::MODE_PROJECT,
+                'incrementalFetching' => false,
+                'incremental' => false,
+                'columnDescriptions' => false,
+            ],
         ];
 
         yield [
             ['incrementalFetching' => false],
-            ['mode' => Config::MODE_PROJECT, 'incrementalFetching' => false, 'incremental' => false],
+            [
+                'mode' => Config::MODE_PROJECT,
+                'incrementalFetching' => false,
+                'incremental' => false,
+                'columnDescriptions' => false,
+            ],
         ];
 
         yield [
             ['incrementalFetching' => true],
-            ['mode' => Config::MODE_PROJECT, 'incrementalFetching' => true, 'incremental' => false],
+            [
+                'mode' => Config::MODE_PROJECT,
+                'incrementalFetching' => true,
+                'incremental' => false,
+                'columnDescriptions' => false,
+            ],
         ];
 
         yield [
             ['mode' => Config::MODE_PROJECT],
-            ['mode' => Config::MODE_PROJECT, 'incrementalFetching' => false, 'incremental' => false],
+            [
+                'mode' => Config::MODE_PROJECT,
+                'incrementalFetching' => false,
+                'incremental' => false,
+                'columnDescriptions' => false,
+            ],
         ];
 
         yield [
             ['mode' => Config::MODE_ORGANIZATION],
-            ['mode' => Config::MODE_ORGANIZATION, 'incrementalFetching' => false, 'incremental' => false],
+            [
+                'mode' => Config::MODE_ORGANIZATION,
+                'incrementalFetching' => false,
+                'incremental' => false,
+                'columnDescriptions' => false,
+            ],
         ];
 
         yield [
-            ['mode' => Config::MODE_PROJECT, 'incrementalFetching' => true, 'incremental' => false],
-            ['mode' => Config::MODE_PROJECT, 'incrementalFetching' => true, 'incremental' => false],
+            [
+                'mode' => Config::MODE_PROJECT,
+                'incrementalFetching' => true,
+                'incremental' => false,
+                'columnDescriptions' => false,
+            ],
+            [
+                'mode' => Config::MODE_PROJECT,
+                'incrementalFetching' => true,
+                'incremental' => false,
+                'columnDescriptions' => false,
+            ],
         ];
 
         yield [
-            ['mode' => Config::MODE_ORGANIZATION, 'incrementalFetching' => true, 'incremental' => true],
-            ['mode' => Config::MODE_ORGANIZATION, 'incrementalFetching' => true, 'incremental' => true],
+            [
+                'mode' => Config::MODE_ORGANIZATION,
+                'incrementalFetching' => true,
+                'incremental' => true,
+                'columnDescriptions' => false,
+            ],
+            [
+                'mode' => Config::MODE_ORGANIZATION,
+                'incrementalFetching' => true,
+                'incremental' => true,
+                'columnDescriptions' => false,
+            ],
+        ];
+        yield [
+            ['columnDescriptions' => true],
+            [
+                'mode' => Config::MODE_PROJECT,
+                'incrementalFetching' => false,
+                'incremental' => false,
+                'columnDescriptions' => true,
+            ],
         ];
     }
 }
