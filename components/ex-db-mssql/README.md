@@ -94,11 +94,12 @@ The CDC LSN range is not available for capture instance <schema>_<table>. ...
 ```
 
 Set `cdcModeFullLoadFallback` to `true` to export the full table instead of failing in that case.
-The fallback applies only to rows with incremental loading off. With incremental loading on, the run
-fails with an explicit error instead: a full load merged into the output table by primary key cannot
-remove rows deleted at the source while the window was unreadable, so the run would move the
-watermark past those deletions. Load such a table from scratch (delete the output table and reset
-the row state).
+With incremental loading on (the usual setting for CDC mode) the fallback is refused and the run
+fails with an explicit error: a full load merged into the output table by primary key cannot remove
+rows deleted at the source while the window was unreadable, so the run would move the watermark past
+those deletions. The only safe recovery is to load the table from scratch: delete the output table,
+reset the row state and run again. Do not switch the row to non-incremental loading to get past the
+error: in CDC mode a non-incremental run replaces the output table with that run's net changes only.
 
 A watermark older than the retention window is reported even when CDC cleanup has already removed
 the mapping rows around it: the extractor also maps the watermark backwards, and when no mapping row

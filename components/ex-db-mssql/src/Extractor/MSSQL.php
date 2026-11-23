@@ -134,14 +134,15 @@ class MSSQL extends BaseExtractor
                     if ($exportConfig->isIncrementalLoading()) {
                         // A full load merged into the output table by primary key cannot remove rows
                         // deleted at the source while the CDC window was unreadable, and the run would
-                        // then advance the watermark past those deletions. Only a full load that
-                        // replaces the table (incremental loading off) is a safe recovery.
+                        // then advance the watermark past those deletions. Switching the row to
+                        // non-incremental loading is no way out either: the next net-changes run
+                        // would replace the table with that run's changes only. The only safe
+                        // recovery is loading the table from scratch.
                         throw new UserException(
                             'The CDC change window is not available and the full-load fallback cannot be '
                             . 'used with incremental loading, because rows deleted at the source in the '
-                            . 'meantime would stay in the output table. Load the table from scratch '
-                            . '(delete the output table and reset the row state) or turn incremental '
-                            . 'loading off for this row. ' . $e->getMessage(),
+                            . 'meantime would stay in the output table. Load the table from scratch: '
+                            . 'delete the output table, reset the row state and run again. ' . $e->getMessage(),
                             0,
                             $e,
                         );
