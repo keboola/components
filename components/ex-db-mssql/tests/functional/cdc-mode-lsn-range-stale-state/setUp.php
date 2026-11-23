@@ -16,11 +16,10 @@ return function (DatadirTest $test): void {
     $manager->generateAIRows('cdc_test_table');
     $manager->enableCdcOnTable('cdc_test_table');
 
-    sleep(1);
-    $lastFetchedTime = $manager->getServerTime();
-
+    // The previous run ended right after this change, so its state is the time of this mapping row
     $connection->exec('UPDATE [cdc_test_table] SET [someInteger] = 10 WHERE [_Weir%d I-D] = 1');
     $manager->waitForCdcChanges('dbo_cdc_test_table', 2);
+    $lastFetchedTime = $manager->getLastMappedTime();
 
     // A new capture instance starts after the change the state points to, as when CDC retention
     // has already removed that change

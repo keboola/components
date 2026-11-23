@@ -95,6 +95,11 @@ The CDC LSN range is not available for capture instance <schema>_<table>. ...
 
 Set `cdcModeFullLoadFallback` to `true` to export the full table instead of failing in that case.
 
+A watermark older than the retention window is reported even when CDC cleanup has already removed
+the mapping rows around it: the extractor also maps the watermark backwards, and when no mapping row
+at or before it exists any more, the window is treated as unavailable instead of silently resuming
+at the first retained change.
+
 When `cdc.lsn_time_mapping` holds no LSN at all, no new watermark can be resolved. The extractor then
 keeps the previous `lastFetchedTime` and logs a warning, so the next run continues with CDC from the
 last point where it worked instead of starting over as a first run.

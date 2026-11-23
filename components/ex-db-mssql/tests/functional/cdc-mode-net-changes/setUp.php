@@ -17,8 +17,11 @@ return function (DatadirTest $test): void {
     $manager->generateAIRows('cdc_test_table');
     $manager->enableCdcOnTable('cdc_test_table');
 
-    sleep(1);
-    $lastFetchedTime = $manager->getServerTime();
+    // The previous run ended right after this change, so its state is the time of this mapping row.
+    // The key is changed again below, so the net changes stay the same three rows.
+    $connection->exec('UPDATE [cdc_test_table] SET [someInteger] = 15 WHERE [_Weir%d I-D] = 2');
+    $manager->waitForCdcChanges('dbo_cdc_test_table', 2);
+    $lastFetchedTime = $manager->getLastMappedTime();
 
     $connection->exec('UPDATE [cdc_test_table] SET [someInteger] = 20 WHERE [_Weir%d I-D] = 2');
     $connection->exec('DELETE FROM [cdc_test_table] WHERE [_Weir%d I-D] = 3');
@@ -28,7 +31,7 @@ return function (DatadirTest $test): void {
         [['peach', 'royalty', 7, 7.7, '2023-08-10 10:25', '2023-08-10 13:43:27.123']],
     );
     // An update writes two rows to the change table, one before and one after the change
-    $manager->waitForCdcChanges('dbo_cdc_test_table', 4);
+    $manager->waitForCdcChanges('dbo_cdc_test_table', 6);
 
     (new Filesystem())->dumpFile(
         $test->testTempDir . '/in/state.json',

@@ -72,6 +72,15 @@ class MssqlCdcQueryFactory
         // guard fired whenever the capture job inserted a mapping row between the two statements
         // and failed a perfectly readable run with a message that blamed the capture job - the
         // busier the source database, the more often.
+        //
+        // @anchor_lsn catches a retention gap that no bound check can see. Once CDC cleanup has
+        // removed the mapping rows around the stored time, "smallest greater than or equal" maps
+        // that time forward to the first retained row - which is @min_lsn itself - and the changes
+        // between the stored time and that row would be skipped without a word. The stored time
+        // always comes from a mapping row (fn_cdc_map_lsn_to_time of the maximum LSN) and cleanup
+        // removes rows from the oldest end only, so while a row at or before the stored time still
+        // exists, nothing between it and the next row is missing. When that row is gone the window
+        // cannot be trusted and the batch raises the same error (or the fallback does a full load).
         $emptyLsn = self::EMPTY_LSN;
         $rangeError = sprintf(
             '%s for capture instance %s. The CDC capture job may not have run yet, the capture '
@@ -85,15 +94,16 @@ class MssqlCdcQueryFactory
 
         // @phpcs:disable Generic.Files.LineLength
         return <<<SQL
-DECLARE @begin_time datetime, @end_time datetime, @from_lsn binary(10), @to_lsn binary(10), @min_lsn binary(10), @max_lsn binary(10);
+DECLARE @begin_time datetime, @end_time datetime, @anchor_lsn binary(10), @from_lsn binary(10), @to_lsn binary(10), @min_lsn binary(10), @max_lsn binary(10);
 SET @begin_time = CONVERT(DATETIME, '$sinceTime');
 SET @end_time = GETDATE();
 SET @min_lsn = [sys].[fn_cdc_get_min_lsn]('$cdcName');
+SET @anchor_lsn = sys.fn_cdc_map_time_to_lsn('largest less than or equal', @begin_time);
 SET @from_lsn = ISNULL(sys.fn_cdc_map_time_to_lsn('smallest greater than or equal', @begin_time), @min_lsn);
 SET @to_lsn = sys.fn_cdc_map_time_to_lsn('largest less than or equal', @end_time);
 SET @max_lsn = [sys].[fn_cdc_get_max_lsn]();
 SET @to_lsn = ISNULL(@to_lsn, @max_lsn);
-IF @min_lsn IS NULL OR @max_lsn IS NULL OR @min_lsn = $emptyLsn OR @from_lsn IS NULL OR @to_lsn IS NULL OR @from_lsn < @min_lsn OR @to_lsn > @max_lsn
+IF @min_lsn IS NULL OR @max_lsn IS NULL OR @min_lsn = $emptyLsn OR @anchor_lsn IS NULL OR @from_lsn IS NULL OR @to_lsn IS NULL OR @from_lsn < @min_lsn OR @to_lsn > @max_lsn
 BEGIN
 RAISERROR('$rangeError', 16, 1);
 END

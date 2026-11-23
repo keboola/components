@@ -63,6 +63,19 @@ class MssqlCdcQueryFactoryTest extends TestCase
     }
 
     /**
+     * The stored time is also mapped backwards. Forward mapping alone cannot tell "nothing happened
+     * for a while" from "CDC cleanup removed the rows around the stored time": both land on the first
+     * retained row. A missing row at or before the stored time means a possible gap in the changes.
+     */
+    public function testStoredTimeIsAnchoredToAnExistingMappingRow(): void
+    {
+        $this->assertStringContainsString(
+            "SET @anchor_lsn = sys.fn_cdc_map_time_to_lsn('largest less than or equal', @begin_time);",
+            $this->getQuery(),
+        );
+    }
+
+    /**
      * The core defect: "IF @to_lsn < @from_lsn" is UNKNOWN - not TRUE - when a bound is NULL,
      * so the guard did not fire and the NULL reached the TVF. An explicit IS NULL test is needed.
      *
@@ -88,6 +101,9 @@ class MssqlCdcQueryFactoryTest extends TestCase
             // fn_cdc_get_min_lsn() returns all zeros - NOT NULL - for an unknown or unreadable
             // capture instance, which is outside the validity interval and also yields Msg 313.
             'min_lsn is the empty lsn' => ['@min_lsn = ' . MssqlCdcQueryFactory::EMPTY_LSN],
+            // The mapping row the stored time came from is gone (CDC cleanup ran past it). Mapping
+            // the time forward would silently land on the first retained row, so this must fail.
+            'stored time no longer in lsn_time_mapping' => ['@anchor_lsn IS NULL'],
             // Endpoints outside the validity interval, eg. state older than CDC retention.
             'from_lsn below validity interval' => ['@from_lsn < @min_lsn'],
             'to_lsn above validity interval' => ['@to_lsn > @max_lsn'],
