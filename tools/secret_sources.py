@@ -29,37 +29,14 @@ REFERENCE = re.compile(rf"^op://{VAULT_ID}/[^/]+/[^/]+(/[^/]+)?$")
 # otherwise look new and be replaced without a backup. Also keeps a name from being read as an option of `gh`.
 SECRET_NAME = re.compile(r"^[A-Z_][A-Z0-9_]*$")
 
-# A backup is encrypted for this certificate inside the CI job. Its private key is the 1Password item "CI secrets
-# backup key" in the same vault and is read only by `restore`. Fixed here, like the vault: a pull request cannot
-# make a backup readable by someone else without a change of this file.
-BACKUP_KEY = f"op://{VAULT_ID}/entred7yivvahpp3bw4smbsqga/private key"
-BACKUP_CERTIFICATE = """\
------BEGIN CERTIFICATE-----
-MIIEPTCCAqWgAwIBAgIUOso1Io6sYeBJ3zpV4Wl5wGvE4eEwDQYJKoZIhvcNAQEL
-BQAwLjEsMCoGA1UEAwwjY29tcG9uZW50LWZhY3RvcnktY2ktc2VjcmV0cy1iYWNr
-dXAwHhcNMjYxMTIwMDgzMDQxWhcNMzYxMTE3MDgzMDQxWjAuMSwwKgYDVQQDDCNj
-b21wb25lbnQtZmFjdG9yeS1jaS1zZWNyZXRzLWJhY2t1cDCCAaIwDQYJKoZIhvcN
-AQEBBQADggGPADCCAYoCggGBANkbtqv4X/NxJCAYtUj78umq+TfTKWjQwYGC/egN
-PY08/d+vuiDAC4dlbmICQx7cO9oFCJZwDza+WdM4DQqXd0F6ECbwT5z+ZjqIPBlj
-S98Aw1cYxn1HO23y4pAIfaTErlexVbhCmAvDBsnT3UwcbqVBJTYIaM8RZQkPGRxs
-rTIRwtRAnMZM/nXD6/8jZGTJjcTgwATMj1gJUar54fnUrtMk1lQRMv3DHzGt4frS
-LcyJT1AuvTjeROA5arhEZpbfEuqCkZD4OqAt+Nmy5run3lkXtNstD6y9DJTbQ/wK
-inh7LYR/uf6yAoy/KSrepD003NMBO1TE9gtfFhQx3oD1tnyWRPQIw5NARuzeOzgq
-PdKH+yP2H1xvUsfMem6l9k5l4wWDnlr7Lip70BLev3w6efRHaXrR7nWNoDYBF0Q/
-P4PMN3qMyn/7T1sGNVhecrUNfznfTqKD00SBZgoCDk9W1jpuE0fvd1il4UgIvbGA
-A4FEWzxFdYGKDb8ozdFLxJybpQIDAQABo1MwUTAdBgNVHQ4EFgQU+dBwzVYPNDGG
-EqFCgigX0fWEvxMwHwYDVR0jBBgwFoAU+dBwzVYPNDGGEqFCgigX0fWEvxMwDwYD
-VR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEArEPZtdYimITL3w3+dPAo
-Dym2DfQCk+xh4O3O+SNQYvJItm/iLC52vLBJ7DuazCEeVOO6dBOjrlKA7E4guA6W
-8vw4vAUy0I07Ef75dHsnoyDoptLr5/475HKnKLZjTgA030z30Cmenorqpw/s0kWw
-KTbZ7jVUW6M0VRWA3gISpjKd4USM0ngIb3IvsdpbeijJrpa7lQnPapRGfYYI+/NB
-NoEEJryDQ9lObqJgUcNphUA5camzVY7MFGvjWDgne9TmR67mCoLQX7Vp99KR2j8I
-9WFdO3LCtl8561ZlSLyEHACCnupLu+vqQ+m+qDprwQNtIiwtyeyt49uhIFBdRwIx
-29zaM/etBOdRDTFtNefroSHeoGX1vkPEDWWFHNFzy62ROfSOJP274ze99jSj11dv
-r+BqOCrCEBjbAl/73YmqhHua6zs6t+q2YOjp88x1vdWYfxiBWoyAwaDddHCumZcM
-tPB9NkQdN+HbXT4xPS5H6jF008hQDS8IuN5wssmfDIaR
------END CERTIFICATE-----
-"""
+# The key pair of the backups is one 1Password item in the same vault, "CI secrets backup key": the field
+# `certificate` is the public half (`backup` reads it and the CI job encrypts for it), the field `private key`
+# opens a backup (only `restore` reads it). Both halves sit in one item, so they change together and a backup can
+# always be opened; renewing the pair needs no change here. The item is fixed here, like the vault: a pull request
+# cannot make a backup readable by someone else.
+BACKUP_ITEM = "entred7yivvahpp3bw4smbsqga"
+BACKUP_KEY = f"op://{VAULT_ID}/{BACKUP_ITEM}/private key"
+BACKUP_CERTIFICATE = f"op://{VAULT_ID}/{BACKUP_ITEM}/certificate"
 NEVER_IN_CI = "ci:never"  # tag of an item that a folder uses but whose values must not be copied to CI
 BACKUP_DIR = Path(".dev") / "secret-backups"  # .dev/ is git-ignored
 BACKUP_BRANCH = "secrets-backup/"
@@ -194,10 +171,10 @@ def _foreign_items(root, folder, selected, runner):
     # the tag filter of `op` also matches nested tags (component:<folder>/...): keep exact matches only
     own = {item.get("id") for item in items if isinstance(item, dict) and tag in (item.get("tags") or [])}
     never = {item.get("id") for item in items if isinstance(item, dict) and NEVER_IN_CI in (item.get("tags") or [])}
-    own.discard(BACKUP_KEY.split("/")[3])
+    own.discard(BACKUP_ITEM)
     for name, ref in selected.items():
         item = ref.split("/")[3]
-        if item == BACKUP_KEY.split("/")[3]:
+        if item == BACKUP_ITEM:
             return f"{name}: the backup key is never a source"
         if item in own and item in never:
             return f"{name}: the item {item} is tagged {NEVER_IN_CI} (it renews credentials, it is not for CI)"
@@ -334,8 +311,8 @@ jobs:
 
 
 def backup(root, folder, runner=_run, out=print, wait=time.sleep, now=None):
-    """Saves the current secrets of `ci-<folder>` to .dev/secret-backups/, encrypted for BACKUP_CERTIFICATE.
-    Returns 0 when the file was saved; the temporary branch is deleted either way."""
+    """Saves the current secrets of `ci-<folder>` to .dev/secret-backups/, encrypted for the certificate in
+    1Password (BACKUP_CERTIFICATE). Returns 0 when the file was saved; the temporary branch is deleted either way."""
     environment = f"ci-{folder}"
     repo = _repository(root, folder, environment, runner, out)
     if not repo:
@@ -346,12 +323,21 @@ def backup(root, folder, runner=_run, out=print, wait=time.sleep, now=None):
         out(f"{folder}: cannot list the secrets of {environment}")
         return 1
 
+    got = runner(["op", "read", "--no-newline", BACKUP_CERTIFICATE], root)
+    certificate = got.stdout.decode(errors="replace").strip() if got.returncode == 0 else ""
+    # exactly one certificate and nothing else: never let a private key travel into a workflow file
+    if (len(re.findall(r"-----BEGIN CERTIFICATE-----", certificate)) != 1 or "PRIVATE KEY" in certificate
+            or not re.fullmatch(r"-----BEGIN CERTIFICATE-----[A-Za-z0-9+/=\s]+-----END CERTIFICATE-----", certificate)):
+        out(f"{folder}: cannot read the backup certificate from 1Password ({BACKUP_CERTIFICATE}): "
+            f"{_first_line(got.stderr) if got.returncode else 'the field does not hold one certificate'}")
+        return 1
+
     stamp = (now or datetime.now(timezone.utc)).strftime("%Y%m%dT%H%M%SZ")
     branch = f"{BACKUP_BRANCH}{folder}-{stamp}"
     workflow = WORKFLOW.format(
         branch=branch, environment=environment, names=" ".join(names),
         secrets="\n".join(f"          BACKUP_SECRET_{name}: ${{{{ secrets.{name} }}}}" for name in names),
-        certificate="\n".join("            " + line for line in BACKUP_CERTIFICATE.strip().splitlines()))
+        certificate="\n".join("            " + line.strip() for line in certificate.splitlines()))
     base = runner(["gh", "api", f"repos/{repo}", "--jq", ".default_branch"], root)
     head = runner(["gh", "api", f"repos/{repo}/git/ref/heads/{base.stdout.decode().strip()}", "--jq", ".object.sha"],
                   root)

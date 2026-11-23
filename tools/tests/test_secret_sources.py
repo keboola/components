@@ -273,12 +273,18 @@ def test_the_backup_job_keeps_only_listed_secrets_and_fails_when_one_is_missing(
 class BackupRunner:
     """Stands in for `gh` during a backup; the 'run' produces a file as the real job would."""
 
-    def __init__(self, conclusion="success", payload=b"encrypted bytes"):
+    CERTIFICATE = b"-----BEGIN CERTIFICATE-----\nMIIBsynthetic0000\nAAAA\n-----END CERTIFICATE-----\n"
+
+    def __init__(self, conclusion="success", payload=b"encrypted bytes", certificate=None):
         self.conclusion, self.payload, self.calls = conclusion, payload, []
+        self.certificate = answer(stdout=self.CERTIFICATE) if certificate is None else certificate
 
     def __call__(self, cmd, cwd, stdin=None):
         self.calls.append(cmd)
         text = " ".join(cmd)
+        if cmd[:2] == ["op", "read"]:
+            assert cmd[-1] == ss.BACKUP_CERTIFICATE  # a backup never reads the private key
+            return self.certificate
         if cmd[:3] == ["gh", "repo", "view"]:
             return answer(stdout=json.dumps({"nameWithOwner": "acme/widgets"}).encode())
         if "/environments/ci-ex-thing/secrets" in text:
@@ -419,7 +425,7 @@ def opened(runner):
 
 
 def test_an_item_that_is_not_the_folders_is_never_opened():
-    backup_key = ss.BACKUP_KEY.split("/")[3]
+    backup_key = ss.BACKUP_ITEM
     cases = {
         "another folder's item": [{"id": "item5678", "title": "other", "tags": ["component:ex-other"]}],
         "a nested tag is not this folder's tag": [{"id": "item5678", "title": "x", "tags": ["component:ex-thing/sub"]}],
@@ -561,3 +567,22 @@ def test_two_secrets_in_one_run_do_not_trip_over_the_tools_own_writes(tmp_path):
                           out=lines.append)
     assert code == 0 and [cmd[-1] for cmd, _ in runner.writes()] == ["DB_PASSWORD", "API_TOKEN"]
     assert set(json.loads(path.read_text())["written"]) == {"DB_PASSWORD", "API_TOKEN"}
+
+
+def test_backup_without_a_usable_certificate_creates_no_branch(tmp_path):
+    key_instead = b"-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n"
+    both = BackupRunner.CERTIFICATE + key_instead
+    for certificate in (answer(1, stderr=b"[ERROR] not signed in"), answer(stdout=b""), answer(stdout=key_instead),
+                        answer(stdout=both), answer(stdout=BackupRunner.CERTIFICATE * 2)):
+        runner = BackupRunner(certificate=certificate)
+        code, output = do_backup(tmp_path, runner)
+        assert code == 1 and "cannot read the backup certificate" in output
+        assert not any("git/refs" in " ".join(cmd) or "PUT" in cmd for cmd in runner.calls)
+        assert "AAAA" not in output
+
+
+def test_the_certificate_in_the_workflow_is_the_one_from_1password(tmp_path):
+    runner = BackupRunner()
+    assert do_backup(tmp_path, runner)[0] == 0
+    workflow = runner.workflow()
+    assert "MIIBsynthetic0000" in workflow and workflow.count("BEGIN CERTIFICATE") == 1

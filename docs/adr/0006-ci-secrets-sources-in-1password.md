@@ -46,8 +46,10 @@ Forces:
   items tagged for that folder and not tagged `ci:never`, and never the key that opens the backups: a pull
   request cannot point it at another secret. Agents use it and never run `op` (denied in `.claude/settings.json`).
 - Before `set` replaces anything, `tools/component secret-sources backup <folder>` saves the environment's current
-  secrets: a one-off job on a temporary branch encrypts them for a certificate fixed in the tool, and `restore`
-  writes them back with the key from the vault. GitHub never returns a value, so this is the only way back. The
+  secrets: a one-off job on a temporary branch encrypts them for a certificate, and `restore` writes them back
+  with its private key. Both halves are fields of one item in the vault (the item is fixed in the tool, the
+  certificate is not in the code): they change together, so a backup can always be opened, and renewing the pair
+  needs no code change. GitHub never returns a value, so this is the only way back. The
   job is handed the environment's secrets one by one, by name; it never gets the whole `secrets` context, which
   also holds the repository's and the organization's.
 - **What a backup promises:** it is the baseline of one move or one renewal: the values GitHub held before it
@@ -97,6 +99,9 @@ Details for daily use: [testing](../testing.md#where-ci-secrets-come-from-cisecr
   picked, or the right one in a form the tests cannot read (both happened on the first folder). The backup covers
   exactly those. Neither covers a password changed at its provider: the old one is gone there, and restoring its
   bytes in GitHub restores nothing.
+- **The backup certificate in the code:** a renewed key in the vault with the old certificate still in the code
+  would make backups that look fine and cannot be opened, found out only at a restore. And every renewal would
+  need a pull request.
 - **A permanent backup workflow:** it would live in the shared CI repository with a caller in each monorepo (three
   pull requests), and leave a standing "export the secrets" button. A temporary branch that the tool creates and
   deletes needs one kit change, works in both monorepos and adds no new ability: whoever can push a branch can

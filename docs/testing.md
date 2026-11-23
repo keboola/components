@@ -118,7 +118,8 @@ ci:
   folders: a leaked one is then renewed in one place. Keep it as a field of the folder's item.
 - **Back up before `set`:** `tools/component secret-sources backup <folder>` saves the current secrets of
   `ci-<folder>`: a one-off job on a temporary branch encrypts them, the file lands in `.dev/secret-backups/`
-  (git-ignored), and only the key in the vault opens it. `tools/component secret-sources restore <folder>
+  (git-ignored), and only the key in the vault opens it (the certificate it is encrypted for sits in the same item,
+  so `backup` needs 1Password unlocked too). `tools/component secret-sources restore <folder>
   [<SECRET>...]` writes them back. Delete the file when the new values are proven.
 - **`set` refuses without a backup that still holds the old value.** Next to each backup is a record of when
   every secret was last changed (names and times, no values). `set` goes ahead when nobody but this tool changed
