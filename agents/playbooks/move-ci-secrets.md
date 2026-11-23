@@ -59,7 +59,8 @@ time, also when the folder has an environment:
   (`kbagent --deny-writes config list --project <alias> --component-id <app id>`) and the names of their
   encrypted parameters (`#...`): each one is a credential of some external system. Read names only, never a
   value. A project that is not registered in kbagent needs the human (a login in the browser): ask, do not guess
-  another project from its name.
+  another project from its name. "No configurations found" means none only when `kbagent project list` shows that
+  project as connected; otherwise it says nothing.
 - The configuration model and schema of the component (`src/configuration.py`, `component_config/configSchema.json`):
   every `#...` parameter is a credential a test configuration can hold, and names the external system. Often the
   only evidence in the folder.
@@ -176,6 +177,8 @@ Cases to expect, none of them tried yet (when you meet one, add what worked to t
 | The system behind a secret is gone (host does not resolve, account closed) | the secret is dead: report it, do not map it |
 | A credential only in a test configuration of a Keboola test project (no GitHub secret at all) | the configuration is its only copy and nobody can read it back: issue a new credential at its system, store it in the folder's item, then put it into the configuration; write the project and configuration into `How to renew` |
 | The test environment was made by a person who left, or lives in an account that was deleted | nothing to recover: build a new one in a team-owned account, and name the team or group that owns it in `Whom to ask`, never one person |
+| The test environment is alive but belongs to another team (only our access or our credential is gone) | do not build a second one: ask its owner for access and a new credential, and write the owner and the access a person needs into the notes |
+| A way to log in that never had a test environment | name it in the report; it does not block the release by itself, the human decides whether to build one |
 | Tests already fail for another reason | "live verified" cannot be reached: state "uploaded, not verified" and name the blocker |
 | One account used by several folders | one shared item with a tag per folder; `set` for every folder in `Used by`; renew only with all of them in view |
 | A folder with several apps | still one item and one tag for the folder; the token gets access to each of its apps |
@@ -196,6 +199,9 @@ clear. A wrong guess here breaks other people's CI and cannot be undone from Git
   renewal makes its own backup. A backup made before a
   credential was renewed at its source holds a value that no longer works: delete it too.
 - The PR goes the normal way: draft, reviews, `scripts/ready-pr.sh`, merge after the approval.
+- Update the folder's row or note in the team's private CI secrets doc with what you found, also when nothing
+  was moved: what exists, what is gone, who owns it, what is still to do. Delete a note only when its folder has
+  a complete row.
 - Report: the state table, what was created (item, token with its rights), the credentials outside GitHub and
   where they are used, what is left (unused secrets, old credentials, copies outside GitHub).
 - **Improve this playbook in the same task** (a kit PR): a case that was not in the table, a step that was wrong
