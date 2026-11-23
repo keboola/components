@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Keboola\GoogleSheetsWriter\Configuration;
 
+use InvalidArgumentException;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 
@@ -39,9 +40,13 @@ class ConfigDefinition implements ConfigurationInterface
                     ->isRequired()
                     ->arrayPrototype('array')
                         ->children()
-                            ->integerNode('id')
+                            ->scalarNode('id')
                                 ->isRequired()
-                                ->min(0)
+                                ->validate()
+                                    ->always(function ($value): int {
+                                        return self::normalizeTableId($value);
+                                    })
+                                ->end()
                             ->end()
                             ->scalarNode('fileId')
                             ->end()
@@ -84,5 +89,27 @@ class ConfigDefinition implements ConfigurationInterface
         ;
 
         return $treeBuilder;
+    }
+
+    /**
+     * @param mixed $value
+     */
+    private static function normalizeTableId($value): int
+    {
+        if (is_int($value) && $value >= 0) {
+            return $value;
+        }
+
+        if (is_string($value) && preg_match('/^[0-9]+$/D', $value) === 1) {
+            $id = (int) $value;
+            if ((string) $id === (ltrim($value, '0') ?: '0')) {
+                return $id;
+            }
+        }
+
+        throw new InvalidArgumentException(sprintf(
+            'Expected a non-negative integer or a string of digits, but got %s.',
+            is_scalar($value) ? var_export($value, true) : gettype($value),
+        ));
     }
 }
