@@ -56,7 +56,7 @@ allowlist: a finding that is not a secret is a scanner bug, fixed in a kit PR. T
 
 | Profile | Detected by | verify |
 |---|---|---|
-| `python-uv` | `uv.lock` | `uv sync --frozen`, then `uv run --frozen`: `ruff check`, `ty check` (only if its own CI runs it), pytest or unittest; `format` runs ruff on the changed files only |
+| `python-uv` | `uv.lock` | in the component's image, as its old CI did, first match: the compose service `test` starts other services (a mock server, FTP; read by `docker compose config`) → `docker compose run --rm test`, then `docker compose down`; the Dockerfile has a `test` stage → build it and run it without a command (its own `CMD`; the stage lints in a `RUN`); `scripts/build_n_test.sh` → `docker run` it in the built image; else `ruff check`, `ty check` (only if its own CI runs it), pytest or unittest (`-t .` when `tests/__init__.py` exists) in the image through `uv run --no-sync`. Without a Dockerfile: the same steps with `uv run --frozen` on the runner. `format` runs ruff on the changed files only, on the runner |
 | `python-docker` | compose service `test` | `docker compose build` then `docker compose run --rm test` (its `build_n_test.sh`) |
 | `php-docker` | `composer.json` with a `ci` or `tests` script | `docker compose run --rm <app or dev> composer ci` |
 | `generic-extractor-template` | `release: template` | every JSON file parses |
@@ -79,6 +79,7 @@ ci:
 ```
 
 - `verify` exports `env` before it runs the tests, and copies each `secrets` source to the name the test reads.
+  In the image (`python-uv`), `docker run -e <name>` passes each of these names into the container.
   A value already set (the `ci-<folder>` environment in CI, your shell locally) wins.
 - Secret values stay in the GitHub environment `ci-<folder>`; never put one in `component.yml`
   ([where they come from](#where-ci-secrets-come-from-cisecret_sources)). A folder with only

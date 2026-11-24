@@ -161,6 +161,66 @@ def ci_runs(path, pattern):
     return any(re.search(pattern, f.read_text(errors="ignore")) for f in files if f.is_file())
 
 
+def uv_steps(path, pyproject):
+    """Lint and test commands of a uv folder without scripts/build_n_test.sh, as its own CI ran them."""
+    steps = []
+    if "ruff" in pyproject or (path / "ruff.toml").exists() or (path / ".ruff.toml").exists():
+        steps.append("ruff check")  # formatting is `format`
+    if ci_runs(path, r"\bty check\b"):  # only as strict as the component's own CI (pre-commit may be advisory)
+        steps.append("ty check")
+    if "pytest" in pyproject:
+        steps.append("python -m pytest -q")
+    elif (path / "tests" / "__init__.py").exists():
+        # -t . imports tests/ as a package, so tests/__init__.py runs (it puts src/ on sys.path), as in the old CI
+        steps.append("python -m unittest discover -s tests -t .")
+    else:
+        steps.append("python -m unittest discover -s tests")
+    return steps
+
+
+def compose_test_needs_services(path):
+    """True if the compose service `test` starts other services (a mock server, FTP, a database) for its tests.
+    Docker Compose reads the file (it also turns `links` into `depends_on`). If it cannot, True: the compose run
+    then fails with Compose's own error, so verify never passes on a file nobody could read."""
+    if not compose_file(path):
+        return False
+    try:
+        res = sh(["docker", "compose", "config", "--format", "json", "--no-interpolate"], cwd=path, capture=True)
+    except OSError as e:  # no docker here: the compose run will say so
+        print(f"cannot read the compose file of {path.name}: {e}", file=sys.stderr)
+        return True
+    if res.returncode:
+        print(f"cannot read the compose file of {path.name}: {res.stderr.strip()}", file=sys.stderr)
+        return True
+    return bool((json.loads(res.stdout).get("services", {}).get("test") or {}).get("depends_on"))
+
+
+def verify_in_image(folder, path, steps):
+    """Lint and tests inside the component's image, as the old CI ran them: the Python and system libraries that
+    ship. In this order:
+    - the compose service `test` needs other services: `docker compose run --rm test` (compose starts them);
+    - the Dockerfile has a `test` stage: build it and `docker run` it without a command, so its own CMD runs
+      (every such stage lints in a RUN or its CMD, and the final stage often has no dev dependencies);
+    - scripts/build_n_test.sh: build the image and run the script in it (fed on stdin: the image may not hold it);
+    - else `steps` in the image, through `uv run --no-sync`.
+    Passes the names of the folder's `ci:` settings into the container."""
+    ci = read_ci_settings(folder)
+    env = "".join(f" -e {name}" for name in sorted({*ci["env"], *ci["secrets"]}))
+    if compose_test_needs_services(path):
+        # stop the services afterwards (a held port breaks the next folder), keep the test result
+        return (f"docker compose build --quiet && docker compose run --rm{env} test; rc=$?; "
+                "docker compose down --volumes --remove-orphans >/dev/null 2>&1; exit $rc")
+    # a Dockerfile is not YAML and Docker has no command that lists its stages: match the FROM line
+    if re.search(r"^FROM\s.+\sAS\s+test\s*$", (path / "Dockerfile").read_text(errors="ignore"), re.M | re.I):
+        return f'img=$(docker build -q --target test .) && docker run --rm{env} "$img"'
+    if (path / "scripts" / "build_n_test.sh").exists():
+        run = f'docker run --rm -i{env} "$img" sh -s < scripts/build_n_test.sh'
+    else:
+        # uv run --no-sync: the image's own environment, whether uv put it in /usr/local or in /code/.venv
+        run = f'docker run --rm{env} "$img" sh -c {shlex.quote(" && ".join(f"uv run --frozen --no-sync {s}" for s in steps))}'
+    return f"img=$(docker build -q .) && {run}"
+
+
 def detect(folder):
     """Return (profile, {verb: command}) for a folder. Commands run with the folder as working directory."""
     path = COMPONENTS / folder
@@ -175,16 +235,11 @@ def detect(folder):
         cmds["verify"] = "python3 -c \"import json,pathlib,sys; [json.loads(p.read_text()) for p in pathlib.Path('.').rglob('*.json')]\""
     elif has("uv.lock"):
         profile = "python-uv"
-        steps = ["uv sync --frozen --quiet"]
-        if "[tool.ruff" in pyproject or has("ruff.toml") or has(".ruff.toml") or "ruff" in pyproject:
-            steps.append("uv run --frozen ruff check")  # what the components' own CI ran; formatting is `format`
-        if ci_runs(path, r"\bty check\b"):  # only as strict as the component's own CI (pre-commit may be advisory)
-            steps.append("uv run --frozen ty check")
-        if "pytest" in pyproject:
-            steps.append("uv run --frozen python -m pytest -q")
+        steps = uv_steps(path, pyproject)
+        if has("Dockerfile"):
+            cmds["verify"] = verify_in_image(folder, path, steps)
         else:
-            steps.append("uv run --frozen python -m unittest discover -s tests")
-        cmds["verify"] = " && ".join(steps)
+            cmds["verify"] = " && ".join(["uv sync --frozen --quiet"] + [f"uv run --frozen {s}" for s in steps])
         if "ruff" in pyproject or has("ruff.toml") or has(".ruff.toml"):
             # {files} = the Python files this branch changed in the folder; never reformat a whole legacy component
             cmds["format"] = "uv run --frozen ruff format {files} && uv run --frozen ruff check --fix --exit-zero {files}"
