@@ -10,10 +10,3 @@ apps:
   - id: keboola.ex-http
     vendor: keboola
     publish: true
-
-# Test settings that `tools/component verify` passes to the tests.
-# secrets: the name a test reads -> the secret's name in the ci-<folder> environment. Only the secrets named
-# here or under secret_sources reach the tests. Never put a secret value here.
-ci:
-  secrets:
-    KBC_STORAGE_TOKEN: KBC_STORAGE_TOKEN

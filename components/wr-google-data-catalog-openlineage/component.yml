@@ -17,9 +17,3 @@ apps:
 ci:
   env:
     KBC_URL: "https://connection.keboola.com"
-  secrets:
-    ACCESS_TOKEN: ACCESS_TOKEN
-    CLIENT_ID: CLIENT_ID
-    CLIENT_SECRET: CLIENT_SECRET
-    KBC_TOKEN: KBC_TOKEN
-    REFRESH_TOKEN: REFRESH_TOKEN
