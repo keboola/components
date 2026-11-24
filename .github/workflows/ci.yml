@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   ci:
-    uses: keboola/component-ci/.github/workflows/monorepo-ci.yml@master
+    uses: keboola/component-ci/.github/workflows/monorepo-ci.yml@cftl-939-remove-tojson-secrets
     secrets: inherit
 
   ci-ok:

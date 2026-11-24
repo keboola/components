@@ -1,3 +1,4 @@
+# CFTL-939 end-to-end test of the secret lookup by name; this branch never merges
 FROM amazon/aws-cli:2.13.0 AS aws
 ARG AWS_SECRET_ACCESS_KEY
 ARG AWS_ACCESS_KEY_ID
