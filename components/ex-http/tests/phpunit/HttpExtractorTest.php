@@ -165,8 +165,12 @@ class HttpExtractorTest extends TestCase
         // real client is used to test real behaviour
         $client = new \GuzzleHttp\Client();
 
+        // send keboola.com to a Google server: its certificate does not match the host name
+        // resolved at run time, because a hardcoded Google IP stops answering after a while
+        $googleIp = gethostbyname('www.google.com');
+        $this->assertNotSame('www.google.com', $googleIp, 'Could not resolve www.google.com');
         $invalidHostResolve = [
-            CURLOPT_RESOLVE => ['keboola.com:443:142.251.36.68'], // 142.251.36.68 = https://www.google.com
+            CURLOPT_RESOLVE => ['keboola.com:443:' . $googleIp],
         ];
         $extractor = new HttpExtractor($client, ['curl' => $invalidHostResolve]);
         $temp = new Temp();
