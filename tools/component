@@ -18,6 +18,12 @@ each component's *own* checks the way its old CI did, inside its own container, 
     tools/component upgrade <folder> [--python X.Y] [--dry-run]
                                                    move a Python component to uv and ruff (docs/component-standards.md)
     tools/component secrets <folder>... | --changed     fail on a secret in the lines the branch adds
+    tools/component secret-sources set <folder> [<SECRET>...] [--from REF]
+                                                   copy CI secrets from 1Password into the environment ci-<folder>
+                                                   (runs only with the tool as it is on main)
+    tools/component secret-sources check <folder> [--vault]   does every secret of ci-<folder> have a source?
+    tools/component secret-sources backup <folder>      save the environment's current secrets, encrypted, to .dev/
+    tools/component secret-sources restore <folder> [<SECRET>...] [--file F]   put them back from that backup
 
 Command resolution: `commands:` in the folder's component.yml wins (set it when detection is wrong), otherwise
 the profile is detected from the files in the folder. Exit code is non-zero if any folder fails.
@@ -86,16 +92,17 @@ def _yml_scalar(value):
     return value.split(" #", 1)[0].strip()
 
 
-def read_ci_settings(folder):
+def read_ci_settings(folder, text=None):
     """The `ci:` block of component.yml: the settings the tests read, the way the old repo's CI set them.
     `env` holds public values (hosts, users, database names, URLs); `secrets` maps the name a test reads to the
-    name of the secret in the folder's `ci-<folder>` environment. Secret values never go in this file."""
+    name of the secret in the folder's `ci-<folder>` environment; `secret_sources` maps the name of a secret in
+    that environment to the 1Password reference of its value. Secret values never go in this file."""
     path = COMPONENTS / folder / "component.yml"
-    ci = {"env": {}, "secrets": {}}
-    if not path.exists():
+    ci = {"env": {}, "secrets": {}, "secret_sources": {}}
+    if text is None and not path.exists():
         return ci
     in_ci, sub = False, None
-    for raw in path.read_text().splitlines():
+    for raw in (path.read_text() if text is None else text).splitlines():
         if not raw.strip() or raw.lstrip().startswith("#"):
             continue
         if not raw.startswith(" "):
@@ -1036,6 +1043,21 @@ def main():
     p.add_argument("folders", nargs="*")
     p.add_argument("--changed", action="store_true")
     p.add_argument("--base", default="origin/main")
+    p = sub.add_parser("secret-sources", help="copy CI secrets from 1Password into the folder's GitHub environment; back them up before")
+    p.add_argument("action", choices=["set", "check", "backup", "restore"])
+    p.add_argument("folder")
+    p.add_argument("names", nargs="*", help="secret names (default: every secret with a source, or in the backup)")
+    p.add_argument("--file", help="restore: the backup file (default: the folder's newest in .dev/secret-backups/)")
+    p.add_argument("--vault", action="store_true",
+                   help="check: also that every source is an item of this folder in 1Password (needs op)")
+    p.add_argument("--from", dest="source_ref", metavar="REF",
+                   help="set, check: read the folder's component.yml from this git ref (the folder's branch), so "
+                        "the tool itself can run from a clean checkout of main")
+    p.add_argument("--changed-tool", action="store_true",
+                   help="run although this tool differs from main: only to test a change of the tool itself "
+                        "(a human's decision)")
+    p.add_argument("--no-backup", action="store_true",
+                   help="set: replace a secret although no backup holds its current value (a human's decision)")
     p = sub.add_parser("audit")
     p.add_argument("folders", nargs="*")
     p.add_argument("--all", action="store_true")
@@ -1092,6 +1114,38 @@ def main():
         import diff_secrets
 
         return diff_secrets.run(ROOT, args.base, [] if args.changed else resolve(args))
+    if args.cmd == "secret-sources":
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import secret_sources
+
+        folder = args.folder.strip("/").removeprefix("components/")
+        if folder not in all_folders() or not (COMPONENTS / folder / "component.yml").exists():
+            parser.error(f"secret-sources: no component.yml in components/{folder}")
+        # The checks that keep a pull request from pointing `set` at another secret live in this tool. A branch
+        # can change the tool too, so everything that touches a value runs only with the tool as it is on main.
+        if args.action != "check" and not args.changed_tool:
+            changed = secret_sources.differs_from_main(Path(__file__).resolve().parent)
+            if changed:
+                print(f"{folder}: {changed}; nothing read, nothing written. Run it from a clean checkout of main "
+                      f"(`--from <branch>` reads the folder's component.yml from its branch).")
+                return 1
+        if args.action == "backup":
+            return secret_sources.backup(ROOT, folder)
+        if args.action == "restore":
+            return secret_sources.restore(ROOT, folder, args.names, args.file)
+        text = None
+        if args.source_ref:
+            shown = subprocess.run(["git", "-C", str(ROOT), "show",
+                                    f"{args.source_ref}:components/{folder}/component.yml"],
+                                   capture_output=True, text=True)
+            if shown.returncode != 0:
+                print(f"{folder}: no component.yml of this folder at {args.source_ref}")
+                return 1
+            text = shown.stdout
+        sources = read_ci_settings(folder, text)["secret_sources"]
+        if args.action == "check":
+            return secret_sources.check(ROOT, folder, sources, vault=args.vault)
+        return secret_sources.set_secrets(ROOT, folder, sources, args.names, need_backup=not args.no_backup)
     if not (args.folders or args.changed):
         parser.error(f"{args.cmd}: give folder names or --changed")
     return run_verb(args.cmd, resolve(args), args.base)

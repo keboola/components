@@ -78,6 +78,41 @@ The option is off by default, because an output table that an earlier run create
 columns. A row that turns the option on must write to a NEW output table. Table mode and the BCP
 path are not affected by this option.
 
+### CDC mode
+
+With `cdcMode` enabled, the first run exports the whole table and stores a `lastFetchedTime`
+watermark. Every later run reads only the net changes between that watermark and the current
+maximum LSN, and adds a `KBC__DELETED` column.
+
+The change window is read from `cdc.lsn_time_mapping`, so it can be unavailable — for example when
+the CDC capture job is not running, when the capture instance is missing or unreadable, or when the
+stored watermark is older than the CDC retention window. The extractor checks both LSN bounds before
+it queries the change table and then fails with an explicit message:
+
+```
+The CDC LSN range is not available for capture instance <schema>_<table>. ...
+```
+
+Set `cdcModeFullLoadFallback` to `true` to export the full table instead of failing in that case.
+With incremental loading on (the usual setting for CDC mode) the fallback is refused and the run
+fails with an explicit error: a full load merged into the output table by primary key cannot remove
+rows deleted at the source while the window was unreadable, so the run would move the watermark past
+those deletions. The only safe recovery is to load the table from scratch: delete the output table,
+reset the row state and run again. Do not switch the row to non-incremental loading to get past the
+error: in CDC mode a non-incremental run replaces the output table with that run's net changes only.
+
+A watermark older than the retention window is reported even when CDC cleanup has already removed
+the mapping rows around it: the extractor also maps the watermark backwards, and when no mapping row
+at or before it exists any more, the window is treated as unavailable instead of silently resuming
+at the first retained change.
+
+When `cdc.lsn_time_mapping` holds no LSN at all, no new watermark can be resolved. The extractor then
+keeps the previous `lastFetchedTime` and logs a warning, so the next run continues with CDC from the
+last point where it worked instead of starting over as a first run.
+
+> The capture instance name is derived as `<schema>_<table>`, which is the SQL Server default. A
+> capture instance created with a custom `@capture_instance` name is not supported.
+
 ### Table and column descriptions
 
 On every run the extractor reads the `MS_Description` extended property of the source table and of its

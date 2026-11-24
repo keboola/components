@@ -35,12 +35,12 @@ Live state: the Developer Portal ([how to read it](docs/developer-portal.md)). I
 
 ## 2. Direction and architecture
 
-Current direction: finish the move into this repo ([migration](docs/migration.md)) and cut over from the old repos;
-the root CI runs, publishing stays off until the cutover ([release](docs/release.md)).
+Current direction: finish the move into this repo ([migration](docs/migration.md)). Since 2026-11-12 the root CI
+publishes from `main` and the old repos are archived ([release](docs/release.md)).
 Parts and boundaries: [architecture](docs/architecture.md).
 Decisions: [ADRs](docs/adr/README.md); only Accepted ones bind.
 
-Until a component's CI moves here, its old repo still deploys it: a change merged here does not reach the platform.
+A raised `version` merged here reaches the platform for every customer; nothing else deploys these components.
 
 ## 3. Working in the team
 
@@ -71,12 +71,16 @@ tools/component verify <folder>     # the component's own lint + tests, in its o
 tools/component format --changed    # autofix where the stack has one (ruff on uv components)
 tools/component audit <folder>      # score against the target standard
 tools/component cassettes <folder>  # check VCR recordings for secrets and personal data (the gate runs it)
+tools/component secret-sources check|backup|set|restore <folder>   # CI secrets: sources in 1Password
 tools/component test-tag            # image tag to test this branch in the platform (runtime.tag)
 scripts/ship-gate.sh <worktree> '<verify command>'   # gate before a PR
 ```
 
 Docker is required (most components test in their container). Secrets only in `.env` or `data/config.json` of a
 component, never committed. What to run after which change: [testing](docs/testing.md).
+Root CI (`ci`, `test-image`, `publish`): the steps live once in `keboola/component-ci` (`monorepo-*.yml`) for this
+repo and the private one. Change them there; a tool they need lands here first
+([release](docs/release.md#where-the-workflows-live)).
 
 ## 5. Repository map
 
@@ -105,4 +109,5 @@ Find a component by its app ID: `grep -l "<app-id>" components/*/component.yml`;
 - **Upgrade a component** (uv, ruff, Python 3.14, tests): `tools/component upgrade <folder>` (`--dry-run` first);
   one PR per component, audit score must rise.
 - **Tests with recorded HTTP:** `agents/playbooks/vcr-tests.md`.
+- **CI secrets of a folder into 1Password, or renewing one:** `agents/playbooks/move-ci-secrets.md`.
 - **Wrong verify command detected:** set `commands.verify` in that folder's `component.yml`.

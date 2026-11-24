@@ -8,3 +8,5 @@ __pycache__/
 .claude/agents/private-*
 .agents/skills/private-*
 .codex/agents/private-*
+# local Keboola data folder of a component (real configs with credentials); the example lives in component_config/sample-config
+components/*/data/

@@ -1,9 +1,9 @@
 # Release model
 
 Status: `component.yml`, PR-only `main`, the merge queue and the release environments are active.
-Active: the root CI (`ci` workflow, check `ci-ok`). Built but off:
-the publish job (`publish`), until the repository variable `PUBLISH_ENABLED` is `true`. Test images (`test-image`) run
-on every branch push. Until a component's CI moves here, its old repo still deploys it.
+Active: the root CI (`ci` workflow, check `ci-ok`), test images (`test-image`) on every branch push, and the publish
+job (`publish`): the repository variable `PUBLISH_ENABLED` is `true` since 2026-11-12 in this repo and the private
+one. The old repos are archived.
 
 Same idea as the Airbyte connector monorepo: each component carries its own version in its folder, and a merge to
 `main` publishes only the components whose version changed. No git tags, no GitHub Releases. The Dev Portal shows
@@ -73,6 +73,12 @@ These files were generated during the migration; from now on they change only th
 - **Release:** a PR that raises `version` in `component.yml` and moves the `## Unreleased` lines under the new
   version. It needs the same one approval as every PR; no code-owner rule applies (removed by decision, 2026-10-12).
   Agents open a release PR only when a human asks for it.
+- **Before a release, tidy the folder's test credentials:** if the folder has a `ci-<folder>` environment and its
+  `component.yml` has no `ci.secret_sources` yet, or its tests need credentials kept only outside GitHub (a test
+  configuration in a Keboola test project), move them to 1Password first, in a PR of its own
+  (`agents/playbooks/move-ci-secrets.md`). Folders move at their release, never in bulk
+  ([why](adr/0006-ci-secrets-sources-in-1password.md)). The release rules warn when the move has not started (never fail: an urgent
+  release must not wait; whether it is complete: `tools/component secret-sources check <folder>`); they learn the repository's environments from `CI_ENVIRONMENTS`, which the root CI passes.
 - **Test images (`test-image` workflow):** every push to a branch other than `main` builds the folders whose code
   changed and pushes `<last branch segment>-<run number>` (never semver, never `latest`) to each app's ECR repo,
   as component-ci did in the old repos. When the folder's `ci-<folder>` environment has `KBC_TEST_PROJECT_CONFIGS` and `KBC_STORAGE_TOKEN`, those
@@ -119,6 +125,11 @@ Test images use repository-level credentials that work on every branch, as the o
 `KBC_DEVELOPERPORTAL_USERNAME_<VENDOR>` and secret `KBC_DEVELOPERPORTAL_PASSWORD_<VENDOR>` (`KEBOOLA`, `KDS_TEAM`).
 The root CI never passes them to component tests.
 
+The values of the Developer Portal logins live in the 1Password vault `Component Factory CI`, in items tagged
+`ci:repo`; each item's notes list its places in GitHub and how to renew it. They are written to GitHub by hand:
+`tools/component secret-sources` handles the secrets of folders only. The driver bucket key and the kit deploy key
+have no item there yet.
+
 ## Tools
 
 `tools/release` holds the steps of the two workflows. It reads the live Developer Portal and never writes to it.
@@ -144,11 +155,28 @@ it calls the `tools/component` next to it, not one at that repo's root.
   pushes, sets the tag, checks it is live, syncs `component_config/`. Started by hand from `main` with a folder, it is
   a dry run: it logs in, checks the version and ECR, builds and lists the properties, but pushes and writes nothing.
 
+### Where the workflows live
+
+`.github/workflows/ci.yml`, `test-image.yml` and `publish.yml` only say when they run. Their steps are the reusable
+workflows `monorepo-ci.yml`, `monorepo-test-image.yml` and `monorepo-publish.yml` in
+[keboola/component-ci](https://github.com/keboola/component-ci) (next to the old repos' `component-pipeline.yml`,
+which is a separate thing); the steps they share are composite actions in its `actions/monorepo/`. The private
+monorepo calls the same files with `kit-path: public`, so a CI change is one PR there and reaches both repos on merge
+(callers use `@master`, decided 2026-11-12, no tag or SHA pin, as `public/` follows this repo's `main`).
+
+- `ci-ok` stays a job in the caller (`needs: ci`); a job of a called workflow reports as `ci / <job>`, so the
+  required check of the merge-queue ruleset keeps its name.
+- Test a change: point a branch's callers at your component-ci branch (`@<branch>`; the component-ci README says
+  how to point its actions there too), open it as a draft PR here, show `ci-ok` green and the test image built, then
+  close it. A publish dry run needs `main` (the release environments).
+- **Order, when a CI change needs a tool change:** first the PR here (the tool, still working with the workflows on
+  `master`), merged; then the PR in component-ci. Removing a tool is the other way round.
+
 ## Cutover from the old repos
 
-Before `PUBLISH_ENABLED` is set to `true`, the old repos must stop deploying, and every folder must hold what its old
-repo last released (code, and a `version` not lower than the live tag). How to get there is decided when the cutover
-date is set; a publish dry run of one folder checks the credentials and the build from `main` at any time.
+Done on 2026-11-12: `PUBLISH_ENABLED` is `true` and the old repos are archived. Before that, every folder was caught
+up to what its old repo last released (code, and a `version` not lower than the live tag). A publish dry run of one
+folder still checks the credentials and the build from `main` at any time.
 
 ## Guardrails
 
@@ -160,6 +188,7 @@ date is set; a publish dry run of one folder checks the credentials and the buil
 | Code changed without a CHANGELOG line | Check `ci-ok` (`tools/release ci-check`); make it required in the ruleset |
 | Version not semver, or not higher than the live Dev Portal tag of every app | `ci-ok` compares against the live tag of public apps; the publish job checks every app again with credentials |
 | A version is published twice | Publish job re-checks ECR and the live tag right before it pushes; one publish per app at a time. ECR tags are mutable, so this check is the only block |
+| A CI change reaches the release jobs | The workflows live in `keboola/component-ci`: one approval there (org ruleset), like here. Release credentials still come only from this repo's environments limited to `main` |
 | Release from a branch through CI | The publish job's credentials sit in environments limited to `main`. The test-image credentials work on every branch, as in the old repos. The workflows never set a tag from a branch; only a workflow changed on purpose could |
 | Manual Dev Portal tag change | Vendor credentials stay on developer machines on purpose. `kbagent dev-portal` writes need a human TTY confirmation |
 | Old repo deploys over the monorepo | The old repo is archived when its component's CI moves here |
