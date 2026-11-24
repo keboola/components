@@ -23,3 +23,5 @@ ci:
     SERVICE_PRINCIPAL_NAME: "ci-db-writer-synapse"
     SYNAPSE_PORT: "1433"
     SYNAPSE_SERVER_NAME: "synapse-writer-ci-server"
+  secrets:
+    STORAGE_API_TOKEN: STORAGE_API_TOKEN
