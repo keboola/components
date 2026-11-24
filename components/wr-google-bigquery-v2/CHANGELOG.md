@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Copy only (PRDCT-586, ADR-0007): short and long description now kept in this folder, with a Features table, and a README Features, Prerequisites and Sync overview. No code, schema or behaviour change.
+
 ## 3.5.12
 
 - Writes Storage table and column descriptions as BigQuery table and field descriptions after the load (per-table

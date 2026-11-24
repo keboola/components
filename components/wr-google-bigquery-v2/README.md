@@ -3,6 +3,39 @@
 
 # Google BigQuery writer
 
+Writes tables from Storage to a Google BigQuery dataset, with partitioning and clustering.
+
+## Features
+
+| Feature | Supported | Notes |
+|---|---|---|
+| Incremental fetch | — | Destination. |
+| Incremental load | Yes | Optional, per table. Incremental appends the rows to the BigQuery table (no update by primary key); otherwise the table is dropped and created again on every run. |
+| Deleted records | No | Rows deleted in Storage stay in an incrementally written BigQuery table. |
+| Custom data | Yes | Column names and BigQuery types per column; time or range partitioning and clustering per table. |
+| Authentication | — | Google service account JSON key. |
+| Network | — | No setup needed. |
+| Typed tables | Partly | BigQuery column types come from the configuration, not from Storage data types. |
+| Development branches | Partly | A run in a branch writes to the real BigQuery dataset. |
+
+## Prerequisites
+
+- **Account and plan:** A Google Cloud project with BigQuery enabled.
+- **Access:** A service account of that project and its JSON key.
+- **Permissions:** The service account needs the `BigQuery User` and `BigQuery Job User` roles.
+- **Network:** No network setup needed.
+- **Set up first:** In Google Cloud, IAM > Service accounts: create the service account, add the two roles and
+  create a JSON key. Paste the key into the configuration.
+
+## Sync overview
+
+- **Dataset:** created on the first run when it does not exist, in the configured `location`.
+- **Full write (default):** every run drops the BigQuery table and creates it again from the Storage table.
+- **Incremental write:** rows are appended to the existing table. The column definition must still match the
+  BigQuery table. Nothing is updated or deduplicated by primary key, and rows deleted in Storage stay in BigQuery.
+- **Partitioning and clustering:** set per table (`partitioning`, `clustering_columns`); they apply when the table
+  is created.
+
 ## Set up
 
 ```
