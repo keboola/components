@@ -8,6 +8,19 @@ This component uses the HubSpot API to extract data of the CRM and Marketing obj
 
 [TOC]
 
+## Features
+
+| Feature | Supported | Notes |
+|---|---|---|
+| Incremental fetch | Yes | From a date: exact, relative (`5 days ago`) or `last run`, through HubSpot's search API, which returns at most 10,000 results per search. |
+| Incremental load | Yes | The default. Tables with a primary key get their rows updated, tables without one get rows appended. Full load overwrites the table. |
+| Deleted records | Partly | Archived objects only, and only with full fetch. |
+| Custom data | Yes | Custom objects (Enterprise licence), all, base or your own list of properties, and associations between objects. |
+| Authentication | — | Private app token. |
+| Network | — | No setup needed. |
+| Typed tables | No | |
+| Development branches | Yes | The component only reads from HubSpot. |
+
 ## Prerequisites
 
 - Account and plan: A HubSpot account. Custom objects need an Enterprise licence.
@@ -36,6 +49,18 @@ This component uses the HubSpot API to extract data of the CRM and Marketing obj
 - Network: No network setup needed.
 - Set up first: Create a [private app](https://developers.hubspot.com/docs/api/migrate-an-api-key-integration-to-a-private-app)
   in your HubSpot account and enable the scopes above.
+
+## Sync overview
+
+- **First run and full fetch:** every run reads all records of the selected objects. Full fetch is the only mode
+  that can include archived objects (`archived`).
+- **Incremental fetch:** reads records changed since `date_from`: an exact date, a relative one such as
+  `5 days ago`, or `last run`, kept in the component's state. It uses HubSpot's search API, which returns at most
+  10,000 results per search.
+- **Loading into Storage:** incremental by default (`incremental_load`): tables with a primary key get their rows
+  updated, tables without one get rows appended. `full_load` overwrites the table.
+- **Deletes:** there is no delete marker. A record deleted in HubSpot leaves Storage only when a full fetch is
+  loaded with `full_load`; archived objects come only with full fetch.
 
 ## Supported Endpoints
 
