@@ -302,22 +302,22 @@ class PkTracker:
         (distinct,) = self._conn.execute("SELECT COUNT(DISTINCT value) FROM pk").fetchone()
         return distinct == row_count
 
-    def repeated_identical_keys(self) -> set[str] | None:
-        """The keys that occur more than once, if every repeat is an exact copy of the first row.
+    def repeated_keys(self) -> tuple[set[str], int]:
+        """The keys that occur more than once, and how many of them carry rows that differ.
 
-        The paged read occasionally returns the same record twice in one result set (CFTL-927).
-        Such copies carry no information, so they can be dropped while the key stays declared.
-        Returns None when one key carries different rows: then the key is genuinely not unique.
+        The paged read occasionally returns the same record more than once in one result set
+        (CFTL-927). The table keeps one row per key, so the table and its primary key stay stable.
         """
         self.flush()
         repeated: set[str] = set()
+        differing = 0
         for value, distinct_rows in self._conn.execute(
             "SELECT value, COUNT(DISTINCT row_hash) FROM pk GROUP BY value HAVING COUNT(*) > 1"
         ):
-            if distinct_rows != 1:
-                return None
             repeated.add(value)
-        return repeated
+            if distinct_rows > 1:
+                differing += 1
+        return repeated, differing
 
     def close(self) -> None:
         if not self._closed:
@@ -439,20 +439,23 @@ class _RowConsumer:
     def finish(self) -> FetchResult:
         # The verdict must be read BEFORE close(): closing deletes the PK store's file.
         pk_unique = self._pk is not None and self._pk.is_unique(self.row_count)
-        repeated = None
+        repeated: set[str] = set()
+        differing = 0
         if self._pk is not None and not pk_unique and not self._pk.has_null:
-            repeated = self._pk.repeated_identical_keys()
+            repeated, differing = self._pk.repeated_keys()
         self.close()
         duplicates_removed = 0
         if repeated:
-            duplicates_removed = self._drop_repeated_rows(repeated)
+            duplicates_removed = self._keep_last_row_per_key(repeated)
             pk_unique = True
             logger.warning(
-                "Table %s: the API returned %d exact copies of rows already fetched (%d primary key value(s)). "
-                "Removed the copies and kept the primary key. The API may have left out other rows in this run.",
+                "Table %s: the API returned %d primary key value(s) more than once (%d of them with different "
+                "content). Kept the last row for each key and kept the primary key; removed %d row(s). "
+                "The API may have left out other rows in this run.",
                 self._schema.table,
-                duplicates_removed,
                 len(repeated),
+                differing,
+                duplicates_removed,
             )
         return FetchResult(
             scratch_path=self._csv_path,
@@ -462,10 +465,14 @@ class _RowConsumer:
             duplicates_removed=duplicates_removed,
         )
 
-    def _drop_repeated_rows(self, repeated: set[str]) -> int:
-        """Rewrite the scratch CSV keeping only the first row of each repeated key; return how many went."""
+    def _keep_last_row_per_key(self, repeated: set[str]) -> int:
+        """Rewrite the scratch CSV keeping only the last row of each repeated key; return how many went."""
         pk_index = self._fieldnames.index(self._schema.pk_column)
-        seen: set[str] = set()
+        last_line: dict[str, int] = {}
+        with open(self._csv_path, encoding="utf-8", newline="") as src:
+            for line_no, cells in enumerate(csv.reader(src)):
+                if cells[pk_index] in repeated:
+                    last_line[cells[pk_index]] = line_no
         dropped = 0
         deduped_path = self._csv_path.with_suffix(".dedup.csv")
         with (
@@ -473,13 +480,11 @@ class _RowConsumer:
             open(deduped_path, "w", encoding="utf-8", newline="") as dst,
         ):
             writer = csv.writer(dst)
-            for cells in csv.reader(src):
+            for line_no, cells in enumerate(csv.reader(src)):
                 key = cells[pk_index]
-                if key in repeated:
-                    if key in seen:
-                        dropped += 1
-                        continue
-                    seen.add(key)
+                if key in repeated and last_line[key] != line_no:
+                    dropped += 1
+                    continue
                 writer.writerow(cells)
         deduped_path.replace(self._csv_path)
         return dropped
