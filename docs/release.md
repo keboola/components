@@ -73,6 +73,12 @@ These files were generated during the migration; from now on they change only th
 - **Release:** a PR that raises `version` in `component.yml` and moves the `## Unreleased` lines under the new
   version. It needs the same one approval as every PR; no code-owner rule applies (removed by decision, 2026-10-12).
   Agents open a release PR only when a human asks for it.
+- **Before a release, tidy the folder's test credentials:** if the folder has a `ci-<folder>` environment and its
+  `component.yml` has no `ci.secret_sources` yet, or its tests need credentials kept only outside GitHub (a test
+  configuration in a Keboola test project), move them to 1Password first, in a PR of its own
+  (`agents/playbooks/move-ci-secrets.md`). Folders move at their release, never in bulk
+  ([why](adr/0006-ci-secrets-sources-in-1password.md)). The release rules warn when the move has not started (never fail: an urgent
+  release must not wait; whether it is complete: `tools/component secret-sources check <folder>`); they learn the repository's environments from `CI_ENVIRONMENTS`, which the root CI passes.
 - **Test images (`test-image` workflow):** every push to a branch other than `main` builds the folders whose code
   changed and pushes `<last branch segment>-<run number>` (never semver, never `latest`) to each app's ECR repo,
   as component-ci did in the old repos. When the folder's `ci-<folder>` environment has `KBC_TEST_PROJECT_CONFIGS` and `KBC_STORAGE_TOKEN`, those
@@ -118,6 +124,11 @@ per app and pick `environment: release-<vendor>`, so a folder serving both vendo
 Test images use repository-level credentials that work on every branch, as the old repos did: variable
 `KBC_DEVELOPERPORTAL_USERNAME_<VENDOR>` and secret `KBC_DEVELOPERPORTAL_PASSWORD_<VENDOR>` (`KEBOOLA`, `KDS_TEAM`).
 The root CI never passes them to component tests.
+
+The values of the Developer Portal logins live in the 1Password vault `Component Factory CI`, in items tagged
+`ci:repo`; each item's notes list its places in GitHub and how to renew it. They are written to GitHub by hand:
+`tools/component secret-sources` handles the secrets of folders only. The driver bucket key and the kit deploy key
+have no item there yet.
 
 ## Tools
 

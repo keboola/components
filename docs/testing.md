@@ -79,9 +79,83 @@ ci:
 
 - `verify` exports `env` before it runs the tests, and copies each `secrets` source to the name the test reads.
   A value already set (the `ci-<folder>` environment in CI, your shell locally) wins.
-- Secret values stay in the GitHub environment `ci-<folder>`; never put one in `component.yml`. A folder with only
+- Secret values stay in the GitHub environment `ci-<folder>`; never put one in `component.yml`
+  ([where they come from](#where-ci-secrets-come-from-cisecret_sources)). A folder with only
   public settings needs no environment.
 - A change to `ci:` makes CI verify the folder again, although `component.yml` is otherwise metadata.
+
+### Where CI secrets come from (`ci.secret_sources`)
+
+The value of every CI secret lives in 1Password, in the vault `Component Factory CI` (ID
+`aunaey3g5isrfynnjn77khwpa4`); the GitHub environment `ci-<folder>` holds a copy for the tests. The folder's
+`component.yml` names the source of each secret:
+
+```yaml
+ci:
+  secret_sources:        # the secret's name in ci-<folder> -> the 1Password reference of its value
+    SNOWFLAKE_DB_PASSWORD: op://aunaey3g5isrfynnjn77khwpa4/<item id>/password   # test login
+```
+
+- **Reference by ID:** `op://<vault id>/<item id>/<field>` (in 1Password: the field's menu, "Copy Secret
+  Reference", then replace the names of the vault and the item with their IDs). Titles change, IDs do not. Add a
+  short comment that says what it is, without internal names. Two folders may point at the same field, each under
+  its own secret name.
+- **Tag `component:<folder>`** on every item the folder uses, also on an item no secret points at (an admin login
+  that only renews other credentials). Such a renewal-only item gets the tag `ci:never` too, and lives apart from
+  the folder's CI item: `set` copies no field of it. `op item list --vault aunaey3g5isrfynnjn77khwpa4 --tags component:<folder>` lists
+  all of a folder's items. A folder is the key, not an app ID: secrets belong to `ci-<folder>`.
+- **Item notes** start with `Used by:` (the folders; it must be obvious when an item is shared), then `How to renew`,
+  `Whom to ask` (a team or a group, never one person), `Account / project`.
+- **Credentials outside GitHub belong there too:** what a test configuration in a Keboola test project holds, or
+  what a developer needs in a local `.env` to test by hand. No `secret_sources` line points at them (no GitHub
+  secret exists); the folder's tag finds them. A folder without `ci-<folder>` can still have such an item.
+- **Renew a secret:** change the value in 1Password, then `tools/component secret-sources set <folder> [<SECRET>...]`.
+  It copies the value from 1Password into `ci-<folder>` of the repository it runs in, and prints only names. It
+  writes nothing when the read fails or the value is empty. It refuses a reference into any other vault, an item
+  without the tag `component:<folder>` (another folder's credentials; it lists the folder's items by tag and
+  never opens any other), an item tagged `ci:never` and a name that is not upper case (the form
+  GitHub stores). Needs
+  `op` and `gh` signed in by a human.
+- **A Keboola Storage token belongs to one folder:** named `CI <folder>`, with the least rights its test needs
+  (the folder's components, the buckets it reads or writes; no bucket management). Never share a token between
+  folders: a leaked one is then renewed in one place. Keep it as a field of the folder's item.
+- **`backup`, `set` and `restore` run only with the tool as it is on `main`.** They compare
+  `tools/secret_sources.py` and `tools/component` with `main` (fetched just now) and stop on any difference: the
+  checks above live in those files, and a branch that adds a folder's sources could change them too. From a clean
+  checkout of `main`, `--from <branch>` reads the folder's `component.yml` from its branch.
+- **Back up before `set`:** `tools/component secret-sources backup <folder>` saves the current secrets of
+  `ci-<folder>`: a one-off job on a temporary branch encrypts them, the file lands in `.dev/secret-backups/`
+  (git-ignored), and only the key in the vault opens it (the certificate it is encrypted for sits in the same item,
+  so `backup` needs 1Password unlocked too). `tools/component secret-sources restore <folder>
+  [<SECRET>...]` writes them back. Delete the file when the new values are proven.
+- **`set` refuses without a backup that still holds the old value.** Next to each backup is a record of when
+  every secret was last changed (names and times, no values). `set` goes ahead when nobody but this tool changed
+  the secret since: so a second try after a mistake works, and a secret a colleague changed in the meantime is
+  never lost. A secret that is not in GitHub yet needs no backup. `--no-backup` skips the check: a human's
+  decision, never an agent's.
+- **Prove a value before `set`:** `set` replaces the value in GitHub, and GitHub never gives the old one back. Check
+  first that it is the credential the tests really use (for a token: run one job of the test configuration with
+  it), and set one secret at a time.
+- **Agents never read a value.** They run `tools/component secret-sources`, never `op` itself (denied in
+  `.claude/settings.json`). This is a guardrail, not a guarantee: the human who unlocks 1Password stays responsible.
+- **Is the move complete?** `tools/component secret-sources check <folder>` compares the secrets of `ci-<folder>`
+  with the sources and names what is missing (`--vault` also checks the items in 1Password). The release warning
+  only tells started from not started.
+- **One person renews a folder at a time.** `set` stops when a secret changed in GitHub while it ran, but GitHub
+  cannot write "only if unchanged", so two people at once can still lose a value.
+- An OAuth refresh token is stored like any other value; its item notes say when it expires and how to authorize
+  again.
+- A backup is the baseline of one move or renewal: `restore` brings back what GitHub held before it began, not a
+  value written in between, and only helps while the provider still accepts that value.
+- A folder without `secret_sources` is not migrated yet. It moves when it is released, not before: do it as part
+  of preparing the release ([release](release.md)). When you add sources, add one for every secret of
+  `ci-<folder>`. A secret counts as verified only after a test that really logs in with it passed; a replayed
+  recording proves nothing about the credential.
+- **Delete the old credentials** (items in other vaults, tokens and keys the folder no longer uses) when every
+  secret has a source, the checks pass and a full CI run of the component passed with the values from 1Password.
+  Keep one that another folder still uses.
+- Moving a folder's secrets step by step: `agents/playbooks/move-ci-secrets.md`.
+- Decision and rejected alternatives: [ADR-0006](adr/0006-ci-secrets-sources-in-1password.md).
 
 ## Writing tests
 
