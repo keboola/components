@@ -176,8 +176,10 @@ class Component(ComponentBase):
         if self.params.auth_type == AuthType.service_principal:
             host = self.params.unity_catalog_url
             extra = {}
-            if urlsplit(host).port:
-                extra["credentials_strategy"] = self._oauth_m2m_on_host(host)
+            # The SDK adds https:// to a host without a scheme; without it urlsplit finds no port.
+            with_scheme = host if not host or "://" in host else f"https://{host}"
+            if with_scheme and urlsplit(with_scheme).port:
+                extra["credentials_strategy"] = self._oauth_m2m_on_host(with_scheme)
             return WorkspaceClient(
                 host=host,
                 client_id=self.params.unity_catalog_client_id,

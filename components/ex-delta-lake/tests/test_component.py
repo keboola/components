@@ -145,6 +145,24 @@ class TestComponent(unittest.TestCase):
         self.assertEqual(cc.call_args.kwargs["token_url"], "https://workspace.example.com:12345/oidc/v1/token")
         self.assertEqual(cc.call_args.kwargs["client_id"], "client-id")
 
+    @mock.patch("component.WorkspaceClient")
+    def test_get_workspace_client_service_principal_port_without_scheme(self, wc):
+        # The SDK accepts a host without https://, so the port must be found there too.
+        comp = make_component(
+            auth_type="service_principal",
+            unity_catalog_url="workspace.example.com:12345",
+            unity_catalog_client_id="client-id",
+            **{"#unity_catalog_client_secret": "client-secret"},
+        )
+        comp._get_workspace_client()
+
+        strategy = wc.call_args.kwargs["credentials_strategy"]
+        cfg = NS(host="https://workspace.example.com:12345", client_id="client-id", client_secret="client-secret",
+                 group_id=None, get_scopes_as_string=lambda: "all-apis")
+        with mock.patch("component.oauth.ClientCredentials") as cc:
+            strategy(cfg)
+        self.assertEqual(cc.call_args.kwargs["token_url"], "https://workspace.example.com:12345/oidc/v1/token")
+
     # --- query building & naming ------------------------------------------------------
 
     def test_get_query_workspace_query(self):

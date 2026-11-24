@@ -31,8 +31,8 @@
 - **Service principal (OAuth M2M) on a workspace URL with a port.** Every call timed out after
   5 minutes. The Databricks SDK takes the OIDC endpoints from the workspace metadata, which names the
   host without the port, so it requested the token on port 443. When `unity_catalog_url` has a port,
-  the component now requests the token from `<unity_catalog_url>/oidc/v1/token`. Without a port, the
-  SDK default is unchanged.
+  the component now requests the token from `<unity_catalog_url>/oidc/v1/token`, also when the URL
+  is entered without `https://`. Without a port, the SDK default is unchanged.
 - **Databricks errors in a job are now user errors with the Databricks message.** Before, an API
   error (for example a missing table) or a rejected login (`invalid_client`) ended the job as an
   internal error. When Unity Catalog does not issue temporary credentials for a table, the message
