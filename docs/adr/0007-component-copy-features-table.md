@@ -32,8 +32,11 @@ release stage as a badge.
 - `shortDescription` keeps the existing rule in [Developer Portal](../developer-portal.md#descriptions).
 - Rows that the Developer Portal answers reliably (typed tables, development branches, OAuth) may be filled by a
   script; the other rows are written from the README and the code, and the owner confirms what those do not answer.
-- Rollout: three pilot components (`ex-hubspot-v2`, `ex-db-mssql`, `wr-google-bigquery-v2`), then by group,
-  one component per PR.
+- `tools/component copy` checks the layout on every folder that has adopted it and drafts the table for the next
+  one; a rule only in a doc is a wish (AGENTS.md). Running it in the root CI is a follow-up in
+  `keboola/component-ci`.
+- Rollout: `ex-hubspot-v2` as the worked example in this PR; then `ex-db-mssql` and `wr-google-bigquery-v2`, then
+  by group, one component per PR.
 
 ## Considered and rejected
 
@@ -55,4 +58,5 @@ release stage as a badge.
 - Writing the table needs the code, not only the README: some answers (for example that the BigQuery writer's
   incremental mode appends rows and its full mode recreates the table) are only in the code.
 - The new text reaches the Developer Portal only with the component's next release.
-- Follow-ups: a script that drafts the reliable rows for every component; a generated Output tables section.
+- Follow-ups: the check in the root CI; drafting from the Developer Portal record (typed tables, branch flags, OAuth)
+  for folders without a schema in the repo; a generated Output tables section.

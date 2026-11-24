@@ -46,6 +46,19 @@ Checked on the 318 public apps of both monorepos (2026-11-24):
 
 The release stage is not a row: the UI already shows it as a badge from `appInfo.beta` and `appInfo.experimental`.
 
+## Check and draft
+
+```bash
+tools/component copy <folder>        # check an adopted folder: rows, values, README table, Prerequisites
+tools/component copy --changed       # the folders this branch changes
+tools/component copy --all --summary # how many folders have adopted the layout
+tools/component copy --draft <folder>   # a table with what the repo settles and `?` everywhere else
+```
+
+A folder counts as adopted once its long description has the table; before that it is reported and never fails,
+so the layout rolls out one component per PR. The check refuses `?`, so a draft cannot be merged unfilled.
+Tests: `tools/tests/test_copy_check.py`.
+
 ## README layout
 
 Sections in this order. Existing content is kept: it moves under the matching heading or stays below

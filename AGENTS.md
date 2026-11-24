@@ -73,6 +73,7 @@ tools/component audit <folder>      # score against the target standard
 tools/component cassettes <folder>  # check VCR recordings for secrets and personal data (the gate runs it)
 tools/component secret-sources check|backup|set|restore <folder>   # CI secrets: sources in 1Password
 tools/component test-tag            # image tag to test this branch in the platform (runtime.tag)
+tools/component copy <folder>       # Features table and README layout (ADR-0007); --draft drafts the table
 scripts/ship-gate.sh <worktree> '<verify command>'   # gate before a PR
 ```
 

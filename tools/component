@@ -15,6 +15,7 @@ each component's *own* checks the way its old CI did, inside its own container, 
                                                    scaffold a Python component from templates/python-component
     tools/component api-versions <folder>... [--json]  is the vendor API version we call still supported?
     tools/component cassettes <folder>... | --changed | --all   fail on secrets or personal data in cassettes and expected outputs
+    tools/component copy <folder>... | --changed | --all [--summary] [--draft]   Features table and README layout (ADR-0007)
     tools/component upgrade <folder> [--python X.Y] [--dry-run]
                                                    move a Python component to uv and ruff (docs/component-standards.md)
     tools/component secrets <folder>... | --changed     fail on a secret in the lines the branch adds
@@ -1039,6 +1040,13 @@ def main():
     p.add_argument("--changed", action="store_true")
     p.add_argument("--base", default="origin/main")
     p.add_argument("--summary", action="store_true", help="counts per folder and category instead of every hit")
+    p = sub.add_parser("copy")
+    p.add_argument("folders", nargs="*")
+    p.add_argument("--all", action="store_true")
+    p.add_argument("--changed", action="store_true")
+    p.add_argument("--base", default="origin/main")
+    p.add_argument("--summary", action="store_true", help="counts of ok, failed and not adopted folders")
+    p.add_argument("--draft", action="store_true", help="print a Features table draft for each folder")
     p = sub.add_parser("secrets")
     p.add_argument("folders", nargs="*")
     p.add_argument("--changed", action="store_true")
@@ -1105,6 +1113,18 @@ def main():
         if args.changed:
             return cassette_check.run(ROOT, files=cassette_check.changed_targets(ROOT, args.base), summary=args.summary)
         return cassette_check.run(ROOT, resolve(args), summary=args.summary)
+    if args.cmd == "copy":
+        if not (args.folders or args.changed or args.all):
+            parser.error("copy: give folder names, --changed or --all")
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import copy_check
+
+        folders = resolve(args)
+        if args.draft:
+            for f in folders:
+                print(f"{f}:\n{copy_check.draft(COMPONENTS / f)}\n")
+            return 0
+        return copy_check.run(ROOT, folders, summary=args.summary)
     if args.cmd == "upgrade":
         return upgrade(args.folder, args.python, args.dry_run)
     if args.cmd == "secrets":
