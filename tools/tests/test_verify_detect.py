@@ -98,8 +98,9 @@ def test_links_count_as_needed_services(component, tmp_path):
     assert component.detect(name)[1]["verify"].startswith("docker compose build")
 
 
-def test_unreadable_compose_fails_closed(component, tmp_path):
-    """A compose file Docker cannot read goes the compose way, so verify fails with Compose's error."""
+def test_unreadable_compose_goes_the_compose_way(component, tmp_path):
+    """A compose file Docker cannot read goes the compose way, where `docker compose build` fails with Compose's
+    own error (the exit code is checked in test_compose_keeps_the_test_result_and_stops_services)."""
     name = make(tmp_path, {"Dockerfile": SINGLE_STAGE, "docker-compose.yml": "services: [not, a, map\n"})
     assert component.detect(name)[1]["verify"].startswith("docker compose build")
 
