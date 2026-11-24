@@ -229,6 +229,18 @@ class TestPkTracker(unittest.TestCase):
             tracker.add("1")
             self.assertFalse(tracker.is_unique(row_count=2))
 
+    def test_repeated_identical_keys_lists_exact_copies(self):
+        with PkTracker(self.path) as tracker:
+            for v, h in (("a", "h1"), ("a", "h1"), ("b", "h2")):
+                tracker.add(v, h)
+            self.assertEqual(tracker.repeated_identical_keys(), {"a"})
+
+    def test_repeated_identical_keys_none_when_rows_differ(self):
+        with PkTracker(self.path) as tracker:
+            for v, h in (("a", "h1"), ("a", "h2")):
+                tracker.add(v, h)
+            self.assertIsNone(tracker.repeated_identical_keys())
+
     def test_close_removes_the_on_disk_store(self):
         tracker = PkTracker(self.path)
         tracker.add("a")
@@ -333,11 +345,34 @@ class TestFetchTableWindowed(unittest.TestCase):
         self.assertTrue(result.pk_unique)
         self.assertTrue(result.verified_columns["SkillLevel_Order"])
 
-    def test_pk_not_unique_on_duplicate(self):
-        rows = [_booking_row("dup"), _booking_row("dup")]
+    def test_pk_not_unique_when_one_key_carries_different_rows(self):
+        rows = [_booking_row("dup", notes="first"), _booking_row("dup", notes="second")]
         client = _FakeClient(rows)
         result = fetch_table(client, "booking", self.schema, scratch_dir=self.scratch_dir)
         self.assertFalse(result.pk_unique)
+        self.assertEqual(result.duplicates_removed, 0)
+        self.assertEqual(len(result.scratch_path.read_text().splitlines()), 2)
+
+    def test_exact_repeated_row_is_dropped_and_pk_kept(self):
+        # CFTL-927: the paged read returned one booking twice; the key must stay declared.
+        rows = [_booking_row("a"), _booking_row("dup"), _booking_row("b"), _booking_row("dup")]
+        client = _FakeClient(rows)
+        with self.assertLogs(extractor.logger, level="WARNING") as logs:
+            result = fetch_table(client, "booking", self.schema, scratch_dir=self.scratch_dir)
+        self.assertTrue(result.pk_unique)
+        self.assertEqual(result.row_count, 4)
+        self.assertEqual(result.duplicates_removed, 1)
+        self.assertEqual(result.written_rows, 3)
+        written_keys = [r[0] for r in csv.reader(io.StringIO(result.scratch_path.read_text()))]
+        self.assertEqual(written_keys, ["a", "dup", "b"])
+        self.assertIn("exact copies", "\n".join(logs.output))
+
+    def test_null_pk_with_repeated_row_still_not_unique(self):
+        rows = [_booking_row("dup"), _booking_row("dup"), _booking_row(None)]
+        client = _FakeClient(rows)
+        result = fetch_table(client, "booking", self.schema, scratch_dir=self.scratch_dir)
+        self.assertFalse(result.pk_unique)
+        self.assertEqual(result.duplicates_removed, 0)
 
     def test_pk_null_value_is_not_unique(self):
         # A None/missing PK must never count as "the one unique value" — that would let Storage

@@ -144,6 +144,11 @@ class FetchResult:
     row_count: int
     pk_unique: bool
     verified_columns: dict[str, bool] = field(default_factory=dict)
+    duplicates_removed: int = 0
+
+    @property
+    def written_rows(self) -> int:
+        return self.row_count - self.duplicates_removed
 
 
 def build_table_schema(table: str, rich_fields: list[dict]) -> TableSchema_:
@@ -261,8 +266,8 @@ class PkTracker:
         self._conn.execute("PRAGMA journal_mode=OFF")
         self._conn.execute("PRAGMA synchronous=OFF")
         self._conn.execute("PRAGMA temp_store=FILE")
-        self._conn.execute("CREATE TABLE pk (value TEXT NOT NULL)")
-        self._pending: list[tuple[str]] = []
+        self._conn.execute("CREATE TABLE pk (value TEXT NOT NULL, row_hash TEXT NOT NULL)")
+        self._pending: list[tuple[str, str]] = []
         self.has_null = False
         self._closed = False
 
@@ -272,17 +277,17 @@ class PkTracker:
     def __exit__(self, *_exc_info) -> None:
         self.close()
 
-    def add(self, value: Any) -> None:
+    def add(self, value: Any, row_hash: str = "") -> None:
         if value is None:
             self.has_null = True
             return
-        self._pending.append((_stringify(value),))
+        self._pending.append((_stringify(value), row_hash))
         if len(self._pending) >= self._FLUSH_EVERY:
             self.flush()
 
     def flush(self) -> None:
         if self._pending:
-            self._conn.executemany("INSERT INTO pk (value) VALUES (?)", self._pending)
+            self._conn.executemany("INSERT INTO pk (value, row_hash) VALUES (?, ?)", self._pending)
             self._pending.clear()
 
     def is_unique(self, row_count: int) -> bool:
@@ -296,6 +301,23 @@ class PkTracker:
         self.flush()
         (distinct,) = self._conn.execute("SELECT COUNT(DISTINCT value) FROM pk").fetchone()
         return distinct == row_count
+
+    def repeated_identical_keys(self) -> set[str] | None:
+        """The keys that occur more than once, if every repeat is an exact copy of the first row.
+
+        The paged read occasionally returns the same record twice in one result set (CFTL-927).
+        Such copies carry no information, so they can be dropped while the key stays declared.
+        Returns None when one key carries different rows: then the key is genuinely not unique.
+        """
+        self.flush()
+        repeated: set[str] = set()
+        for value, distinct_rows in self._conn.execute(
+            "SELECT value, COUNT(DISTINCT row_hash) FROM pk GROUP BY value HAVING COUNT(*) > 1"
+        ):
+            if distinct_rows != 1:
+                return None
+            repeated.add(value)
+        return repeated
 
     def close(self) -> None:
         if not self._closed:
@@ -408,20 +430,59 @@ class _RowConsumer:
                         name,
                         self._declared_by_name[name],
                     )
-            self._writer.writerow([_stringify(row.get(name)) for name in self._fieldnames])
+            cells = [_stringify(row.get(name)) for name in self._fieldnames]
+            self._writer.writerow(cells)
             if self._pk is not None:
-                self._pk.add(row.get(self._schema.pk_column))
+                row_hash = hashlib.blake2b(json.dumps(cells).encode(), digest_size=16).hexdigest()
+                self._pk.add(row.get(self._schema.pk_column), row_hash)
 
     def finish(self) -> FetchResult:
         # The verdict must be read BEFORE close(): closing deletes the PK store's file.
         pk_unique = self._pk is not None and self._pk.is_unique(self.row_count)
+        repeated = None
+        if self._pk is not None and not pk_unique and not self._pk.has_null:
+            repeated = self._pk.repeated_identical_keys()
         self.close()
+        duplicates_removed = 0
+        if repeated:
+            duplicates_removed = self._drop_repeated_rows(repeated)
+            pk_unique = True
+            logger.warning(
+                "Table %s: the API returned %d exact copies of rows already fetched (%d primary key value(s)). "
+                "Removed the copies and kept the primary key. The API may have left out other rows in this run.",
+                self._schema.table,
+                duplicates_removed,
+                len(repeated),
+            )
         return FetchResult(
             scratch_path=self._csv_path,
             row_count=self.row_count,
             pk_unique=pk_unique,
             verified_columns=self.verified,
+            duplicates_removed=duplicates_removed,
         )
+
+    def _drop_repeated_rows(self, repeated: set[str]) -> int:
+        """Rewrite the scratch CSV keeping only the first row of each repeated key; return how many went."""
+        pk_index = self._fieldnames.index(self._schema.pk_column)
+        seen: set[str] = set()
+        dropped = 0
+        deduped_path = self._csv_path.with_suffix(".dedup.csv")
+        with (
+            open(self._csv_path, encoding="utf-8", newline="") as src,
+            open(deduped_path, "w", encoding="utf-8", newline="") as dst,
+        ):
+            writer = csv.writer(dst)
+            for cells in csv.reader(src):
+                key = cells[pk_index]
+                if key in repeated:
+                    if key in seen:
+                        dropped += 1
+                        continue
+                    seen.add(key)
+                writer.writerow(cells)
+        deduped_path.replace(self._csv_path)
+        return dropped
 
 
 def _fetch_window(client: RetainCloudClient, table: str, key: str, start: int, want: int) -> list[dict]:
@@ -526,7 +587,7 @@ def fetch_table(client: RetainCloudClient, table: str, schema: TableSchema_, scr
     logger.info(
         "Table %s: fetched %d rows in %s (primary key verified unique: %s).",
         table,
-        result.row_count,
+        result.written_rows,
         _format_duration(time.monotonic() - started),
         result.pk_unique,
     )
