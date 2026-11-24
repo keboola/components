@@ -131,8 +131,9 @@ Details for daily use: [testing](../testing.md#where-ci-secrets-come-from-cisecr
   internal names.
 - The deny rule is a guardrail: an agent inside a session a human unlocked could still reach 1Password through
   other programs. The human who unlocks it stays responsible.
-- Follow-up work: sources for secrets outside folders (release, repository level); moving folders as they are
-  released. A token that is valid only once would need CI to write the new one back: a new design, not a move.
+- Secrets outside folders (release, repository level) are stored in the vault once, in items tagged `ci:repo`,
+  and renewed by hand; no tool handles them ([release](../release.md#credentials)). Follow-up work: moving
+  folders as they are released. A token that is valid only once would need CI to write the new one back: a new design, not a move.
 - Credentials outside GitHub have no check: nothing compares a test configuration with the vault. The playbook
   asks for them by name (test configurations in a Keboola test project first).
 - The tracer (`ex-db-snowflake`, 2026-11-19) showed that an old 1Password item can hold another credential than
