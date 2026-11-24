@@ -173,12 +173,17 @@ class Component(ComponentBase):
         Returns a Databricks WorkspaceClient authenticated either with a personal access token (PAT)
         or with service principal (OAuth M2M) credentials, depending on the selected auth type.
         """
+        host = self.params.unity_catalog_url
+        # The SDK adds https:// to a host without a scheme; without it urlsplit finds no port.
+        with_scheme = host if not host or "://" in host else f"https://{host}"
+        try:
+            port = urlsplit(with_scheme).port if with_scheme else None
+        except ValueError:
+            raise UserException(f"Invalid port in the Unity Catalog URL: {host}")
+
         if self.params.auth_type == AuthType.service_principal:
-            host = self.params.unity_catalog_url
             extra = {}
-            # The SDK adds https:// to a host without a scheme; without it urlsplit finds no port.
-            with_scheme = host if not host or "://" in host else f"https://{host}"
-            if with_scheme and urlsplit(with_scheme).port:
+            if port:
                 extra["credentials_strategy"] = self._oauth_m2m_on_host(with_scheme)
             return WorkspaceClient(
                 host=host,
@@ -186,7 +191,7 @@ class Component(ComponentBase):
                 client_secret=self.params.unity_catalog_client_secret,
                 **extra,
             )
-        return WorkspaceClient(host=self.params.unity_catalog_url, token=self.params.unity_catalog_token)
+        return WorkspaceClient(host=host, token=self.params.unity_catalog_token)
 
     @staticmethod
     def _oauth_m2m_on_host(host: str) -> CredentialsStrategy:
@@ -346,7 +351,9 @@ class Component(ComponentBase):
                 f"Permission denied: {str(e)} Reading table {full_name} directly from storage needs the"
                 " EXTERNAL USE SCHEMA privilege on its schema."
             )
-        except dbx_errors.platform.DatabricksError as e:
+        except (dbx_errors.platform.BadRequest, dbx_errors.platform.NotImplemented) as e:
+            # Only a rejected request means the table type is not supported; other errors (for example a
+            # temporary outage) keep the plain Databricks message.
             raise UserException(
                 f"Unity Catalog could not issue temporary credentials to read table {full_name}: {e}"
                 " Unity Catalog issues them only for managed and external Delta tables. Tables shared through"
@@ -545,7 +552,8 @@ class Component(ComponentBase):
         return query
 
     def _resolve_in_table(self, query: str) -> str:
-        return IN_TABLE_PATTERN.sub(f"FROM delta_scan('{self.source_uri}')", query.lower())
+        # A function as the replacement: a backslash in the source URI must not be read as a regex escape.
+        return IN_TABLE_PATTERN.sub(lambda _: f"FROM delta_scan('{self.source_uri}')", query.lower())
 
     @staticmethod
     def _is_complex_duckdb_type(normalized_dtype: str) -> bool:

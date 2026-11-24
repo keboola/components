@@ -35,8 +35,8 @@
   is entered without `https://`. Without a port, the SDK default is unchanged.
 - **Databricks errors in a job are now user errors with the Databricks message.** Before, an API
   error (for example a missing table) or a rejected login (`invalid_client`) ended the job as an
-  internal error. When Unity Catalog does not issue temporary credentials for a table, the message
-  now names the table types it does not support (Delta Sharing / Marketplace tables, views, tables
+  internal error. When Unity Catalog rejects the request for temporary credentials of a table, the
+  message now names the table types it does not support (Delta Sharing / Marketplace tables, views, tables
   with row filters or column masks) and points to the 'Databricks SQL Query' load type. A denied
   credential request names the `EXTERNAL USE SCHEMA` privilege. Sync actions already showed the
   Databricks message and are unchanged.
@@ -55,6 +55,7 @@
 - Opt-in only. Without a port (field empty and no port in the Unity Catalog URL), the connection
   string and source URI are identical to 0.1.1, so existing configurations read exactly as before.
 - A malformed Unity Catalog storage URL now fails with a user error instead of an internal error.
+- An invalid port in the Unity Catalog URL now fails with a user error instead of an internal error.
 - Custom queries that already worked resolve `in_table` exactly as before. Only queries that failed
   before now run or fail with a user error.
 

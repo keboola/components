@@ -163,6 +163,15 @@ class TestComponent(unittest.TestCase):
             strategy(cfg)
         self.assertEqual(cc.call_args.kwargs["token_url"], "https://workspace.example.com:12345/oidc/v1/token")
 
+    @mock.patch("component.WorkspaceClient")
+    def test_get_workspace_client_invalid_port_is_user_error(self, wc):
+        for auth in ({"auth_type": "service_principal", "unity_catalog_client_id": "id"}, {"auth_type": "pat"}):
+            comp = make_component(unity_catalog_url="https://workspace.example.com:84a3", **auth)
+            with self.assertRaises(UserException, msg=auth["auth_type"]) as ctx:
+                comp._get_workspace_client()
+            self.assertIn("Invalid port in the Unity Catalog URL", str(ctx.exception))
+        wc.assert_not_called()
+
     # --- query building & naming ------------------------------------------------------
 
     def test_get_query_workspace_query(self):
@@ -189,6 +198,11 @@ class TestComponent(unittest.TestCase):
         )
         comp.source_uri = "az://container/blob"
         self.assertEqual(comp.get_query(), "select id FROM delta_scan('az://container/blob') where id > 1")
+
+    def test_get_query_custom_query_keeps_backslash_in_source_uri(self):
+        comp = make_component(data_selection={"mode": "custom_query", "query": "SELECT * FROM in_table"})
+        comp.source_uri = "az://container/data\\1x"
+        self.assertEqual(comp.get_query(), "select * FROM delta_scan('az://container/data\\1x')")
 
     # --- custom query errors ----------------------------------------------------------
 
@@ -269,6 +283,13 @@ class TestComponent(unittest.TestCase):
         self.assertIn("cat.sch.tbl", message)
         self.assertIn("Credential vending is not supported for this table.", message)
         self.assertIn("Delta Sharing", message)
+
+    def test_temp_credentials_temporary_error_has_no_table_type_hint(self):
+        comp = make_component(source={"catalog": "cat", "schema_name": "sch", "table": "tbl"})
+        w = self._workspace_with_credentials_error(dbx_errors.platform.TemporarilyUnavailable("try again later"))
+
+        with self.assertRaises(dbx_errors.platform.TemporarilyUnavailable):
+            comp._get_temp_credentials(w)
 
     def test_temp_credentials_permission_denied_names_privilege(self):
         comp = make_component(source={"catalog": "cat", "schema_name": "sch", "table": "tbl"})
