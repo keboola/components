@@ -97,6 +97,7 @@ Find a component by its app ID: `grep -l "<app-id>" components/*/component.yml`;
 - Developer Portal: change properties in `component_config/`, not in the portal; diff the repo against the portal
   before you claim a component has no schema; the portal may hold a newer one
   ([developer portal](docs/developer-portal.md)).
+- Component descriptions and READMEs: one fixed layout with a Features table ([component copy](docs/component-copy.md)).
 - Decisions get an ADR in the same PR (`scripts/next-adr.sh` gives the number).
 - Tests: only what is necessary; verify by running the real thing; HTTP APIs through VCR cassettes, not mocks.
 - Measure, do not estimate: build time, image size, job runtime when relevant.
