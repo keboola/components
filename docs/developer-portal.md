@@ -47,6 +47,13 @@ Missing files are skipped, not cleared. A file that exists is pushed, so:
 - Synced values reach the portal only on a release. Until then the portal shows the old values, and a new sync
   action fails in the platform with `Action "x" not defined` because `actions` is not updated yet.
 
+**When the portal is newer.** A description edited on the portal after it was copied here would be overwritten by
+the older repo text on the next release. `tools/release portal-copy` lists the short, long and configuration
+descriptions that differ from the live portal (exit 1 when any do); `--write` copies the portal text into
+`component_config/` and adds a CHANGELOG line. It skips folders with several apps, placeholder texts and
+whitespace-only differences, and keeps a description edited here after the last `version` change: that edit is
+meant for the next release. It never writes to the portal.
+
 ### Portal-owned (vendor can write)
 
 | Property | Notes |

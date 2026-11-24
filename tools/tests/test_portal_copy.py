@@ -1,0 +1,152 @@
+"""Tests of `tools/release portal-copy`: description files that differ from the live Developer Portal, copied back
+into `component_config/` without touching repo edits that are not released yet. Run: uvx pytest tools/tests
+"""
+
+import importlib.machinery
+import importlib.util
+import subprocess
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parents[1]
+ONE_APP = 'version: "1.0.0"\nrelease: image\napps:\n  - id: keboola.ex-demo\n    vendor: keboola\n    publish: true\n'
+TWO_APPS = ONE_APP + "  - id: keboola.ex-demo-2\n    vendor: keboola\n    publish: true\n"
+
+
+class FakePortal:
+    def __init__(self, apps):
+        self.apps = apps
+
+    def app(self, vendor, app_id):
+        return self.apps.get(app_id)
+
+
+def git(root, *args):
+    subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
+
+
+def repo(tmp_path):
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "config", "user.email", "test@example.com")
+    git(tmp_path, "config", "user.name", "Test")
+    (tmp_path / "components").mkdir()
+    return tmp_path
+
+
+def commit(root, message):
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", message)
+
+
+def folder(root, name, yml=ONE_APP, files=None):
+    base = root / "components" / name
+    base.mkdir(parents=True)
+    (base / "component.yml").write_text(yml)
+    (base / "CHANGELOG.md").write_text("# Changelog\n\n## 1.0.0\n\n- First release.\n")
+    for rel, text in (files or {}).items():
+        (base / rel).parent.mkdir(parents=True, exist_ok=True)
+        (base / rel).write_text(text)
+    return base
+
+
+def release_tool(root):
+    loader = importlib.machinery.SourceFileLoader("release_tool", str(TOOLS / "release"))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("release_tool", loader))
+    loader.exec_module(module)
+    module.ROOT = root
+    module.COMPONENTS = root / "components"
+    return module
+
+
+def plan(tool, name, live):
+    return [(prop, how, text) for prop, _, how, text in tool.portal_copy_plan(name, FakePortal(live))]
+
+
+def test_adds_missing_files_even_without_a_component_config_folder(tmp_path):
+    root = repo(tmp_path)
+    folder(root, "ex-demo")
+    commit(root, "init")
+    tool = release_tool(root)
+    live = {"keboola.ex-demo": {"shortDescription": "Reads demo data. ", "longDescription": "Long text."}}
+    assert plan(tool, "ex-demo", live) == [
+        ("shortDescription", "added", "Reads demo data."),
+        ("longDescription", "added", "Long text."),
+    ]
+
+
+def test_skips_placeholders_empty_values_and_whitespace_only_differences(tmp_path):
+    root = repo(tmp_path)
+    folder(root, "ex-demo", files={"component_config/component_long_description.md": "Line one.  \r\nLine two.\n"})
+    commit(root, "init")
+    tool = release_tool(root)
+    live = {"keboola.ex-demo": {
+        "shortDescription": "",
+        "longDescription": "Line one.\nLine two.",
+        "configurationDescription": "Configuration description.",
+    }}
+    assert plan(tool, "ex-demo", live) == []
+
+
+def test_skips_folders_with_several_apps_and_apps_it_cannot_read(tmp_path):
+    root = repo(tmp_path)
+    folder(root, "ex-demo", yml=TWO_APPS)
+    folder(root, "ex-private")
+    commit(root, "init")
+    tool = release_tool(root)
+    live = {"keboola.ex-demo": {"shortDescription": "Text."}}
+    assert plan(tool, "ex-demo", live) == []
+    assert plan(release_tool(root), "ex-private", {}) == []
+
+
+def test_keeps_a_repo_edit_that_is_not_released_yet(tmp_path):
+    root = repo(tmp_path)
+    base = folder(root, "ex-demo", files={"component_config/component_short_description.md": "Old text.\n"})
+    commit(root, "release 1.0.0")
+    (base / "component_config/component_short_description.md").write_text("New text from the repo.\n")
+    commit(root, "clearer short description")
+    tool = release_tool(root)
+    live = {"keboola.ex-demo": {"shortDescription": "Old text, edited on the portal."}}
+    assert plan(tool, "ex-demo", live) == [("shortDescription", "kept", "Old text, edited on the portal.")]
+
+    (base / "component.yml").write_text(ONE_APP.replace("1.0.0", "1.1.0"))
+    commit(root, "release 1.1.0")
+    assert plan(tool, "ex-demo", live) == [("shortDescription", "updated", "Old text, edited on the portal.")]
+
+
+def test_write_copies_the_text_and_adds_one_changelog_line(tmp_path, monkeypatch, capsys):
+    root = repo(tmp_path)
+    base = folder(root, "ex-demo", files={"component_config/component_short_description.md": "Old.\n"})
+    commit(root, "init")
+    tool = release_tool(root)
+    live = {"keboola.ex-demo": {"shortDescription": "New. ", "longDescription": "Long."}}
+    monkeypatch.setattr(tool, "Portal", lambda: FakePortal(live))
+
+    class Args:
+        folders = ["ex-demo"]
+        write = False
+
+    assert tool.cmd_portal_copy(Args) == 1  # without --write, drift fails
+    Args.write = True
+    assert tool.cmd_portal_copy(Args) == 0
+    assert (base / "component_config/component_short_description.md").read_text() == "New.\n"
+    assert (base / "component_config/component_long_description.md").read_text() == "Long.\n"
+    changelog = (base / "CHANGELOG.md").read_text()
+    assert changelog.startswith("# Changelog\n\n## Unreleased\n\n- Copy only: shortDescription updated, "
+                                "longDescription added from the live Developer Portal value")
+    assert changelog.endswith("\n\n## 1.0.0\n\n- First release.\n")
+    Args.write = False
+    assert tool.cmd_portal_copy(Args) == 0  # nothing left to copy
+    capsys.readouterr()
+
+
+def test_changelog_line_goes_first_under_an_existing_unreleased_section(tmp_path):
+    tool = release_tool(repo(tmp_path))
+    changelog = tmp_path / "CHANGELOG.md"
+    changelog.write_text("# Changelog\n\n## Unreleased\n\n- Earlier change.\n\n## 1.0.0\n\n- First.\n")
+    tool.add_unreleased_line(changelog, "- Copy only.")
+    assert changelog.read_text() == (
+        "# Changelog\n\n## Unreleased\n\n- Copy only.\n- Earlier change.\n\n## 1.0.0\n\n- First.\n"
+    )
+
+    missing = tmp_path / "NEW.md"
+    tool.add_unreleased_line(missing, "- Copy only.")
+    assert missing.read_text() == "# Changelog\n\n## Unreleased\n\n- Copy only.\n"

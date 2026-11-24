@@ -14,10 +14,15 @@
                                                             a folder with more than metadata changed (JSON)
     tools/release ci-check --base SHA [--head SHA]          release rules of ci-ok: CHANGELOG line, version higher
                                                             than live, audit score not lower
+    tools/release portal-copy [--write] [folder ...]        description files that differ from the live portal
+                                                            (TSV, exit 1 on drift); --write copies the portal text
+                                                            in and adds a CHANGELOG line. One-app folders only;
+                                                            a repo edit not released yet is kept
 
 Live data: with KBC_DEVELOPERPORTAL_USERNAME and KBC_DEVELOPERPORTAL_PASSWORD set, the vendor API of that account
 (every app of its vendor). Without them, the public API: public apps only.
 Nothing here writes to the Developer Portal. Writes happen only in the publish workflow on `main`.
+`portal-copy --write` writes the other way: from the live portal into `component_config/`.
 """
 
 import argparse
@@ -585,6 +590,111 @@ def cmd_properties(args):
     return 0
 
 
+# ---------------------------------------------------------------- portal copy
+
+# the description properties a portal edit can make newer than the repo; copying them back changes nothing live
+COPY_PROPERTIES = ("shortDescription", "longDescription", "configurationDescription")
+# scaffold and test texts the audit rejects; never copied into the repo
+PLACEHOLDERS = {
+    "Enter short description of the component here.",
+    "Enter long description of the component here.",
+    "Configuration description.",
+    "Testing configuration description.",
+}
+COPY_LINE = ("- Copy only: {changes} from the live Developer Portal value, so the next release keeps the portal "
+             "text instead of overwriting it. No code or behaviour change.")
+
+
+def _git_last(path, *extra):
+    res = subprocess.run(["git", "-C", str(ROOT), "log", "-1", "--format=%H", *extra, "--", str(path)],
+                         capture_output=True, text=True)
+    return res.stdout.strip()
+
+
+def unreleased_edit(folder, path):
+    """True when `path` changed in git after the folder's last `version:` change: a repo edit that the next
+    release is meant to publish, so the older portal text must not overwrite it."""
+    changed = _git_last(path)
+    released = _git_last(COMPONENTS / folder / "component.yml", "-G^version:")
+    if not changed or not released or changed == released:
+        return False
+    ancestor = subprocess.run(["git", "-C", str(ROOT), "merge-base", "--is-ancestor", changed, released])
+    return ancestor.returncode != 0
+
+
+def portal_copy_plan(folder, portal):
+    """[(property, path, 'added'|'updated'|'kept', portal text)] for one folder: description files that differ
+    from the live portal. 'kept' marks a repo edit not released yet, which is left alone. Only folders with one app;
+    a folder with several apps needs its `config` paths checked by hand."""
+    comp = component(folder)
+    if len(comp["apps"]) != 1:
+        return []
+    app = comp["apps"][0]
+    # a one-app folder without component_config/ yet gets one; an app that names its own config path keeps it
+    named = parse_component_yml((COMPONENTS / folder / "component.yml").read_text())["apps"][0].get("config")
+    config = app["config"] or ("" if named else "component_config")
+    if not config:
+        return []
+    live = portal.app(app.get("vendor", ""), app["id"])
+    if live is None:
+        return []
+    base = COMPONENTS / folder / config
+    files = dict(PROPERTY_FILES)
+    out = []
+    for prop in COPY_PROPERTIES:
+        text = (live.get(prop) or "").strip()
+        if not text or text in PLACEHOLDERS:
+            continue
+        path = base / files[prop]
+        current = path.read_text().strip() if path.is_file() else ""
+        if current.split() == text.split():
+            continue  # same words; a whitespace-only difference (line endings, trailing spaces) is not worth a change
+        how = "updated" if current else "added"
+        if current and unreleased_edit(folder, path):
+            how = "kept"
+        out.append((prop, path, how, text))
+    return out
+
+
+def add_unreleased_line(changelog, line):
+    """Put `line` first under `## Unreleased`, creating the section (and the file) when missing."""
+    text = changelog.read_text() if changelog.is_file() else "# Changelog\n"
+    lines = text.splitlines()
+    if "## Unreleased" not in lines:
+        at = next((i for i, l in enumerate(lines) if l.startswith("## ")), len(lines))
+        lines[at:at] = ["## Unreleased", ""] if at < len(lines) else ["", "## Unreleased", ""]
+    i = lines.index("## Unreleased") + 1
+    while i < len(lines) and not lines[i].strip():
+        i += 1
+    if i < len(lines) and lines[i].startswith("## "):
+        lines[i:i] = [line, ""]
+    else:
+        lines[i:i] = [line]
+    changelog.write_text("\n".join(lines).rstrip("\n") + "\n")
+
+
+def cmd_portal_copy(args):
+    folders = args.folders or sorted(p.name for p in COMPONENTS.iterdir() if (p / "component.yml").is_file())
+    portal = Portal()
+    drift = kept = 0
+    for folder in folders:
+        plan = portal_copy_plan(folder, portal)
+        for prop, path, how, _ in plan:
+            print(f"{folder}\t{prop}\t{how}\t{path.relative_to(ROOT)}")
+        kept += sum(1 for p in plan if p[2] == "kept")
+        plan = [p for p in plan if p[2] != "kept"]
+        drift += len(plan)
+        if args.write and plan:
+            for _, path, _, text in plan:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text + "\n")
+            changes = ", ".join(f"{prop} {how}" for prop, _, how, _ in plan)
+            add_unreleased_line(COMPONENTS / folder / "CHANGELOG.md", COPY_LINE.format(changes=changes))
+    print(f"{drift} description file(s) differ from the Developer Portal; {kept} kept (repo edit not released yet)",
+          file=sys.stderr)
+    return 1 if drift and not args.write else 0
+
+
 def main():
     parser = argparse.ArgumentParser(prog="tools/release", description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -608,6 +718,9 @@ def main():
     p.add_argument("app")
     p.add_argument("--tag", required=True)
     p.add_argument("--dry-run", action="store_true")
+    p = sub.add_parser("portal-copy")
+    p.add_argument("folders", nargs="*", help="component folders (default: all)")
+    p.add_argument("--write", action="store_true", help="copy the portal text into the repo and add CHANGELOG lines")
     for name in ("ci-plan", "image-plan", "ci-check"):
         p = sub.add_parser(name)
         p.add_argument("--base", required=True)
@@ -615,7 +728,8 @@ def main():
     args = parser.parse_args()
     handler = {"publish-plan": cmd_publish_plan, "publish-check": cmd_publish_check, "properties": cmd_properties,
                "live-tag": cmd_live_tag, "ci-plan": cmd_ci_plan, "image-plan": cmd_image_plan,
-               "ci-check": cmd_ci_check, "build": cmd_build}[args.cmd]
+               "ci-check": cmd_ci_check, "build": cmd_build,
+               "portal-copy": cmd_portal_copy}[args.cmd]
     sys.exit(handler(args))
 
 
