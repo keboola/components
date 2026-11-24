@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Copy only (PRDCT-586, ADR-0007): short and long description now kept in this folder (the short one unchanged from the Developer Portal), with a Features table, and a README Features, Prerequisites and Sync overview. No code, schema or behaviour change.
 - CDC mode: when the change window cannot be read (the capture job has not run, the capture instance is missing or not readable, or the stored state is older than the CDC retention), the run now fails with an explicit message instead of SQL Server's misleading "insufficient number of arguments" error, and `cdcModeFullLoadFallback` recovers from it with a full load. After such a full load the previous `lastFetchedTime` is kept when no new watermark is available, so the next run continues with CDC instead of failing on a missing `KBC__DELETED` column. The LSN bounds are read in an order that cannot misfire while the capture job is writing. A watermark whose mapping rows CDC cleanup has already removed is reported as unavailable (or recovered by the fallback) instead of silently resuming at the first retained change. With incremental loading the fallback is refused with an explicit error, because a full load merged by primary key cannot remove rows deleted at the source in the meantime. (CFTL-684)
 
 ## 8.13.0

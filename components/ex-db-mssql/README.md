@@ -1,5 +1,42 @@
 # MS SQL DB Extractor
 
+Extracts tables or query results from Microsoft SQL Server, including CDC mode.
+
+## Features
+
+| Feature | Supported | Notes |
+|---|---|---|
+| Incremental fetch | Yes | By a column: from the last value (`watermark`, with an optional lookback) or a fixed range (`window`). Or CDC mode. |
+| Incremental load | Yes | Optional. Rows are merged by primary key; without it the output table is replaced on every run. |
+| Deleted records | Partly | CDC mode marks them in a `KBC__DELETED` column. Otherwise a deleted row leaves Storage only when a full export replaces the table. |
+| Custom data | Yes | Custom SQL queries instead of a table. |
+| Authentication | — | Database user and password; optional SSL with a CA certificate. |
+| Network | — | SSH tunnel available. The database must be reachable from Keboola, directly or through the tunnel. |
+| Typed tables | Yes | Custom queries exported without BCP report real types only with `queryNativeTypes`. |
+| Development branches | Yes | The component only reads from the database. |
+
+## Prerequisites
+
+- **Account and plan:** A Microsoft SQL Server database, version 2012 to 2022 (see below).
+- **Access:** A database user and password.
+- **Permissions:** Read access to the tables you export. For CDC mode, the tables must have CDC enabled with the
+  default capture instance name `<schema>_<table>`, and the user must be able to read their change data.
+- **Network:** The database must be reachable from Keboola: open its port (default `1433`) to Keboola's IP
+  addresses, or connect through an SSH tunnel.
+- **Set up first:** For CDC mode, enable CDC on the database and the table and keep the capture job running.
+
+## Sync overview
+
+- **Table or query, no incremental column:** every run exports everything again.
+- **Incremental fetching column:** `watermark` mode resumes from the last value it stored (optionally re-reading
+  `incrementalFetchingLookback` behind it); `window` mode reads a fixed range and ignores the stored value.
+- **CDC mode:** the first run exports the whole table, later runs read only the net changes and add a
+  `KBC__DELETED` column. If the change window cannot be read, the run fails with an explicit message (details in
+  [CDC mode](#cdc-mode)).
+- **Loading into Storage:** with `incremental` on, rows are merged by `primaryKey`; without it the output table is
+  replaced.
+- **Deletes:** only CDC mode carries them; other modes never remove a row from an incrementally loaded table.
+
 ## Supported MS SQL Versions
 This component uses the Microsoft ODBC Driver for SQL Server, version `18.0.1.1-1`, and supports the following versions:
 - SQL Server 2012
