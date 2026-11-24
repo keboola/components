@@ -125,6 +125,11 @@ Test images use repository-level credentials that work on every branch, as the o
 `KBC_DEVELOPERPORTAL_USERNAME_<VENDOR>` and secret `KBC_DEVELOPERPORTAL_PASSWORD_<VENDOR>` (`KEBOOLA`, `KDS_TEAM`).
 The root CI never passes them to component tests.
 
+The values of the Developer Portal logins live in the 1Password vault `Component Factory CI`, in items tagged
+`ci:repo`; each item's notes list its places in GitHub and how to renew it. They are written to GitHub by hand:
+`tools/component secret-sources` handles the secrets of folders only. The driver bucket key and the kit deploy key
+have no item there yet.
+
 ## Tools
 
 `tools/release` holds the steps of the two workflows. It reads the live Developer Portal and never writes to it.
