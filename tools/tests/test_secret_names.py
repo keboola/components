@@ -50,8 +50,9 @@ def test_a_build_gets_the_sources_of_its_build_secrets(tmp_path):
 
 
 @pytest.mark.parametrize("name", ["GITHUB_TOKEN", "AI_CR_OPENAI_API_KEY", "GITOPS_KEY", "KBC_DEVELOPERPORTAL_PASSWORD",
-                                  "PUBLIC_KIT_DEPLOY_KEY", "KIT"])
-def test_a_denied_name_fails(tmp_path, name):
+                                  "PUBLIC_KIT_DEPLOY_KEY", "KIT", "gitops_key", "Kbc_DeveloperPortal_Password",
+                                  "TOKEN]", "A B", "1TOKEN", "$(id)"])
+def test_a_denied_or_malformed_name_fails(tmp_path, name):
     folder(tmp_path, "ex-c", f"ci:\n  secrets:\n    X: {name}\n")
     with pytest.raises(SystemExit):
         release_tool(tmp_path).secret_names("ex-c")
