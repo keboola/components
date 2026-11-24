@@ -24,6 +24,20 @@ class DatadirTest extends DatadirTestCase
         return $this->temp;
     }
 
+    public function assertDirectoryContentsSame(string $expected, string $actual): void
+    {
+        // setUp.php of export-no-space-left-on-device links out/tables/export-one.csv to /dev/full to simulate a full
+        // disk. Remove that link before the comparison, so expected/ needs no committed copy of it: a committed link
+        // to /dev/full hangs any tool that reads every file of a checkout.
+        foreach (glob($actual . '/tables/*') ?: [] as $path) {
+            if (is_link($path) && readlink($path) === '/dev/full') {
+                unlink($path);
+            }
+        }
+
+        parent::assertDirectoryContentsSame($expected, $actual);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
