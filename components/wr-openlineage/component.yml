@@ -17,3 +17,5 @@ apps:
 ci:
   env:
     STORAGE_API_URL: "https://connection.keboola.com"
+  secrets:
+    STORAGE_API_TOKEN: STORAGE_API_TOKEN

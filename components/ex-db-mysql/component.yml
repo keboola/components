@@ -17,3 +17,5 @@ apps:
 ci:
   env:
     MYSQL_VERSION: "9.1"
+  secrets:
+    KBC_STORAGE_TOKEN: KBC_STORAGE_TOKEN
