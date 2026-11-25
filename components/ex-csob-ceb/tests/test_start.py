@@ -24,7 +24,9 @@ sys.path.insert(0, sys.argv[1])
 import ceb.client
 ceb.client.Client.PRODUCTION_SERVICE_URL = sys.argv[2]
 ceb.client.time = types.SimpleNamespace(sleep=lambda seconds: None)
-runpy.run_path(sys.argv[1] + '/component.py', run_name='__main__')
+# run it like the Docker CMD: no arguments (an argument would switch debug mode on)
+sys.argv = [sys.argv[1] + '/component.py']
+runpy.run_path(sys.argv[0], run_name='__main__')
 """
 
 HEADER_FIELDS = ['123456789/0300', 'CZK', 'Test account', '12', '2020', '01.01.2020', '1000,00', '31.01.2020',
