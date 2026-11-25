@@ -203,6 +203,7 @@ def verify_in_image(folder, path, steps):
       (every such stage lints in a RUN or its CMD, and the final stage often has no dev dependencies);
     - scripts/build_n_test.sh: build the image and run the script in it (fed on stdin: the image may not hold it);
     - else `steps` in the image, through `uv run --no-sync`.
+    With ruff configured, the test-stage and script branches also run `ruff check` in the image themselves.
     Passes the names of the folder's `ci:` settings into the container."""
     ci = read_ci_settings(folder)
     env = "".join(f" -e {name}" for name in sorted({*ci["env"], *ci["secrets"]}))
@@ -210,11 +211,14 @@ def verify_in_image(folder, path, steps):
         # stop the services afterwards (a held port breaks the next folder), keep the test result
         return (f"docker compose build --quiet && docker compose run --rm{env} test; rc=$?; "
                 "docker compose down --volumes --remove-orphans >/dev/null 2>&1; exit $rc")
+    # the kit runs the lint itself, so deleting a lint line in the Dockerfile or script cannot switch it off
+    lint = (f'docker run --rm "$img" sh -c {shlex.quote("uv run --frozen --no-sync ruff check")} && '
+            if "ruff check" in steps else "")
     # a Dockerfile is not YAML and Docker has no command that lists its stages: match the FROM line
     if re.search(r"^FROM\s.+\sAS\s+test\s*$", (path / "Dockerfile").read_text(errors="ignore"), re.M | re.I):
-        return f'img=$(docker build -q --target test .) && docker run --rm{env} "$img"'
+        return f'img=$(docker build -q --target test .) && {lint}docker run --rm{env} "$img"'
     if (path / "scripts" / "build_n_test.sh").exists():
-        run = f'docker run --rm -i{env} "$img" sh -s < scripts/build_n_test.sh'
+        run = f'{lint}docker run --rm -i{env} "$img" sh -s < scripts/build_n_test.sh'
     else:
         # uv run --no-sync: the image's own environment, whether uv put it in /usr/local or in /code/.venv
         run = f'docker run --rm{env} "$img" sh -c {shlex.quote(" && ".join(f"uv run --frozen --no-sync {s}" for s in steps))}'
@@ -313,6 +317,36 @@ def resolve(args):
 # ---------------------------------------------------------------- verbs
 
 
+def tests_that_ran(output):
+    """Tests that ran and were not skipped, summed over every pytest and unittest summary in the output; None when
+    there is no summary at all.
+    pytest:   "35 passed in 1.73s", "== 31 passed, 1 warning in 1.39s ==", "5 skipped in 0.1s", "no tests ran in 0.01s"
+    unittest: "Ran 7 tests in 0.105s", then "OK", "OK (skipped=2)" or "FAILED (errors=1)".
+    """
+    found, ran = False, 0
+    for line in output.splitlines():
+        if re.match(r"^[=\s]*(\d+ [a-z]|no tests ran)", line) and re.search(r" in [\d.]+s\b", line):
+            found = True
+            if m := re.search(r"(?<![a-z] )\b(\d+) passed", line):  # not "16 subtests passed"
+                ran += int(m.group(1))
+    for m in re.finditer(r"^Ran (\d+) tests? in [\d.]+s\s*\n\s*\n?(OK|FAILED)(?: \(([^)]*)\))?", output, re.M):
+        found = True
+        extra = {k.strip(): int(v) for k, v in re.findall(r"([a-z ]+)=(\d+)", m.group(3) or "")}
+        ran += int(m.group(1)) - extra.get("skipped", 0) - extra.get("expected failures", 0)
+    return ran if found else None
+
+
+def run_checked(cmd, cwd, env):
+    """Run a verify command, stream its output and keep it, so the kit can check which tests ran."""
+    proc = subprocess.Popen(cmd, cwd=cwd, env=env, shell=True, text=True, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, errors="replace")
+    lines = []
+    for line in proc.stdout:
+        print(line, end="", flush=True)
+        lines.append(line)
+    return proc.wait(), "".join(lines)
+
+
 def run_verb(verb, folders, base="origin/main"):
     if not folders:
         print(f"{verb}: no component folders to run")
@@ -333,6 +367,17 @@ def run_verb(verb, folders, base="origin/main"):
             cmd = cmd.replace("{files}", " ".join(shlex.quote(f) for f in files))
         print(f"== {folder} [{profile}] {verb}: {cmd}", flush=True)
         env = ci_env(folder) if verb == "verify" else None
+        if verb == "verify" and profile.endswith("python-uv"):
+            # exit 0 is not enough: a test stage without CMD, a script that only lints or a suite where every test
+            # is skipped also exits 0. At least one test must have run and not been skipped.
+            code, output = run_checked(cmd, COMPONENTS / folder, env)
+            ran = tests_that_ran(output) if code == 0 else None
+            if code == 0 and not ran:
+                print(f"== {folder}: verify exited 0, but no test ran (or every test was skipped): "
+                      f"{'no pytest or unittest summary in the output' if ran is None else '0 tests ran'}")
+            if code or not ran:
+                failed.append(folder)
+            continue
         if sh(cmd, cwd=COMPONENTS / folder, env=env).returncode:
             failed.append(folder)
     if failed:

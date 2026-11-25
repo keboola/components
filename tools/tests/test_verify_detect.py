@@ -153,3 +153,53 @@ def test_compose_keeps_the_test_result_and_stops_services(component, tmp_path, f
     res = subprocess.run(cmd, shell=True, cwd=tmp_path / name, env=env)
     assert (res.returncode != 0) == bool(fail)
     assert "compose down" in log.read_text()
+
+
+def test_test_stage_runs_ruff_from_the_kit(component, tmp_path):
+    """Deleting the lint RUN line of a test stage must not switch the lint off: the kit runs ruff itself."""
+    name = make(tmp_path, {"Dockerfile": MULTI_STAGE, "pyproject.toml": "[tool.ruff]\n"})
+    assert component.detect(name)[1]["verify"] == (
+        "img=$(docker build -q --target test .) && "
+        "docker run --rm \"$img\" sh -c 'uv run --frozen --no-sync ruff check' && docker run --rm \"$img\"")
+
+
+@pytest.mark.parametrize("output, ran", [
+    ("35 passed in 1.73s", 35),
+    ("==== 38 passed, 16 subtests passed in 16.67s ====", 38),
+    ("==== 268 passed, 142 warnings in 10.30s ====", 268),
+    ("5 skipped in 0.10s", 0),
+    ("no tests ran in 0.01s", 0),
+    ("....\n" + "-" * 70 + "\nRan 24 tests in 0.101s\n\nOK\n", 24),
+    ("Ran 2 tests in 0.000s\n\nOK (skipped=2)\n", 0),
+    ("Ran 3 tests in 0.1s\n\nOK (skipped=1, expected failures=1)\n", 1),
+    ("3 passed in 1.0s\nRan 4 tests in 0.1s\n\nOK\n", 7),
+    ("Ran 0 tests in 0.000s\n\nNO TESTS RAN\n", None),
+    ("Installed 5 packages in 20ms\nAll checks passed!\n", None),
+    ("", None),
+])
+def test_tests_that_ran(component, output, ran):
+    assert component.tests_that_ran(output) == ran
+
+
+@pytest.mark.parametrize("printed, code, ok", [
+    ("Ran 24 tests in 0.1s\\n\\nOK", 0, True),
+    ("12 passed in 1.0s", 0, True),
+    ("", 0, False),                                  # a test stage without CMD: python3 reads EOF, exits 0
+    ("All checks passed!", 0, False),                # a script that only lints
+    ("Ran 2 tests in 0.0s\\n\\nOK (skipped=2)", 0, False),  # every test skipped
+    ("5 skipped in 0.1s", 0, False),
+    ("Ran 24 tests in 0.1s\\n\\nFAILED (failures=1)", 1, False),
+])
+def test_verify_needs_a_test_that_ran(component, tmp_path, capsys, monkeypatch, printed, code, ok):
+    name = make(tmp_path, {"Dockerfile": MULTI_STAGE})
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "docker").write_text(
+        "#!/bin/sh\n"
+        'if [ "$1" = build ]; then echo sha256:abc; exit 0; fi\n'
+        f'printf "{printed}\\n"; exit {code}\n')
+    (bin_dir / "docker").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}:{os.environ['PATH']}")
+    assert (component.run_verb("verify", [name]) == 0) == ok
+    if not ok and code == 0:
+        assert "no test ran" in capsys.readouterr().out
