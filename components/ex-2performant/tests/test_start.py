@@ -21,7 +21,9 @@ RUN = """import runpy, sys
 sys.path.insert(0, sys.argv[1])
 import lib.client
 lib.client.BASE_URL = sys.argv[2]
-runpy.run_path(sys.argv[1] + '/main.py', run_name='__main__')
+# run it like the Docker CMD: no arguments (an argument would switch debug mode on)
+sys.argv = [sys.argv[1] + '/main.py']
+runpy.run_path(sys.argv[0], run_name='__main__')
 """
 
 COMMISSION = {'id': 7, 'amount': '12.5', 'status': 'accepted', 'description': 'Order, "first"',
@@ -83,16 +85,20 @@ class TestRun(unittest.TestCase):
                         'incremental': True}}, f)
                 env = dict(os.environ, KBC_DATADIR=data_dir + '/')
                 env.pop('KBC_LOGGER_ADDR', None)
-                month = datetime.datetime.utcnow().strftime('%Y%m')
+                month_before = datetime.datetime.utcnow().strftime('%Y%m')
                 proc = subprocess.run([sys.executable, '-u', '-c', RUN, SRC,
                                        'http://127.0.0.1:%d/' % server.server_port],
                                       env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                       universal_newlines=True, timeout=120)
                 self.assertEqual(proc.returncode, 0, proc.stdout)
                 out = read_tree(os.path.join(data_dir, 'out', 'tables'))
+                month_after = datetime.datetime.utcnow().strftime('%Y%m')
         finally:
             server.shutdown()
             server.server_close()
+        # the component reads the clock itself: accept the month at start or at end of the run
+        month = Fake2Performant.requests[1][3]['filter[date]'][0]
+        self.assertIn(month, {month_before, month_after})
         self.assertEqual(Fake2Performant.requests, [
             ('POST', '/users/sign_in.json', {'user': {'email': 'user@example.com', 'password': 'test-password'}}),
             ('GET', '/advertiser/programs/default/commissions', ['tok', 'cli', 'user@example.com'],
