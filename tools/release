@@ -684,7 +684,8 @@ def portal_copy_plan(folder, portal):
     files = dict(PROPERTY_FILES)
     out = []
     for prop in COPY_PROPERTIES:
-        text = "\n".join(description_lines(live.get(prop) or ""))
+        # the portal text as it is, without the blank lines and whitespace around it
+        text = re.sub(r"\A(?:[ \t]*\r?\n)+", "", live.get(prop) or "").rstrip()
         if not text or text in PLACEHOLDERS:
             continue
         path = base / files[prop]

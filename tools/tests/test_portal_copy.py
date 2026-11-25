@@ -249,3 +249,12 @@ def test_keeps_a_description_deleted_or_emptied_after_the_last_release(tmp_path)
     (base / "component.yml").write_text(ONE_APP.replace("1.0.0", "1.1.0"))
     commit(root, "release 1.1.0")  # a removal released before: the portal text comes back
     assert [how for _, how, _ in plan(tool, "ex-demo", live)] == ["added", "added", "added"]
+
+
+def test_copies_the_portal_text_as_it_is_without_blank_lines_around_it(tmp_path):
+    root = repo(tmp_path)
+    folder(root, "ex-demo")
+    commit(root, "init")
+    tool = release_tool(root)
+    live = {"keboola.ex-demo": {"longDescription": "\n\n    indented code\nLine one.  \nLine two.\n\n"}}
+    assert plan(tool, "ex-demo", live) == [("longDescription", "added", "    indented code\nLine one.  \nLine two.")]
