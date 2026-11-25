@@ -142,7 +142,8 @@ Never idle while a review runs: start the next slice, merge a green one, or do t
 - No blockers: the slice goes to the merge queue. Blockers: resume the same worker with them verbatim, then
   re-review only the fix commits.
 - **Budget:** two fix rounds; round 3 is a fresh worker at tier `<escalate>`; if that fails, **park**: push,
-  open a draft PR listing the open findings and leave it a draft (no `ready-pr.sh`), go on. Dependent slices are
+  open a draft PR listing the open findings and leave it a draft (no `ready-pr.sh`), go on. This is the only PR
+  opened for unfinished work: every other PR waits until the slice passed the gate and the local review. Dependent slices are
   parked too.
 - **Follow-ups:** collect them for the final report (what, where, why it matters). Never fix a follow-up inside
   the slice, and never open a GitHub issue for it: the human puts it into their tracker.
@@ -163,7 +164,7 @@ scripts/ready-pr.sh <n> "$WT"                                # after the draft r
 - Before `ship-pr.sh`, check the diff for your own credentials: the values in the folder's `data/config.json`,
   `secrets.json` and `.env`, and any key or token you used in this session. The gate cannot know them.
 - PR body: what and why, the ticket (key or URL), verify evidence. No customer names. No AI footer.
-- While the PR is a draft: answer Copilot's review and run `agents/playbooks/review-loop.md` (with
+- While the PR is a draft: run `agents/playbooks/review-loop.md` on Devin Review's findings (with
   `/component-review-pr` on a component change); wait for any requested human review.
 - When those are done, `scripts/ready-pr.sh` marks it ready, which starts the PR reviewer bot
   (`keboola-pr-reviewer-bot`); never request the bot by hand. Its approval is the one approval a PR needs; when it
