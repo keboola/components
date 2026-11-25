@@ -6,6 +6,7 @@ One line per directory: what it does. Updated in the same PR as the directory.
 |---|---|
 | `components/<folder>/` | one component per folder (one or more Dev Portal apps); its own code, tests, `Dockerfile` |
 | `components/<folder>/component.yml` | release metadata: version, release kind, apps ([release](release.md)) |
+| `REVIEW.md` | what automated PR reviewers (Devin Review) report as a bug or a suggestion ([ADR-0008](adr/0008-devin-review-finds-bugs-bot-approves.md)) |
 | `catalog.json` | migration record: folder -> source repo, commit, app IDs ([migration](migration.md)) |
 | `tools/component` | runs a component's own checks, audit (with schema checks), `secrets` check, test-image tag, `new`, `upgrade`, `cassettes`, `api-versions`, `secret-sources` ([testing](testing.md)) |
 | `tools/release` | steps of the root CI (`ci-plan`, `ci-check`), the test images (`image-plan`) and the publish job ([release](release.md)) |
