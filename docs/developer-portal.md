@@ -50,9 +50,12 @@ Missing files are skipped, not cleared. A file that exists is pushed, so:
 **When the portal is newer.** A description edited on the portal after it was copied here would be overwritten by
 the older repo text on the next release. `tools/release portal-copy` lists the short, long and configuration
 descriptions that differ from the live portal (exit 1 when any do); `--write` copies the portal text into
-`component_config/` and adds a CHANGELOG line. It skips folders with several apps, placeholder texts and
-whitespace-only differences, and keeps a description edited here after the last `version` change: that edit is
-meant for the next release. It never writes to the portal.
+`component_config/` and adds a CHANGELOG line. It skips folders with several apps and placeholder texts. Line
+breaks and indentation count as a difference; only line endings, trailing spaces and blank lines around the text
+do not. It keeps a description edited, deleted or emptied here after the last `version` change, and one with
+uncommitted changes (a draft, untracked files included): that edit is meant for the next release. A failed portal
+request (5xx, network error, timeout) names the app and exits 2; only an app the reader cannot see (HTTP 403 or
+404) is skipped. It never writes to the portal.
 
 ### Portal-owned (vendor can write)
 
