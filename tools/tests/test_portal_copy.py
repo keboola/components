@@ -150,3 +150,20 @@ def test_changelog_line_goes_first_under_an_existing_unreleased_section(tmp_path
     missing = tmp_path / "NEW.md"
     tool.add_unreleased_line(missing, "- Copy only.")
     assert missing.read_text() == "# Changelog\n\n## Unreleased\n\n- Copy only.\n"
+
+
+def test_keeps_a_draft_that_is_not_committed_yet(tmp_path):
+    root = repo(tmp_path)
+    base = folder(root, "ex-demo", files={"component_config/component_short_description.md": "Old text.\n"})
+    commit(root, "release 1.0.0")
+    tool = release_tool(root)
+    live = {"keboola.ex-demo": {"shortDescription": "Portal text.", "longDescription": "Portal long text."}}
+    # an unstaged edit of a released file, and a new description file that git does not track yet
+    (base / "component_config/component_short_description.md").write_text("Draft in the working tree.\n")
+    (base / "component_config/component_long_description.md").write_text("Untracked draft.\n")
+    assert plan(tool, "ex-demo", live) == [
+        ("shortDescription", "kept", "Portal text."),
+        ("longDescription", "kept", "Portal long text."),
+    ]
+    git(root, "add", "-A")  # staged, not committed: still a draft
+    assert [how for _, how, _ in plan(tool, "ex-demo", live)] == ["kept", "kept"]

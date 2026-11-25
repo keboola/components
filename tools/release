@@ -611,9 +611,18 @@ def _git_last(path, *extra):
     return res.stdout.strip()
 
 
+def pending_change(path):
+    """True when `path` has a change git has not committed: staged, unstaged, deleted, or an untracked file."""
+    res = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--untracked-files=all", "--", str(path)],
+                         capture_output=True, text=True)
+    return bool(res.stdout.strip())
+
+
 def unreleased_edit(folder, path):
-    """True when `path` changed in git after the folder's last `version:` change: a repo edit that the next
-    release is meant to publish, so the older portal text must not overwrite it."""
+    """True when `path` has a repo edit that the next release is meant to publish, so the older portal text must
+    not overwrite it: a change not committed yet (a draft), or a commit after the folder's last `version:` change."""
+    if pending_change(path):
+        return True
     changed = _git_last(path)
     released = _git_last(COMPONENTS / folder / "component.yml", "-G^version:")
     if not changed or not released or changed == released:
