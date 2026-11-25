@@ -159,11 +159,12 @@ disagree on defaults to Fix.
 - **Self-review before the push** (skip it when the round made no commit, and in comment-only mode). Each push
   starts another review (a Devin Review run, which costs, or the bot), and most later findings are defects in the
   fix itself or the same root cause left elsewhere in the diff. Run a sub-agent with a fresh context (tier
-  `standard`, role `reviewer`, read-only) on this round's commit (`git show HEAD`, not a range that includes a
-  merge of the base) with the findings of this round and `REVIEW.md`: is each finding fixed at every place it
-  occurs in the diff (other places are a Defer), does the fix break what the old code or text guaranteed, does it
-  contradict anything nearby? Fold what it confirms into the same commit (`git commit --amend`; it is not pushed
-  yet, so no force-push), then push once.
+  `standard`, role `reviewer`, read-only) with the findings of this round and `REVIEW.md`. It reviews this round's
+  commit (`git show HEAD`) and searches the whole PR diff (`git diff origin/<base>...HEAD`) for the same root
+  cause: is each finding fixed at every place it occurs in the PR (code the PR did not touch is a Defer), does the
+  fix break what the old code or text guaranteed, does it contradict anything nearby? Fold what it confirms into
+  the same commit (`git commit --amend`; it is not pushed yet, so no force-push), run the format and verify
+  commands above again, then push once.
 - `git push` (never force). No commit when no finding needed a change.
 - CI red on the new head: classify before acting. Failure in code the diff changed: fix it. In code the diff did
   not touch: the branch is probably behind `origin/<base>`, merge it in. Infrastructure or network flake: rerun the job
