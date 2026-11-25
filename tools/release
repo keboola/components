@@ -621,7 +621,10 @@ def drift_report(vendor, drifted, unreadable, checked):
 def cmd_drift(args):
     """Fails when a published app's live tag differs from `main` or cannot be read (exit 1), or when the check cannot
     run (exit 2, from die())."""
-    drifted, unreadable, checked = drift(args.vendor, Portal())
+    try:
+        drifted, unreadable, checked = drift(args.vendor, Portal())
+    except OSError as err:  # URLError, timeouts: the portal did not answer, so nothing was compared
+        die(f"Developer Portal unreachable, drift not checked: {getattr(err, 'reason', err)}")
     if not checked:
         die(f"no published image apps of vendor {args.vendor} in components/")
     print(drift_report(args.vendor, drifted, unreadable, checked))

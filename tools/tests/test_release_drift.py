@@ -4,6 +4,7 @@
 
 import importlib.machinery
 import importlib.util
+import urllib.error
 from pathlib import Path
 
 import pytest
@@ -113,6 +114,22 @@ def test_exit_code(tmp_path, monkeypatch, capsys, tags, code):
     monkeypatch.setattr(tool, "Portal", lambda: FakePortal(tags))
     assert tool.cmd_drift(type("Args", (), {"vendor": "keboola"})()) == code
     assert "### Developer Portal drift: keboola" in capsys.readouterr().out
+
+
+class UnreachablePortal:
+    def app(self, vendor, app_id):
+        raise urllib.error.URLError(ConnectionRefusedError(61, "Connection refused"))
+
+
+@pytest.mark.parametrize("portal", [UnreachablePortal, lambda: UnreachablePortal().app("keboola", "login")])
+def test_an_unreachable_portal_means_the_check_did_not_run(tmp_path, monkeypatch, capsys, portal):
+    folder(tmp_path, "ex-a", "1.0.0", [app("keboola.ex-a")])
+    tool = release_tool(tmp_path)
+    monkeypatch.setattr(tool, "Portal", portal)  # fails on the first app, or already at login
+    with pytest.raises(SystemExit) as exit_info:
+        tool.cmd_drift(type("Args", (), {"vendor": "keboola"})())
+    assert exit_info.value.code == 2
+    assert "Developer Portal unreachable" in capsys.readouterr().err
 
 
 def test_no_apps_of_the_vendor_means_the_check_did_not_run(tmp_path, monkeypatch):
