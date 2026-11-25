@@ -203,3 +203,9 @@ def test_verify_needs_a_test_that_ran(component, tmp_path, capsys, monkeypatch, 
     assert (component.run_verb("verify", [name]) == 0) == ok
     if not ok and code == 0:
         assert "no test ran" in capsys.readouterr().out
+
+
+def test_compose_project_name_ignores_a_trailing_slash(component, tmp_path):
+    compose = "services:\n  test:\n    build: .\n    depends_on:\n      - db\n  db:\n    image: db\n"
+    make(tmp_path, {"Dockerfile": SINGLE_STAGE, "docker-compose.yml": compose})
+    assert component.detect("comp/")[1]["verify"].startswith("docker compose -p comp-verify build")
