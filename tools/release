@@ -272,11 +272,15 @@ class Portal:
 
     def app(self, vendor, app_id):
         """The app's live entry, or None when this reader cannot see it."""
-        status, payload = self.app_response(vendor, app_id)
+        if self.token and vendor == self.vendor:
+            status, payload = self._request("GET", f"/vendors/{vendor}/apps/{app_id}")
+        else:
+            status, payload = self._request("GET", f"/apps/{app_id}", auth=False)
         return payload if status == 200 and isinstance(payload, dict) else None
 
     def app_response(self, vendor, app_id):
-        """(HTTP status, payload) of the app's live entry, so a caller can tell a hidden app from a failed request."""
+        """(HTTP status, payload) of the app's live entry, for `drift`, which must tell a hidden app from a failed
+        request. A copy of app()'s request on purpose: the publish job keeps running exactly its own code."""
         if self.token and vendor == self.vendor:
             return self._request("GET", f"/vendors/{vendor}/apps/{app_id}")
         return self._request("GET", f"/apps/{app_id}", auth=False)
