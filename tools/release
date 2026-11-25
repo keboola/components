@@ -8,6 +8,8 @@
                                                             higher than the live tag
     tools/release properties <folder> <app-id>              component_config/ files a publish syncs (TSV)
     tools/release live-tag <vendor> <app-id>                the app's live tag in the Developer Portal
+    tools/release drift --vendor V                          published apps whose live tag differs from main
+                                                            (markdown); exit 1 on a difference or an unreadable app
     tools/release build <folder> <app> --tag T [--dry-run] docker build with the folder's and app's build: inputs
     tools/release ci-plan --base SHA [--head SHA]           folders the root CI verifies (JSON)
     tools/release image-plan --base SHA [--head SHA]        apps that get a test image: every published app of
@@ -575,6 +577,57 @@ def cmd_live_tag(args):
     return 0
 
 
+def live_matches(version, tag):
+    """A live tag equals the version on `main`; a publish keeps the tag's `v` prefix, so it does not count."""
+    return (tag[1:] if tag.startswith("v") and semver(tag) else tag) == version
+
+
+def drift(vendor, portal):
+    """Published apps of one vendor whose live tag differs from the version on `main`: (drifted, unreadable, checked).
+    drifted rows are (folder, app, version, tag); unreadable rows are (folder, app)."""
+    drifted, unreadable, checked = [], [], 0
+    for meta in sorted(COMPONENTS.glob("*/component.yml")):
+        comp = parse_component_yml(meta.read_text())
+        if comp["release"] != "image":
+            continue  # templates and external releases have no image tag to compare
+        for app in comp["apps"]:
+            if not app["publish"] or app.get("vendor") != vendor:
+                continue
+            checked += 1
+            live = portal.app(vendor, app["id"])
+            if live is None:
+                unreadable.append((meta.parent.name, app["id"]))
+                continue
+            tag = ((live.get("repository") or {}).get("tag")) or ""
+            if not live_matches(app["version"], tag):
+                drifted.append((meta.parent.name, app["id"], app["version"], tag))
+    return drifted, unreadable, checked
+
+
+def drift_report(vendor, drifted, unreadable, checked):
+    lines = [f"### Developer Portal drift: {vendor}", "",
+             f"{checked} published apps checked, {len(drifted)} differ, {len(unreadable)} could not be read.", ""]
+    if drifted:
+        lines += ["| Folder | App | Version on main | Live tag |", "|---|---|---|---|"]
+        lines += [f"| {f} | {a} | {v} | {t or '(none)'} |" for f, a, v, t in drifted]
+        lines.append("")
+    if unreadable:
+        lines += ["Could not be read in the Developer Portal:", ""]
+        lines += [f"- {f}: {a}" for f, a in unreadable]
+        lines.append("")
+    return "\n".join(lines)
+
+
+def cmd_drift(args):
+    """Fails when a published app's live tag differs from `main` or cannot be read (exit 1), or when the check cannot
+    run (exit 2, from die())."""
+    drifted, unreadable, checked = drift(args.vendor, Portal())
+    if not checked:
+        die(f"no published image apps of vendor {args.vendor} in components/")
+    print(drift_report(args.vendor, drifted, unreadable, checked))
+    return 1 if drifted or unreadable else 0
+
+
 def cmd_properties(args):
     comp = component(args.folder)
     app = next((a for a in comp["apps"] if a["id"] == args.app), None)
@@ -603,6 +656,8 @@ def main():
     p = sub.add_parser("live-tag")
     p.add_argument("vendor")
     p.add_argument("app")
+    p = sub.add_parser("drift")
+    p.add_argument("--vendor", required=True)
     p = sub.add_parser("build")
     p.add_argument("folder")
     p.add_argument("app")
@@ -615,7 +670,7 @@ def main():
     args = parser.parse_args()
     handler = {"publish-plan": cmd_publish_plan, "publish-check": cmd_publish_check, "properties": cmd_properties,
                "live-tag": cmd_live_tag, "ci-plan": cmd_ci_plan, "image-plan": cmd_image_plan,
-               "ci-check": cmd_ci_check, "build": cmd_build}[args.cmd]
+               "ci-check": cmd_ci_check, "build": cmd_build, "drift": cmd_drift}[args.cmd]
     sys.exit(handler(args))
 
 

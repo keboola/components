@@ -138,8 +138,13 @@ have no item there yet.
 |---|---|
 | `publish-plan`, `publish-check`, `properties`, `live-tag` | The steps the publish job runs (`publish-plan --follow`: the `imageFrom` apps, whose tag only moves) |
 | `ci-plan`, `ci-check` | The steps of the root CI: folders to verify, and the release rules of `ci-ok` |
+| `drift --vendor <vendor>` | Published image apps of one vendor whose live tag differs from `version` on `main` (markdown table); exit 1 on a difference or an app it cannot read |
 
 Without `KBC_DEVELOPERPORTAL_USERNAME` and `KBC_DEVELOPERPORTAL_PASSWORD` it reads only public apps.
+
+**Drift.** A live tag can move away from `main`: a tag changed by hand in the portal, or a publish that failed. Fix
+each row of `drift`: publish the version on `main`, or lower `version` to the live tag when the portal is right (a
+lowered version never publishes). Templates, `publish: false` apps and `waveTags` are not compared.
 It works on the `components/` of the repo you run it from, also when that repo holds this kit as a git submodule;
 it calls the `tools/component` next to it, not one at that repo's root.
 
