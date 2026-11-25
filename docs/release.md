@@ -169,11 +169,18 @@ answered with another error, or no app of that vendor is in `components/`.
 - **`publish`** (push to `main`, only with `PUBLISH_ENABLED=true`): per app, checks the live tag and ECR, builds,
   pushes, sets the tag, checks it is live, syncs `component_config/`. Started by hand from `main` with a folder, it is
   a dry run: it logs in, checks the version and ECR, builds and lists the properties, but pushes and writes nothing.
+- **`drift`** (Monday 06:17 UTC, or by hand: Actions > drift > Run workflow): `tools/release drift` for both vendors,
+  with the vendors' Developer Portal logins, after waiting for running publish runs. It only reads and is not a
+  required check. The report is in the run summary. A red run (a live tag differs from `version` on `main`, an app
+  cannot be read, or the check could not run) makes Component Factory Bot file or rewrite the CFTL ticket
+  `Developer Portal drift: keboola/components`; a green run tells nobody. Close the ticket by hand when the rows are
+  fixed: the bot never closes it, and a later red run files a new one. The bot needs the repository variable
+  `TICKET_FACTORY_URL`; without it the run is still red, with no ticket.
 
 ### Where the workflows live
 
-`.github/workflows/ci.yml`, `test-image.yml` and `publish.yml` only say when they run. Their steps are the reusable
-workflows `monorepo-ci.yml`, `monorepo-test-image.yml` and `monorepo-publish.yml` in
+`.github/workflows/ci.yml`, `test-image.yml`, `publish.yml` and `drift.yml` only say when they run. Their steps are
+the reusable workflows `monorepo-ci.yml`, `monorepo-test-image.yml`, `monorepo-publish.yml` and `monorepo-drift.yml` in
 [keboola/component-ci](https://github.com/keboola/component-ci) (next to the old repos' `component-pipeline.yml`,
 which is a separate thing); the steps they share are composite actions in its `actions/monorepo/`. The private
 monorepo calls the same files with `kit-path: public`, so a CI change is one PR there and reaches both repos on merge
