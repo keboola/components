@@ -1,8 +1,8 @@
 # ADR-0008: Devin Review finds bugs on the draft, the PR reviewer bot approves after it
 
-- **Status:** Proposed
+- **Status:** Accepted (by the repo owner in chat, 2026-11-25: "ADR potvrzuju jako Accepted")
 - **Date:** 2026-11-25
-- **Ticket / PR:** CFTL-995
+- **Ticket / PR:** CFTL-995, keboola/components#421
 - **Supersedes:** none
 
 ## Context
