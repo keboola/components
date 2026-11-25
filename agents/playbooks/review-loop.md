@@ -162,9 +162,9 @@ disagree on defaults to Fix.
   `standard`, role `reviewer`, read-only) with the findings of this round and `REVIEW.md`. It reviews this round's
   commit (`git show HEAD`) and searches the whole PR diff (`git diff origin/<base>...HEAD`) for the same root
   cause: is each finding fixed at every place it occurs in the PR (code the PR did not touch is a Defer), does the
-  fix break what the old code or text guaranteed, does it contradict anything nearby? Fold what it confirms into
-  the same commit (`git commit --amend`; it is not pushed yet, so no force-push), run the format and verify
-  commands above again, then push once.
+  fix break what the old code or text guaranteed, does it contradict anything nearby? Fix what it confirms, run the
+  format and verify commands above again, then fold all of it into the same commit (`git add` and
+  `git commit --amend`; it is not pushed yet, so no force-push) and push once.
 - `git push` (never force). No commit when no finding needed a change.
 - CI red on the new head: classify before acting. Failure in code the diff changed: fix it. In code the diff did
   not touch: the branch is probably behind `origin/<base>`, merge it in. Infrastructure or network flake: rerun the job
