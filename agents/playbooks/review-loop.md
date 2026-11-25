@@ -191,7 +191,8 @@ When the diff has drifted from the PR description, update the changed parts only
 Stop when one of these holds:
 
 - **Clean:** no unresolved actionable thread, no unanswered finding, the verify passes, CI is green or only
-  pending. Threads left open for a human do not block *clean*.
+  pending, and Devin Review is done on the current head (step 0; a push in this round means a new head, so go
+  back to step 0 first). Threads left open for a human do not block *clean*.
 - **Only human items left:** every open thread is *Hand to human*.
 - **No progress:** the round made no commit, found nothing new, and only repeated points you already rebutted.
   Two reviewers disagreeing in a circle is a human's call; do not loop on it.
@@ -201,8 +202,8 @@ Otherwise wait for the next review (Devin Review runs on every push: step 0; on 
 `scripts/ready-pr.sh` after Devin finished your push; poll `gh pr view <pr> --json reviews,statusCheckRollup` a
 few times; never block on a reviewer that is not configured) and start the next round. Never wait forever.
 
-When the loop stops *clean* on a draft, run `scripts/ready-pr.sh` (step 2 of *Draft first*) and run the loop again
-on the bot's review.
+When the loop stops *clean*, run `scripts/ready-pr.sh`: on a draft it marks the PR ready (step 2 of *Draft first*),
+on a ready PR with fix commits it re-requests the bot (step 3). Then run the loop again on the bot's review.
 
 ## Never
 
