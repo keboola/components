@@ -641,7 +641,12 @@ def cmd_drift(args):
     """Fails when a published app's live tag differs from `main` or cannot be read (exit 1), or when the check cannot
     run (exit 2, from die())."""
     try:
-        drifted, unreadable, checked = drift(args.vendor, Portal())
+        portal = Portal()
+        if portal.token and portal.vendor != args.vendor:
+            # app_response would read the public API then, and every non-public app would show as "not read"
+            logged = f"vendor {portal.vendor}" if "+" in portal.user else "another account"
+            die(f"the Developer Portal credentials are for {logged}, not for vendor {args.vendor}: drift not checked")
+        drifted, unreadable, checked = drift(args.vendor, portal)
     # URLError and timeouts (OSError), a body that is not JSON (ValueError), a broken read (HTTPException), an error
     # status (PortalFailed): the portal did not answer properly, so nothing reliable was compared
     except (OSError, ValueError, http.client.HTTPException, PortalFailed) as err:

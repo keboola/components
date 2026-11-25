@@ -25,9 +25,10 @@ def release_tool(components):
 class FakePortal:
     """Live tags by app id; an app missing here is hidden (404). A tag given as an int is that HTTP status instead."""
 
-    def __init__(self, tags):
+    def __init__(self, tags, user="", vendor=""):
         self.tags = tags
         self.asked = []
+        self.user, self.vendor, self.token = user, vendor, "token" if user else ""
 
     def app_response(self, vendor, app_id):
         self.asked.append(app_id)
@@ -123,6 +124,8 @@ def test_exit_code(tmp_path, monkeypatch, capsys, tags, code):
 class BrokenPortal:
     """Raises what urllib, json or http.client raise when the portal does not answer properly."""
 
+    user = vendor = token = ""
+
     def __init__(self, error):
         self.error = error
 
@@ -188,3 +191,27 @@ def test_no_apps_of_the_vendor_means_the_check_did_not_run(tmp_path, monkeypatch
     with pytest.raises(SystemExit) as exit_info:
         tool.cmd_drift(type("Args", (), {"vendor": "kbc"})())
     assert exit_info.value.code == 2
+
+
+@pytest.mark.parametrize(
+    "user, vendor, said",
+    [("keboola+ci", "keboola", "vendor keboola"), ("someone@example.com", "someone@example.com", "another account")],
+)
+def test_credentials_of_another_vendor_mean_the_check_did_not_run(tmp_path, monkeypatch, capsys, user, vendor, said):
+    folder(tmp_path, "ex-a", "1.0.0", [app("kds-team.ex-a", vendor="kds-team")])
+    tool = release_tool(tmp_path)
+    portal = FakePortal({"kds-team.ex-a": "1.0.0"}, user=user, vendor=vendor)
+    monkeypatch.setattr(tool, "Portal", lambda: portal)
+    with pytest.raises(SystemExit) as exit_info:
+        tool.cmd_drift(type("Args", (), {"vendor": "kds-team"})())
+    err = capsys.readouterr().err
+    assert exit_info.value.code == 2 and portal.asked == []  # no fallback to the public API
+    assert f"credentials are for {said}, not for vendor kds-team" in err and "example.com" not in err
+
+
+@pytest.mark.parametrize("user, vendor", [("kds-team+ci", "kds-team"), ("", "")], ids=["own-vendor", "no-login"])
+def test_the_vendors_own_login_and_no_login_still_run(tmp_path, monkeypatch, user, vendor):
+    folder(tmp_path, "ex-a", "1.0.0", [app("kds-team.ex-a", vendor="kds-team")])
+    tool = release_tool(tmp_path)
+    monkeypatch.setattr(tool, "Portal", lambda: FakePortal({"kds-team.ex-a": "1.0.0"}, user=user, vendor=vendor))
+    assert tool.cmd_drift(type("Args", (), {"vendor": "kds-team"})()) == 0
