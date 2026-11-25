@@ -206,11 +206,13 @@ def verify_in_image(folder, path, steps):
     With ruff configured, the test-stage branch also runs `ruff check` in the image itself.
     Passes the names of the folder's `ci:` settings into the container."""
     ci = read_ci_settings(folder)
-    env = "".join(f" -e {name}" for name in sorted({*ci["env"], *ci["secrets"]}))
+    env = "".join(f" -e {shlex.quote(name)}" for name in sorted({*ci["env"], *ci["secrets"]}))
     if compose_test_needs_services(path):
-        # stop the services afterwards (a held port breaks the next folder), keep the test result
-        return (f"docker compose build --quiet && docker compose run --rm{env} test; rc=$?; "
-                "docker compose down --volumes --remove-orphans >/dev/null 2>&1; exit $rc")
+        # its own compose project: the cleanup must never touch services a developer runs from this folder.
+        # Stop the services afterwards (a held port breaks the next folder), keep the test result.
+        compose = f"docker compose -p {shlex.quote(folder + '-verify')}"
+        return (f"{compose} build --quiet && {compose} run --rm{env} test; rc=$?; "
+                f"{compose} down --volumes --remove-orphans >/dev/null 2>&1; exit $rc")
     # a test stage lints in a RUN line; the kit runs ruff itself, so deleting that line cannot switch the lint off
     lint = (f'docker run --rm "$img" sh -c {shlex.quote("uv run --frozen --no-sync ruff check")} && '
             if "ruff check" in steps else "")

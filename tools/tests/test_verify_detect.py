@@ -82,8 +82,8 @@ def test_compose_when_tests_need_a_service(component, tmp_path):
                "  mock-server:\n    image: mock\n")
     name = make(tmp_path, {"Dockerfile": SINGLE_STAGE, "docker-compose.yml": compose})
     assert component.detect(name)[1]["verify"] == (
-        "docker compose build --quiet && docker compose run --rm test; rc=$?; "
-        "docker compose down --volumes --remove-orphans >/dev/null 2>&1; exit $rc")
+        "docker compose -p comp-verify build --quiet && docker compose -p comp-verify run --rm test; rc=$?; "
+        "docker compose -p comp-verify down --volumes --remove-orphans >/dev/null 2>&1; exit $rc")
 
 
 def test_compose_without_services_still_uses_the_image(component, tmp_path):
@@ -95,14 +95,14 @@ def test_compose_without_services_still_uses_the_image(component, tmp_path):
 def test_links_count_as_needed_services(component, tmp_path):
     compose = "services:\n  test:\n    build: .\n    links:\n      - ftp\n  ftp:\n    image: ftp\n"
     name = make(tmp_path, {"Dockerfile": SINGLE_STAGE, "docker-compose.yml": compose})
-    assert component.detect(name)[1]["verify"].startswith("docker compose build")
+    assert component.detect(name)[1]["verify"].startswith("docker compose -p comp-verify build")
 
 
 def test_unreadable_compose_goes_the_compose_way(component, tmp_path):
     """A compose file Docker cannot read goes the compose way, where `docker compose build` fails with Compose's
     own error (the exit code is checked in test_compose_keeps_the_test_result_and_stops_services)."""
     name = make(tmp_path, {"Dockerfile": SINGLE_STAGE, "docker-compose.yml": "services: [not, a, map\n"})
-    assert component.detect(name)[1]["verify"].startswith("docker compose build")
+    assert component.detect(name)[1]["verify"].startswith("docker compose -p comp-verify build")
 
 
 def test_explicit_command_wins(component, tmp_path):
@@ -147,12 +147,12 @@ def test_compose_keeps_the_test_result_and_stops_services(component, tmp_path, f
     (bin_dir / "docker").write_text(
         "#!/bin/sh\n"
         f'echo "$*" >> {log}\n'
-        f'[ "$2" = "{fail}" ] && exit 1; exit 0\n')
+        f'[ "$4" = "{fail}" ] && exit 1; exit 0\n')
     (bin_dir / "docker").chmod(0o755)
     env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"}
     res = subprocess.run(cmd, shell=True, cwd=tmp_path / name, env=env)
     assert (res.returncode != 0) == bool(fail)
-    assert "compose down" in log.read_text()
+    assert "compose -p comp-verify down" in log.read_text()
 
 
 def test_test_stage_runs_ruff_from_the_kit(component, tmp_path):
