@@ -652,6 +652,17 @@ def unreleased_edit(folder, path):
     return ancestor.returncode != 0
 
 
+def description_lines(text):
+    """The lines of a description as Markdown reads them: line breaks and indentation kept; only CRLF line endings,
+    trailing whitespace and blank lines before and after the text are ignored."""
+    lines = [line.rstrip() for line in text.replace("\r\n", "\n").split("\n")]
+    while lines and not lines[0]:
+        lines.pop(0)
+    while lines and not lines[-1]:
+        lines.pop()
+    return lines
+
+
 def portal_copy_plan(folder, portal):
     """[(property, path, 'added'|'updated'|'kept', portal text)] for one folder: description files that differ
     from the live portal. 'kept' marks a repo edit not released yet, which is left alone. Only folders with one app;
@@ -672,14 +683,14 @@ def portal_copy_plan(folder, portal):
     files = dict(PROPERTY_FILES)
     out = []
     for prop in COPY_PROPERTIES:
-        text = (live.get(prop) or "").strip()
+        text = "\n".join(description_lines(live.get(prop) or ""))
         if not text or text in PLACEHOLDERS:
             continue
         path = base / files[prop]
-        current = path.read_text().strip() if path.is_file() else ""
-        if current.split() == text.split():
-            continue  # same words; a whitespace-only difference (line endings, trailing spaces) is not worth a change
-        how = "updated" if current else "added"
+        current = path.read_text() if path.is_file() else ""
+        if description_lines(current) == description_lines(text):
+            continue  # differs only in line endings, trailing spaces or blank lines around the text
+        how = "updated" if current.strip() else "added"
         if current and unreleased_edit(folder, path):
             how = "kept"
         out.append((prop, path, how, text))

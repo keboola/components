@@ -201,3 +201,26 @@ def test_a_failed_portal_request_names_the_app_and_fails(tmp_path, monkeypatch, 
         answer(urllib.error.HTTPError("u", status, "Not Found", {}, io.BytesIO(b"")))
         assert tool.cmd_portal_copy(Args) == 0
         assert "not checked" not in capsys.readouterr().err
+
+
+def test_a_markdown_change_in_line_breaks_or_indentation_is_a_difference(tmp_path):
+    root = repo(tmp_path)
+    folder(root, "ex-demo", files={
+        "component_config/component_long_description.md": "## Setup\n\nCreate a token.\n",
+        "component_config/configuration_description.md": "- Item\n  - Nested item\n",
+    })
+    commit(root, "init")
+    tool = release_tool(root)
+    live = {"keboola.ex-demo": {
+        "longDescription": "## Setup Create a token.",  # one heading instead of a heading and a paragraph
+        "configurationDescription": "- Item\n- Nested item",  # the nested item lost its indentation
+    }}
+    assert [(prop, how) for prop, how, _ in plan(tool, "ex-demo", live)] == [
+        ("longDescription", "updated"),
+        ("configurationDescription", "updated"),
+    ]
+    same = {"keboola.ex-demo": {
+        "longDescription": "\r\n## Setup  \r\n\r\nCreate a token.\r\n\r\n",
+        "configurationDescription": "- Item\n  - Nested item   ",
+    }}
+    assert plan(tool, "ex-demo", same) == []
