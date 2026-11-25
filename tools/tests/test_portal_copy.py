@@ -224,3 +224,28 @@ def test_a_markdown_change_in_line_breaks_or_indentation_is_a_difference(tmp_pat
         "configurationDescription": "- Item\n  - Nested item   ",
     }}
     assert plan(tool, "ex-demo", same) == []
+
+
+def test_keeps_a_description_deleted_or_emptied_after_the_last_release(tmp_path):
+    root = repo(tmp_path)
+    base = folder(root, "ex-demo", files={
+        "component_config/component_short_description.md": "Short.\n",
+        "component_config/component_long_description.md": "Long.\n",
+    })
+    commit(root, "release 1.0.0")
+    (base / "component_config/component_short_description.md").unlink()
+    (base / "component_config/component_long_description.md").write_text("")
+    commit(root, "drop the descriptions")
+    tool = release_tool(root)
+    live = {"keboola.ex-demo": {"shortDescription": "Portal short.", "longDescription": "Portal long.",
+                                "configurationDescription": "Portal configuration."}}
+    # the never-committed configuration description is still added
+    assert [(prop, how) for prop, how, _ in plan(tool, "ex-demo", live)] == [
+        ("shortDescription", "kept"),
+        ("longDescription", "kept"),
+        ("configurationDescription", "added"),
+    ]
+
+    (base / "component.yml").write_text(ONE_APP.replace("1.0.0", "1.1.0"))
+    commit(root, "release 1.1.0")  # a removal released before: the portal text comes back
+    assert [how for _, how, _ in plan(tool, "ex-demo", live)] == ["added", "added", "added"]

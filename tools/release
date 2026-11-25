@@ -641,7 +641,8 @@ def pending_change(path):
 
 def unreleased_edit(folder, path):
     """True when `path` has a repo edit that the next release is meant to publish, so the older portal text must
-    not overwrite it: a change not committed yet (a draft), or a commit after the folder's last `version:` change."""
+    not overwrite it: a change not committed yet (a draft), or a commit after the folder's last `version:` change.
+    The commit may have deleted or emptied the file: that removal is kept too, not read as a missing file."""
     if pending_change(path):
         return True
     changed = _git_last(path)
@@ -691,7 +692,9 @@ def portal_copy_plan(folder, portal):
         if description_lines(current) == description_lines(text):
             continue  # differs only in line endings, trailing spaces or blank lines around the text
         how = "updated" if current.strip() else "added"
-        if current and unreleased_edit(folder, path):
+        # a file edited, deleted or emptied after the last release (or not committed yet) is a repo edit to keep;
+        # git history tells an intentional removal from a description that never existed here
+        if unreleased_edit(folder, path):
             how = "kept"
         out.append((prop, path, how, text))
     return out
