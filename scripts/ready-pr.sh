@@ -28,7 +28,7 @@ read -r state draft head author < <(gh pr view "$pr" --json state,isDraft,headRe
 # which it posts just before the status flips (hence the 120 s).
 devin_problem() {
   [[ " ${SHIP_DEVIN_REPOS:-} " == *" $repo "* ]] || return 0
-  gh api "repos/$repo/commits/$head/status" --jq '
+  gh api "repos/$repo/commits/$head/status?per_page=100" --jq '
     [.statuses[] | select(.context == "Devin Review")][0] as $s
     | if $s == null then "Devin Review has not started on the head commit (10 min after the push: comment /devin review once)"
       elif $s.state == "pending" then "Devin Review is still analysing the head commit"
