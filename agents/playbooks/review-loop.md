@@ -203,8 +203,9 @@ Otherwise wait for the next review (Devin Review runs on every push: step 0; on 
 few times; never block on a reviewer that is not configured) and start the next round. Never wait forever.
 
 When the loop stops *clean*, run `scripts/ready-pr.sh`: on a draft it marks the PR ready (step 2 of *Draft first*),
-on a ready PR with fix commits it re-requests the bot (step 3). Then run the loop again on the bot's review, unless
-the script says the bot has already reviewed the head commit: then stop.
+on a ready PR with fix commits it re-requests the bot (step 3). If the script exits nonzero, report what blocked
+it and stop. If it says the bot has already reviewed the head commit, stop. Otherwise, wait for the bot's
+review and run the loop again on its findings.
 
 ## Never
 
