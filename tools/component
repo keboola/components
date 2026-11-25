@@ -203,7 +203,7 @@ def verify_in_image(folder, path, steps):
       (every such stage lints in a RUN or its CMD, and the final stage often has no dev dependencies);
     - scripts/build_n_test.sh: build the image and run the script in it (fed on stdin: the image may not hold it);
     - else `steps` in the image, through `uv run --no-sync`.
-    With ruff configured, the test-stage and script branches also run `ruff check` in the image themselves.
+    With ruff configured, the test-stage branch also runs `ruff check` in the image itself.
     Passes the names of the folder's `ci:` settings into the container."""
     ci = read_ci_settings(folder)
     env = "".join(f" -e {name}" for name in sorted({*ci["env"], *ci["secrets"]}))
@@ -211,14 +211,14 @@ def verify_in_image(folder, path, steps):
         # stop the services afterwards (a held port breaks the next folder), keep the test result
         return (f"docker compose build --quiet && docker compose run --rm{env} test; rc=$?; "
                 "docker compose down --volumes --remove-orphans >/dev/null 2>&1; exit $rc")
-    # the kit runs the lint itself, so deleting a lint line in the Dockerfile or script cannot switch it off
+    # a test stage lints in a RUN line; the kit runs ruff itself, so deleting that line cannot switch the lint off
     lint = (f'docker run --rm "$img" sh -c {shlex.quote("uv run --frozen --no-sync ruff check")} && '
             if "ruff check" in steps else "")
     # a Dockerfile is not YAML and Docker has no command that lists its stages: match the FROM line
     if re.search(r"^FROM\s.+\sAS\s+test\s*$", (path / "Dockerfile").read_text(errors="ignore"), re.M | re.I):
         return f'img=$(docker build -q --target test .) && {lint}docker run --rm{env} "$img"'
-    if (path / "scripts" / "build_n_test.sh").exists():
-        run = f'{lint}docker run --rm -i{env} "$img" sh -s < scripts/build_n_test.sh'
+    if (path / "scripts" / "build_n_test.sh").exists():  # the script runs the folder's own lint (flake8 or ruff)
+        run = f'docker run --rm -i{env} "$img" sh -s < scripts/build_n_test.sh'
     else:
         # uv run --no-sync: the image's own environment, whether uv put it in /usr/local or in /code/.venv
         run = f'docker run --rm{env} "$img" sh -c {shlex.quote(" && ".join(f"uv run --frozen --no-sync {s}" for s in steps))}'
