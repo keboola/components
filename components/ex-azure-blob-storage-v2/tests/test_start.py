@@ -22,17 +22,21 @@ RUN = """import runpy, sys
 sys.path.insert(0, sys.argv[1])
 import azure.storage.blob
 
+LOCAL_URL = sys.argv[2]
+
 
 class LocalContainerClient(azure.storage.blob.ContainerClient):
     def __init__(self, account_url, container_name, credential=None, **kwargs):
         print('ACCOUNT_URL=' + account_url)
         # the SDK takes the account name from a *.blob.core.* host; give it explicitly for the local address
         credential = {'account_name': account_url.split('.')[0], 'account_key': credential}
-        super().__init__(sys.argv[2], container_name, credential=credential, **kwargs)
+        super().__init__(LOCAL_URL, container_name, credential=credential, **kwargs)
 
 
 azure.storage.blob.ContainerClient = LocalContainerClient
-runpy.run_path(sys.argv[1] + '/component.py', run_name='__main__')
+# run it like the Docker CMD: no arguments (an argument would switch debug mode on)
+sys.argv = [sys.argv[1] + '/component.py']
+runpy.run_path(sys.argv[0], run_name='__main__')
 """
 
 CONTENT = 'id,name\n1,Příliš žluťoučký\n2,"a, b"\n'.encode('utf-8')
