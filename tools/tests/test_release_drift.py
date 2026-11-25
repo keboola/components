@@ -2,8 +2,10 @@
 `drift`). Run: uvx pytest tools/tests
 """
 
+import http.client
 import importlib.machinery
 import importlib.util
+import json
 import urllib.error
 from pathlib import Path
 
@@ -21,17 +23,19 @@ def release_tool(components):
 
 
 class FakePortal:
-    """Live tags by app id; an app missing here cannot be read."""
+    """Live tags by app id; an app missing here is hidden (404). A tag given as an int is that HTTP status instead."""
 
     def __init__(self, tags):
         self.tags = tags
         self.asked = []
 
-    def app(self, vendor, app_id):
+    def app_response(self, vendor, app_id):
         self.asked.append(app_id)
         if app_id not in self.tags:
-            return None
-        return {"id": app_id, "repository": {"tag": self.tags[app_id]}}
+            return 404, None
+        if isinstance(self.tags[app_id], int):
+            return self.tags[app_id], None
+        return 200, {"id": app_id, "repository": {"tag": self.tags[app_id]}}
 
 
 def folder(root, name, version, apps, release="image"):
@@ -116,20 +120,65 @@ def test_exit_code(tmp_path, monkeypatch, capsys, tags, code):
     assert "### Developer Portal drift: keboola" in capsys.readouterr().out
 
 
-class UnreachablePortal:
-    def app(self, vendor, app_id):
-        raise urllib.error.URLError(ConnectionRefusedError(61, "Connection refused"))
+class BrokenPortal:
+    """Raises what urllib, json or http.client raise when the portal does not answer properly."""
+
+    def __init__(self, error):
+        self.error = error
+
+    def app_response(self, vendor, app_id):
+        raise self.error
 
 
-@pytest.mark.parametrize("portal", [UnreachablePortal, lambda: UnreachablePortal().app("keboola", "login")])
-def test_an_unreachable_portal_means_the_check_did_not_run(tmp_path, monkeypatch, capsys, portal):
+FAILURES = [
+    urllib.error.URLError(ConnectionRefusedError(61, "Connection refused")),
+    TimeoutError("timed out"),
+    json.JSONDecodeError("Expecting value", "<html>maintenance</html>", 0),
+    http.client.IncompleteRead(b"{"),
+]
+
+
+@pytest.mark.parametrize("error", FAILURES, ids=["refused", "timeout", "not-json", "incomplete-read"])
+def test_a_portal_that_does_not_answer_properly_means_the_check_did_not_run(tmp_path, monkeypatch, capsys, error):
     folder(tmp_path, "ex-a", "1.0.0", [app("keboola.ex-a")])
     tool = release_tool(tmp_path)
-    monkeypatch.setattr(tool, "Portal", portal)  # fails on the first app, or already at login
+    monkeypatch.setattr(tool, "Portal", lambda: BrokenPortal(error))
     with pytest.raises(SystemExit) as exit_info:
         tool.cmd_drift(type("Args", (), {"vendor": "keboola"})())
     assert exit_info.value.code == 2
-    assert "Developer Portal unreachable" in capsys.readouterr().err
+    assert "drift not checked" in capsys.readouterr().err
+
+
+def test_a_portal_unreachable_already_at_login_means_the_check_did_not_run(tmp_path, monkeypatch):
+    folder(tmp_path, "ex-a", "1.0.0", [app("keboola.ex-a")])
+    tool = release_tool(tmp_path)
+
+    def login_fails():
+        raise FAILURES[0]
+
+    monkeypatch.setattr(tool, "Portal", login_fails)
+    with pytest.raises(SystemExit) as exit_info:
+        tool.cmd_drift(type("Args", (), {"vendor": "keboola"})())
+    assert exit_info.value.code == 2
+
+
+@pytest.mark.parametrize("status", [500, 503, 401, 429, 200])
+def test_an_error_status_means_the_check_did_not_run_but_hidden_apps_are_listed(tmp_path, monkeypatch, capsys, status):
+    folder(tmp_path, "ex-hidden", "1.0.0", [app("keboola.ex-hidden")])
+    folder(tmp_path, "ex-z", "1.0.0", [app("keboola.ex-z")])
+    tool = release_tool(tmp_path)
+    # ex-hidden is 404 (listed as not read); ex-z answers with an error status, or 200 without a JSON object
+    monkeypatch.setattr(tool, "Portal", lambda: FakePortal({"keboola.ex-z": status}))
+    with pytest.raises(SystemExit) as exit_info:
+        tool.cmd_drift(type("Args", (), {"vendor": "keboola"})())
+    assert exit_info.value.code == 2
+    assert f"HTTP {status} for keboola.ex-z" in capsys.readouterr().err
+
+
+def test_a_403_is_a_hidden_app_like_404(tmp_path):
+    folder(tmp_path, "ex-a", "1.0.0", [app("keboola.ex-a")])
+    drifted, unreadable, _ = release_tool(tmp_path).drift("keboola", FakePortal({"keboola.ex-a": 403}))
+    assert (drifted, unreadable) == ([], [("ex-a", "keboola.ex-a")])
 
 
 def test_no_apps_of_the_vendor_means_the_check_did_not_run(tmp_path, monkeypatch):
