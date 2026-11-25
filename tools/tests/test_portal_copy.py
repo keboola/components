@@ -4,7 +4,9 @@ into `component_config/` without touching repo edits that are not released yet. 
 
 import importlib.machinery
 import importlib.util
+import io
 import subprocess
+import urllib.error
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parents[1]
@@ -16,7 +18,7 @@ class FakePortal:
     def __init__(self, apps):
         self.apps = apps
 
-    def app(self, vendor, app_id):
+    def lookup(self, vendor, app_id):
         return self.apps.get(app_id)
 
 
@@ -167,3 +169,35 @@ def test_keeps_a_draft_that_is_not_committed_yet(tmp_path):
     ]
     git(root, "add", "-A")  # staged, not committed: still a draft
     assert [how for _, how, _ in plan(tool, "ex-demo", live)] == ["kept", "kept"]
+
+
+def test_a_failed_portal_request_names_the_app_and_fails(tmp_path, monkeypatch, capsys):
+    root = repo(tmp_path)
+    base = folder(root, "ex-demo", files={"component_config/component_short_description.md": "Old.\n"})
+    commit(root, "init")
+    tool = release_tool(root)
+    monkeypatch.delenv("KBC_DEVELOPERPORTAL_USERNAME", raising=False)
+
+    def answer(error):
+        def urlopen(req, timeout=None):
+            raise error
+        monkeypatch.setattr(tool.urllib.request, "urlopen", urlopen)
+
+    class Args:
+        folders = ["ex-demo"]
+        write = True
+
+    for error in (urllib.error.HTTPError("u", 503, "Service Unavailable", {}, io.BytesIO(b"")),
+                  urllib.error.URLError("timed out"), TimeoutError("timed out")):
+        answer(error)
+        assert tool.cmd_portal_copy(Args) == 2
+        err = capsys.readouterr().err
+        assert "ex-demo: cannot read keboola.ex-demo in the Developer Portal" in err
+        assert "not checked, the portal request failed: ex-demo" in err
+    assert (base / "component_config/component_short_description.md").read_text() == "Old.\n"
+
+    # an app this reader cannot see (not public) is skipped, not a failure
+    for status in (403, 404):
+        answer(urllib.error.HTTPError("u", status, "Not Found", {}, io.BytesIO(b"")))
+        assert tool.cmd_portal_copy(Args) == 0
+        assert "not checked" not in capsys.readouterr().err

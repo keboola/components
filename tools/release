@@ -15,9 +15,10 @@
     tools/release ci-check --base SHA [--head SHA]          release rules of ci-ok: CHANGELOG line, version higher
                                                             than live, audit score not lower
     tools/release portal-copy [--write] [folder ...]        description files that differ from the live portal
-                                                            (TSV, exit 1 on drift); --write copies the portal text
-                                                            in and adds a CHANGELOG line. One-app folders only;
-                                                            a repo edit not released yet is kept
+                                                            (TSV, exit 1 on drift, 2 when a portal request
+                                                            failed); --write copies the portal text in and adds
+                                                            a CHANGELOG line. One-app folders only; a repo edit
+                                                            not released yet is kept
 
 Live data: with KBC_DEVELOPERPORTAL_USERNAME and KBC_DEVELOPERPORTAL_PASSWORD set, the vendor API of that account
 (every app of its vendor). Without them, the public API: public apps only.
@@ -243,6 +244,10 @@ def image_source(comp, app):
 # ---------------------------------------------------------------- Developer Portal (read only)
 
 
+class PortalError(Exception):
+    """A Developer Portal request that failed, as opposed to an app this reader cannot see."""
+
+
 class Portal:
     def __init__(self):
         self.user = os.environ.get("KBC_DEVELOPERPORTAL_USERNAME", "")
@@ -271,12 +276,28 @@ class Portal:
             die(f"Developer Portal login failed for {user} (HTTP {status})")
         return payload["token"]
 
+    def _get_app(self, vendor, app_id):
+        if self.token and vendor == self.vendor:
+            return self._request("GET", f"/vendors/{vendor}/apps/{app_id}")
+        return self._request("GET", f"/apps/{app_id}", auth=False)
+
+    def lookup(self, vendor, app_id):
+        """The app's live entry; None when this reader cannot see it (HTTP 403 or 404: not public, or not this
+        vendor's). Raises PortalError when the request failed (5xx or another status, network error, timeout, a
+        body that is not JSON), so a portal outage is never read as an app with nothing to compare."""
+        try:
+            status, payload = self._get_app(vendor, app_id)
+        except (urllib.error.URLError, OSError, ValueError) as err:
+            raise PortalError(f"cannot read {app_id} in the Developer Portal ({getattr(err, 'reason', err)})")
+        if status == 200 and isinstance(payload, dict):
+            return payload
+        if status in (403, 404):
+            return None
+        raise PortalError(f"cannot read {app_id} in the Developer Portal (HTTP {status})")
+
     def app(self, vendor, app_id):
         """The app's live entry, or None when this reader cannot see it."""
-        if self.token and vendor == self.vendor:
-            status, payload = self._request("GET", f"/vendors/{vendor}/apps/{app_id}")
-        else:
-            status, payload = self._request("GET", f"/apps/{app_id}", auth=False)
+        status, payload = self._get_app(vendor, app_id)
         return payload if status == 200 and isinstance(payload, dict) else None
 
 
@@ -644,7 +665,7 @@ def portal_copy_plan(folder, portal):
     config = app["config"] or ("" if named else "component_config")
     if not config:
         return []
-    live = portal.app(app.get("vendor", ""), app["id"])
+    live = portal.lookup(app.get("vendor", ""), app["id"])  # PortalError: the caller reports the failed app
     if live is None:
         return []
     base = COMPONENTS / folder / config
@@ -686,8 +707,14 @@ def cmd_portal_copy(args):
     folders = args.folders or sorted(p.name for p in COMPONENTS.iterdir() if (p / "component.yml").is_file())
     portal = Portal()
     drift = kept = 0
+    failed = []
     for folder in folders:
-        plan = portal_copy_plan(folder, portal)
+        try:
+            plan = portal_copy_plan(folder, portal)
+        except PortalError as err:
+            failed.append(folder)
+            print(f"{folder}: {err}", file=sys.stderr)
+            continue
         for prop, path, how, _ in plan:
             print(f"{folder}\t{prop}\t{how}\t{path.relative_to(ROOT)}")
         kept += sum(1 for p in plan if p[2] == "kept")
@@ -701,6 +728,9 @@ def cmd_portal_copy(args):
             add_unreleased_line(COMPONENTS / folder / "CHANGELOG.md", COPY_LINE.format(changes=changes))
     print(f"{drift} description file(s) differ from the Developer Portal; {kept} kept (repo edit not released yet)",
           file=sys.stderr)
+    if failed:
+        print(f"{len(failed)} folder(s) not checked, the portal request failed: {', '.join(failed)}", file=sys.stderr)
+        return 2
     return 1 if drift and not args.write else 0
 
 
