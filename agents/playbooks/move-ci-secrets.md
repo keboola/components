@@ -29,7 +29,8 @@ edit the folder's `component.yml` and `CHANGELOG.md`; back up the environment's 
 
 It does **not** authorize, each needs the human's yes in this session: running `op` (agents are denied it; the human
 lifts that for a batch and unlocks 1Password), creating or changing 1Password items, creating a token, running
-`tools/component secret-sources set` or `restore`, deleting anything old. Never: print, log or store a secret value; run the
+`tools/component secret-sources set` or `restore`, building a new test environment (an account, a cloud resource),
+deleting anything old. Never: print, log or store a secret value; run the
 component or its tests locally (live tests run in CI, jobs in the platform; a local run of a live-test folder
 downloads the whole image and cannot pass).
 
