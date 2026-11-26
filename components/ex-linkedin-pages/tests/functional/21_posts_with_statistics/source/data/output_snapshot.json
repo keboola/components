@@ -63,17 +63,17 @@
         "urn:li:share:7529138978688663552",
         "2026-11-26",
         "urn:li:organization:145475292",
-        "191",
+        "193",
         "0",
-        "0.06451612903225806",
+        "0.06309148264984227",
         "18",
         "1",
-        "310",
+        "317",
         "1"
       ],
-      "hash": "sha256:25adc054ea9305927d385c693dd58d4298cbb65dfbffb5992902afd007f912a4",
-      "row_count": 3,
-      "size_bytes": 336
+      "hash": "sha256:c0589e1184843d503f0174a9e2c09359cfc81f6dc122db2573aa06fdb3196d69",
+      "row_count": 4,
+      "size_bytes": 428
     },
     "post_statistics.csv.manifest": {
       "columns": null,
@@ -84,19 +84,19 @@
     "posts.csv": {
       "columns": [
         "False",
-        "1795086965249",
+        "1795720992886",
         "PUBLISHED",
-        "1795086967317",
+        "1795721014141",
         "PUBLIC",
-        "1795086965249",
+        "1795721013812",
         "urn:li:organization:145475292",
-        "urn:li:share:7529140438189006849",
+        "urn:li:ugcPost:7531799742260060160",
         "MAIN_FEED",
         "[]",
-        "Awesome stuff here!",
+        "Vindobona!",
+        "urn:li:video:D4D05AQHHjQInZ85FTA",
+        "",
         "False",
-        "",
-        "",
         "",
         "",
         "",
@@ -122,13 +122,13 @@
         "",
         ""
       ],
-      "hash": "sha256:ee9cab3b21b7763fc423fdaf1fb2235d89ec56118df783005d873378a306cc0f",
-      "row_count": 3,
-      "size_bytes": 639
+      "hash": "sha256:9d7cdc5cb5b77fd36be9bb1b4ada5fec36a629d41335eaf3b0809d88987cf176",
+      "row_count": 4,
+      "size_bytes": 857
     },
     "posts.csv.manifest": {
       "columns": null,
-      "hash": "sha256:ae5049f5fa913924d6d80fede8200ade6281238c29c65d72d4bb09038adf26d7",
+      "hash": "sha256:e6051191ab6fa0399e4cd51b978c03a4854d0ab1b6e460e0a12836cc8aafaf3b",
       "row_count": null,
       "size_bytes": 1289
     }

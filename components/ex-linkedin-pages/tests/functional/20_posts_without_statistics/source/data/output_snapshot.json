@@ -61,19 +61,19 @@
     "posts.csv": {
       "columns": [
         "False",
-        "1795086965249",
+        "1795720992886",
         "PUBLISHED",
-        "1795086967317",
+        "1795721014141",
         "PUBLIC",
-        "1795086965249",
+        "1795721013812",
         "urn:li:organization:145475292",
-        "urn:li:share:7529140438189006849",
+        "urn:li:ugcPost:7531799742260060160",
         "MAIN_FEED",
         "[]",
-        "Awesome stuff here!",
+        "Vindobona!",
+        "urn:li:video:D4D05AQHHjQInZ85FTA",
+        "",
         "False",
-        "",
-        "",
         "",
         "",
         "",
@@ -99,13 +99,13 @@
         "",
         ""
       ],
-      "hash": "sha256:ee9cab3b21b7763fc423fdaf1fb2235d89ec56118df783005d873378a306cc0f",
-      "row_count": 3,
-      "size_bytes": 639
+      "hash": "sha256:9d7cdc5cb5b77fd36be9bb1b4ada5fec36a629d41335eaf3b0809d88987cf176",
+      "row_count": 4,
+      "size_bytes": 857
     },
     "posts.csv.manifest": {
       "columns": null,
-      "hash": "sha256:19ca7d577be4fc987e8c0fba0d4116198d61bf6127e38760037f41a26427251d",
+      "hash": "sha256:7679b818630cfd0dd5a9685a17646063908d68f595e052138247e123cf32477c",
       "row_count": null,
       "size_bytes": 1266
     }

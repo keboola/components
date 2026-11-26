@@ -6,13 +6,13 @@
       "level": "INFO",
       "logger": "root",
       "message": "Loading state file..",
-      "timestamp": "2026-11-26T13:01:18.000Z"
+      "timestamp": "2026-11-26T19:24:25.000Z"
     },
     {
       "level": "ERROR",
       "logger": "root",
       "message": "When downloading time bound statistics, Sync Options must be properly specified.\nTraceback (most recent call last):\n  File \"src/component.py\", line 361, in <module>\n    comp.execute_action()\n  File \"/usr/local/lib/python3.10/site-packages/keboola/component/base.py\", line 250, in execute_action\n    return action_method()\n  File \"src/component.py\", line 160, in run\n    self.set_time_intervals(time_range=time_range)\n  File \"src/component.py\", line 223, in set_time_intervals\n    raise UserException(\"When downloading time bound statistics, Sync Options must be properly specified.\")\nkeboola.component.exceptions.UserException: When downloading time bound statistics, Sync Options must be properly specified.",
-      "timestamp": "2026-11-26T13:01:18.000Z"
+      "timestamp": "2026-11-26T19:24:25.000Z"
     }
   ]
 }
