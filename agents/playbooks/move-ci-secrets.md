@@ -87,14 +87,19 @@ success (or the manual test the folder documents); their states are "in the item
 can be found or the ones found no longer work, there is nothing to move. Do not build a new test environment on
 your own: evaluate one and propose it to the human. The proposal says:
 
-- what the tests need from it (from the configuration model: which system, which resources, which rights);
+- what the tests need from it (from the configuration model: which system, which resources, which rights), and
+  the test configuration that will use it (in which Keboola test project, with test data only);
 - where it can live: a team-owned account, a free tier, a vendor sandbox or trial, an account we already pay for;
 - what it costs per month, and who owns it and pays for it (a team, not a person);
 - how it is recreated and how its credentials are renewed;
 - the risks: no customer data in it, ever; what breaks when the trial or free tier ends.
 
+The same proposal fits one way to log in that has no test environment, in a folder that has others.
+
 The human decides. Only after a yes: build it in a team-owned account, store its credentials in the folder's
-item with the recreate and renew steps in `How to renew`, and name the owning team in `Whom to ask`. Example of
+item with the recreate and renew steps in `How to renew`, and name the owning team in `Whom to ask`. Then create
+the test configuration with that credential and prove it by one job ("proven by a job" above); if you may not
+write to the test project, hand that step to the human and report the environment as built, not verified. Example of
 what worked: a cloud storage extractor had no credentials anywhere; it got a new storage account in a team-owned
 cloud subscription, in a resource group of its own named after the folder, so it is easy to find and to delete.
 The private CI secrets doc names the team's accounts; never copy their names into this repository.
