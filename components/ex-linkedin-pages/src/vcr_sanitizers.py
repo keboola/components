@@ -8,6 +8,7 @@ output tables, its logs and the cassette know only made-up identifiers:
 - numeric ids (posts, activities, comments, organizations) become numbers that start with 99999,
 - ids listed in the environment variable VCR_REAL_IDS (the test organization) become the made-up id given there,
   which must start with 99999 too,
+- the name and the vanity name of an organization become "Test Organization N" and "test-organization-N",
 - the text of comments is redacted.
 The same real identifier always gets the same made-up one. While recording, tests/record.py translates the made-up
 ids in outgoing requests back to the real ones (real_ids), because the component sends post and organization ids
@@ -34,6 +35,8 @@ _ORGANIZATION_ID = re.compile(
     rf"(urn(?::|%3A)li(?::|%3A)(?:organization|company|organizationBrand)(?::|%3A))(?!{FAKE_ID_PREFIX})(\d+)(?!\d)"
 )
 _FAKE_ID = re.compile(r"(?<!\d)\d+(?!\d)")
+_ORGANIZATION_NAME = re.compile(r'"(vanityName|localizedName)"\s*:\s*"((?:[^"\\]|\\.)+)"')
+_FAKE_NAMES = {"vanityName": "test-organization-", "localizedName": "Test Organization "}
 
 
 def _replace_named(match: re.Match) -> str:
@@ -57,8 +60,16 @@ def _replace_organization_id(match: re.Match) -> str:
     return match.group(1) + _fake_id(match.group(2))
 
 
+def _register_organization_name(match: re.Match) -> None:
+    prefix, real = _FAKE_NAMES[match.group(1)], match.group(2)
+    if not real.startswith(prefix) and real not in _real_to_fake:
+        _real_to_fake[real] = prefix + str(sum(fake.startswith(prefix) for fake in _real_to_fake.values()) + 1)
+
+
 def fake_ids(text: str) -> str:
     """Replaces every real identifier in the text by its made-up one."""
+    for match in _ORGANIZATION_NAME.finditer(text):
+        _register_organization_name(match)
     for real, fake in list(_real_to_fake.items()):
         text = re.sub(rf"(?<!\d){re.escape(real)}(?!\d)", fake, text)
     text = _NAMED_URN.sub(_replace_named, text)

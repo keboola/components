@@ -4,8 +4,8 @@
   "tables": {
     "organizations.csv": {
       "columns": [
-        "keboola-component-testing",
-        "Keboola Component Testing",
+        "test-organization-1",
+        "Test Organization 1",
         "https://www.keboola.com",
         "US",
         "en",
@@ -19,7 +19,7 @@
         "SIZE_51_TO_200",
         "[]",
         "['urn:li:industry:4']",
-        "Keboola Component Testing",
+        "Test Organization 1",
         "US",
         "en",
         "NONE",
@@ -28,9 +28,9 @@
         "urn:li:organization:999990001",
         "https://www.keboola.com"
       ],
-      "hash": "sha256:f903672509c398eccbccdfcf772afd2a0a981872865b2c4ba7836065f497ee72",
+      "hash": "sha256:de233fc22333d711eac1196c4a73b0efffd9167e3c231f8ce3840d61335f3241",
       "row_count": 1,
-      "size_bytes": 267
+      "size_bytes": 249
     },
     "organizations.csv.manifest": {
       "columns": null,
