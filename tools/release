@@ -650,18 +650,7 @@ def unreleased_edit(folder, path):
     if not changed or not released or changed == released:
         return False
     ancestor = subprocess.run(["git", "-C", str(ROOT), "merge-base", "--is-ancestor", changed, released])
-    return ancestor.returncode != 0 and not portal_copy_commit(changed, folder)
-
-
-def portal_copy_commit(commit, folder):
-    """True when `commit` is an earlier `portal-copy --write` for this folder: the CHANGELOG lines it adds are copy
-    lines only. Its description changes are portal text, not repo edits, so a newer portal text may replace them."""
-    res = subprocess.run(["git", "-C", str(ROOT), "show", "--format=", "--unified=0", commit, "--",
-                          str(COMPONENTS / folder / "CHANGELOG.md")], capture_output=True, text=True)
-    added = [line[1:].strip() for line in res.stdout.splitlines()
-             if line.startswith("+") and not line.startswith("+++")]
-    added = [line for line in added if line and line != "## Unreleased"]
-    return bool(added) and all(line.startswith("- Copy only:") for line in added)
+    return ancestor.returncode != 0
 
 
 def description_lines(text):
@@ -758,7 +747,8 @@ def cmd_portal_copy(args):
                 path.write_text(text + "\n")
             changes = ", ".join(f"{prop} {how}" for prop, _, how, _ in plan)
             add_unreleased_line(COMPONENTS / folder / "CHANGELOG.md", COPY_LINE.format(changes=changes))
-    print(f"{drift} description file(s) differ from the Developer Portal; {kept} kept (repo edit not released yet)",
+    print(f"{drift} description file(s) differ from the Developer Portal; {kept} kept (changed here since the last "
+          "release, an earlier copy included: compare those by hand)",
           file=sys.stderr)
     if failed:
         print(f"{len(failed)} folder(s) not checked, the portal request failed: {', '.join(failed)}", file=sys.stderr)

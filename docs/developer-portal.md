@@ -53,7 +53,9 @@ descriptions that differ from the live portal (exit 1 when any do); `--write` co
 `component_config/` and adds a CHANGELOG line. It skips folders with several apps and placeholder texts. Line
 breaks and indentation count as a difference; only line endings, trailing spaces and blank lines around the text
 do not. It keeps a description edited, deleted or emptied here after the last `version` change, and one with
-uncommitted changes (a draft, untracked files included): that edit is meant for the next release. A failed portal
+uncommitted changes (a draft, untracked files included): that edit is meant for the next release. An earlier
+`--write` copy counts as such an edit too, because git can't tell copied text from a hand edit in the same
+commit; when the portal changes again before the release, compare the kept file by hand. A failed portal
 request (5xx, network error, timeout) names the app and exits 2; only an app the reader cannot see (HTTP 403 or
 404) is skipped. It never writes to the portal.
 

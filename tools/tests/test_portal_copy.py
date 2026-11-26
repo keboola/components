@@ -241,24 +241,32 @@ def test_two_trailing_spaces_before_a_line_are_a_hard_line_break(tmp_path):
     assert plan(tool, "ex-demo", same) == []
 
 
-def test_an_earlier_portal_copy_does_not_block_a_newer_portal_text(tmp_path):
+def test_keeps_files_of_an_earlier_copy_even_when_the_commit_mixes_in_a_hand_edit(tmp_path):
     root = repo(tmp_path)
-    base = folder(root, "ex-demo", files={"component_config/component_short_description.md": "Old.\n"})
+    base = folder(root, "ex-demo", files={
+        "component_config/component_short_description.md": "Old short.\n",
+        "component_config/component_long_description.md": "Old long.\n",
+    })
     commit(root, "release 1.0.0")
     tool = release_tool(root)
-    first = {"keboola.ex-demo": {"shortDescription": "Portal text."}}
-    tool.add_unreleased_line(base / "CHANGELOG.md", tool.COPY_LINE.format(changes="shortDescription updated"))
-    (base / "component_config/component_short_description.md").write_text("Portal text.\n")
-    commit(root, "copy from the portal")
-    assert plan(tool, "ex-demo", first) == []
-    newer = {"keboola.ex-demo": {"shortDescription": "Newer portal text."}}
-    assert plan(tool, "ex-demo", newer) == [("shortDescription", "updated", "Newer portal text.")]
+    # one commit: the copied long description with its copy line, and a hand-edited short description
+    tool.add_unreleased_line(base / "CHANGELOG.md", tool.COPY_LINE.format(changes="longDescription updated"))
+    (base / "component_config/component_long_description.md").write_text("Portal long.\n")
+    (base / "component_config/component_short_description.md").write_text("Short, with the prerequisite.\n")
+    commit(root, "copy from the portal, clearer short description")
+    newer = {"keboola.ex-demo": {"shortDescription": "Old short.", "longDescription": "Newer portal long."}}
+    # git can't tell which file is portal text, so neither is overwritten until the release
+    assert [(prop, how) for prop, how, _ in plan(tool, "ex-demo", newer)] == [
+        ("shortDescription", "kept"),
+        ("longDescription", "kept"),
+    ]
 
-    # a repo edit after the copy, with its own CHANGELOG line, is kept again
-    tool.add_unreleased_line(base / "CHANGELOG.md", "- Short description: clearer wording.")
-    (base / "component_config/component_short_description.md").write_text("Repo text.\n")
-    commit(root, "clearer short description")
-    assert plan(tool, "ex-demo", newer) == [("shortDescription", "kept", "Newer portal text.")]
+    (base / "component.yml").write_text(ONE_APP.replace("1.0.0", "1.1.0"))
+    commit(root, "release 1.1.0")
+    assert [(prop, how) for prop, how, _ in plan(tool, "ex-demo", newer)] == [
+        ("shortDescription", "updated"),
+        ("longDescription", "updated"),
+    ]
 
 
 def test_keeps_a_description_deleted_or_emptied_after_the_last_release(tmp_path):
