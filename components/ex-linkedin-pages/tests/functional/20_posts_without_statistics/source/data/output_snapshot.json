@@ -1,0 +1,114 @@
+{
+  "files": {},
+  "hash_algorithm": "sha256",
+  "tables": {
+    "comments.csv": {
+      "columns": [
+        "REDACTED",
+        "['urn:li:comment:(urn:li:activity:7529140438767865856,7529140755462975488)', 'urn:li:comment:(urn:li:activity:7529140438767865856,7529140701180358657)']",
+        "2",
+        "2",
+        "REDACTED",
+        "REDACTED",
+        "1795086975903",
+        "REDACTED",
+        "REDACTED",
+        "1795086975903",
+        "7529140483374325760",
+        "REDACTED",
+        "[]",
+        "REDACTED",
+        "['urn:li:like:(urn:li:company:145475292,urn:li:comment:(urn:li:activity:7529140438767865856,7529140483374325760))', 'urn:li:like:(urn:li:company:1833529,urn:li:comment:(urn:li:activity:7529140438767865856,7529140483374325760))']",
+        "2",
+        "False",
+        "2",
+        "urn:li:activity:7529140438767865856",
+        "urn:li:share:7529140438189006849"
+      ],
+      "hash": "sha256:0b34425b7b96b8eb709e921226aeb813bef8a63cfd8d21b541077a3fd5c365b4",
+      "row_count": 7,
+      "size_bytes": 1675
+    },
+    "comments.csv.manifest": {
+      "columns": null,
+      "hash": "sha256:02571a5e9f504ffae44667c17afb96f848ee4c19baf17fef6ed65b83d34cecd1",
+      "row_count": null,
+      "size_bytes": 681
+    },
+    "likes.csv": {
+      "columns": [
+        "REDACTED",
+        "REDACTED",
+        "REDACTED",
+        "1795086980592",
+        "REDACTED",
+        "REDACTED",
+        "REDACTED",
+        "1795086980592",
+        "urn:li:activity:7529140438767865856",
+        "urn:li:share:7529140438189006849"
+      ],
+      "hash": "sha256:b582754474815d37450c55e4c874728aebcddeeb81d963691b024d6fc8427d0f",
+      "row_count": 7,
+      "size_bytes": 1025
+    },
+    "likes.csv.manifest": {
+      "columns": null,
+      "hash": "sha256:5343d72b4f913a01e98b618bfd35beeadcf354e60ec212241db0faf5eb98603b",
+      "row_count": null,
+      "size_bytes": 347
+    },
+    "posts.csv": {
+      "columns": [
+        "False",
+        "1795086965249",
+        "PUBLISHED",
+        "1795086967317",
+        "PUBLIC",
+        "1795086965249",
+        "urn:li:organization:145475292",
+        "urn:li:share:7529140438189006849",
+        "MAIN_FEED",
+        "[]",
+        "Awesome stuff here!",
+        "False",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "hash": "sha256:ee9cab3b21b7763fc423fdaf1fb2235d89ec56118df783005d873378a306cc0f",
+      "row_count": 3,
+      "size_bytes": 639
+    },
+    "posts.csv.manifest": {
+      "columns": null,
+      "hash": "sha256:19ca7d577be4fc987e8c0fba0d4116198d61bf6127e38760037f41a26427251d",
+      "row_count": null,
+      "size_bytes": 1266
+    }
+  },
+  "version": "1.0"
+}

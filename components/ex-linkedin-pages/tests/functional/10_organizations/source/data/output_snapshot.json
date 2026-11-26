@@ -1,0 +1,43 @@
+{
+  "files": {},
+  "hash_algorithm": "sha256",
+  "tables": {
+    "organizations.csv": {
+      "columns": [
+        "keboola-component-testing",
+        "Keboola Component Testing",
+        "https://www.keboola.com",
+        "US",
+        "en",
+        "[]",
+        "1885516503",
+        "PRIVATELY_HELD",
+        "US",
+        "en",
+        "[]",
+        "[]",
+        "SIZE_51_TO_200",
+        "[]",
+        "['urn:li:industry:4']",
+        "Keboola Component Testing",
+        "US",
+        "en",
+        "NONE",
+        "[]",
+        "145475292",
+        "REDACTED",
+        "https://www.keboola.com"
+      ],
+      "hash": "sha256:fc08dcdc641b52fb16b7416b5a94c1d9bcb165d5f641a480d2c74b30fd3ddb4f",
+      "row_count": 1,
+      "size_bytes": 246
+    },
+    "organizations.csv.manifest": {
+      "columns": null,
+      "hash": "sha256:69beb218a66b4c9bf413808962a034bd2be189bd9a0014db3b3ddc9c49d42b2d",
+      "row_count": null,
+      "size_bytes": 709
+    }
+  },
+  "version": "1.0"
+}

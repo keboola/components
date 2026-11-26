@@ -56,11 +56,14 @@ KNOWN_COLUMNS_BY_TABLE = {"posts": POSTS_TABLE_KNOWN_COLUMNS, "post_statistics":
 
 
 # Recorded HTTP for the functional tests (tests/functional): what must not reach a cassette or an expected table.
-# The second sanitizer redacts the people behind likes and comments and the admin who authorized, before the
-# component reads the response. Organization and post URNs stay, the component sends them back to the API.
+# The second sanitizer redacts the people behind likes and comments, the text of their comments and the admin who
+# authorized, before the component reads the response. Organization and post URNs stay, the component sends them
+# back to the API.
 VCR_SANITIZERS = [
     DefaultSanitizer(),
-    BodyFieldSanitizer(fields=["actor", "agent", "impersonator", "roleAssignee", "$URN"], scrub_before_read=True),
+    BodyFieldSanitizer(
+        fields=["actor", "agent", "impersonator", "roleAssignee", "$URN", "text"], scrub_before_read=True
+    ),
 ]
 
 
