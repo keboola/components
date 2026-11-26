@@ -33,7 +33,11 @@ class TestFunctional(unittest.TestCase):
             with self.subTest(case=case):
                 kwargs = dict(data_dir=str(FUNCTIONAL_DIR), component_script=str(COMPONENT_SCRIPT),
                               selected_tests=[case])
-                if (FUNCTIONAL_DIR / case / "source" / "data" / "cassettes").is_dir():
+                cassettes = FUNCTIONAL_DIR / case / "source" / "data" / "cassettes"
+                if cassettes.is_dir():
+                    # Without requests.json the tester would run the component against the real API.
+                    if not (cassettes / "requests.json").is_file():
+                        self.fail(f"{cassettes} has no requests.json: record the case again")
                     VCRDataDirTester(vcr_mode="replay", **kwargs).run()
                 else:
                     DataDirTester(**kwargs).run()

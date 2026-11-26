@@ -1,5 +1,5 @@
 {
-  "_metadata": {"component_run_duration_seconds": 0.017, "component_run_ended_at": "2026-11-26T11:18:11.392728+00:00", "component_run_started_at": "2026-11-26T11:18:11.375241+00:00", "freeze_time": "2026-11-26T11:18:02", "keboola_vcr_version": "0.10.0", "recorded_at": "2026-11-26T11:18:11.393625+00:00", "recording_duration_seconds": null, "recording_ended_at": null, "recording_started_at": null, "request_pairs": 0},
+  "_metadata": {"component_run_duration_seconds": 0.007, "component_run_ended_at": "2026-11-26T13:01:27.750094+00:00", "component_run_started_at": "2026-11-26T13:01:27.742878+00:00", "freeze_time": "2026-11-26T13:01:18", "keboola_vcr_version": "0.10.0", "recorded_at": "2026-11-26T13:01:27.750478+00:00", "recording_duration_seconds": null, "recording_ended_at": null, "recording_started_at": null, "request_pairs": 0},
   "interactions": [
 
   ],

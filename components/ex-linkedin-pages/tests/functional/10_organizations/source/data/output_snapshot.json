@@ -25,12 +25,12 @@
         "NONE",
         "[]",
         "145475292",
-        "REDACTED",
+        "urn:li:organization:145475292",
         "https://www.keboola.com"
       ],
-      "hash": "sha256:fc08dcdc641b52fb16b7416b5a94c1d9bcb165d5f641a480d2c74b30fd3ddb4f",
+      "hash": "sha256:34adb4d906bcd585c7bde59b22713e189e67ddb44a9c3851db447a71faad2e6a",
       "row_count": 1,
-      "size_bytes": 246
+      "size_bytes": 267
     },
     "organizations.csv.manifest": {
       "columns": null,
