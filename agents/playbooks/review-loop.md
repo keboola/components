@@ -68,26 +68,21 @@ Uncommitted changes you did not make: leave them out of every commit.
 
 ### 0. Wait for Devin Review
 
-Only in a repository listed in `SHIP_DEVIN_REPOS` (`scripts/ship.config.sh`); elsewhere skip this step. Devin
-reports on the commit status `Devin Review` of the head commit, not with a review: a clean run posts no review at
-all, and `success` comes also when it found something. Read it every few minutes:
+Devin reports on the commit status `Devin Review` of the head commit, not with a review: a clean run posts no
+review at all, and `success` comes also when it found something. Read it every few minutes with
+`scripts/devin-status.sh <pr>` (read-only; `ready-pr.sh` uses the same rules). In comment-only mode run it from a
+checkout of the base branch, never from the PR's branch: its author could have changed the script. It prints one
+verdict and Devin's own words:
 
-```bash
-gh api "repos/{owner}/{repo}/commits/$(gh pr view <pr> --json headRefOid -q .headRefOid)/status" \
-  --jq '.statuses[] | select(.context == "Devin Review") | {state, description, updated_at}'
-```
-
-| Status on the head | Do |
+| Verdict | Do |
 |---|---|
-| none, less than 10 min after the push | wait |
-| none, 10 min after the push | comment `/devin review` once (a dropped webhook, credits ran out); none 10 min later: hand to a human |
-| `pending` | wait; over 15 min: hand to a human |
-| `success`, less than 2 min old | wait: Devin posts its findings just before the status flips |
-| `success`, says skipped, or any other state | hand to a human |
-| `success`, at least 2 min old | collect |
+| `DONE` | collect (also outside `SHIP_DEVIN_REPOS`, where Devin does not run) |
+| `WAIT` | read it again in a few minutes; no status on the head: follow the printed steps |
+| `ACT` | do what it says, push, back to step 0; comment-only mode: hand to a human |
+| `HUMAN` | hand to a human: stop the loop, quote the verdict in the final report, never mark the PR ready past it |
 
-"Completed analysis in 2s" means Devin saw no new diff (a rebase): it is done. Hand to a human: stop the loop and
-say so in the final report; never mark the PR ready past it.
+At its spend limit Devin skips the review and says so in the status (`HUMAN`). Never comment `/devin review`
+then: a manual review runs past the limit and costs.
 
 ### 1. Collect: all three sources
 
@@ -112,7 +107,7 @@ gh api --paginate "repos/$OWNER_REPO/issues/<pr>/comments" --jq '.[] | {id, auth
 
 **No open feedback** (no unresolved thread, no live finding, and Devin Review done on the head per step 0): say "no unresolved comments", compare the PR
 description with `git log origin/<base>..HEAD` and `git diff origin/<base>...HEAD`, update only the stale parts
-keeping its structure, and stop.
+keeping its structure and Devin's block (step 4), and stop.
 
 Write each finding down: id, author, `path:line`, the ask. More than 100 threads: page through all of them.
 
@@ -194,6 +189,8 @@ number and outcome, never one comment per row. Edit your own earlier comment ins
 A reviewer from another team reads cold: say what changed and why, not only "done".
 
 When the diff has drifted from the PR description, update the changed parts only (`gh pr edit <pr> --body-file`).
+Start from the current body (`gh pr view <pr> --json body -q .body`) and keep Devin's block between
+`<!-- devin-review-badge-begin -->` and `<!-- devin-review-badge-end -->` as it is.
 
 ### 5. Decide whether to continue
 

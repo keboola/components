@@ -44,9 +44,10 @@ queue: GitHub issues are not used for component work, and agents never open them
 - **Devin Review** (in repositories listed in `SHIP_DEVIN_REPOS`, `scripts/ship.config.sh`) finds bugs; it never
   approves. What it reports is in `REVIEW.md`; why: [ADR-0008](adr/0008-devin-review-finds-bugs-bot-approves.md).
   It reports on the commit status `Devin Review` (`pending`, then `success`, also with findings) and posts findings
-  as review threads. Done on a commit: `success` on the head, at least 2 min old. No status 10 min after a push:
-  comment `/devin review` once; nothing 10 min later, a status that failed or says skipped, or `pending` over
-  15 min: hand to a human. Devin never answers a reply: rebut with evidence, then resolve the thread yourself.
+  as review threads. `scripts/devin-status.sh <pr>` says whether Devin is done with the head commit and what to do
+  (wait, act, or hand to a human). At its spend limit (per PR, or the organization's credits) Devin skips the
+  review: a human decides; never comment `/devin review` then. Devin never answers a reply: rebut with evidence,
+  then resolve the thread yourself.
 - **Ready for review starts the bot.** When those reviews are done: `scripts/ready-pr.sh <n> <worktree>`. It refuses
   while a check fails, a thread is unresolved, a requested review is pending or Devin Review has not finished the
   head commit, then runs `gh pr ready`. `keboola-pr-reviewer-bot` starts on ready for review: never request it by
