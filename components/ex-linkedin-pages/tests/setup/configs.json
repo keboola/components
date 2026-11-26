@@ -22,7 +22,7 @@
       "action": "run",
       "parameters": {
         "organizations_array": [
-          "145475292"
+          "999990001"
         ],
         "endpoints": "organizations",
         "destination": {
@@ -46,7 +46,7 @@
       "action": "run",
       "parameters": {
         "organizations_array": [
-          "145475292"
+          "999990001"
         ],
         "endpoints": "posts",
         "post_statistics": false,
@@ -71,7 +71,7 @@
       "action": "run",
       "parameters": {
         "organizations_array": [
-          "145475292"
+          "999990001"
         ],
         "endpoints": "posts",
         "post_statistics": true,
@@ -96,7 +96,7 @@
       "action": "run",
       "parameters": {
         "organizations_array": [
-          "145475292"
+          "999990001"
         ],
         "endpoints": "share_statistics_time_bound",
         "destination": {

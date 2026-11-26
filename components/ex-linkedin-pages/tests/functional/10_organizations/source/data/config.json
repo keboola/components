@@ -2,7 +2,7 @@
   "action": "run",
   "parameters": {
     "organizations_array": [
-      "145475292"
+      "999990001"
     ],
     "endpoints": "organizations",
     "destination": {

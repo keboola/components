@@ -1,5 +1,4 @@
 import logging
-import re
 from collections import defaultdict
 from datetime import datetime, timezone
 from enum import Enum, unique
@@ -10,13 +9,13 @@ from inflection import titleize
 from keboola.component.base import ComponentBase, sync_action
 from keboola.component.exceptions import UserException
 from keboola.component.sync_actions import SelectElement
-from keboola.vcr import BodyFieldSanitizer, CallbackSanitizer, DefaultSanitizer
 
 from csv_table import Table
 from data_processing import (FollowerStatisticsProcessor, PageStatisticsProcessor, ShareStatisticsProcessor,
                              create_standardized_data_enum_table, create_posts_subobject_table, create_table)
 from linkedin import (LinkedInClient, LinkedInClientException, URN, TimeIntervals, TimeGranularityType, TimeRange,
                       StandardizedDataType)
+from vcr_sanitizers import VCR_SANITIZERS  # noqa: F401  (read by the test tooling, see vcr_sanitizers.py)
 
 # Global config keys:
 KEY_DEBUG = "debug"
@@ -54,38 +53,6 @@ POST_STATISTICS_TABLE_COLUMNS = [
     "post_urn", "snapshot_date", "organization_urn", "impressionCount", "uniqueImpressionsCount", "clickCount",
     "likeCount", "commentCount", "shareCount", "engagement"]
 KNOWN_COLUMNS_BY_TABLE = {"posts": POSTS_TABLE_KNOWN_COLUMNS, "post_statistics": POST_STATISTICS_TABLE_COLUMNS}
-
-
-# Recorded HTTP for the functional tests (tests/functional): what must not reach a cassette or an expected table.
-# People behind likes, comments and the authorizing admin become numbered placeholders (the same person keeps the
-# same number, so URNs that contain a person stay unique) and the text of comments is redacted, before the
-# component reads the response. Organization and post URNs stay, the component sends them back to the API.
-# The recorder may pass one response through twice, so a placeholder must never be replaced again.
-_PERSON_URN = re.compile(r"urn:li:(person|member):(?!person\d+\b)[A-Za-z0-9_-]+")
-_person_placeholders: dict[str, str] = {}
-
-
-def _replace_person(match: re.Match) -> str:
-    placeholder = _person_placeholders.setdefault(match.group(0), f"person{len(_person_placeholders) + 1}")
-    return f"urn:li:{match.group(1)}:{placeholder}"
-
-
-def _pseudonymize_people(response: dict) -> dict:
-    body = response.get("body")
-    if isinstance(body, dict) and body.get("string"):
-        raw = body["string"]
-        if isinstance(raw, bytes):
-            body["string"] = _PERSON_URN.sub(_replace_person, raw.decode("utf-8")).encode("utf-8")
-        else:
-            body["string"] = _PERSON_URN.sub(_replace_person, raw)
-    return response
-
-
-VCR_SANITIZERS = [
-    DefaultSanitizer(),
-    CallbackSanitizer(before_response=_pseudonymize_people, scrub_before_read=True),
-    BodyFieldSanitizer(fields=["text"], scrub_before_read=True),
-]
 
 
 # Row config enums:
