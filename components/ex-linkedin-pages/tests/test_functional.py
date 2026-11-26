@@ -10,6 +10,8 @@ from pathlib import Path
 from keboola.datadirtest import DataDirTester
 from keboola.datadirtest.vcr import VCRDataDirTester
 
+from . import vcr_compat  # noqa: F401  (patches the old keboola.component for the replay)
+
 TESTS_DIR = Path(__file__).parent
 FUNCTIONAL_DIR = TESTS_DIR / "functional"
 COMPONENT_SCRIPT = TESTS_DIR.parent / "src" / "component.py"
