@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Marks a draft PR ready for review once its draft-stage reviews are done; that starts the PR reviewer bot, which
 # runs on ready-for-review. Refuses while a check fails, a review thread is unresolved, a requested review is
-# pending or, in a repository listed in SHIP_DEVIN_REPOS, Devin Review has not finished the head commit
-# (docs/adr/0008-devin-review-finds-bugs-bot-approves.md). On a PR that is already ready it re-requests the bot
+# pending or, in a repository listed in SHIP_DEVIN_REPOS, Devin Review is not done with the head commit
+# (scripts/devin-status.sh says why and what to do). On a PR that is already ready it re-requests the bot
 # when the bot has not reviewed the head commit (fix commits pushed after its review), with the same Devin and
 # thread checks first.
 # A PR authored by a GitHub App (login ending in [bot]): the reviewer bot checks the author's write permission on
@@ -23,19 +23,12 @@ export GH_REPO=$repo
 read -r state draft head author < <(gh pr view "$pr" --json state,isDraft,headRefOid,author \
   --jq '[.state, .isDraft, .headRefOid, .author.login] | @tsv')
 [[ $state == OPEN ]] || { echo "PR $pr is $state, not open" >&2; exit 1; }
-# Why Devin Review has not finished the head commit; prints nothing when it has, or when the repository is not
-# in SHIP_DEVIN_REPOS. Devin posts the commit status "Devin Review": pending, then success also with findings,
-# which it posts just before the status flips (hence the 120 s).
+# Why Devin Review has not finished the head commit and what to do (scripts/devin-status.sh); prints nothing when
+# it has, or when the repository is not in SHIP_DEVIN_REPOS.
 devin_problem() {
-  [[ " ${SHIP_DEVIN_REPOS:-} " == *" $repo "* ]] || return 0
-  gh api "repos/$repo/commits/$head/status?per_page=100" --jq '
-    [.statuses[] | select(.context == "Devin Review")][0] as $s
-    | if $s == null then "Devin Review has not started on the head commit (10 min after the push: comment /devin review once)"
-      elif $s.state == "pending" then "Devin Review is still analysing the head commit"
-      elif $s.state != "success" then "Devin Review is \($s.state): \($s.description) (hand to a human)"
-      elif ($s.description // "" | test("skip"; "i")) then "Devin Review skipped the head commit: \($s.description) (hand to a human)"
-      elif (now - ($s.updated_at | fromdateiso8601)) < 120 then "Devin Review finished less than 120 s ago; its findings may still come"
-      else empty end'
+  local v
+  v=$("$(dirname "$0")/devin-status.sh" "$pr") || v="could not read the Devin Review status (above)"
+  [[ $v == DONE:* ]] || echo "${v:-could not read the Devin Review status}"
 }
 open_threads() {
   gh api graphql -F owner="${repo%/*}" -F repo="${repo#*/}" -F number="$pr" -f query='

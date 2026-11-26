@@ -16,7 +16,7 @@ One line per directory: what it does. Updated in the same PR as the directory.
 | `tools/tests/` | tests of the kit's tools (`uvx pytest tools/tests`; CI runs them) |
 | `tools/api-versions/` | vendor API versions each component watches ([api versions](api-versions.md)) |
 | `templates/python-component/` | the target-standard Python component; `tools/component new` copies it |
-| `scripts/` | workflow scripts (ship-*, ready-pr, merge-pr, next-adr, agents-md-check, sync-agent-adapters, link-agent-adapters) |
+| `scripts/` | workflow scripts (ship-*, ready-pr, devin-status, merge-pr, next-adr, agents-md-check, sync-agent-adapters, link-agent-adapters) |
 | `agents/` | tool-neutral roles (architect, worker, reviewer) and playbooks (triage, ship-task, upkeep, vcr-tests, review-loop, review-component, new-component, why-this-code, move-ci-secrets) |
 | `.claude/`, `.codex/`, `.agents/` | generated tool adapters (`scripts/sync-agent-adapters.sh`); do not edit |
 | `.claude/settings.json`, `.claude/hooks/` | the session-start hook that loads the private instructions ([agents](../agents/README.md#private-instructions-component-factory-members)) |

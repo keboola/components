@@ -2,7 +2,7 @@
 
 - **Status:** Accepted (confirmed by the repo owner in chat, 2026-11-25)
 - **Date:** 2026-11-25
-- **Ticket / PR:** CFTL-995, keboola/components#421
+- **Ticket / PR:** CFTL-995, keboola/components#421; spend-limit bullets: CFTL-1002
 - **Supersedes:** none
 
 ## Context
@@ -29,7 +29,10 @@ and never answers a reply. The private repository that uses this kit as `public/
 - An agent opens a PR only for finished, gated work, because Devin reviews it from the first push. The one
   exception: a slice parked after its fix budget stays a draft PR with its open findings.
 - An agent may post `/devin review` once, only when Devin has posted no status 10 min after a push (a dropped
-  webhook, for example when credits ran out). Otherwise a human decides.
+  webhook) and no earlier commit of the PR got a spend-limit skip. Otherwise a human decides.
+- When Devin skips a review because a spend limit is reached (the PR's cap or the organization's credits), it
+  posts a `success` status that says so. The agent stops and hands the PR to a human, who raises the limit,
+  re-enables auto-review for the PR in Devin, or marks the PR ready by hand. A manual review would cost past the cap.
 
 ## Considered and rejected
 
