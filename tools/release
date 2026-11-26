@@ -650,13 +650,30 @@ def unreleased_edit(folder, path):
     if not changed or not released or changed == released:
         return False
     ancestor = subprocess.run(["git", "-C", str(ROOT), "merge-base", "--is-ancestor", changed, released])
-    return ancestor.returncode != 0
+    return ancestor.returncode != 0 and not portal_copy_commit(changed, folder)
+
+
+def portal_copy_commit(commit, folder):
+    """True when `commit` is an earlier `portal-copy --write` for this folder: the CHANGELOG lines it adds are copy
+    lines only. Its description changes are portal text, not repo edits, so a newer portal text may replace them."""
+    res = subprocess.run(["git", "-C", str(ROOT), "show", "--format=", "--unified=0", commit, "--",
+                          str(COMPONENTS / folder / "CHANGELOG.md")], capture_output=True, text=True)
+    added = [line[1:].strip() for line in res.stdout.splitlines()
+             if line.startswith("+") and not line.startswith("+++")]
+    added = [line for line in added if line and line != "## Unreleased"]
+    return bool(added) and all(line.startswith("- Copy only:") for line in added)
 
 
 def description_lines(text):
     """The lines of a description as Markdown reads them: line breaks and indentation kept; only CRLF line endings,
-    trailing whitespace and blank lines before and after the text are ignored."""
-    lines = [line.rstrip() for line in text.replace("\r\n", "\n").split("\n")]
+    trailing whitespace and blank lines before and after the text are ignored. Two or more trailing spaces before a
+    line with text are a Markdown hard line break, so they count (as exactly two spaces)."""
+    raw = text.replace("\r\n", "\n").split("\n")
+    lines = []
+    for i, line in enumerate(raw):
+        kept = line.rstrip()
+        hard_break = kept and len(line) - len(line.rstrip(" ")) >= 2 and i + 1 < len(raw) and raw[i + 1].strip()
+        lines.append(kept + "  " if hard_break else kept)
     while lines and not lines[0]:
         lines.pop(0)
     while lines and not lines[-1]:

@@ -77,7 +77,7 @@ def test_adds_missing_files_even_without_a_component_config_folder(tmp_path):
 
 def test_skips_placeholders_empty_values_and_whitespace_only_differences(tmp_path):
     root = repo(tmp_path)
-    folder(root, "ex-demo", files={"component_config/component_long_description.md": "Line one.  \r\nLine two.\n"})
+    folder(root, "ex-demo", files={"component_config/component_long_description.md": "Line one. \r\nLine two.\n"})
     commit(root, "init")
     tool = release_tool(root)
     live = {"keboola.ex-demo": {
@@ -224,6 +224,41 @@ def test_a_markdown_change_in_line_breaks_or_indentation_is_a_difference(tmp_pat
         "configurationDescription": "- Item\n  - Nested item   ",
     }}
     assert plan(tool, "ex-demo", same) == []
+
+
+def test_two_trailing_spaces_before_a_line_are_a_hard_line_break(tmp_path):
+    root = repo(tmp_path)
+    folder(root, "ex-demo", files={"component_config/component_long_description.md": "First line\nSecond line\n"})
+    commit(root, "init")
+    tool = release_tool(root)
+    live = {"keboola.ex-demo": {"longDescription": "First line  \nSecond line"}}
+    assert plan(tool, "ex-demo", live) == [("longDescription", "updated", "First line  \nSecond line")]
+    # three spaces or a CRLF ending are the same break; spaces before a blank line or at the end are not a break
+    (root / "components/ex-demo/component_config/component_long_description.md").write_text(
+        "First line   \r\nSecond line  \n\nEnd.  \n")
+    commit(root, "hard break")
+    same = {"keboola.ex-demo": {"longDescription": "First line  \nSecond line\n\nEnd."}}
+    assert plan(tool, "ex-demo", same) == []
+
+
+def test_an_earlier_portal_copy_does_not_block_a_newer_portal_text(tmp_path):
+    root = repo(tmp_path)
+    base = folder(root, "ex-demo", files={"component_config/component_short_description.md": "Old.\n"})
+    commit(root, "release 1.0.0")
+    tool = release_tool(root)
+    first = {"keboola.ex-demo": {"shortDescription": "Portal text."}}
+    tool.add_unreleased_line(base / "CHANGELOG.md", tool.COPY_LINE.format(changes="shortDescription updated"))
+    (base / "component_config/component_short_description.md").write_text("Portal text.\n")
+    commit(root, "copy from the portal")
+    assert plan(tool, "ex-demo", first) == []
+    newer = {"keboola.ex-demo": {"shortDescription": "Newer portal text."}}
+    assert plan(tool, "ex-demo", newer) == [("shortDescription", "updated", "Newer portal text.")]
+
+    # a repo edit after the copy, with its own CHANGELOG line, is kept again
+    tool.add_unreleased_line(base / "CHANGELOG.md", "- Short description: clearer wording.")
+    (base / "component_config/component_short_description.md").write_text("Repo text.\n")
+    commit(root, "clearer short description")
+    assert plan(tool, "ex-demo", newer) == [("shortDescription", "kept", "Newer portal text.")]
 
 
 def test_keeps_a_description_deleted_or_emptied_after_the_last_release(tmp_path):
