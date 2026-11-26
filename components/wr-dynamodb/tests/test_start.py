@@ -83,7 +83,8 @@ class TestRun(unittest.TestCase):
                     json.dump({'id': 'in.c-test.items', 'columns': ['id', 'tags', 'meta', 'body']}, f)
                 env = dict(os.environ, KBC_DATADIR=data_dir + '/')
                 for name in ('KBC_LOGGER_ADDR', 'AWS_PROFILE', 'AWS_CONFIG_FILE', 'AWS_SHARED_CREDENTIALS_FILE',
-                             'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN'):
+                             'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN',
+                             'HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy'):
                     env.pop(name, None)
                 proc = subprocess.run([sys.executable, '-c', RUN, SRC, 'http://127.0.0.1:%d' % server.server_port],
                                       env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
