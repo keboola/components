@@ -83,10 +83,20 @@ apart from the CI secrets. Their proof is one job of the test configuration in t
 success (or the manual test the folder documents); their states are "in the item" and "proven by a job".
 
 **Nothing found, or nothing left.** If the folder has no environment, and no test configuration or test account
-can be found or the ones found no longer work, there is nothing to move. Stop and report that: what the
-component would need to be tested live (from its configuration model), and that no working test environment is
-known. Whether to build one before the release, in a team-owned account, is the human's decision; do not build
-it on your own.
+can be found or the ones found no longer work, there is nothing to move. Do not build a new test environment on
+your own: evaluate one and propose it to the human. The proposal says:
+
+- what the tests need from it (from the configuration model: which system, which resources, which rights);
+- where it can live: a team-owned account, a free tier, a vendor sandbox or trial, an account we already pay for;
+- what it costs per month, and who owns it and pays for it (a team, not a person);
+- how it is recreated and how its credentials are renewed;
+- the risks: no customer data in it, ever; what breaks when the trial or free tier ends.
+
+The human decides. Only after a yes: build it in a team-owned account, store its credentials in the folder's
+item with the recreate and renew steps in `How to renew`, and name the owning team in `Whom to ask`. Example of
+what worked: a cloud storage extractor had no credentials anywhere; it got a new storage account in a team-owned
+cloud subscription, in a resource group of its own named after the folder, so it is easy to find and to delete.
+The private CI secrets doc names the team's accounts; never copy their names into this repository.
 
 ## 2. Which credential is it
 
@@ -184,9 +194,9 @@ Cases to expect, none of them tried yet (when you meet one, add what worked to t
 | The account belongs to a vendor, a partner or a person outside the team | do not renew anything; ask the owner, write the owner into `Whom to ask` |
 | The system behind a secret is gone (host does not resolve, account closed) | the secret is dead: report it, do not map it |
 | A credential only in a test configuration of a Keboola test project (no GitHub secret at all) | the configuration is its only copy and nobody can read it back: issue a new credential at its system, store it in the folder's item, then put it into the configuration; write the project and configuration into `How to renew` |
-| The test environment was made by a person who left, or lives in an account that was deleted | nothing to recover: build a new one in a team-owned account, and name the team or group that owns it in `Whom to ask`, never one person |
+| The test environment was made by a person who left, or lives in an account that was deleted | nothing to recover: evaluate and propose a new one ("Nothing found, or nothing left" above); build it only after the human's yes |
 | The test environment is alive but belongs to another team (only our access or our credential is gone) | do not build a second one: ask its owner for access and a new credential, and write the owner and the access a person needs into the notes |
-| A way to log in that never had a test environment | name it in the report; it does not block the release by itself, the human decides whether to build one |
+| A way to log in that never had a test environment | name it in the report; it does not block the release by itself. If the release changes it, propose a test environment for it the same way ("Nothing found, or nothing left" above) |
 | Tests already fail for another reason | "live verified" cannot be reached: state "uploaded, not verified" and name the blocker |
 | One account used by several folders | one shared item with a tag per folder; `set` for every folder in `Used by`; renew only with all of them in view |
 | A folder with several apps | still one item and one tag for the folder; the token gets access to each of its apps |
