@@ -2,12 +2,10 @@ FROM python:3.7.2-slim
 ENV PYTHONIOENCODING utf-8
 
 COPY . /code/
-
-# install gcc to be able to build packages - e.g. required by regex, dateparser, also required for pandas
-RUN apt-get update && apt-get install -y build-essential
-RUN pip install flake8
-RUN pip install -r /code/requirements.txt
-
+# No apt: the Debian 9 stretch archive keys have expired. constraints.txt pins every library to the released
+# image's versions; all of them install from wheels or pure-Python sources without a compiler (CFTL-960).
+RUN pip install -c /code/constraints.txt flake8
+RUN pip install -c /code/constraints.txt -r /code/requirements.txt
 WORKDIR /code/
 
 CMD ["python3", "-u", "/code/src/main.py"]
