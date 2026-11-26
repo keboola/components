@@ -51,16 +51,21 @@ if [[ $verdict != NONE ]]; then
   exit 0
 fi
 
-# No status on the head. After a spend-limit skip Devin may stay silent: never ask it again past its limit.
-# A gh error stops the script (set -e), so a failed read never ends in the /devin review advice below.
-shas=$(gh pr view "$pr" --json commits --jq '.commits[-30:][].oid')
-for sha in $shas; do
-  seen=$(gh api "repos/$repo/commits/$sha/statuses?per_page=100" \
-    --jq '.[] | select(.context == "Devin Review") | .description // ""')
-  if grep -qiE 'spend limit|no credits' <<<"$seen"; then
-    echo "$limit_human (no status on the head; an earlier commit of this PR got the spend-limit skip)"
-    exit 0
-  fi
-done
+# No status on the head. After a spend-limit skip Devin may stay silent: never ask it again past its limit. One
+# query reads Devin's latest status on every commit of the PR; a gh error stops the script (set -e), and a history
+# it cannot read whole goes to a human, so neither ends in the /devin review advice below.
+history=$(gh api graphql -F owner="${repo%/*}" -F repo="${repo#*/}" -F number="$pr" -f query='
+query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$number){
+ commits(last:100){totalCount nodes{commit{status{context(name:"Devin Review"){description}}}}}}}}' \
+  --jq '.data.repository.pullRequest.commits | if .totalCount > 100 then "TOO_LONG"
+    else [.nodes[].commit.status.context.description // ""] | join("\n") end')
+if [[ $history == TOO_LONG ]]; then
+  echo "HUMAN: no Devin Review status on the head, and the PR has over 100 commits to check for a spend-limit skip"
+  exit 0
+fi
+if grep -qiE 'spend limit|no credits' <<<"$history"; then
+  echo "$limit_human (no status on the head; an earlier commit of this PR got the spend-limit skip)"
+  exit 0
+fi
 echo "WAIT: Devin Review has not started on the head commit. 10 min after the push: comment /devin review once;"
 echo "  no status 10 min after that comment: HUMAN, hand the PR to a human."

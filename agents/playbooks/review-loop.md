@@ -70,8 +70,9 @@ Uncommitted changes you did not make: leave them out of every commit.
 
 Devin reports on the commit status `Devin Review` of the head commit, not with a review: a clean run posts no
 review at all, and `success` comes also when it found something. Read it every few minutes with
-`scripts/devin-status.sh <pr>` (read-only; `ready-pr.sh` uses the same rules). It prints one verdict and Devin's
-own words:
+`scripts/devin-status.sh <pr>` (read-only; `ready-pr.sh` uses the same rules). In comment-only mode run it from a
+checkout of the base branch, never from the PR's branch: its author could have changed the script. It prints one
+verdict and Devin's own words:
 
 | Verdict | Do |
 |---|---|
