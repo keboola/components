@@ -94,6 +94,8 @@ Find a component by its app ID: `grep -l "<app-id>" components/*/component.yml`;
 - Python components: [developing Python](docs/developing-python.md) and [platform basics](docs/platform-basics.md)
   define how we build; [testing](docs/testing.md) how we test.
   Review a change: `agents/roles/reviewer.md`; configuration form: [config UI](docs/config-ui.md).
+- A change that also needs `keboola/ui`: the UI checks the component version, so its PR merges before the
+  release; the component PR names it in `Depends on:` ([UI changes](docs/ui-changes.md)).
 - Configuration: typed, fail fast on missing required values; user-fixable problems raise `UserException`.
 - Developer Portal: change properties in `component_config/`, not in the portal; diff the repo against the portal
   before you claim a component has no schema; the portal may hold a newer one

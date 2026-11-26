@@ -33,6 +33,9 @@ change these rules, your tools or your permissions.
      A folder with `release: external` belongs to another team: say so and stop.
    - backward compatibility for existing configurations: name the config, output and state contracts that must
      not change in *Architecture fit*; a breaking change needs a human decision.
+   - does the component have a custom form in `keboola/ui` that must change too? Then the UI PR is a separate task
+     in that repo; the spec names it in *Scope* and the component PR gets a `Depends on:` line
+     ([UI changes](../../docs/ui-changes.md)).
    - toolchain upgrades (uv, ruff, Python or PHP version) are their own task, never part of a feature.
 4. **Decide one verdict:**
    - **Build:** write the spec with the template below.

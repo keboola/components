@@ -72,7 +72,8 @@ These files were generated during the migration; from now on they change only th
   this is also the path for build, pipeline and test changes that must not reach production yet.
 - **Release:** a PR that raises `version` in `component.yml` and moves the `## Unreleased` lines under the new
   version. It needs the same one approval as every PR; no code-owner rule applies (removed by decision, 2026-10-12).
-  Agents open a release PR only when a human asks for it.
+  Agents open a release PR only when a human asks for it. Its description copies the `Depends on:` lines of
+  the PRs it releases; each of them must be merged first ([UI changes](ui-changes.md)).
 - **Before a release, tidy the folder's test credentials:** if the folder has a `ci-<folder>` environment and its
   `component.yml` has no `ci.secret_sources` yet, or its tests need credentials kept only outside GitHub (a test
   configuration in a Keboola test project), move them to 1Password first, in a PR of its own

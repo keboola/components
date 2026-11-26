@@ -43,6 +43,10 @@ broken backward compatibility (configuration, output tables, state, sync actions
   container mounts the source folder.
 - **Checks that silently stop running:** deleting `uv.lock`, renaming or removing the `test` service in the
   compose file, or another change of the files that decide how `tools/component verify` tests the folder.
+- **Unmet dependency:** the description has a line `Depends on: <full PR URL>` and that PR is not merged, or the
+  change needs another PR first and the description names none (for example a new option of a component whose
+  form lives in `keboola/ui`: [UI changes](docs/ui-changes.md)). A release PR (a raised `version`) must carry the
+  `Depends on:` lines of the PRs it releases. Name the PR and its state.
 - **Missing recorded HTTP tests (VCR)** in a new component, or for new HTTP calls in a component that already
   has recordings (a `cassettes/` folder under `tests/`, usually `tests/*/<case>/source/data/cassettes/`; PHP
   components record through a proxy, [ADR-0005](docs/adr/0005-php-http-tests-recording-proxy.md)).

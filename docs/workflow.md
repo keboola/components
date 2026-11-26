@@ -30,6 +30,8 @@ queue: GitHub issues are not used for component work, and agents never open them
 - Never change the shared git config or export `GIT_DIR`/`GIT_WORK_TREE`.
 - **Check open PRs and branches**, not only main, before you design and before you open a PR; build on related work.
 - Branch `<ticket key or slug>-<what>` in lower case; the PR names the ticket (key or URL) when there is one.
+- A PR that needs another PR merged first (a `keboola/ui` PR, the base of a stacked PR) has a line
+  `Depends on: <full PR URL>` in its description; Devin Review reports it while that PR is not merged.
 - **One component per PR.** A PR changes one folder under `components/` (plus its docs); shared tooling goes in its
   own PR. A component change adds a line under `## Unreleased` in that folder's `CHANGELOG.md`.
 - **Gate:** `scripts/ship-gate.sh <worktree> '<verify command>'` (rebase, `tools/component format` and `verify` for

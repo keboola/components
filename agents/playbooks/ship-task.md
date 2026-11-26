@@ -189,4 +189,5 @@ scripts/ready-pr.sh <n> "$WT"                                # after the draft r
 4. `git worktree prune`.
 5. Final report to the human, in their language, no code names: one line per merged PR (full link + what it
    brings); one line per stop, parked slice or unverified item; after a bigger unit, 2-5 bullets "what the product
-   can do now".
+   can do now". A PR with a `Depends on:` line lists that PR and its state
+   ([UI changes](../../docs/ui-changes.md)).
