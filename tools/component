@@ -220,14 +220,16 @@ def verify_in_image(folder, path, steps):
     repo_files = [name for name in ("component_config", "README.md") if (path / name).exists()]
     workdir = 'wd=$(docker image inspect -f \'{{.Config.WorkingDir}}\' "$img") && ' if repo_files else ""
     env += "".join(f' -v "$PWD/{name}:${{wd%/}}/{name}:ro"' for name in repo_files)
-    # a test stage lints in a RUN line; the kit runs ruff itself, so deleting that line cannot switch the lint off
+    # a test stage or build script runs its own lint (often flake8 or ruff on src/ only); the kit also runs ruff on
+    # what the image holds, as the runner did before, so verify never checks less and deleting a line cannot
+    # switch the lint off
     lint = (f'docker run --rm "$img" sh -c {shlex.quote("uv run --frozen --no-sync ruff check")} && '
             if "ruff check" in steps else "")
     # a Dockerfile is not YAML and Docker has no command that lists its stages: match the FROM line
     if re.search(r"^FROM\s.+\sAS\s+test\s*$", (path / "Dockerfile").read_text(errors="ignore"), re.M | re.I):
         return f'img=$(docker build -q --target test .) && {workdir}{lint}docker run --rm{env} "$img"'
-    if (path / "scripts" / "build_n_test.sh").exists():  # the script runs the folder's own lint (flake8 or ruff)
-        run = f'docker run --rm -i{env} "$img" sh -s < scripts/build_n_test.sh'
+    if (path / "scripts" / "build_n_test.sh").exists():
+        run = f'{lint}docker run --rm -i{env} "$img" sh -s < scripts/build_n_test.sh'
     else:
         # uv run --no-sync: the image's own environment, whether uv put it in /usr/local or in /code/.venv
         run = f'docker run --rm{env} "$img" sh -c {shlex.quote(" && ".join(f"uv run --frozen --no-sync {s}" for s in steps))}'

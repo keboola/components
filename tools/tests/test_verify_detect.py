@@ -50,6 +50,16 @@ def test_build_script_runs_in_the_image(component, tmp_path):
         'img=$(docker build -q .) && docker run --rm -i "$img" sh -s < scripts/build_n_test.sh')
 
 
+def test_build_script_folder_with_ruff_also_runs_kit_ruff(component, tmp_path):
+    """The script may lint with flake8 or ruff on src/ only; the runner ran ruff on the whole folder before, so the
+    kit runs ruff in the image too and verify does not check less (ex-xero-accounting-reports, ex-ceps)."""
+    name = make(tmp_path, {"Dockerfile": SINGLE_STAGE, "scripts/build_n_test.sh": "set -e\nflake8\n",
+                           "pyproject.toml": "[project]\nname = 'comp'\n[dependency-groups]\ndev = ['ruff']\n"})
+    assert component.detect(name)[1]["verify"] == (
+        "img=$(docker build -q .) && docker run --rm \"$img\" sh -c 'uv run --frozen --no-sync ruff check' && "
+        'docker run --rm -i "$img" sh -s < scripts/build_n_test.sh')
+
+
 def test_unittest_imports_tests_as_package(component, tmp_path):
     """CFTL-978: tests/__init__.py puts src/ on sys.path; `-t .` makes unittest import it."""
     name = make(tmp_path, {"Dockerfile": SINGLE_STAGE, "tests/__init__.py": ""})
