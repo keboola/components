@@ -70,9 +70,9 @@
         "urn:li:ugcPost:9999900000000000004",
         "MAIN_FEED",
         "[]",
-        "Vindobona!",
+        "REDACTED",
         "urn:li:video:id2",
-        "",
+        "REDACTED",
         "False",
         "",
         "",
@@ -99,9 +99,9 @@
         "",
         ""
       ],
-      "hash": "sha256:eeb5deb4b6d8541c5b772c1afa37c911250aea4be40db0cf3a03af707ac5eea8",
+      "hash": "sha256:36575df40d6f0c8ca8c967d53d5ef5cb7365eac5777a02ca03b8e15c38dcac48",
       "row_count": 4,
-      "size_bytes": 825
+      "size_bytes": 778
     },
     "posts.csv.manifest": {
       "columns": null,

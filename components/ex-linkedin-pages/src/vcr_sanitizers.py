@@ -9,7 +9,7 @@ output tables, its logs and the cassette know only made-up identifiers:
 - ids listed in the environment variable VCR_REAL_IDS (the test organization) become the made-up id given there,
   which must start with 99999 too,
 - the name and the vanity name of an organization become "Test Organization N" and "test-organization-N",
-- the text of comments is redacted.
+- the text of posts and comments and the title and alternative text of media are redacted.
 The same real identifier always gets the same made-up one. While recording, tests/record.py translates the made-up
 ids in outgoing requests back to the real ones (real_ids), because the component sends post and organization ids
 back to the API.
@@ -102,5 +102,5 @@ VCR_SANITIZERS = [
     DefaultSanitizer(),
     CallbackSanitizer(before_request=_fake_ids_in_request, before_response=_fake_ids_in_response,
                       scrub_before_read=True),
-    BodyFieldSanitizer(fields=["text"], scrub_before_read=True),
+    BodyFieldSanitizer(fields=["text", "commentary", "altText", "title"], scrub_before_read=True),
 ]

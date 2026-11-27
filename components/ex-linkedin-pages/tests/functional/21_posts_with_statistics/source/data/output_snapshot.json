@@ -61,7 +61,7 @@
     "post_statistics.csv": {
       "columns": [
         "urn:li:share:9999900000000000006",
-        "2026-11-26",
+        "2026-11-27",
         "urn:li:organization:999990001",
         "193",
         "0",
@@ -71,9 +71,9 @@
         "317",
         "1"
       ],
-      "hash": "sha256:592e1cf7942b2553485ca7e334cf60af6abd6816ab5504f16cd8ed9b7d3cc53d",
+      "hash": "sha256:19eee28e9e8333953f6c538674df295de471266c04fbd8f7774fa7d689a66846",
       "row_count": 4,
-      "size_bytes": 414
+      "size_bytes": 425
     },
     "post_statistics.csv.manifest": {
       "columns": null,
@@ -93,9 +93,9 @@
         "urn:li:ugcPost:9999900000000000004",
         "MAIN_FEED",
         "[]",
-        "Vindobona!",
+        "REDACTED",
         "urn:li:video:id2",
-        "",
+        "REDACTED",
         "False",
         "",
         "",
@@ -122,9 +122,9 @@
         "",
         ""
       ],
-      "hash": "sha256:eeb5deb4b6d8541c5b772c1afa37c911250aea4be40db0cf3a03af707ac5eea8",
+      "hash": "sha256:36575df40d6f0c8ca8c967d53d5ef5cb7365eac5777a02ca03b8e15c38dcac48",
       "row_count": 4,
-      "size_bytes": 825
+      "size_bytes": 778
     },
     "posts.csv.manifest": {
       "columns": null,
