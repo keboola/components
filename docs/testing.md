@@ -184,8 +184,8 @@ Unit tests and mocks:
 - Build a mocked response from the vendor's published examples (all fields, nested objects and arrays), not from a
   few hand-picked fields. A thin mock hides the bugs of nested data until the first real run.
 - A test that reads `component_config/` must skip when the file is absent: the test image copies only `src/`,
-  `tests/` and `scripts/`. `verify` mounts the folder's `component_config/` read-only into the container (not in
-  the compose branch), so these tests run in CI.
+  `tests/` and `scripts/`. `verify` mounts the folder's `component_config/` and `README.md` read-only into the
+  container (not in the compose branch), so these tests run in CI.
 - Run the suite as `python -m pytest`: `unittest discover` cannot find parametrized pytest tests and reports
   "Ran 0 tests".
 

@@ -172,6 +172,8 @@ def test_test_stage_runs_ruff_from_the_kit(component, tmp_path):
     ("....\n" + "-" * 70 + "\nRan 24 tests in 0.101s\n\nOK\n", 24),
     ("Ran 2 tests in 0.000s\n\nOK (skipped=2)\n", 0),
     ("Ran 3 tests in 0.1s\n\nOK (skipped=1, expected failures=1)\n", 1),
+    ("Ran 25 tests in 0.090s\n[{\"value\": \"x\"}]\n\nOK\n", 25),  # a test printed between summary and result
+    ("Ran 2 tests in 0.1s\nOKAY, printed by a test\nFAILED (failures=1)\n", 2),
     ("3 passed in 1.0s\nRan 4 tests in 0.1s\n\nOK\n", 7),
     ("Ran 0 tests in 0.000s\n\nNO TESTS RAN\n", None),
     ("Installed 5 packages in 20ms\nAll checks passed!\n", None),
@@ -226,3 +228,12 @@ def test_component_config_mount_in_test_stage(component, tmp_path):
     assert component.detect(name)[1]["verify"] == (
         "img=$(docker build -q --target test .) && wd=$(docker image inspect -f '{{.Config.WorkingDir}}' \"$img\") && "
         'docker run --rm -v "$PWD/component_config:${wd%/}/component_config:ro" "$img"')
+
+
+def test_readme_is_mounted_read_only(component, tmp_path):
+    """A test may check the README against the form (wr-onedrive-v2); the image does not hold README.md."""
+    name = make(tmp_path, {"Dockerfile": MULTI_STAGE, "component_config/configSchema.json": "{}", "README.md": "x"})
+    assert component.detect(name)[1]["verify"] == (
+        "img=$(docker build -q --target test .) && wd=$(docker image inspect -f '{{.Config.WorkingDir}}' \"$img\") && "
+        'docker run --rm -v "$PWD/component_config:${wd%/}/component_config:ro" -v "$PWD/README.md:${wd%/}/README.md:ro" '
+        '"$img"')

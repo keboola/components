@@ -205,8 +205,8 @@ def verify_in_image(folder, path, steps):
     - else `steps` in the image, through `uv run --no-sync`.
     With ruff configured, the test-stage branch also runs `ruff check` in the image itself.
     Passes the names of the folder's `ci:` settings into the container; outside compose it mounts the folder's
-    component_config/ read-only at the image's WORKDIR: the image does not hold it, and tests that check the configuration form
-    against the code skip without it (docs/testing.md)."""
+    component_config/ and README.md read-only at the image's WORKDIR: the image does not hold them, and tests that
+    check the configuration form against the code skip or fail without them (docs/testing.md)."""
     ci = read_ci_settings(folder)
     env = "".join(f" -e {shlex.quote(name)}" for name in sorted({*ci["env"], *ci["secrets"]}))
     if compose_test_needs_services(path):
@@ -215,11 +215,11 @@ def verify_in_image(folder, path, steps):
         compose = f"docker compose -p {shlex.quote(path.name + '-verify')}"  # path.name: no trailing slash
         return (f"{compose} build --quiet && {compose} run --rm{env} test; rc=$?; "
                 f"{compose} down --volumes --remove-orphans >/dev/null 2>&1; exit $rc")
-    if (path / "component_config").is_dir():  # not in compose: its test service mounts what it needs itself
-        workdir = 'wd=$(docker image inspect -f \'{{.Config.WorkingDir}}\' "$img") && '
-        env += ' -v "$PWD/component_config:${wd%/}/component_config:ro"'
-    else:
-        workdir = ""
+    # repo files the image does not hold, read by tests that check the form against the code and the docs
+    # (not in compose: its test service mounts what it needs itself)
+    repo_files = [name for name in ("component_config", "README.md") if (path / name).exists()]
+    workdir = 'wd=$(docker image inspect -f \'{{.Config.WorkingDir}}\' "$img") && ' if repo_files else ""
+    env += "".join(f' -v "$PWD/{name}:${{wd%/}}/{name}:ro"' for name in repo_files)
     # a test stage lints in a RUN line; the kit runs ruff itself, so deleting that line cannot switch the lint off
     lint = (f'docker run --rm "$img" sh -c {shlex.quote("uv run --frozen --no-sync ruff check")} && '
             if "ruff check" in steps else "")
@@ -338,7 +338,9 @@ def tests_that_ran(output):
             found = True
             if m := re.search(r"(?<![a-z] )\b(\d+) passed", line):  # not "16 subtests passed"
                 ran += int(m.group(1))
-    for m in re.finditer(r"^Ran (\d+) tests? in [\d.]+s\s*\n\s*\n?(OK|FAILED)(?: \(([^)]*)\))?", output, re.M):
+    # a test may print between "Ran N tests" and its result line (stdout and stderr are merged): skip a few lines
+    for m in re.finditer(r"^Ran (\d+) tests? in [\d.]+s\s*\n(?:(?!Ran \d).*\n){0,20}?(OK|FAILED)(?: \(([^)]*)\))?$",
+                         output, re.M):
         found = True
         extra = {k.strip(): int(v) for k, v in re.findall(r"([a-z ]+)=(\d+)", m.group(3) or "")}
         ran += int(m.group(1)) - extra.get("skipped", 0) - extra.get("expected failures", 0)
