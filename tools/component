@@ -204,7 +204,9 @@ def verify_in_image(folder, path, steps):
     - scripts/build_n_test.sh: build the image and run the script in it (fed on stdin: the image may not hold it);
     - else `steps` in the image, through `uv run --no-sync`.
     With ruff configured, the test-stage branch also runs `ruff check` in the image itself.
-    Passes the names of the folder's `ci:` settings into the container."""
+    Passes the names of the folder's `ci:` settings into the container; outside compose it mounts the folder's
+    component_config/ read-only at the image's WORKDIR: the image does not hold it, and tests that check the configuration form
+    against the code skip without it (docs/testing.md)."""
     ci = read_ci_settings(folder)
     env = "".join(f" -e {shlex.quote(name)}" for name in sorted({*ci["env"], *ci["secrets"]}))
     if compose_test_needs_services(path):
@@ -213,18 +215,23 @@ def verify_in_image(folder, path, steps):
         compose = f"docker compose -p {shlex.quote(path.name + '-verify')}"  # path.name: no trailing slash
         return (f"{compose} build --quiet && {compose} run --rm{env} test; rc=$?; "
                 f"{compose} down --volumes --remove-orphans >/dev/null 2>&1; exit $rc")
+    if (path / "component_config").is_dir():  # not in compose: its test service mounts what it needs itself
+        workdir = 'wd=$(docker image inspect -f \'{{.Config.WorkingDir}}\' "$img") && '
+        env += ' -v "$PWD/component_config:${wd%/}/component_config:ro"'
+    else:
+        workdir = ""
     # a test stage lints in a RUN line; the kit runs ruff itself, so deleting that line cannot switch the lint off
     lint = (f'docker run --rm "$img" sh -c {shlex.quote("uv run --frozen --no-sync ruff check")} && '
             if "ruff check" in steps else "")
     # a Dockerfile is not YAML and Docker has no command that lists its stages: match the FROM line
     if re.search(r"^FROM\s.+\sAS\s+test\s*$", (path / "Dockerfile").read_text(errors="ignore"), re.M | re.I):
-        return f'img=$(docker build -q --target test .) && {lint}docker run --rm{env} "$img"'
+        return f'img=$(docker build -q --target test .) && {workdir}{lint}docker run --rm{env} "$img"'
     if (path / "scripts" / "build_n_test.sh").exists():  # the script runs the folder's own lint (flake8 or ruff)
         run = f'docker run --rm -i{env} "$img" sh -s < scripts/build_n_test.sh'
     else:
         # uv run --no-sync: the image's own environment, whether uv put it in /usr/local or in /code/.venv
         run = f'docker run --rm{env} "$img" sh -c {shlex.quote(" && ".join(f"uv run --frozen --no-sync {s}" for s in steps))}'
-    return f"img=$(docker build -q .) && {run}"
+    return f"img=$(docker build -q .) && {workdir}{run}"
 
 
 def detect(folder):

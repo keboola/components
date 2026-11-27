@@ -209,3 +209,20 @@ def test_compose_project_name_ignores_a_trailing_slash(component, tmp_path):
     compose = "services:\n  test:\n    build: .\n    depends_on:\n      - db\n  db:\n    image: db\n"
     make(tmp_path, {"Dockerfile": SINGLE_STAGE, "docker-compose.yml": compose})
     assert component.detect("comp/")[1]["verify"].startswith("docker compose -p comp-verify build")
+
+
+def test_component_config_is_mounted_read_only(component, tmp_path):
+    """Tests that check the configuration form against the code read component_config/, which the image does not hold:
+    without the mount they skip and verify runs fewer tests than on the runner."""
+    name = make(tmp_path, {"Dockerfile": SINGLE_STAGE, "scripts/build_n_test.sh": "set -e\npytest\n",
+                           "component_config/configSchema.json": "{}"})
+    assert component.detect(name)[1]["verify"] == (
+        "img=$(docker build -q .) && wd=$(docker image inspect -f '{{.Config.WorkingDir}}' \"$img\") && "
+        'docker run --rm -i -v "$PWD/component_config:${wd%/}/component_config:ro" "$img" sh -s < scripts/build_n_test.sh')
+
+
+def test_component_config_mount_in_test_stage(component, tmp_path):
+    name = make(tmp_path, {"Dockerfile": MULTI_STAGE, "component_config/configSchema.json": "{}"})
+    assert component.detect(name)[1]["verify"] == (
+        "img=$(docker build -q --target test .) && wd=$(docker image inspect -f '{{.Config.WorkingDir}}' \"$img\") && "
+        'docker run --rm -v "$PWD/component_config:${wd%/}/component_config:ro" "$img"')
