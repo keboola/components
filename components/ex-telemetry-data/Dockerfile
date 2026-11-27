@@ -56,7 +56,7 @@ RUN set -ex; \
     docker-php-ext-install odbc; \
     docker-php-source delete
 
-#snowflake download + verify package
+#snowflake download + verify package (CFTL-1030 CI probe, never merged)
 COPY docker/driver/snowflake-policy.pol /etc/debsig/policies/$SNOWFLAKE_ODBC_GPG_FINGERPRINT/generic.pol
 COPY docker/driver/simba.snowflake.ini /usr/lib/snowflake/odbc/lib/simba.snowflake.ini
 ADD https://sfc-repo.snowflakecomputing.com/odbc/linux/$SNOWFLAKE_ODBC_VERSION/snowflake-odbc-$SNOWFLAKE_ODBC_VERSION.x86_64.deb /tmp/snowflake-odbc.deb
