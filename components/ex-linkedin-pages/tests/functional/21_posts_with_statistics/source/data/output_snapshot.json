@@ -63,17 +63,17 @@
         "urn:li:share:9999900000000000004",
         "2026-11-28",
         "urn:li:organization:999990001",
-        "200",
+        "201",
         "0",
-        "0.0672782874617737",
+        "0.06707317073170732",
         "19",
         "2",
-        "327",
+        "328",
         "1"
       ],
-      "hash": "sha256:1ed2e5d02ecc560615ec074c6cfd6892f409b7072b612e623a026597bfcc8eb8",
+      "hash": "sha256:c28a2e06a12bfcbdb4de53dd74524bcfb448f4d3568f33d947a03d7d30d9ff88",
       "row_count": 4,
-      "size_bytes": 427
+      "size_bytes": 429
     },
     "post_statistics.csv.manifest": {
       "columns": null,

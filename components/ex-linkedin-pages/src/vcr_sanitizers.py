@@ -8,6 +8,7 @@ output tables, its logs and the cassette know only made-up identifiers:
 - numeric ids (posts, activities, comments, organizations) become numbers that start with 99999,
 - ids listed in the environment variable VCR_REAL_IDS (the test organization) become the made-up id given there,
   which must start with 99999 too,
+- the version tag of an organization becomes 99999,
 - the name and the vanity name of an organization become "Test Organization N" and "test-organization-N",
 - the text of posts and comments and the title and alternative text of media are redacted.
 The same real identifier always gets the same made-up one. While recording, tests/record.py translates the made-up
@@ -38,6 +39,8 @@ _ORGANIZATION_ID = re.compile(
 )
 _FAKE_ID = re.compile(r"(?<!\d)\d+(?!\d)")
 _ORGANIZATION_NAME = re.compile(r'"(vanityName|localizedName)"\s*:\s*"((?:[^"\\]|\\.)+)"')
+# The version tag of an organization record: not an id, but a real value of the test page. Always the same made-up one.
+_VERSION_TAG = re.compile(r'("versionTag"\s*:\s*"?)\d+')
 _FAKE_NAMES = {"vanityName": "test-organization-", "localizedName": "Test Organization "}
 
 
@@ -77,6 +80,7 @@ def fake_ids(text: str) -> str:
         text = re.sub(rf'"{re.escape(real)}"(?!\s*:)', lambda _match, fake=fake: f'"{fake}"', text)
     for real, fake in list(_real_to_fake.items()):
         text = re.sub(rf"(?<![\d.]){re.escape(real)}(?!\d)", fake, text)
+    text = _VERSION_TAG.sub(lambda match: match.group(1) + FAKE_ID_PREFIX, text)
     text = _NAMED_URN.sub(_replace_named, text)
     text = _ORGANIZATION_ID.sub(_replace_organization_id, text)
     return _LONG_ID.sub(_replace_long_id, text)
