@@ -5,7 +5,7 @@
     "comments.csv": {
       "columns": [
         "urn:li:organization:999990001",
-        "['urn:li:comment:(urn:li:activity:9999900000000000009,9999900000000000010)', 'urn:li:comment:(urn:li:activity:9999900000000000009,9999900000000000011)']",
+        "['urn:li:comment:(urn:li:activity:9999900000000000007,9999900000000000008)', 'urn:li:comment:(urn:li:activity:9999900000000000007,9999900000000000009)']",
         "2",
         "2",
         "urn:li:organization:999990001",
@@ -14,18 +14,18 @@
         "urn:li:organization:999990001",
         "urn:li:person:id4",
         "1795086975903",
-        "9999900000000000012",
-        "urn:li:comment:(urn:li:activity:9999900000000000009,9999900000000000012)",
+        "9999900000000000010",
+        "urn:li:comment:(urn:li:activity:9999900000000000007,9999900000000000010)",
         "[]",
         "REDACTED",
-        "['urn:li:like:(urn:li:company:999990001,urn:li:comment:(urn:li:activity:9999900000000000009,9999900000000000012))', 'urn:li:like:(urn:li:company:999990008,urn:li:comment:(urn:li:activity:9999900000000000009,9999900000000000012))']",
+        "['urn:li:like:(urn:li:company:999990001,urn:li:comment:(urn:li:activity:9999900000000000007,9999900000000000010))', 'urn:li:like:(urn:li:company:999990006,urn:li:comment:(urn:li:activity:9999900000000000007,9999900000000000010))']",
         "2",
         "False",
         "2",
-        "urn:li:activity:9999900000000000009",
-        "urn:li:share:9999900000000000005"
+        "urn:li:activity:9999900000000000007",
+        "urn:li:share:9999900000000000003"
       ],
-      "hash": "sha256:500dc6e3c6e3c85f354c93305407231b1d4f6fb7797bec4c136b4b2f4963fe96",
+      "hash": "sha256:67dcb44573934140324ca28ec1c16fe171130b7e92d4c4be7cf6aef722ce91d6",
       "row_count": 7,
       "size_bytes": 2544
     },
@@ -41,16 +41,16 @@
         "urn:li:organization:999990001",
         "urn:li:person:id4",
         "1795086980592",
-        "urn:li:like:(urn:li:company:999990001,urn:li:activity:9999900000000000009)",
+        "urn:li:like:(urn:li:company:999990001,urn:li:activity:9999900000000000007)",
         "urn:li:organization:999990001",
         "urn:li:person:id4",
         "1795086980592",
-        "urn:li:activity:9999900000000000009",
-        "urn:li:share:9999900000000000005"
+        "urn:li:activity:9999900000000000007",
+        "urn:li:share:9999900000000000003"
       ],
-      "hash": "sha256:7cd69e7085b38edcdbbd9e7c076a531a639cd1c47f47f9e3b7500e84b12b73e9",
-      "row_count": 7,
-      "size_bytes": 1946
+      "hash": "sha256:3d7fd928488c3a124b8fd4b122c80c7a72aeca9cf7401d21c7a78d08ba59cf69",
+      "row_count": 8,
+      "size_bytes": 2173
     },
     "likes.csv.manifest": {
       "columns": null,
@@ -60,20 +60,20 @@
     },
     "post_statistics.csv": {
       "columns": [
-        "urn:li:share:9999900000000000006",
-        "2026-11-27",
+        "urn:li:share:9999900000000000004",
+        "2026-11-28",
         "urn:li:organization:999990001",
-        "193",
+        "200",
         "0",
-        "0.9999900000000002",
-        "18",
-        "1",
-        "317",
+        "0.0672782874617737",
+        "19",
+        "2",
+        "327",
         "1"
       ],
-      "hash": "sha256:19eee28e9e8333953f6c538674df295de471266c04fbd8f7774fa7d689a66846",
+      "hash": "sha256:1ed2e5d02ecc560615ec074c6cfd6892f409b7072b612e623a026597bfcc8eb8",
       "row_count": 4,
-      "size_bytes": 425
+      "size_bytes": 427
     },
     "post_statistics.csv.manifest": {
       "columns": null,
@@ -90,7 +90,7 @@
         "PUBLIC",
         "1795721013812",
         "urn:li:organization:999990001",
-        "urn:li:ugcPost:9999900000000000004",
+        "urn:li:ugcPost:9999900000000000002",
         "MAIN_FEED",
         "[]",
         "REDACTED",
@@ -122,7 +122,7 @@
         "",
         ""
       ],
-      "hash": "sha256:36575df40d6f0c8ca8c967d53d5ef5cb7365eac5777a02ca03b8e15c38dcac48",
+      "hash": "sha256:b0e7ba85881a02c66f311a7236573dc613e9850dde90a772ea9020392ab95adc",
       "row_count": 4,
       "size_bytes": 778
     },

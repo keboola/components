@@ -27,10 +27,12 @@ FAKE_ID_PREFIX = "99999"
 _fake_to_real: dict[str, str] = dict(json.loads(os.environ.get("VCR_REAL_IDS") or "{}"))
 _real_to_fake: dict[str, str] = {real: fake for fake, real in _fake_to_real.items()}
 _placeholders: dict[str, str] = {}
+_fake_names: dict[str, str] = {}
 
 # A placeholder or a made-up id must never be replaced again: the recorder may pass one response through twice.
 _NAMED_URN = re.compile(r"urn:li:(person|member|image|video|document|digitalmediaAsset):(?!id\d+\b)[A-Za-z0-9_-]+")
-_LONG_ID = re.compile(rf"(?<!\d)(?!{FAKE_ID_PREFIX})\d{{15,}}(?!\d)")
+# Not after a dot: the fractional part of a number (an engagement rate) is not an id.
+_LONG_ID = re.compile(rf"(?<![\d.])(?!{FAKE_ID_PREFIX})\d{{15,}}(?!\d)")
 _ORGANIZATION_ID = re.compile(
     rf"(urn(?::|%3A)li(?::|%3A)(?:organization|company|organizationBrand)(?::|%3A))(?!{FAKE_ID_PREFIX})(\d+)(?!\d)"
 )
@@ -62,16 +64,19 @@ def _replace_organization_id(match: re.Match) -> str:
 
 def _register_organization_name(match: re.Match) -> None:
     prefix, real = _FAKE_NAMES[match.group(1)], match.group(2)
-    if not real.startswith(prefix) and real not in _real_to_fake:
-        _real_to_fake[real] = prefix + str(sum(fake.startswith(prefix) for fake in _real_to_fake.values()) + 1)
+    if not real.startswith(prefix) and real not in _fake_names:
+        _fake_names[real] = prefix + str(sum(fake.startswith(prefix) for fake in _fake_names.values()) + 1)
 
 
 def fake_ids(text: str) -> str:
     """Replaces every real identifier in the text by its made-up one."""
     for match in _ORGANIZATION_NAME.finditer(text):
         _register_organization_name(match)
+    # A name is replaced only where it is a whole JSON string value, never inside a key, a number or another text.
+    for real, fake in _fake_names.items():
+        text = re.sub(rf'"{re.escape(real)}"(?!\s*:)', lambda _match, fake=fake: f'"{fake}"', text)
     for real, fake in list(_real_to_fake.items()):
-        text = re.sub(rf"(?<!\d){re.escape(real)}(?!\d)", fake, text)
+        text = re.sub(rf"(?<![\d.]){re.escape(real)}(?!\d)", fake, text)
     text = _NAMED_URN.sub(_replace_named, text)
     text = _ORGANIZATION_ID.sub(_replace_organization_id, text)
     return _LONG_ID.sub(_replace_long_id, text)
