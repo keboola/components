@@ -50,7 +50,8 @@ broken backward compatibility (configuration, output tables, state, sync actions
 - **Recordings that are not anonymized:** when a pull request adds or changes recorded cassettes, their recorded
   logs or the expected tables made from them, they must not hold real identifiers of the recorded account
   (organization, page, post, person or media ids), real names or free texts (posts, comments, titles). The
-  component's sanitizers replace them by made-up values while recording; report every value that looks real.
+  component's sanitizers replace them by made-up values while recording. Values that are clearly made up (a
+  recognizable pattern, a public demo data set) are fine; report a value when you cannot tell where it comes from.
 
 ## Report as a suggestion, never as a bug
 
