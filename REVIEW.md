@@ -47,6 +47,11 @@ broken backward compatibility (configuration, output tables, state, sync actions
   has recordings (a `cassettes/` folder under `tests/`, usually `tests/*/<case>/source/data/cassettes/`; PHP
   components record through a proxy, [ADR-0005](docs/adr/0005-php-http-tests-recording-proxy.md)).
 
+- **Recordings that are not anonymized:** when a pull request adds or changes recorded cassettes, their recorded
+  logs or the expected tables made from them, they must not hold real identifiers of the recorded account
+  (organization, page, post, person or media ids), real names or free texts (posts, comments, titles). The
+  component's sanitizers replace them by made-up values while recording; report every value that looks real.
+
 ## Report as a suggestion, never as a bug
 
 - Missing VCR or other tests in a component that has none, when the pull request adds no new HTTP calls.
@@ -56,6 +61,6 @@ broken backward compatibility (configuration, output tables, state, sync actions
 ## Do not review
 
 - Generated tool adapters: `.claude/agents/`, `.claude/skills/`, `.codex/`, `.agents/`.
-- Lock files and recorded cassettes, except for secrets or personal data in them.
+- Lock files and recorded cassettes, except for secrets, personal data or values that are not anonymized in them.
 - Vendored API specifications (`api-spec.json` and similar).
 - Release mechanics: the root CI publishes on a raised `version`; a human asks for every release.
