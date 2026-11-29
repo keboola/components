@@ -47,11 +47,9 @@ broken backward compatibility (configuration, output tables, state, sync actions
   has recordings (a `cassettes/` folder under `tests/`, usually `tests/*/<case>/source/data/cassettes/`; PHP
   components record through a proxy, [ADR-0005](docs/adr/0005-php-http-tests-recording-proxy.md)).
 
-- **Recordings that are not anonymized:** when a pull request adds or changes recorded cassettes, their recorded
-  logs or the expected tables made from them, they must not hold real identifiers of the recorded account
-  (organization, page, post, person or media ids), real names or free texts (posts, comments, titles). The
-  component's sanitizers replace them by made-up values while recording. Values that are clearly made up (a
-  recognizable pattern, a public demo data set) are fine; report a value when you cannot tell where it comes from.
+- **Recordings that are not anonymized:** a pull request that adds or changes recordings (cassettes, recorded
+  logs, expected outputs) must not bring real data of the recorded account into the repository. Clearly made-up
+  values are fine; report a value when you cannot tell.
 
 ## Report as a suggestion, never as a bug
 
