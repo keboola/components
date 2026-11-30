@@ -37,6 +37,7 @@ SECRET_NAME = re.compile(r"^[A-Z_][A-Z0-9_]*$")
 BACKUP_ITEM = "entred7yivvahpp3bw4smbsqga"
 BACKUP_KEY = f"op://{VAULT_ID}/{BACKUP_ITEM}/private key"
 BACKUP_CERTIFICATE = f"op://{VAULT_ID}/{BACKUP_ITEM}/certificate"
+SECRET_TYPES = ("CONCEALED", "SSHKEY", "OTP")  # field types whose value is a secret; `list` never prints a value
 NEVER_IN_CI = "ci:never"  # tag of an item that a folder uses but whose values must not be copied to CI
 BACKUP_DIR = Path(".dev") / "secret-backups"  # .dev/ is git-ignored
 BACKUP_BRANCH = "secrets-backup/"
@@ -54,7 +55,7 @@ def _first_line(raw):
     return text.splitlines()[0] if text else "no error message"
 
 
-TOOL_FILES = ("secret_sources.py", "component")
+TOOL_FILES = ("secret_sources.py", "component", "cassette_check.py")  # cassette_check: list hides notes with it
 
 
 def differs_from_main(tools_dir, runner=_run):
@@ -143,6 +144,15 @@ def set_secrets(root, folder, sources, names, runner=_run, out=print, need_backu
     return 1 if failed else 0
 
 
+def coverage(now, sources):
+    """(missing, unused, malformed): secrets of the environment without a source, sources without a secret, and
+    sources that are not an upper-case name with a reference into the vault. Names only."""
+    missing = sorted(name for name in now if name not in sources)
+    unused = sorted(name for name in sources if name not in now)
+    malformed = sorted(name for name, ref in sources.items() if not SECRET_NAME.match(name) or not REFERENCE.match(ref))
+    return missing, unused, malformed
+
+
 def check(root, folder, sources, runner=_run, out=print, vault=False):
     """Is the folder's move complete: does every secret of `ci-<folder>` have a source? Names only; with `vault`
     also that every source is an item of this folder in 1Password (needs `op`). Returns 0 when nothing is wrong."""
@@ -154,9 +164,7 @@ def check(root, folder, sources, runner=_run, out=print, vault=False):
     if now is None:
         out(f"{folder}: cannot list the secrets of {environment}")
         return 1
-    missing = sorted(name for name in now if name not in sources)
-    unused = sorted(name for name in sources if name not in now)
-    malformed = sorted(name for name, ref in sources.items() if not SECRET_NAME.match(name) or not REFERENCE.match(ref))
+    missing, unused, malformed = coverage(now, sources)
     if not sources:
         out(f"{folder}: not started: none of the {len(now)} secret(s) of {environment} has a source "
             f"({', '.join(sorted(now))})")
@@ -175,6 +183,79 @@ def check(root, folder, sources, runner=_run, out=print, vault=False):
     return 1 if missing or malformed or foreign else 0
 
 
+def _folder_items(root, folder, runner):
+    """The folder's items in the vault ([{id, title, tags}], None), or (None, why). `op item list` returns IDs,
+    titles and tags and no field."""
+    tag = f"component:{folder}"
+    listed = runner(["op", "item", "list", "--vault", VAULT_ID, "--tags", tag, "--format", "json"], root)
+    try:
+        items = json.loads(listed.stdout or b"[]") if listed.returncode == 0 else None
+    except ValueError:
+        items = None
+    if not isinstance(items, list):
+        return None, f"cannot list the items tagged {tag} in 1Password: {_first_line(listed.stderr)}"
+    # the tag filter of `op` also matches nested tags (component:<folder>/...): keep exact matches only
+    return [item for item in items if isinstance(item, dict) and tag in (item.get("tags") or [])], None
+
+
+def list_items(root, folder, runner=_run, out=print):
+    """What the vault knows about the folder, for a human and an agent to read together: each item tagged
+    `component:<folder>` with its title, ID, tags, field labels and notes. Notes hold no secret (docs/testing.md);
+    no other field value is ever printed: the output is built from an allowlist of keys, never from the raw item."""
+    items, why = _folder_items(root, folder, runner)
+    if items is None:
+        out(f"{folder}: {why}")
+        return 1
+    if not items:
+        out(f"{folder}: no item in the vault Component Factory CI has the tag component:{folder}")
+        return 0
+    failed = 0
+    for item in sorted(items, key=lambda i: str(i.get("title"))):
+        if item.get("id") == BACKUP_ITEM:
+            continue
+        got = runner(["op", "item", "get", str(item.get("id")), "--vault", VAULT_ID, "--format", "json"], root)
+        try:
+            full = json.loads(got.stdout) if got.returncode == 0 else None
+        except ValueError:
+            full = None
+        head = f"== {item.get('title')} (item ID {item.get('id')}); tags: {', '.join(item.get('tags') or [])}"
+        if not isinstance(full, dict):
+            out(head)
+            out("   cannot read the item (is 1Password unlocked?)")
+            failed = 1
+            continue
+        fields = [f for f in full.get("fields") or [] if isinstance(f, dict)]
+        notes = [f for f in fields if f.get("purpose") == "NOTES"]
+        secrets = [str(f["value"]) for f in fields if f.get("value") and
+                   (f.get("type") in SECRET_TYPES or f.get("purpose") == "PASSWORD")]
+        labels = [f"{f.get('label')} ({str(f.get('type', '')).lower()}{'' if f.get('value') else ', empty'})"
+                  for f in fields if f not in notes]
+        text = str(notes[0].get("value") or "").strip() if notes else ""
+        shown = [head, f"   fields: {', '.join(labels) if labels else 'none'}"]
+        found = _secret_in(text, secrets) or ("a field value" if any(v in "\n".join(shown) for v in secrets) else None)
+        if found:
+            out(f"== item ID {item.get('id')}: withheld, it looks like it shows a secret ({found}); move it into a "
+                f"concealed field")
+            failed = 1
+            continue
+        shown.append("   notes:" if text else "   notes: none")
+        shown += [f"     {line}" for line in text.splitlines()]
+        for line in shown:
+            out(line)
+    return failed
+
+
+def _secret_in(text, values):
+    """The first kind of secret the notes seem to hold, or None: a value of one of the item's fields, or what the
+    cassette check calls a secret. E-mail addresses are allowed: notes may name colleagues."""
+    import cassette_check
+
+    for _, category in cassette_check.scan_text(text, values):
+        if category != "email":
+            return "a field value" if category == "local-secret" else category
+    return None
+
+
 def _foreign_items(root, folder, selected, runner):
     """Why some reference must not be copied into this folder's environment, or None. An item may feed a folder
     only when it carries the tag `component:<folder>`: a pull request cannot point a folder at another folder's
@@ -183,16 +264,11 @@ def _foreign_items(root, folder, selected, runner):
     item by its ID. An item also tagged `ci:never` belongs to the folder (it is found by the folder's tag) but only
     renews other credentials, an admin login for example: none of its fields may reach CI."""
     tag = f"component:{folder}"
-    listed = runner(["op", "item", "list", "--vault", VAULT_ID, "--tags", tag, "--format", "json"], root)
-    try:
-        items = json.loads(listed.stdout or b"[]") if listed.returncode == 0 else None
-    except ValueError:
-        items = None
-    if not isinstance(items, list):
-        return f"cannot list the items tagged {tag} in 1Password: {_first_line(listed.stderr)}"
-    # the tag filter of `op` also matches nested tags (component:<folder>/...): keep exact matches only
-    own = {item.get("id") for item in items if isinstance(item, dict) and tag in (item.get("tags") or [])}
-    never = {item.get("id") for item in items if isinstance(item, dict) and NEVER_IN_CI in (item.get("tags") or [])}
+    items, why = _folder_items(root, folder, runner)
+    if items is None:
+        return why
+    own = {item.get("id") for item in items}
+    never = {item.get("id") for item in items if NEVER_IN_CI in (item.get("tags") or [])}
     own.discard(BACKUP_ITEM)
     for name, ref in selected.items():
         item = ref.split("/")[3]
@@ -205,17 +281,37 @@ def _foreign_items(root, folder, selected, runner):
     return None
 
 
-def _repository(root, folder, environment, runner, out):
-    """The repository of this checkout, if it has the environment; None (after saying why) otherwise."""
+def repo_name(root, runner=_run):
+    """The GitHub repository of this checkout (`owner/name`) and None, or None and why not."""
     repo = runner(["gh", "repo", "view", "--json", "nameWithOwner"], root)
     if repo.returncode != 0:
-        out(f"{folder}: cannot tell the GitHub repository: {_first_line(repo.stderr)}")
-        return None
-    repo = json.loads(repo.stdout)["nameWithOwner"]
-    # a missing environment is an error: `gh secret set` on it must never create one or write somewhere else
+        return None, _first_line(repo.stderr)
+    try:
+        return json.loads(repo.stdout)["nameWithOwner"], None
+    except (ValueError, KeyError, TypeError):
+        return None, "gh repo view gave no repository name"
+
+
+def environment_state(root, repo, environment, runner=_run):
+    """("exists" | "none" | "unknown", why): "none" only when GitHub says 404, any other failure is "unknown"."""
     found = runner(["gh", "api", f"repos/{repo}/environments/{environment}", "--silent"], root)
-    if found.returncode != 0:
-        out(f"{folder}: cannot use the environment {environment} of {repo}: {_first_line(found.stderr)}")
+    if found.returncode == 0:
+        return "exists", None
+    why = _first_line(found.stderr)
+    # with read access to the repository (repo_name answered), a 404 means the environment does not exist
+    return ("none" if b"HTTP 404" in (found.stderr or b"") else "unknown"), why
+
+
+def _repository(root, folder, environment, runner, out):
+    """The repository of this checkout, if it has the environment; None (after saying why) otherwise."""
+    repo, why = repo_name(root, runner)
+    if not repo:
+        out(f"{folder}: cannot tell the GitHub repository: {why}")
+        return None
+    # a missing environment is an error: `gh secret set` on it must never create one or write somewhere else
+    state, why = environment_state(root, repo, environment, runner)
+    if state != "exists":
+        out(f"{folder}: cannot use the environment {environment} of {repo}: {why}")
         return None
     return repo
 
