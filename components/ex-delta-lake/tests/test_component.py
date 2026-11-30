@@ -1,6 +1,7 @@
 import unittest
 import mock
 import os
+import tempfile
 from types import SimpleNamespace as NS
 
 from freezegun import freeze_time
@@ -8,6 +9,7 @@ from freezegun import freeze_time
 import databricks.sdk.errors as dbx_errors
 import duckdb
 import pyarrow as pa
+import pyarrow.parquet as pq
 from databricks.sdk.service.sql import StatementState
 from keboola.component.dao import SupportedDataTypes
 from keboola.component.exceptions import UserException
@@ -203,6 +205,54 @@ class TestComponent(unittest.TestCase):
         comp = make_component(data_selection={"mode": "custom_query", "query": "SELECT * FROM in_table"})
         comp.source_uri = "az://container/data\\1x"
         self.assertEqual(comp.get_query(), "select * FROM delta_scan('az://container/data\\1x')")
+
+    def test_get_query_custom_query_keeps_in_table_inside_quotes_and_comments(self):
+        query = (
+            "SELECT 'from in_table' AS label, \"from in_table\" AS c, id -- from in_table\n"
+            "/* from in_table */ FROM in_table WHERE id > 0"
+        )
+        comp = make_component(data_selection={"mode": "custom_query", "query": query})
+        comp.source_uri = "az://container/table"
+        self.assertEqual(
+            comp.get_query(),
+            "select 'from in_table' as label, \"from in_table\" as c, id -- from in_table\n"
+            "/* from in_table */ FROM delta_scan('az://container/table') where id > 0",
+        )
+
+    def test_get_query_custom_query_unknown_quoting_still_resolves_in_table(self):
+        # Dollar quoting is not parsed; the odd apostrophe must not hide the placeholder (it resolved in 0.1.1).
+        comp = make_component(
+            data_selection={"mode": "custom_query", "query": "SELECT $$it's$$ AS l FROM in_table WHERE n = 'x'"}
+        )
+        comp.source_uri = "az://container/table"
+        self.assertEqual(
+            comp.get_query(), "select $$it's$$ as l FROM delta_scan('az://container/table') where n = 'x'"
+        )
+
+    def test_get_query_custom_query_without_placeholder_keeps_literal(self):
+        comp = make_component(data_selection={"mode": "custom_query", "query": "SELECT 'from in_table' AS x"})
+        comp.source_uri = "az://container/table"
+        self.assertEqual(comp.get_query(), "select 'from in_table' as x")
+
+    def test_get_query_custom_query_keeps_qualified_in_table_column(self):
+        query = "SELECT t.id FROM in_table t WHERE t.a IS DISTINCT FROM in_table.b"
+        comp = make_component(data_selection={"mode": "custom_query", "query": query})
+        comp.source_uri = "az://container/table"
+        self.assertEqual(
+            comp.get_query(),
+            "select t.id FROM delta_scan('az://container/table') t where t.a is distinct from in_table.b",
+        )
+
+    def test_custom_query_with_in_table_in_a_literal_runs(self):
+        comp = make_component(
+            data_selection={"mode": "custom_query", "query": "SELECT 'from in_table' AS label, id FROM in_table"}
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "t.parquet")
+            pq.write_table(pa.table({"id": [1]}), path)
+            comp.source_uri = path
+            sql = comp.get_query().replace("delta_scan(", "read_parquet(")
+            self.assertEqual(duckdb.connect().execute(sql).fetchall(), [("from in_table", 1)])
 
     # --- custom query errors ----------------------------------------------------------
 
@@ -716,6 +766,25 @@ class TestComponent(unittest.TestCase):
         # call the undecorated method (the @sync_action wrapper needs ComponentBase internals)
         result = Component.list_warehouses.__wrapped__(comp)
         self.assertEqual([(e.value, e.label) for e in result], [("wh1", "Small"), ("wh2", "Large")])
+
+    def test_list_columns_in_workspace_query_mode_lists_query_result_columns(self):
+        # The primary key options must be the columns of the query result, not of the source table.
+        comp = make_component(
+            source={"catalog": "cat", "schema_name": "sch", "table": "tbl"},
+            data_selection={"mode": "workspace_query", "query": "SELECT 1 AS customer_id, 2 AS n", "warehouse_id": "w"},
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            pq.write_table(pa.table({"customer_id": [1], "n": [2]}), os.path.join(tmp, "chunk_0.parquet"))
+            comp._execute_workspace_query = mock.MagicMock(return_value=os.path.join(tmp, "*.parquet"))
+            comp.init_connection = mock.MagicMock(side_effect=lambda **kwargs: duckdb.connect())
+
+            result = Component.list_columns.__wrapped__(comp)
+
+        self.assertEqual([e.value for e in result], ["customer_id", "n"])
+        comp.init_connection.assert_called_once_with()
+        comp._execute_workspace_query.assert_called_once_with(
+            "SELECT 1 AS customer_id, 2 AS n", row_limit=1, poll_timeout=25
+        )
 
 
 if __name__ == "__main__":

@@ -4,14 +4,17 @@
 set -e
 
 IMAGE="$1"
-NETWORK=azurite-port-test
+# Unique names: the cleanup below must never remove a container or network the test did not create.
+NETWORK="azurite-port-test-$$"
+CONTAINER="azurite-port-test-$$"
+# Name of Azurite inside the test network; the server certificate is issued for it.
 HOST=azurite
 PORT=10010
 ACCOUNT=kbcportacct
 WORKDIR=$(mktemp -d)
 
 cleanup() {
-    docker rm -f "$HOST" >/dev/null 2>&1 || true
+    docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
     docker network rm "$NETWORK" >/dev/null 2>&1 || true
     rm -rf "$WORKDIR"
 }
@@ -29,14 +32,14 @@ chmod 644 "$WORKDIR"/*
 ACCOUNT_KEY=$(openssl rand -base64 64 | tr -d '\n')
 
 docker network create "$NETWORK" >/dev/null
-docker run -d --name "$HOST" --network "$NETWORK" -v "$WORKDIR:/certs:ro" \
+docker run -d --name "$CONTAINER" --network "$NETWORK" --network-alias "$HOST" -v "$WORKDIR:/certs:ro" \
     -e AZURITE_ACCOUNTS="$ACCOUNT:$ACCOUNT_KEY" \
     mcr.microsoft.com/azure-storage/azurite:3.35.0 \
     azurite-blob --blobHost 0.0.0.0 --blobPort "$PORT" --disableProductStyleUrl --skipApiVersionCheck --loose \
     --cert /certs/server.crt --key /certs/server.key >/dev/null
 
 for _ in $(seq 1 30); do
-    docker logs "$HOST" 2>&1 | grep -q "successfully listens" && break
+    docker logs "$CONTAINER" 2>&1 | grep -q "successfully listens" && break
     sleep 1
 done
 

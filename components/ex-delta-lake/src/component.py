@@ -42,7 +42,13 @@ STATEMENT_POLL_TIMEOUT = 1200
 PREVIEW_POLL_TIMEOUT = 25
 
 # The custom query is lowercased before the in_table placeholder is replaced.
-IN_TABLE_PATTERN = re.compile(r"\bfrom\s+in_table\b")
+# Not before a dot: "from in_table.col" is a column reference, not the placeholder.
+IN_TABLE_PATTERN = re.compile(r"\bfrom\s+in_table\b(?!\.)")
+IN_TABLE_BEFORE_SPACE_PATTERN = re.compile(r"\bfrom\s+in_table\s")
+# A string literal, a quoted identifier or a comment (left as they are), or the in_table placeholder (group 1).
+IN_TABLE_OUTSIDE_QUOTES_PATTERN = re.compile(
+    r"""'(?:[^']|'')*'|"(?:[^"]|"")*"|--[^\n]*|/\*.*?\*/|(\bfrom\s+in_table\b(?!\.))""", re.DOTALL
+)
 
 DATABRICKS_SDK_DIR = os.path.dirname(databricks.sdk.__file__)
 
@@ -553,7 +559,22 @@ class Component(ComponentBase):
 
     def _resolve_in_table(self, query: str) -> str:
         # A function as the replacement: a backslash in the source URI must not be read as a regex escape.
-        return IN_TABLE_PATTERN.sub(lambda _: f"FROM delta_scan('{self.source_uri}')", query.lower())
+        scan = f"FROM delta_scan('{self.source_uri}')"
+        resolved, found = query.lower(), False
+
+        def replace(match: re.Match) -> str:
+            nonlocal found
+            if not match.group(1):
+                return match.group(0)
+            found = True
+            return scan
+
+        resolved = IN_TABLE_OUTSIDE_QUOTES_PATTERN.sub(replace, resolved)
+        if found or not IN_TABLE_BEFORE_SPACE_PATTERN.search(resolved):
+            return resolved
+        # No placeholder outside quotes, but one that 0.1.1 replaced (whitespace follows it): the query uses
+        # a quoting this pattern does not know (for example $$it's$$), so replace every occurrence, as before.
+        return IN_TABLE_PATTERN.sub(lambda _: scan, resolved)
 
     @staticmethod
     def _is_complex_duckdb_type(normalized_dtype: str) -> bool:
@@ -621,11 +642,20 @@ class Component(ComponentBase):
 
     @sync_action("list_columns")
     def list_columns(self):
-        self._connection = self.init_connection(needs_source=True)
+        if self.params.data_selection.mode == DataSelectionMode.workspace_query:
+            # The output (and so the primary key) has the columns of the query result, not of the source table.
+            result_glob = self._execute_workspace_query(
+                self.params.data_selection.query, row_limit=1, poll_timeout=PREVIEW_POLL_TIMEOUT
+            )
+            self._connection = self.init_connection()
+            source = f"read_parquet('{result_glob}')"
+        else:
+            self._connection = self.init_connection(needs_source=True)
+            source = f"delta_scan('{self.source_uri}')"
 
         out = self._connection.execute(f"""
         DESCRIBE
-        FROM delta_scan('{self.source_uri}');
+        FROM {source};
         """).fetchall()
 
         column_names = [SelectElement(c[0], f"{c[0]} ({c[1]})") for c in out]

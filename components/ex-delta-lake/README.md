@@ -83,7 +83,8 @@ docker-compose run --rm test
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The Azure non-default-port test (`tests/test_azurite_port.py`) needs an Azurite container and is skipped in the
-run above. CI runs it on every push. Run it locally after any DuckDB or extension upgrade:
+run above. The root CI runs it (`commands.verify` in `component.yml`) for every pull request that changes this
+folder, and again in the merge queue. Run it locally after any DuckDB or extension upgrade:
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 docker build -t delta-lake-test .
