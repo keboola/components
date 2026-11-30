@@ -29,8 +29,7 @@ request reviews on a PR yourself. Goal: working, verified code; no polish, no go
    is missing). For a Python component read `docs/developing-python.md` and `docs/platform-basics.md`. Never change
    `version` in `component.yml` (a release needs a human).
 3. Implement fully. **No mocks, stubs, placeholders, fake data or `TODO: implement`.** If something cannot be done
-   for real (missing credential or service), report `BLOCKED`; never fake it. A credential your brief already says
-   is missing is not a blocker: implement, run what can run, report `DONE_WITH_CONCERNS` with what was not tested.
+   for real (missing credential or service), report `BLOCKED`; never fake it.
 4. Ambiguity inside the slice: choose the simplest reading consistent with the spec, the contracts and the
    accepted ADRs; list it under *Assumptions*. Do not ask.
 5. **Verify by running the real thing:** the *Verify with* command from your brief, `tools/component verify <folder>`,

@@ -37,20 +37,19 @@ exists (`unknown` when GitHub did not answer: find out, do not assume), how many
 When CI covers the change, the PR's own CI run is the validation, also in an autonomous session: nothing else to
 do, the PR goes the normal way. The rest of this section is only for a change that nothing covers.
 
-- **Autonomous session** (no 1Password): build the change; `verify` and the gate pass as always. The PR and the
-  report say "not tested" and how a human can test it: record cassettes with credentials
-  (`agents/playbooks/vcr-tests.md`), or run the image of the branch (`tools/component test-tag`) in a test project,
-  or in the customer's project with the customer's consent. **The PR is not merged by the agent**: whether the
-  checks that exist are enough is the human's decision; a human merges it, or allows an agent to. Missing access
-  to find out *what* to build (unknown API answers) is different: stop and report.
+- **Autonomous session** (no 1Password): stop and report which access is missing and how a human can provide it
+  (a credential in the vault, a `ci-<folder>` environment, cassettes a human records). Humans make sure the agent
+  has what it needs; then the agent delivers the change end to end (`ship-task` stops on a missing credential).
 - **Interactive session:** with the human. The agent runs `tools/component secret-sources list <folder>` after the
   human unlocks 1Password, and reads what the items say: a guide, a linked shared account, a credential that may
   have expired. The human does what needs 1Password or the vendor: opens a linked item in another vault, gets or
   renews the credential, saves it and the notes the agent drafts in the [standard
   format](#where-ci-secrets-come-from-cisecret_sources); recording uses it as `agents/playbooks/vcr-tests.md` says.
   Only the human may decide that it cannot be obtained; the agent drafts `Status: unobtainable (who, date, why)`
-  for the folder's item, so the next agent reads it first (a human may revisit it). Then the change goes on as
-  in an autonomous session: "not tested", and the human decides the merge.
+  for the folder's item, so the next agent reads it first (a human may revisit it). The change goes on only if the
+  human wants it untested: the PR says "not tested" and how to test it (record cassettes with credentials, or run
+  the image of the branch, `tools/component test-tag`, in a test project or in the customer's project with the
+  customer's consent), and the human decides the merge.
 
 ## Public-content check
 
