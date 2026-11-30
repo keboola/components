@@ -43,7 +43,9 @@
 - **Table preview and column list in "Databricks SQL Query" mode.** Both failed with
   `Path does not exist: "None/"`, because that mode skipped the storage credentials. Table preview
   now loads the credentials of the selected table. The column list (Primary key, "Re-load columns")
-  now lists the columns of the query result: it runs the query on the warehouse with a one-row limit.
+  now lists the columns of the query result: it asks the warehouse for them (`DESCRIBE QUERY`) without
+  running the query. Previews and the column list count their time limit from the submission of the
+  statement, so they stay inside the 30-second limit of a sync action. The time limit of a job is unchanged.
 - **Custom Query errors.** An invalid query (for example a full `catalog.schema.table` name, which
   DuckDB reports as `Catalog ... does not exist`) failed the job with an internal error. It is now a
   user error. When the query does not use `in_table`, the message explains to use `in_table` or the
@@ -51,7 +53,9 @@
 - **Custom Query ending in `FROM in_table`.** A job replaced `in_table` only when a space followed it,
   so `SELECT * FROM in_table` worked in Query preview but failed in the job. The job and the preview
   now resolve `in_table` the same way, also when a line break follows `FROM`. The text `from in_table`
-  inside a string literal, a quoted identifier or a comment is left as it is.
+  inside a string literal (also `$$...$$` and `E'...'`), a quoted identifier or a comment is left as it is
+  when the query has the placeholder outside them. A query that defines its own CTE called `in_table` is
+  resolved exactly as in 0.1.1.
 
 ### ⚠️ Backward compatibility
 - Opt-in only. Without a port (field empty and no port in the Unity Catalog URL), the connection

@@ -229,6 +229,34 @@ class TestComponent(unittest.TestCase):
             comp.get_query(), "select $$it's$$ as l FROM delta_scan('az://container/table') where n = 'x'"
         )
 
+    def test_get_query_custom_query_dollar_quoted_string_between_two_placeholders(self):
+        for literal in ("$$it's$$", "$t$it's$t$", "E'it\\'s'"):
+            query = f"SELECT id FROM in_table WHERE a = {literal} AND id IN (SELECT id FROM in_table WHERE b = 'x')"
+            comp = make_component(data_selection={"mode": "custom_query", "query": query})
+            comp.source_uri = "az://container/table"
+            self.assertEqual(
+                comp.get_query(),
+                f"select id FROM delta_scan('az://container/table') where a = {literal.lower()} and id in"
+                " (select id FROM delta_scan('az://container/table') where b = 'x')",
+                msg=literal,
+            )
+
+    def test_get_query_custom_query_dollar_signs_in_identifiers_are_not_quotes(self):
+        query = "SELECT net$usd$ FROM in_table WHERE net$usd$ > 0 UNION ALL SELECT net$usd$ FROM in_table WHERE id > 1"
+        comp = make_component(data_selection={"mode": "custom_query", "query": query})
+        comp.source_uri = "az://container/table"
+        self.assertEqual(comp.get_query().count("FROM delta_scan('az://container/table')"), 2)
+
+    def test_get_query_custom_query_own_cte_called_in_table_resolves_as_in_0_1_1(self):
+        # 0.1.1 replaced only "from in_table " (with the space); the last reference is the query's own CTE.
+        query = "WITH in_table AS (SELECT * FROM in_table WHERE x > 1) SELECT * FROM in_table"
+        comp = make_component(data_selection={"mode": "custom_query", "query": query})
+        comp.source_uri = "az://container/table"
+        self.assertEqual(
+            comp.get_query(),
+            "with in_table as (select * FROM delta_scan('az://container/table') where x > 1) select * from in_table",
+        )
+
     def test_get_query_custom_query_without_placeholder_keeps_literal(self):
         comp = make_component(data_selection={"mode": "custom_query", "query": "SELECT 'from in_table' AS x"})
         comp.source_uri = "az://container/table"
@@ -487,6 +515,20 @@ class TestComponent(unittest.TestCase):
         self.assertNotIn("SECRETSAS", msg)
         self.assertNotIn("sig=", msg)
         self.assertIn("HTTP 403", msg)
+
+    def test_execute_workspace_query_first_wait_fits_the_poll_timeout(self):
+        for poll_timeout, expected in ((25, "25s"), (1200, "30s"), (0, "5s")):
+            comp = make_component(
+                data_selection={"mode": "workspace_query", "query": "SELECT 1", "warehouse_id": "wh1"}
+            )
+            w = mock.MagicMock()
+            comp._get_workspace_client = lambda w=w: w
+            w.statement_execution.execute_statement.side_effect = UserException("stop after the submission")
+            with self.assertRaises(UserException):
+                comp._execute_workspace_query("SELECT 1", poll_timeout=poll_timeout)
+            self.assertEqual(
+                w.statement_execution.execute_statement.call_args.kwargs["wait_timeout"], expected, msg=poll_timeout
+            )
 
     @mock.patch("component.time.sleep")
     def test_execute_workspace_query_poll_timeout_cancels(self, _sleep):
@@ -771,20 +813,33 @@ class TestComponent(unittest.TestCase):
         # The primary key options must be the columns of the query result, not of the source table.
         comp = make_component(
             source={"catalog": "cat", "schema_name": "sch", "table": "tbl"},
-            data_selection={"mode": "workspace_query", "query": "SELECT 1 AS customer_id, 2 AS n", "warehouse_id": "w"},
+            data_selection={
+                "mode": "workspace_query",
+                "query": "SELECT 1 AS customer_id, 2 AS n ;\n",
+                "warehouse_id": "w",
+            },
         )
+        described = pa.table({"col_name": ["customer_id", "n"], "data_type": ["int", "int"], "comment": [None, None]})
         with tempfile.TemporaryDirectory() as tmp:
-            pq.write_table(pa.table({"customer_id": [1], "n": [2]}), os.path.join(tmp, "chunk_0.parquet"))
+            pq.write_table(described, os.path.join(tmp, "chunk_0.parquet"))
             comp._execute_workspace_query = mock.MagicMock(return_value=os.path.join(tmp, "*.parquet"))
             comp.init_connection = mock.MagicMock(side_effect=lambda **kwargs: duckdb.connect())
 
             result = Component.list_columns.__wrapped__(comp)
 
-        self.assertEqual([e.value for e in result], ["customer_id", "n"])
+        self.assertEqual([(e.value, e.label) for e in result], [("customer_id", "customer_id (int)"), ("n", "n (int)")])
         comp.init_connection.assert_called_once_with()
+        # The warehouse describes the query; it does not run it.
         comp._execute_workspace_query.assert_called_once_with(
-            "SELECT 1 AS customer_id, 2 AS n", row_limit=1, poll_timeout=25
+            "DESCRIBE QUERY SELECT 1 AS customer_id, 2 AS n", poll_timeout=25
         )
+
+    def test_list_columns_in_workspace_query_mode_needs_a_query(self):
+        comp = make_component(data_selection={"mode": "workspace_query", "query": " ; ", "warehouse_id": "w"})
+        comp._execute_workspace_query = mock.MagicMock()
+        with self.assertRaises(UserException):
+            Component.list_columns.__wrapped__(comp)
+        comp._execute_workspace_query.assert_not_called()
 
 
 if __name__ == "__main__":
