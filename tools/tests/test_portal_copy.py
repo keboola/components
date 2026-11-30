@@ -9,6 +9,8 @@ import subprocess
 import urllib.error
 from pathlib import Path
 
+import pytest
+
 TOOLS = Path(__file__).resolve().parents[1]
 ONE_APP = 'version: "1.0.0"\nrelease: image\napps:\n  - id: keboola.ex-demo\n    vendor: keboola\n    publish: true\n'
 TWO_APPS = ONE_APP + "  - id: keboola.ex-demo-2\n    vendor: keboola\n    publish: true\n"
@@ -23,10 +25,11 @@ class FakePortal:
 
 
 def git(root, *args):
-    subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
+    subprocess.run(["git", "-c", "commit.gpgsign=false", "-C", str(root), *args], check=True, capture_output=True)
 
 
 def repo(tmp_path):
+    tmp_path.mkdir(parents=True, exist_ok=True)
     git(tmp_path, "init", "-q")
     git(tmp_path, "config", "user.email", "test@example.com")
     git(tmp_path, "config", "user.name", "Test")
@@ -301,3 +304,112 @@ def test_copies_the_portal_text_as_it_is_without_blank_lines_around_it(tmp_path)
     tool = release_tool(root)
     live = {"keboola.ex-demo": {"longDescription": "\n\n    indented code\nLine one.  \nLine two.\n\n"}}
     assert plan(tool, "ex-demo", live) == [("longDescription", "added", "    indented code\nLine one.  \nLine two.")]
+
+
+def test_refuses_a_shallow_clone(tmp_path, monkeypatch, capsys):
+    # a shallow clone resolves every older commit to its boundary commit, so an unreleased edit would look released
+    origin = repo(tmp_path / "origin")
+    base = folder(origin, "ex-demo", files={"component_config/component_short_description.md": "Old.\n"})
+    commit(origin, "release 1.0.0")
+    (base / "component_config/component_short_description.md").write_text("Hand edit.\n")
+    commit(origin, "hand edit")
+    for i in range(3):
+        (origin / f"other-{i}.txt").write_text(f"{i}\n")
+        commit(origin, f"unrelated {i}")
+    clone = tmp_path / "clone"
+    subprocess.run(["git", "clone", "-q", "--depth", "3", f"file://{origin}", str(clone)], check=True,
+                   capture_output=True)
+    tool = release_tool(clone)
+    monkeypatch.setattr(tool, "Portal", lambda: FakePortal({"keboola.ex-demo": {"shortDescription": "Portal."}}))
+
+    class Args:
+        folders = ["ex-demo"]
+        write = True
+
+    with pytest.raises(SystemExit) as exit_info:
+        tool.cmd_portal_copy(Args)
+    assert exit_info.value.code == 2
+    assert "shallow clone" in capsys.readouterr().err
+    assert (clone / "components/ex-demo/component_config/component_short_description.md").read_text() == (
+        "Hand edit.\n")
+
+
+def test_keeps_a_committed_edit_when_no_release_commit_is_found(tmp_path):
+    root = repo(tmp_path)
+    folder(root, "ex-demo", yml=ONE_APP.replace('version: "1.0.0"\n', ""),
+           files={"component_config/component_short_description.md": "Repo text.\n"})
+    commit(root, "init without a version line")
+    tool = release_tool(root)
+    live = {"keboola.ex-demo": {"shortDescription": "Portal text.", "longDescription": "Portal long."}}
+    # the committed short description is kept; the never-committed long description is still added
+    assert [(prop, how) for prop, how, _ in plan(tool, "ex-demo", live)] == [
+        ("shortDescription", "kept"),
+        ("longDescription", "added"),
+    ]
+
+
+def test_an_indented_app_version_counts_as_a_release(tmp_path):
+    root = repo(tmp_path)
+    per_app = 'release: image\napps:\n  - id: keboola.ex-demo\n    vendor: keboola\n    version: "1.0.0"\n'
+    base = folder(root, "ex-demo", yml=per_app,
+                  files={"component_config/component_short_description.md": "Old text.\n"})
+    commit(root, "release 1.0.0")
+    (base / "component_config/component_short_description.md").write_text("Hand edit.\n")
+    commit(root, "hand edit")
+    tool = release_tool(root)
+    live = {"keboola.ex-demo": {"shortDescription": "Portal text."}}
+    assert [how for _, how, _ in plan(tool, "ex-demo", live)] == ["kept"]
+    (base / "component.yml").write_text(per_app.replace("1.0.0", "1.1.0"))
+    commit(root, "release 1.1.0")
+    assert [how for _, how, _ in plan(tool, "ex-demo", live)] == ["updated"]
+
+
+def test_skips_template_folders_and_apps_that_are_not_published(tmp_path, monkeypatch, capsys):
+    root = repo(tmp_path)
+    template = 'version: "0.0.0"\nrelease: template\napps:\n  - id: keboola.ex-tpl\n    vendor: keboola\n' \
+               '    publish: false\n'
+    folder(root, "ex-tpl", yml=template)
+    folder(root, "ex-held", yml=ONE_APP.replace("ex-demo", "ex-held").replace("publish: true", "publish: false"))
+    folder(root, "ex-demo", yml=TWO_APPS)
+    commit(root, "init")
+    tool = release_tool(root)
+    live = {app: {"shortDescription": "Portal text."} for app in ("keboola.ex-tpl", "keboola.ex-held",
+                                                                     "keboola.ex-demo")}
+    monkeypatch.setattr(tool, "Portal", lambda: FakePortal(live))
+    skipped = []
+    assert tool.portal_copy_plan("ex-tpl", FakePortal(live), skipped) == []
+    assert tool.portal_copy_plan("ex-held", FakePortal(live), skipped) == []
+    assert [name for name, _ in skipped] == ["ex-tpl", "ex-held"]
+
+    class Args:
+        folders = ["ex-tpl", "ex-held", "ex-demo", "ex-missing-app"]
+        write = True
+
+    folder(root, "ex-missing-app", yml=ONE_APP.replace("ex-demo", "ex-missing-app"))
+    commit(root, "one more")
+    assert tool.cmd_portal_copy(Args) == 0
+    err = capsys.readouterr().err
+    assert "ex-tpl: skipped, release template" in err
+    assert "ex-held: skipped, keboola.ex-held has publish: false" in err
+    assert "ex-demo: skipped, 2 apps" in err
+    assert "ex-missing-app: skipped, keboola.ex-missing-app not readable" in err
+    assert "4 folder(s) skipped" in err
+    for name in ("ex-tpl", "ex-held"):
+        assert not (root / "components" / name / "component_config").exists()
+        assert "Unreleased" not in (root / "components" / name / "CHANGELOG.md").read_text()
+
+
+def test_write_normalises_crlf_line_endings(tmp_path, monkeypatch, capsys):
+    root = repo(tmp_path)
+    base = folder(root, "ex-demo")
+    commit(root, "init")
+    tool = release_tool(root)
+    monkeypatch.setattr(tool, "Portal", lambda: FakePortal({"keboola.ex-demo": {"longDescription": "A\r\nB é"}}))
+
+    class Args:
+        folders = ["ex-demo"]
+        write = True
+
+    assert tool.cmd_portal_copy(Args) == 0
+    assert (base / "component_config/component_long_description.md").read_bytes() == "A\nB é\n".encode()
+    capsys.readouterr()

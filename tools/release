@@ -17,8 +17,9 @@
     tools/release portal-copy [--write] [folder ...]        description files that differ from the live portal
                                                             (TSV, exit 1 on drift, 2 when a portal request
                                                             failed); --write copies the portal text in and adds
-                                                            a CHANGELOG line. One-app folders only; a repo edit
-                                                            not released yet is kept
+                                                            a CHANGELOG line. One-app `release: image` folders
+                                                            with `publish: true` only; a repo edit not released
+                                                            yet is kept; refuses a shallow clone
 
 Live data: with KBC_DEVELOPERPORTAL_USERNAME and KBC_DEVELOPERPORTAL_PASSWORD set, the vendor API of that account
 (every app of its vendor). Without them, the public API: public apps only.
@@ -639,15 +640,29 @@ def pending_change(path):
     return bool(res.stdout.strip())
 
 
+def shallow_repo():
+    """True in a shallow clone: its history stops at a boundary commit, so `git log -1` of an older change names
+    that boundary and an unreleased edit would look released."""
+    res = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--is-shallow-repository"],
+                         capture_output=True, text=True)
+    return res.stdout.strip() == "true"
+
+
 def unreleased_edit(folder, path):
     """True when `path` has a repo edit that the next release is meant to publish, so the older portal text must
-    not overwrite it: a change not committed yet (a draft), or a commit after the folder's last `version:` change.
-    The commit may have deleted or emptied the file: that removal is kept too, not read as a missing file."""
+    not overwrite it: a change not committed yet (a draft), or a commit after the folder's last `version:` change
+    (the folder's or an app's own, indented one). The commit may have deleted or emptied the file: that removal is
+    kept too, not read as a missing file. A file committed when no release commit is found is kept as well: an
+    unknown release never lets the portal text overwrite a repo edit."""
     if pending_change(path):
         return True
     changed = _git_last(path)
-    released = _git_last(COMPONENTS / folder / "component.yml", "-G^version:")
-    if not changed or not released or changed == released:
+    if not changed:
+        return False  # never committed here: nothing to keep
+    released = _git_last(COMPONENTS / folder / "component.yml", "-G^[[:space:]]*version:")
+    if not released:
+        return True
+    if changed == released:
         return False
     ancestor = subprocess.run(["git", "-C", str(ROOT), "merge-base", "--is-ancestor", changed, released])
     return ancestor.returncode != 0
@@ -670,14 +685,26 @@ def description_lines(text):
     return lines
 
 
-def portal_copy_plan(folder, portal):
+def portal_copy_plan(folder, portal, skipped=None):
     """[(property, path, 'added'|'updated'|'kept', portal text)] for one folder: description files that differ
     from the live portal. 'kept' marks a repo edit not released yet, which is left alone. Only folders with one app;
-    a folder with several apps needs its `config` paths checked by hand."""
-    comp = component(folder)
-    if len(comp["apps"]) != 1:
+    a folder with several apps needs its `config` paths checked by hand. Folders whose release is not `image`
+    (templates, external) and apps with `publish: false` are skipped: a release never syncs their properties.
+    Each skipped folder is appended to `skipped` as (folder, reason) when given."""
+
+    def skip(reason):
+        if skipped is not None:
+            skipped.append((folder, reason))
         return []
+
+    comp = component(folder)
+    if comp["release"] != "image":
+        return skip(f"release {comp['release'] or 'not set'}, not published from component_config/")
+    if len(comp["apps"]) != 1:
+        return skip(f"{len(comp['apps'])} apps, check their config paths by hand")
     app = comp["apps"][0]
+    if not app["publish"]:
+        return skip(f"{app['id']} has publish: false")
     # a one-app folder without component_config/ yet gets one; an app that names its own config path keeps it
     named = parse_component_yml((COMPONENTS / folder / "component.yml").read_text())["apps"][0].get("config")
     config = app["config"] or ("" if named else "component_config")
@@ -685,7 +712,7 @@ def portal_copy_plan(folder, portal):
         return []
     live = portal.lookup(app.get("vendor", ""), app["id"])  # PortalError: the caller reports the failed app
     if live is None:
-        return []
+        return skip(f"{app['id']} not readable in the Developer Portal (HTTP 403 or 404)")
     base = COMPONENTS / folder / config
     files = dict(PROPERTY_FILES)
     out = []
@@ -695,7 +722,7 @@ def portal_copy_plan(folder, portal):
         if not text or text in PLACEHOLDERS:
             continue
         path = base / files[prop]
-        current = path.read_text() if path.is_file() else ""
+        current = path.read_text(encoding="utf-8") if path.is_file() else ""
         if description_lines(current) == description_lines(text):
             continue  # differs only in line endings, trailing spaces or blank lines around the text
         how = "updated" if current.strip() else "added"
@@ -709,7 +736,7 @@ def portal_copy_plan(folder, portal):
 
 def add_unreleased_line(changelog, line):
     """Put `line` first under `## Unreleased`, creating the section (and the file) when missing."""
-    text = changelog.read_text() if changelog.is_file() else "# Changelog\n"
+    text = changelog.read_text(encoding="utf-8") if changelog.is_file() else "# Changelog\n"
     lines = text.splitlines()
     if "## Unreleased" not in lines:
         at = next((i for i, l in enumerate(lines) if l.startswith("## ")), len(lines))
@@ -721,21 +748,26 @@ def add_unreleased_line(changelog, line):
         lines[i:i] = [line, ""]
     else:
         lines[i:i] = [line]
-    changelog.write_text("\n".join(lines).rstrip("\n") + "\n")
+    changelog.write_text("\n".join(lines).rstrip("\n") + "\n", encoding="utf-8")
 
 
 def cmd_portal_copy(args):
     folders = args.folders or sorted(p.name for p in COMPONENTS.iterdir() if (p / "component.yml").is_file())
+    if shallow_repo():
+        die("portal-copy needs the full git history to tell unreleased repo edits from released ones; this is a "
+            "shallow clone (git fetch --unshallow first)")
     portal = Portal()
     drift = kept = 0
-    failed = []
+    failed, skipped = [], []
     for folder in folders:
         try:
-            plan = portal_copy_plan(folder, portal)
+            plan = portal_copy_plan(folder, portal, skipped)
         except PortalError as err:
             failed.append(folder)
             print(f"{folder}: {err}", file=sys.stderr)
             continue
+        if skipped and skipped[-1][0] == folder:
+            print(f"{folder}: skipped, {skipped[-1][1]}", file=sys.stderr)
         for prop, path, how, _ in plan:
             print(f"{folder}\t{prop}\t{how}\t{path.relative_to(ROOT)}")
         kept += sum(1 for p in plan if p[2] == "kept")
@@ -744,11 +776,11 @@ def cmd_portal_copy(args):
         if args.write and plan:
             for _, path, _, text in plan:
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(text + "\n")
+                path.write_text(text.replace("\r\n", "\n") + "\n", encoding="utf-8")
             changes = ", ".join(f"{prop} {how}" for prop, _, how, _ in plan)
             add_unreleased_line(COMPONENTS / folder / "CHANGELOG.md", COPY_LINE.format(changes=changes))
     print(f"{drift} description file(s) differ from the Developer Portal; {kept} kept (changed here since the last "
-          "release, an earlier copy included: compare those by hand)",
+          f"release, an earlier copy included: compare those by hand); {len(skipped)} folder(s) skipped",
           file=sys.stderr)
     if failed:
         print(f"{len(failed)} folder(s) not checked, the portal request failed: {', '.join(failed)}", file=sys.stderr)
