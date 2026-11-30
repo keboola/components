@@ -636,7 +636,7 @@ def test_sources_can_come_from_another_ref_than_the_checkout(tmp_path, monkeypat
 class ItemRunner(Runner):
     """Also answers `op item get` with a full item: fields with values, as the real `op` returns them."""
 
-    def __init__(self, notes, password="s3cr3t-Pa55word-xyz"):
+    def __init__(self, notes, password="fake-password-value"):
         super().__init__()
         self.items = [{"id": "item5678", "title": "ex-thing - CI credentials", "tags": ["component:ex-thing"]},
                       {"id": "other1", "title": "ex-thing-v2", "tags": ["component:ex-thing-v2"]}]
@@ -665,7 +665,7 @@ def test_list_shows_titles_ids_labels_and_notes_never_a_value():
     assert code == 0
     assert "ex-thing - CI credentials (item ID item5678)" in text
     assert "password (concealed)" in text and "account (string)" in text and "How to get / renew" in text and "jane.doe@example.com" in text
-    assert "s3cr3t-Pa55word-xyz" not in text
+    assert "fake-password-value" not in text
     assert "ex-thing-v2" not in text  # only exact tags: another folder's item is never opened
     assert [c for c, _ in runner.calls if c[:3] == ["op", "item", "get"]] == [
         ["op", "item", "get", "item5678", "--vault", ss.VAULT_ID, "--format", "json"]]
@@ -674,10 +674,10 @@ def test_list_shows_titles_ids_labels_and_notes_never_a_value():
 def test_list_withholds_notes_that_hold_a_secret():
     # a value of the item's own field, and what the cassette check knows; a best effort, not a guarantee: the rule
     # is still that notes hold no secret
-    for notes in ("old one: s3cr3t-Pa55word-xyz", "token: abcdef1234567890abcdef"):
+    for notes in ("old one: fake-password-value", "token: abcdef1234567890abcdef"):
         code, text = listed(ItemRunner(notes))
         assert code == 1 and "withheld" in text
-        assert "s3cr3t-Pa55word-xyz" not in text and "abcdef1234567890abcdef" not in text
+        assert "fake-password-value" not in text and "abcdef1234567890abcdef" not in text
 
 
 def test_list_says_when_the_vault_has_nothing_for_the_folder():
@@ -707,6 +707,6 @@ def test_list_shows_notes_that_name_a_plain_field_value_and_marks_empty_fields()
 
 def test_list_withholds_an_item_whose_label_shows_a_secret():
     runner = ItemRunner("Used by: ex-thing")
-    runner.full["fields"][1]["label"] = "s3cr3t-Pa55word-xyz"
+    runner.full["fields"][1]["label"] = "fake-password-value"
     code, text = listed(runner)
-    assert code == 1 and "withheld" in text and "s3cr3t-Pa55word-xyz" not in text
+    assert code == 1 and "withheld" in text and "fake-password-value" not in text
