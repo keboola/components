@@ -17,6 +17,8 @@ TOOLS = Path(__file__).resolve().parents[1]
 
 MULTI_STAGE = "FROM python:3.13-slim AS base\nWORKDIR /code/\n\nFROM base AS test\nRUN uv sync\n\nFROM base AS production\n"
 SINGLE_STAGE = "FROM python:3.13-slim\nWORKDIR /code/\n"
+RUFF_LOCKED = '[[package]]\nname = "ruff"\nversion = "0.13.3"\n'
+KIT_RUFF = "docker run --rm -v \"$PWD:/lint:ro\" \"$img\" sh -c 'uv run --frozen --no-sync ruff check --no-cache /lint' && "
 
 
 @pytest.fixture
@@ -54,10 +56,10 @@ def test_build_script_folder_with_ruff_also_runs_kit_ruff(component, tmp_path):
     """The script may lint with flake8 or ruff on src/ only; the runner ran ruff on the whole folder before, so the
     kit runs ruff in the image too and verify does not check less (ex-xero-accounting-reports, ex-ceps)."""
     name = make(tmp_path, {"Dockerfile": SINGLE_STAGE, "scripts/build_n_test.sh": "set -e\nflake8\n",
-                           "pyproject.toml": "[project]\nname = 'comp'\n[dependency-groups]\ndev = ['ruff']\n"})
+                           "pyproject.toml": "[project]\nname = 'comp'\n[dependency-groups]\ndev = ['ruff']\n",
+                           "uv.lock": RUFF_LOCKED})
     assert component.detect(name)[1]["verify"] == (
-        "img=$(docker build -q .) && docker run --rm \"$img\" sh -c 'uv run --frozen --no-sync ruff check' && "
-        'docker run --rm -i "$img" sh -s < scripts/build_n_test.sh')
+        "img=$(docker build -q .) && " + KIT_RUFF + 'docker run --rm -i "$img" sh -s < scripts/build_n_test.sh')
 
 
 def test_unittest_imports_tests_as_package(component, tmp_path):
@@ -71,6 +73,15 @@ def test_ruff_and_pytest_steps_in_image(component, tmp_path):
     name = make(tmp_path, {"Dockerfile": SINGLE_STAGE, "pyproject.toml": "[tool.ruff]\n[dependency-groups]\ndev = ['pytest']\n"})
     assert component.detect(name)[1]["verify"].endswith(
         "sh -c 'uv run --frozen --no-sync ruff check && uv run --frozen --no-sync python -m pytest -q'")
+
+
+def test_locked_ruff_checks_the_whole_folder(component, tmp_path):
+    """The image may not hold every Python file of the folder (ex-google-cm-360: component_config/ scripts); the
+    runner ran ruff on the whole folder, so the kit's ruff checks the checkout, mounted read-only."""
+    name = make(tmp_path, {"Dockerfile": SINGLE_STAGE, "uv.lock": RUFF_LOCKED,
+                           "pyproject.toml": "[tool.ruff]\n[dependency-groups]\ndev = ['pytest']\n"})
+    assert component.detect(name)[1]["verify"] == (
+        "img=$(docker build -q .) && " + KIT_RUFF + "docker run --rm \"$img\" sh -c 'uv run --frozen --no-sync python -m pytest -q'")
 
 
 def test_no_dockerfile_stays_on_the_runner(component, tmp_path):
@@ -167,10 +178,18 @@ def test_compose_keeps_the_test_result_and_stops_services(component, tmp_path, f
 
 def test_test_stage_runs_ruff_from_the_kit(component, tmp_path):
     """Deleting the lint RUN line of a test stage must not switch the lint off: the kit runs ruff itself."""
-    name = make(tmp_path, {"Dockerfile": MULTI_STAGE, "pyproject.toml": "[tool.ruff]\n"})
+    name = make(tmp_path, {"Dockerfile": MULTI_STAGE, "pyproject.toml": "[tool.ruff]\n", "uv.lock": RUFF_LOCKED})
     assert component.detect(name)[1]["verify"] == (
-        "img=$(docker build -q --target test .) && "
-        "docker run --rm \"$img\" sh -c 'uv run --frozen --no-sync ruff check' && docker run --rm \"$img\"")
+        "img=$(docker build -q --target test .) && " + KIT_RUFF + "docker run --rm \"$img\"")
+
+
+def test_ruff_settings_without_locked_ruff_skip_kit_ruff(component, tmp_path):
+    """processor-decompress-v2: ruff settings, but only flake8 installed; the image has no ruff, so the kit's ruff
+    would fail before the folder's own lint and tests run."""
+    name = make(tmp_path, {"Dockerfile": SINGLE_STAGE, "scripts/build_n_test.sh": "set -e\nflake8\n",
+                           "pyproject.toml": "[tool.ruff]\n"})
+    assert component.detect(name)[1]["verify"] == (
+        'img=$(docker build -q .) && docker run --rm -i "$img" sh -s < scripts/build_n_test.sh')
 
 
 @pytest.mark.parametrize("output, ran", [
