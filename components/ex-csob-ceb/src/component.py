@@ -75,18 +75,18 @@ class Component(KBCEnvHandler):
         with open(cert_path, "w+", encoding="utf-8") as cert_file:
             cert_file.write(params[PAR_CERT])
 
-        service_url = Client.TEST_SERVICE_URL if params.get(
-            PAR_TEST_SRV) else Client.PRODUCTION_SERVICE_URL
-
-        ceb_client = Client(params.get(
-            PAR_CONTRACTNR), cert_path, base_url=service_url, debug=self._debug)
-
-        now_dt = datetime.now(pytz.timezone(DEFAULT_TZ))
-
-        # support only vypis
-        file_types = ['VYPIS']  # params.get(PAR_FILE_TYPES)
-
         try:
+            service_url = Client.TEST_SERVICE_URL if params.get(
+                PAR_TEST_SRV) else Client.PRODUCTION_SERVICE_URL
+
+            ceb_client = Client(params.get(
+                PAR_CONTRACTNR), cert_path, base_url=service_url, debug=self._debug)
+
+            now_dt = datetime.now(pytz.timezone(DEFAULT_TZ))
+
+            # support only vypis
+            file_types = ['VYPIS']  # params.get(PAR_FILE_TYPES)
+
             res_files = ceb_client.download_all_files(since_date, now_dt, os.path.join(self.data_path, 'tmp'),
                                                       file_types, DEFAULT_FORMAT)
 
