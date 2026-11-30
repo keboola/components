@@ -257,6 +257,31 @@ class TestComponent(unittest.TestCase):
             "with in_table as (select * FROM delta_scan('az://container/table') where x > 1) select * from in_table",
         )
 
+    def test_get_query_custom_query_own_cte_quoted_or_with_comment_resolves_as_in_0_1_1(self):
+        cte = "select * FROM delta_scan('az://container/table') where x > 1"
+        for query, expected in (
+            (
+                'WITH "in_table" AS (SELECT * FROM in_table WHERE x > 1) SELECT * FROM in_table',
+                f'with "in_table" as ({cte}) select * from in_table',
+            ),
+            (
+                "WITH in_table -- filtered\nAS (SELECT * FROM in_table WHERE x > 1) SELECT * FROM in_table",
+                f"with in_table -- filtered\nas ({cte}) select * from in_table",
+            ),
+        ):
+            comp = make_component(data_selection={"mode": "custom_query", "query": query})
+            comp.source_uri = "az://container/table"
+            self.assertEqual(comp.get_query(), expected)
+
+    def test_get_query_custom_query_cte_only_mentioned_in_comment_or_string_still_resolves(self):
+        for query in (
+            "-- WITH in_table AS (filtered rows)\nSELECT * FROM in_table",
+            "SELECT 'with in_table as (' AS t FROM in_table",
+        ):
+            comp = make_component(data_selection={"mode": "custom_query", "query": query})
+            comp.source_uri = "az://container/table"
+            self.assertTrue(comp.get_query().endswith("FROM delta_scan('az://container/table')"), msg=query)
+
     def test_get_query_custom_query_without_placeholder_keeps_literal(self):
         comp = make_component(data_selection={"mode": "custom_query", "query": "SELECT 'from in_table' AS x"})
         comp.source_uri = "az://container/table"
@@ -605,6 +630,22 @@ class TestComponent(unittest.TestCase):
         req.get.assert_not_called()
         self.assertEqual(pq.write_table.call_count, 1)
 
+    @mock.patch("component.requests")
+    def test_execute_workspace_query_empty_result_keeps_duplicate_column_names(self, req):
+        comp = make_component(data_selection={"mode": "workspace_query", "query": "SELECT 1", "warehouse_id": "wh1"})
+        w = mock.MagicMock()
+        comp._get_workspace_client = lambda: w
+        w.statement_execution.execute_statement.return_value = fake_response(
+            StatementState.SUCCEEDED,
+            external_links=[],
+            next_chunk_index=None,
+            columns=[fake_column("id", "LONG"), fake_column("id", "LONG"), fake_column("n", "STRING")],
+        )
+        with tempfile.TemporaryDirectory() as tmp, mock.patch("component.DUCK_DB_DIR", tmp):
+            result_glob = comp._execute_workspace_query("SELECT 1")
+            names = [c[0] for c in duckdb.sql(f"DESCRIBE SELECT * FROM read_parquet('{result_glob}')").fetchall()]
+        self.assertEqual(names, ["id", "id_1", "n"])
+
     def test_arrow_type_from_column(self):
         cases = {
             ("STRING", None, None): pa.string(),
@@ -833,6 +874,22 @@ class TestComponent(unittest.TestCase):
         comp._execute_workspace_query.assert_called_once_with(
             "DESCRIBE QUERY SELECT 1 AS customer_id, 2 AS n", poll_timeout=25
         )
+
+    def test_list_columns_in_workspace_query_mode_offers_the_exported_names_of_duplicate_columns(self):
+        # A join without aliases returns "id" twice; the export reads the staged parquet and renames the copies.
+        names = ["id", "id", "ID", "id_1", "n"]
+        comp = make_component(data_selection={"mode": "workspace_query", "query": "SELECT ...", "warehouse_id": "w"})
+        described = pa.table({"col_name": names, "data_type": ["int"] * len(names)})
+        with tempfile.TemporaryDirectory() as tmp:
+            pq.write_table(described, os.path.join(tmp, "chunk_0.parquet"))
+            comp._execute_workspace_query = mock.MagicMock(return_value=os.path.join(tmp, "chunk_*.parquet"))
+            comp.init_connection = mock.MagicMock(side_effect=lambda **kwargs: duckdb.connect())
+
+            result = Component.list_columns.__wrapped__(comp)
+
+        # The names DuckDB gives these columns when the job reads the staged result.
+        self.assertEqual([e.value for e in result], ["id", "id_1", "ID_2", "id_1_1", "n"])
+        self.assertEqual(result[1].label, "id_1 (int)")
 
     def test_list_columns_in_workspace_query_mode_needs_a_query(self):
         comp = make_component(data_selection={"mode": "workspace_query", "query": " ; ", "warehouse_id": "w"})

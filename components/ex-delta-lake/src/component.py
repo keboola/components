@@ -2,6 +2,7 @@ import io
 import logging
 import os
 import re
+import tempfile
 import time
 from collections import OrderedDict
 from contextlib import contextmanager
@@ -47,7 +48,7 @@ IN_TABLE_PATTERN = re.compile(r"\bfrom\s+in_table\b(?!\.)")
 IN_TABLE_BEFORE_SPACE_PATTERN = re.compile(r"\bfrom\s+in_table\s")
 # The query defines its own CTE called in_table: "with in_table [(columns)] as [not] [materialized] (".
 IN_TABLE_CTE_PATTERN = re.compile(
-    r"\bin_table\s*(?:\([^)]*\)\s*)?as\s*(?:not\s+)?(?:materialized\s*)?\("
+    r"(?:\bin_table|\"in_table\")\s*(?:\([^)]*\)\s*)?as\s*(?:not\s+)?(?:materialized\s*)?\("
 )
 # A string literal, a quoted identifier or a comment (left as they are), or the in_table placeholder (group 2).
 IN_TABLE_OUTSIDE_QUOTES_PATTERN = re.compile(
@@ -325,7 +326,10 @@ class Component(ComponentBase):
             # Empty result: build an empty parquet from the result schema so the output table still has
             # the correct columns and types and an (empty) manifest is written downstream.
             columns = resp.manifest.schema.columns if resp.manifest and resp.manifest.schema else []
-            empty = pa.table({c.name: pa.array([], type=self._arrow_type_from_column(c)) for c in columns})
+            # A list, not a dict: duplicate names (a join without aliases) must stay, as in a non-empty result.
+            empty = pa.table(
+                [pa.array([], type=self._arrow_type_from_column(c)) for c in columns], names=[c.name for c in columns]
+            )
             pq.write_table(empty, os.path.join(result_dir, "chunk_0.parquet"))
 
         return os.path.join(result_dir, "*.parquet")
@@ -576,7 +580,11 @@ class Component(ComponentBase):
         # A function as the replacement: a backslash in the source URI must not be read as a regex escape.
         scan = f"FROM delta_scan('{self.source_uri}')"
         resolved, found = query.lower(), False
-        if IN_TABLE_CTE_PATTERN.search(resolved):
+        # Comments and literals blanked; the quoted name "in_table" stays, it can declare the CTE.
+        sql_only = IN_TABLE_OUTSIDE_QUOTES_PATTERN.sub(
+            lambda m: m.group(0) if m.group(2) or m.group(0) == '"in_table"' else " ", resolved
+        )
+        if IN_TABLE_CTE_PATTERN.search(sql_only):
             # A reference without a space after it is the query's own CTE; 0.1.1 replaced only "from in_table ".
             return resolved.replace("from in_table ", f"{scan} ")
 
@@ -658,6 +666,19 @@ class Component(ComponentBase):
         else:
             return SupportedDataTypes.STRING
 
+    def _exported_column_names(self, names: list[str]) -> list[str]:
+        """
+        The names these query result columns get in the output. The result is staged as parquet and read by
+        DuckDB, which renames duplicate names (case-insensitive: id, id, ID -> id, id_1, ID_2); the same writer
+        and reader give the same names here.
+        """
+        if not names:
+            return []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "columns.parquet")
+            pq.write_table(pa.table([pa.array([], pa.string())] * len(names), names=names), path)
+            return [c[0] for c in self._connection.execute(f"DESCRIBE SELECT * FROM read_parquet('{path}')").fetchall()]
+
     @sync_action("list_columns")
     def list_columns(self):
         if self.params.data_selection.mode == DataSelectionMode.workspace_query:
@@ -669,6 +690,8 @@ class Component(ComponentBase):
             result_glob = self._execute_workspace_query(f"DESCRIBE QUERY {query}", poll_timeout=PREVIEW_POLL_TIMEOUT)
             self._connection = self.init_connection()
             out = self._connection.execute(f"SELECT col_name, data_type FROM read_parquet('{result_glob}')").fetchall()
+            names = self._exported_column_names([c[0] for c in out])
+            out = [(name, c[1]) for name, c in zip(names, out)]
         else:
             self._connection = self.init_connection(needs_source=True)
             out = self._connection.execute(f"""

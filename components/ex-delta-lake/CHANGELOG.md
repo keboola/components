@@ -44,7 +44,9 @@
   `Path does not exist: "None/"`, because that mode skipped the storage credentials. Table preview
   now loads the credentials of the selected table. The column list (Primary key, "Re-load columns")
   now lists the columns of the query result: it asks the warehouse for them (`DESCRIBE QUERY`) without
-  running the query. Previews and the column list count their time limit from the submission of the
+  running the query. Duplicate column names (a join without aliases) are listed under the names they get in the
+  output (`id`, `id_1`). A query result with no rows now keeps such duplicate columns too, as a result with rows
+  does (before, only the first `id` was kept). Previews and the column list count their time limit from the submission of the
   statement, so they stay inside the 30-second limit of a sync action. The time limit of a job is unchanged.
 - **Custom Query errors.** An invalid query (for example a full `catalog.schema.table` name, which
   DuckDB reports as `Catalog ... does not exist`) failed the job with an internal error. It is now a
@@ -55,7 +57,8 @@
   now resolve `in_table` the same way, also when a line break follows `FROM`. The text `from in_table`
   inside a string literal (also `$$...$$` and `E'...'`), a quoted identifier or a comment is left as it is
   when the query has the placeholder outside them. A query that defines its own CTE called `in_table` is
-  resolved exactly as in 0.1.1.
+  resolved exactly as in 0.1.1 (also `"in_table"` in quotes or with a comment before `AS`); a CTE only mentioned
+  in a comment or a string does not count.
 
 ### ⚠️ Backward compatibility
 - Opt-in only. Without a port (field empty and no port in the Unity Catalog URL), the connection
