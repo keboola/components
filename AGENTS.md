@@ -72,6 +72,7 @@ tools/component verify <folder>     # the component's own lint + tests, in its o
 tools/component format --changed    # autofix where the stack has one (ruff on uv components)
 tools/component audit <folder>      # score against the target standard
 tools/component cassettes <folder>  # check VCR recordings for secrets and personal data (the gate runs it)
+tools/component record <folder> [scaffolder args]   # record VCR cases in the component's test image
 tools/component secret-sources check|backup|set|restore <folder>   # CI secrets: sources in 1Password
 tools/component test-tag            # image tag to test this branch in the platform (runtime.tag)
 scripts/ship-gate.sh <worktree> '<verify command>'   # gate before a PR
