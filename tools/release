@@ -504,13 +504,14 @@ def cmd_image_plan(args):
 
 # ---------------------------------------------------------------- releasing only some apps of a folder
 
-def partial_release(raised, head):
+def partial_release(raised, head, base=None):
     """Errors and warnings for a release of only some apps of a folder. `raised` holds (folder, app id) of the apps
     whose version this change raises. The whole folder counts as code shared by its apps, so an app of the folder
     that is published with its own image and is not raised too is an error: it would stay on the old code and its
     next release would ship the change without anyone expecting it. No file is looked at.
     `notReleasedWith: "<raised app id> <its new version>"` on the app left behind allows it, for that one release
-    (docs/release.md)."""
+    (docs/release.md). The line counts only when this change adds it: a line that `base` already has was not
+    decided together with this release."""
     errors, warnings = [], []
     folders = {}
     for folder, app_id in raised:
@@ -519,6 +520,8 @@ def partial_release(raised, head):
         text = git_show(head, f"components/{folder}/component.yml")
         if text is None:
             continue
+        old_text = git_show(base, f"components/{folder}/component.yml") if base else None
+        old_lines = {a.get("id"): a.get("notReleasedWith") for a in parse_component_yml(old_text or "")["apps"]}
         image_apps = [a for a in component(folder, text)["apps"] if a["publish"] and not a["imageFrom"]]
         released = [a for a in image_apps if a["id"] in ids]
         if not released:
@@ -531,7 +534,14 @@ def partial_release(raised, head):
         for app in image_apps:
             if app["id"] in ids:
                 continue
-            if app.get("notReleasedWith") in allowed:
+            line = app.get("notReleasedWith")
+            if line in allowed and line == old_lines.get(app["id"]):
+                errors.append(f"{folder}: this releases {names}, but {app['id']} of the same folder stays on "
+                              f"{app['version']}. Its `notReleasedWith` line was there before this change, so it "
+                              f"does not count: the line must come in the same PR as the release. Raise the "
+                              f"version of {app['id']} too (docs/release.md, several apps, own versions)")
+                continue
+            if line in allowed:
                 warnings.append(f"{folder}: this releases {names} and {app['id']} stays on {app['version']}, as its "
                                 "`notReleasedWith` line says; its next release ships every change of the folder "
                                 "made since")
@@ -600,7 +610,7 @@ def cmd_ci_check(args):
     planned = {"include": json.loads(plan.stdout)["include"], "follow": json.loads(followers.stdout)["include"]}
     warnings.extend(untidy_credentials({row["folder"] for row in planned["include"]},
                                        os.environ.get("CI_ENVIRONMENTS", "")))
-    partial = partial_release({(row["folder"], row["app"]) for row in planned["include"]}, args.head)
+    partial = partial_release({(row["folder"], row["app"]) for row in planned["include"]}, args.head, args.base)
     errors.extend(partial[0])
     warnings.extend(partial[1])
     for row in planned["follow"]:

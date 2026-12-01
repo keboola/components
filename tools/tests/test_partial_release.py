@@ -61,8 +61,8 @@ def folder(tmp_path):
     return repo(tmp_path, {"Dockerfile": DOCKERFILE, "Dockerfile.b": DOCKERFILE, "src/run.php": "<?php\n"})
 
 
-def check(root, raised=("keboola.app-a",)):
-    return release_tool(root).partial_release({("demo", app) for app in raised}, "HEAD")
+def check(root, raised=("keboola.app-a",), base="HEAD~1"):
+    return release_tool(root).partial_release({("demo", app) for app in raised}, "HEAD", base)
 
 
 def test_one_app_released_alone_fails(tmp_path):
@@ -100,6 +100,15 @@ def test_the_opt_out_names_the_released_app_and_version(tmp_path):
     # the same line does not cover the next release of app-a
     commit(root, {"component.yml": yml(a="1.2.0", extra_b=LINE)}, "release app-a again")
     assert len(check(root)[0]) == 1
+
+
+def test_a_line_that_was_there_before_the_release_does_not_count(tmp_path):
+    root = folder(tmp_path)
+    commit(root, {"component.yml": yml(extra_b=LINE)}, "the line alone, no release")
+    assert check(root, ()) == ([], [])
+    commit(root, {"component.yml": yml(a="1.1.0", extra_b=LINE)}, "release app-a later")
+    errors, warnings = check(root)
+    assert len(errors) == 1 and not warnings and "was there before this change" in errors[0]
 
 
 def test_a_released_app_that_still_carries_the_line_gets_a_warning(tmp_path):

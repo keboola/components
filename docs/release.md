@@ -63,8 +63,9 @@ apps:
   counts as shared.
   - Apps with `publish: false` or `imageFrom` are not checked.
   - To release one app without the other on purpose, add `notReleasedWith: "<released app id> <its new version>"`
-    to the app left behind, in the same PR; `ci-ok` then shows a warning instead. The line names one release, so
-    the next release needs a new decision; remove it when the app is released.
+    to the app left behind, in the same PR; `ci-ok` then shows a warning instead. A line that was already on the
+    base branch does not count. The line names one release, so the next release needs a new decision; remove it
+    when the app is released. Decision: [ADR-0009](adr/0009-apps-of-a-folder-release-together.md).
 - Lowering a version (to match the live tag) is not a release: publish skips it, `ci-ok` shows a warning.
 | `commands` | Optional `verify`, `format`, `build` overrides for `tools/component` when detection picks the wrong command. |
 
