@@ -13,7 +13,8 @@
     tools/release image-plan --base SHA [--head SHA]        apps that get a test image: every published app of
                                                             a folder with more than metadata changed (JSON)
     tools/release ci-check --base SHA [--head SHA]          release rules of ci-ok: CHANGELOG line, version higher
-                                                            than live, audit score not lower
+                                                            than live, audit score not lower, no release of only
+                                                            some apps of a folder
     tools/release portal-copy [--write] [folder ...]        description files that differ from the live portal
                                                             (TSV, exit 1 on drift, 2 when a portal request
                                                             failed); --write copies the portal text in and adds
@@ -501,6 +502,48 @@ def cmd_image_plan(args):
     return 0
 
 
+# ---------------------------------------------------------------- releasing only some apps of a folder
+
+def partial_release(raised, head):
+    """Errors and warnings for a release of only some apps of a folder. `raised` holds (folder, app id) of the apps
+    whose version this change raises. The whole folder counts as code shared by its apps, so an app of the folder
+    that is published with its own image and is not raised too is an error: it would stay on the old code and its
+    next release would ship the change without anyone expecting it. No file is looked at.
+    `notReleasedWith: "<raised app id> <its new version>"` on the app left behind allows it, for that one release
+    (docs/release.md)."""
+    errors, warnings = [], []
+    folders = {}
+    for folder, app_id in raised:
+        folders.setdefault(folder, set()).add(app_id)
+    for folder, ids in sorted(folders.items()):
+        text = git_show(head, f"components/{folder}/component.yml")
+        if text is None:
+            continue
+        image_apps = [a for a in component(folder, text)["apps"] if a["publish"] and not a["imageFrom"]]
+        released = [a for a in image_apps if a["id"] in ids]
+        if not released:
+            continue
+        for app in released:
+            if app.get("notReleasedWith"):
+                warnings.append(f"{folder}: {app['id']} is released now; remove its `notReleasedWith` line")
+        allowed = {f"{a['id']} {a['version']}" for a in released}
+        names = ", ".join(sorted(allowed))
+        for app in image_apps:
+            if app["id"] in ids:
+                continue
+            if app.get("notReleasedWith") in allowed:
+                warnings.append(f"{folder}: this releases {names} and {app['id']} stays on {app['version']}, as its "
+                                "`notReleasedWith` line says; its next release ships every change of the folder "
+                                "made since")
+                continue
+            errors.append(f"{folder}: this releases {names}, but {app['id']} of the same folder stays on "
+                          f"{app['version']}. The apps of a folder share its code, so release them together: raise "
+                          f"the version of {app['id']} too, or add `notReleasedWith: \"{min(allowed)}\"` to it in "
+                          "component.yml to release without it on purpose (docs/release.md, several apps, own "
+                          "versions)")
+    return errors, warnings
+
+
 def audit_scores(cwd, folder_list):
     # the kit's own script, next to this one: a repo with the kit as a submodule has no tools/component at its root
     res = subprocess.run([str(Path(__file__).resolve().parent / "component"), "audit", "--json", *folder_list], cwd=cwd,
@@ -557,6 +600,9 @@ def cmd_ci_check(args):
     planned = {"include": json.loads(plan.stdout)["include"], "follow": json.loads(followers.stdout)["include"]}
     warnings.extend(untidy_credentials({row["folder"] for row in planned["include"]},
                                        os.environ.get("CI_ENVIRONMENTS", "")))
+    partial = partial_release({(row["folder"], row["app"]) for row in planned["include"]}, args.head)
+    errors.extend(partial[0])
+    warnings.extend(partial[1])
     for row in planned["follow"]:
         if row["version"] != row["imageVersion"]:
             errors.append(f"{row['folder']}: {row['app']} runs the image of {row['imageApp']}, so its version "

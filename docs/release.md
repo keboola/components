@@ -17,7 +17,7 @@ Every folder has one (`components/<folder>/component.yml`):
 |---|---|
 | `version` | Last released semver. It started as the highest semver from the live Dev Portal tags and the old repo's git tags (`0.0.0` if none), so the next release can never reuse an image tag that already exists in ECR. An app's own `version` wins over it; a folder whose apps all carry one leaves it out. |
 | `release` | `image` (build and publish the image), `template` (Generic Extractor template: sync config only, the image tag stays `latest`), `external` (released by its owners outside this repo, e.g. `tr-dbt-transformation`). |
-| `apps[]` | `id`, `vendor`, `publish`. `publish: false` marks an app whose tag a release never changes (e.g. `keboola.flow` and `keboola.orchestrator` on the end-of-life image), or an app held back because its folder is ahead of the live tag with code that never ran in production (a comment says `held`; review the diff to `liveTag`, then set `publish: true`). `liveTag` records the live tag. A held app gets no test images either. `imageFrom: <app-id>` marks an app that runs the image of another app of the same folder and moves with it: see [apps that share an image](#apps-that-share-an-image). Optional `dockerfile` and `config` (paths in the folder). `dockerfile` defaults to `Dockerfile`. `config` defaults to `component_config` only when the folder has one app; in a folder with several apps, an app without `config` gets no properties synced, so one app's schema never lands on another. Optional `version`: see [several apps, own versions](#several-apps-own-versions). |
+| `apps[]` | `id`, `vendor`, `publish`. `publish: false` marks an app whose tag a release never changes (e.g. `keboola.flow` and `keboola.orchestrator` on the end-of-life image), or an app held back because its folder is ahead of the live tag with code that never ran in production (a comment says `held`; review the diff to `liveTag`, then set `publish: true`). `liveTag` records the live tag. A held app gets no test images either. `imageFrom: <app-id>` marks an app that runs the image of another app of the same folder and moves with it: see [apps that share an image](#apps-that-share-an-image). Optional `dockerfile` and `config` (paths in the folder). `dockerfile` defaults to `Dockerfile`. `config` defaults to `component_config` only when the folder has one app; in a folder with several apps, an app without `config` gets no properties synced, so one app's schema never lands on another. Optional `version` and `notReleasedWith`: see [several apps, own versions](#several-apps-own-versions). |
 
 ### Apps that share an image
 
@@ -57,9 +57,14 @@ apps:
 ```
 
 - A release raises the version of each app it ships; publish takes only apps whose version rose.
-- Shared code goes into every image that copies it (check each app's Dockerfile). When a release ships a shared
-  change, decide for each other app whether it needs the change too, and raise its version in the same PR if so.
-  Nothing checks this: a shared fix released in one app only stays out of the others until their next release.
+- The apps of a folder share its code, so they are released together: a PR that raises only some of them fails
+  `ci-ok`. An app left behind would stay on the old code, and its next release, maybe for an unrelated fix, would
+  ship the change without anyone expecting it. The check does not look at which files changed: the whole folder
+  counts as shared.
+  - Apps with `publish: false` or `imageFrom` are not checked.
+  - To release one app without the other on purpose, add `notReleasedWith: "<released app id> <its new version>"`
+    to the app left behind, in the same PR; `ci-ok` then shows a warning instead. The line names one release, so
+    the next release needs a new decision; remove it when the app is released.
 - Lowering a version (to match the live tag) is not a release: publish skips it, `ci-ok` shows a warning.
 | `commands` | Optional `verify`, `format`, `build` overrides for `tools/component` when detection picks the wrong command. |
 
@@ -150,7 +155,8 @@ it calls the `tools/component` next to it, not one at that repo's root.
   block in `component.yml` counts as a code change. A folder with a `ci-<folder>` environment gets its variables and
   secrets as environment variables; public test settings come from `ci:` ([testing](testing.md)). `ci-ok` also enforces the
   release rules (`tools/release ci-check`): a CHANGELOG line, a version higher than live, an audit score that does
-  not drop; it warns when a PR changes more than one component.
+  not drop, no release of only some apps of a folder
+  ([several apps, own versions](#several-apps-own-versions)); it warns when a PR changes more than one component.
 - **`publish`** (push to `main`, only with `PUBLISH_ENABLED=true`): per app, checks the live tag and ECR, builds,
   pushes, sets the tag, checks it is live, syncs `component_config/`. Started by hand from `main` with a folder, it is
   a dry run: it logs in, checks the version and ECR, builds and lists the properties, but pushes and writes nothing.
@@ -186,6 +192,7 @@ folder still checks the credentials and the build from `main` at any time.
 | Two PRs land conflicting changes or the same version | Merge queue: checks run again on the merged result |
 | An agent releases without a human | **Open:** only the org rule of one approval, which the PR reviewer bot can also give |
 | Code changed without a CHANGELOG line | Check `ci-ok` (`tools/release ci-check`); make it required in the ruleset |
+| Only some apps of a folder released | Check `ci-ok` (`tools/release ci-check`); `notReleasedWith` in `component.yml` allows one release on purpose, visible in the PR |
 | Version not semver, or not higher than the live Dev Portal tag of every app | `ci-ok` compares against the live tag of public apps; the publish job checks every app again with credentials |
 | A version is published twice | Publish job re-checks ECR and the live tag right before it pushes; one publish per app at a time. ECR tags are mutable, so this check is the only block |
 | A CI change reaches the release jobs | The workflows live in `keboola/component-ci`: one approval there (org ruleset), like here. Release credentials still come only from this repo's environments limited to `main` |
