@@ -138,6 +138,35 @@ When to revisit: when folders often need to release one app alone (different rel
 another app has code that must not ship yet, a new app whose shared change cannot be made safe for the old one).
 Then C, or E for a folder that needs it, is the next step.
 
+### Releasing a risky shared change under A
+
+The reason behind own versions was a missing safe way to release a shared change that is risky for one app's
+users. What exists today, and what is missing:
+
+| | Exists | Missing |
+|---|---|---|
+| Keep the change off for the other app | per-app `dockerfile` and `build` settings in `component.yml` (a build flag only one app's image sets, as was done when an app was added next to a widely used one); configuration that only one app offers | nothing checks that a risky change is switched off for the other app; the reviewer has to see it |
+| Tests of every app before the merge | `ci` runs the folder's verify on every PR that touches the folder, so all apps' tests run when they exist; test images per branch and app for runs in the platform | 4 of the 6 public folders with one Dockerfile per app and shared code run no tests in CI (`ex-wr-iceberg`, `ex-wr-kafka`, `ex-wr-motherduck`, `wr-embeddings-v2`: no verify profile); for them a release of every app means testing by hand |
+| Limit the damage after the merge | staged rollout: an app reaches the stacks in waves; a revert in the Developer Portal moves every wave back ([release](../release.md)) | not every app is staged; a wave moves on by time, stopping it is a manual revert |
+
+So under A, a risky shared change merges only when it is switched off for the apps it must not change yet, or
+tested for all of them. Where a folder has no tests in CI, that is the real cost of A, paid when the change is
+fresh. Under B and C's opt-out it is paid later, at the other app's next release.
+
+### Judged by one criterion: what must someone remember
+
+The goal of this repository is that nobody has to remember an edge case, and an agent cannot forget one and break
+production.
+
+| | What a person or agent must remember | Where it is caught |
+|---|---|---|
+| A | at merge: whether a shared change is safe for every app of the folder | in the PR that makes the change, while it is fresh; by tests in CI where they exist, else by review |
+| B | at every release: which shared changes since each other app's last release still wait in it | nowhere; nothing shows it |
+| C | after each opt-out: that the app left behind carries a change it has not shipped; who may approve an opt-out | the check forces a decision at release time; after an opt-out, only the stale line in `component.yml` |
+
+A leaves one judgment, made when the change is fresh and visible in the diff; it turns into a mechanism as the
+folders get tests in CI. B leaves the edge case to memory. C leaves it to memory after every opt-out.
+
 ## Considered and rejected
 
 - **B, own versions without a check:** a guardrail that is only a doc line; a shared fix ships later, unreviewed,
@@ -169,9 +198,11 @@ Then C, or E for a folder that needs it, is the next step.
   not fit the priorities). B does not remove that work; it moves it to the other app's next release, often an
   urgent fix. Follow-up: tests in CI for every app of a folder with shared code, so a release of all apps costs a
   green check instead of days.
-- Helps: the staged rollout of the Developer Portal brings a release to customers in waves, and a revert follows
-  the same waves ([release](../release.md)). It was built so that releases carry less fear; it lowers the risk of
-  re-releasing an app with no change of its own. It does not replace the tests, and a late rollback stays hard.
+- Helps: the staged rollout (see "Releasing a risky shared change under A") lowers the risk of re-releasing an
+  app with no change of its own. It does not replace the tests, and a late rollback stays hard.
+- Follow-up: tests in CI for `ex-wr-iceberg`, `ex-wr-kafka`, `ex-wr-motherduck` and `wr-embeddings-v2`; a check
+  that every release has its CHANGELOG section (today a bare version raise passes `ci-ok`, so the migration above
+  would publish an app without one).
 - Version numbers of apps with a lower line jump to the folder version. CHANGELOG lines name the app when a change
   touches only one app, so users of the other app can see that nothing changed for them.
 - An urgent fix of one app ships every published app of its folder.
