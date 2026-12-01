@@ -1,0 +1,155 @@
+# ADR-0010: The apps of a folder share one version and are released together
+
+- **Status:** Proposed
+- **Date:** 2026-12-01
+- **Ticket / PR:** this PR
+- **Supersedes:** none. It is an alternative to ADR-0009 ("the apps of a folder are released together; the release
+  check blocks a release of only some"), proposed in #462 and not merged. Only one of the two can be accepted.
+
+## Context
+
+A folder can serve several Developer Portal apps. Their images are built from the same folder, so a change of its
+code can reach more than one app. `component.yml` supports two version models today
+([release](../release.md)): one `version` for the folder (a release ships every published app), or an own `version`
+per app ("Several apps, own versions": a release ships only the apps whose version rose).
+
+**What exists (public repo, `main` on 2026-12-01).** 20 folders serve more than one app. All 20 use one folder
+version. What their images share:
+
+| Kind | Folders | Shared code |
+|---|---|---|
+| One Dockerfile, several apps | 11 (e.g. `ex-meta`, `wr-db-snowflake`, `ex-generic`) | everything: same image |
+| `imageFrom` | 3 (`ex-azure-cost-management`, `wr-firebolt`, `wr-storage`) | everything: same image |
+| One Dockerfile per app | `ex-wr-acumatica`, `ex-wr-odoo` (`packages/`), `ex-wr-kafka` (`common/`), `ex-wr-iceberg` (dependencies and lock file), `wr-embeddings-v2` (all code is in `_common/`) | part of the code |
+| One Dockerfile per app, nothing shared | `ex-wr-motherduck` (each image copies only its own subfolder) | none |
+
+The private monorepo that uses the same kit has 9 multi-app folders: 6 with one folder version (1 of them with
+`imageFrom`) and 3 with an own version per app. In those 3, both images copy shared code.
+
+Live tags of apps in one folder differ today only in `ex-wr-kafka` (extractor 0.0.7, writer 0.0.5, the writer
+held with `publish: false`), `wr-embeddings-v2` (0.0.15, 0.0.7, 0.0.13, all three held) and the 3 private folders.
+
+**Where "own versions" comes from.**
+
+- Record: ADR-0002 (Proposed) describes one `version` per folder. The own version per app came with the release
+  tooling in #153 (2026-11-10): "Whether a shared change also needs a release of the other apps is the author's
+  decision (documented, not checked)." The same day the private monorepo used it for a folder whose old repository
+  had versioned each image from its own `VERSION` file: the folder's single version came from the old git tag, and
+  its first release would have sent the same wrong number to both apps. Two more private folders got own versions
+  when a new app (first live version 0.1.0) was added to a folder whose first app had a much higher version.
+- Record: in the old repositories, `component-kafka`, `component-iceberg`, `component-motherduck` and
+  `component-embeddings-v2` took each image tag from a per-app `VERSION` file and deployed an app only when that
+  file changed. `component-acumatica` and `component-odoo` released both apps on every git tag. Old repositories
+  with one Dockerfile and several apps pushed one tag to all of them.
+- Inference: own versions were chosen to carry each app's version line over from the old repositories without a
+  wrong first release. No discussion of how shared code should then be released is recorded; #153 left it to the
+  author of each release PR.
+- Record: the same per-app `VERSION` files made the migration hold apps that were not ahead of production. Most
+  likely case: the `ex-wr-kafka` writer runs live 0.0.5, built from git tag 0.0.6, whose writer code equals the
+  folder except two log lines.
+
+**The problem.** With own versions, a shared change released in one app waits in the other app and ships with its
+next release, maybe an urgent fix of something unrelated. At that point nobody reviews the waiting change: the
+release PR shows only the new CHANGELOG lines. The repo's rule is that a guardrail is a mechanism, not a doc line
+(`AGENTS.md`, section 1); "Nothing checks this" in `docs/release.md` is such a doc line.
+
+**How the scenarios below were produced.** On a scratch copy of `main` (and of #462 for its check), each scenario
+is one commit; `tools/release publish-plan --before <base> --after HEAD` says what the merge publishes and
+`tools/release ci-check` what `ci-ok` says.
+
+## Options
+
+**A. One version per folder; every published app is released at it.**
+Mechanism: the data model. There is one number, so the apps cannot drift apart; nothing needs a check.
+Scenario: a fix in `ex-wr-odoo/packages/`, version 0.1.8 -> 0.1.9: publish-plan = `keboola.ex-odoo` 0.1.9 and
+`keboola.wr-odoo` 0.1.9; `ci-ok` passes. After the Kafka writer is unheld, an extractor-only fix (0.0.7 -> 0.0.8)
+also publishes the writer: 0.0.5 -> 0.0.8, with no writer change of its own.
+
+**B. Own version per app; the author decides (`docs/release.md` today).**
+Mechanism: none. Scenario: the same `packages/` fix, only the extractor raised (own versions 0.1.8 each, extractor
+-> 0.1.9): publish-plan = `keboola.ex-odoo` only; `ci-ok`: 0 errors. A later writer-only fix (writer -> 0.1.9)
+ships the `packages/` change too, and its release PR does not show it.
+
+**C. Own version per app plus a blocking check (#462, ADR-0009).**
+Mechanism: `ci-ok` fails when some published apps of a folder rise and others do not; the way out is the line
+`notReleasedWith: "<released app> <version>"` on the app left behind. Scenario: the same `packages/` fix with only
+the extractor raised fails: "keboola.wr-odoo of the same folder stays on 0.1.8 ... raise the version of
+keboola.wr-odoo too, or add `notReleasedWith`". An extractor-only fix in `ex-wr-kafka` (own versions 0.0.7 and
+0.0.5) fails the same way, although the writer gets nothing new: raise the writer 0.0.5 -> 0.0.6, or add the line.
+
+**D. Option C, counting only files that both images copy.** Read each app's Dockerfile and compare its sources
+with the changes since the other app's last release. Built and dropped in #462: it has to guess (build variables,
+moved Dockerfiles, `.dockerignore`), and a wrong guess lets a shared change through without a word.
+
+**E. Shared code as a versioned package that each app pins.** A shared change reaches an app only when that app
+raises the pin in its own lock file, which its release PR shows. Mechanism: the lock file. Cost: a package build
+and registry, and a refactor of every folder with shared code (6 public, 3 private).
+
+**Devil's advocate, per situation:**
+
+| Situation | A: one version | B: own, no check | C: own + check |
+|---|---|---|---|
+| Shared fix released for one app | all apps get it now, reviewed in this PR | other apps get it later, unreviewed | blocked until all raised or opted out |
+| Fix of one app's own code | all apps rebuilt and re-released | only that app | blocked; others raised with nothing new, or opted out |
+| One app held (`publish: false`) | held app skipped; when unheld, it jumps to the folder version (simulated: `wr-embeddings-v2`, one app unheld and released: 0.0.7 -> 0.0.23) | held app skipped | held app skipped |
+| Apps with different users | users of B get a new image they did not ask for | users of B get the change later, mixed with their own fix | as A, or as B with the opt-out |
+| Many apps (`ex-meta`: 3) | one release rebuilds 3 images | each alone | each release needs a decision for 2 more apps |
+| Urgent hotfix of one app | ships every app; the only way out is holding the others | fast; may carry an unreviewed shared change | the opt-out line, which today an agent can add and the bot can approve |
+| Version numbers | jump for apps with a lower line (0.0.5 -> 0.0.8) | continuous | continuous |
+
+## Decision
+
+Proposed: **option A.**
+
+- A folder has one `version`. A release raises it and publishes every app with `publish: true`; `imageFrom` apps
+  follow as today. An app has no `version` of its own.
+- Mechanism: `tools/release ci-check` fails a PR that adds an app-level `version` (an existing one must leave with
+  its folder's migration, below). When no folder has one, the per-app version code leaves `tools/release`.
+- The only way to keep an app out of a release is `publish: false` with `liveTag` (held). It is visible in the diff
+  and reviewed like any change of `component.yml`. A held app gets no test images and no hotfix, so holding is not
+  a shortcut for a quick release.
+- Migration: only the 3 private folders. Moving an own-version folder back to one version raises the effective
+  version of the apps with a lower line, so the merge publishes them (simulated: Kafka with own versions 0.0.7 and
+  0.0.5, then one folder version 0.0.7: publish-plan = writer 0.0.7, `ci-ok` 0 errors). So each folder moves in its
+  next release PR, as a release of every app, with CHANGELOG lines that say what each app gets since its live tag;
+  never in a metadata-only PR.
+- Held apps: unholding is `publish: true` and dropping `liveTag`; the merge publishes nothing, and the next folder
+  release ships the app at the folder version. The `ex-wr-kafka` writer is unheld this way after its review.
+- ADR-0009 and the check in #462 are then not needed: no folder can release only some of its apps.
+
+Why A: it is the only option where the apps of a folder cannot drift apart without a mechanism to maintain (C gets
+the same result with two version models, a check, an opt-out field and an open question who approves it). It is
+what all 20 public multi-app folders and 6 of the 9 private ones do already. A shared change is reviewed in the
+PR that ships it, not later inside an unrelated release. The cost (untouched apps re-released, version numbers jump) is visible and
+predictable; the cost of B and C's opt-out (a change shipped later, unseen) is not.
+
+When to revisit: when folders often need to release one app alone (different release cadence, a hotfix while
+another app has code that must not ship yet). Then C, or E for a folder that needs it, is the next step.
+
+## Considered and rejected
+
+- **B, own versions without a check:** a guardrail that is only a doc line; a shared fix ships later, unreviewed,
+  with an unrelated release.
+- **C, own versions plus the blocking check (ADR-0009):** in effect it releases the apps together like A, but keeps
+  two version models and adds a check, an opt-out field, stale opt-out lines and an open approval rule. Its gain
+  over A is continuous version numbers per app, which no contract needs: the platform runs the tag the Developer
+  Portal sets, and old tags stay in ECR. With the opt-out used, the drift of B comes back.
+- **D, count only shared files:** guesses from Dockerfiles; a wrong guess misses a shared change silently.
+- **E, shared code as a pinned package:** the cleanest separation, but a package pipeline and a refactor of 9
+  folders for a problem that one version already removes. Worth it only for a folder that must release its apps
+  alone often.
+- **Split folders whose apps share no code (`ex-wr-motherduck`):** each app then has its own folder and version.
+  Not needed for this decision; the cost of keeping it is one extra image build per release.
+
+## Consequences
+
+- Easier: one number per folder, nothing to check, one CHANGELOG that lists what ships; a shared change is
+  reviewed in the release PR that ships it.
+- Harder: every release rebuilds every published app of the folder. An app with no change still gets a new image,
+  and a floating base image (`python:3.12-slim`) or unpinned dependencies (`ex-wr-kafka`: `mock`, `freezegun`) can
+  change it. Follow-up: pin base images and lock dependencies in folders whose apps have different users.
+- Version numbers of apps with a lower line jump to the folder version. CHANGELOG lines name the app when a change
+  touches only one app, so users of the other app can see that nothing changed for them.
+- An urgent fix of one app ships every published app of its folder.
+- After acceptance: `docs/release.md` ("Several apps, own versions", the `apps[]` field table, guardrails) is
+  rewritten, the `ci-check` rule is added, and the 3 private folders move at their next release.
