@@ -141,7 +141,10 @@ Then C, or E for a folder that needs it, is the next step.
 ## Considered and rejected
 
 - **B, own versions without a check:** a guardrail that is only a doc line; a shared fix ships later, unreviewed,
-  with an unrelated release.
+  with an unrelated release. The argument for B is a bet: the other app's next release, and the testing it then
+  needs, may never come (the app is retired or rewritten first). When it does come, it is usually a fix someone
+  needs now (the held `ex-wr-kafka` writer is such a case), and testing a change made long before, maybe by
+  someone no longer on the team, then costs more than it would have when the change was fresh.
 - **C, own versions plus the blocking check (ADR-0009):** in effect it releases the apps together like A, but keeps
   two version models and adds a check, an opt-out field, stale opt-out lines and an open approval rule. Its gain
   over A is continuous version numbers per app, which no contract needs: the platform runs the tag the Developer
