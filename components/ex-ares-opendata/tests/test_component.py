@@ -6,6 +6,7 @@ import shutil
 from datetime import date, timedelta
 
 import pytest
+from keboola.component.exceptions import UserException
 from synthetic import gz_document, member, person, section, subject, udaj
 
 import component as component_module
@@ -100,7 +101,7 @@ def test_first_run_with_dead_url_and_old_state_then_same_day_skip(fake, base_url
     serve(fake)
     configure(
         datadir,
-        {"ares_url": "http://wwwinfo.invalid/ares/ares_vreo_all.tar.gz"},
+        {"ares_url": "http://wwwinfo.invalid/ares/ares_vreo_all.tar.gz", "confirm_new_source": True},
         {"last_update": (TODAY - timedelta(days=60)).isoformat()},
     )
     run(base_url, tmp_path)
@@ -137,16 +138,16 @@ def test_first_run_with_dead_url_and_old_state_then_same_day_skip(fake, base_url
     assert not [c for c in fake.calls if c[1].startswith("/api/")]  # no catalog, no file
 
 
-def test_empty_parameters_and_missing_state_succeed(fake, base_url, datadir, tmp_path):
+def test_confirmed_source_and_missing_state_succeed(fake, base_url, datadir, tmp_path):
     serve(fake)
-    configure(datadir, {})
+    configure(datadir, {"confirm_new_source": True})
     run(base_url, tmp_path)
     assert len(read(datadir, "firmy")) == 2
 
 
 def test_unparseable_state_downloads(fake, base_url, datadir, tmp_path):
     serve(fake)
-    configure(datadir, {}, {"last_update": "not a date"})
+    configure(datadir, {"confirm_new_source": True}, {"last_update": "not a date"})
     run(base_url, tmp_path)
     assert len(read(datadir, "firmy")) == 2
 
@@ -154,7 +155,7 @@ def test_unparseable_state_downloads(fake, base_url, datadir, tmp_path):
 def test_failed_download_leaves_no_tables_and_no_state(fake, base_url, datadir, tmp_path):
     serve(fake)
     fake.file("/api/file/sro-actual-praha-2026.xml.gz", b"x", status=500)
-    configure(datadir, {}, {"last_update": "2025-10-01"})
+    configure(datadir, {"confirm_new_source": True}, {"last_update": "2025-10-01"})
     with pytest.raises(Exception, match="download sro-actual-praha-2026"):
         run(base_url, tmp_path)
     assert list((datadir / "out" / "tables").iterdir()) == []
@@ -163,9 +164,30 @@ def test_failed_download_leaves_no_tables_and_no_state(fake, base_url, datadir, 
 
 def test_debug_run_does_not_record_http(fake, base_url, datadir, tmp_path, monkeypatch):
     serve(fake)
-    configure(datadir, {})
+    configure(datadir, {"confirm_new_source": True})
     monkeypatch.setenv("KBC_COMPONENT_RUN_MODE", "debug")
     client = Client(justice_url=base_url, ares_url=base_url, connect_timeout=2, read_timeout=2, retries=1, backoff=0)
     Component(client=client, tmp_dir=str(tmp_path)).execute_action()
     assert len(read(datadir, "firmy")) == 2
     assert not (datadir / "cassettes").exists()
+
+
+@pytest.mark.parametrize(
+    "parameters",
+    [
+        {"ares_url": "http://wwwinfo.invalid/ares/ares_vreo_all.tar.gz"},
+        {},
+        {"confirm_new_source": False},
+        {"ares_url": "http://wwwinfo.invalid/x", "confirm_new_source": False},
+    ],
+)
+def test_unconfirmed_source_fails_before_any_work(fake, base_url, datadir, tmp_path, parameters):
+    serve(fake)
+    configure(datadir, parameters, {"last_update": "2025-10-01"})
+    with pytest.raises(UserException, match="make sure the checkbox") as caught:
+        run(base_url, tmp_path)
+    assert "old ARES data source no longer exists" in str(caught.value)
+    assert fake.calls == []
+    assert list((datadir / "out" / "tables").iterdir()) == []
+    assert list((datadir / "out" / "files").iterdir()) == []
+    assert not (datadir / "out" / "state.json").exists()

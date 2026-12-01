@@ -13,7 +13,9 @@ become the controller of the copy you load (see the terms of use on the open dat
 
 ## Functionality
 
-- Needs no configuration. The old parameter `ares_url` is ignored (logged once); `debug` (boolean) gives verbose logs.
+- `confirm_new_source` (boolean, default false in the code, ticked by default in the UI) must be true. Otherwise the job
+  fails at once with a user error, before any download, and writes no table and no state. The old parameter `ares_url`
+  is ignored (logged once); `debug` (boolean) gives verbose logs.
 - Run date and snapshot date are the day of the run in Europe/Prague. State: `{"last_update": "YYYY-MM-DD"}`.
 - The first run of a day downloads all `*-actual-*` datasets of the newest year (about 230 files, 0.5 GB compressed)
   one by one, and writes `firmy`, `fosoby`, `posoby`. A second run on the same day skips that and writes only
@@ -22,6 +24,13 @@ become the controller of the copy you load (see the terms of use on the open dat
   is used (warning in the log).
 - A download is checked against `Content-Length` and retried 3 times; a failed run writes no table and no state.
 - Legal forms without a mapping (see `src/legal_forms.py`) are skipped with a warning. Trust funds (`sf`, `zsf`) are not mapped on purpose: they are a separate register and the old export did not hold them.
+
+## Upgrading from the old version
+
+The old ARES source no longer exists, so the data and some columns changed (see the tables below). A saved
+configuration, for example one with only `ares_url`, fails until you open it, tick "I understand that the data source
+and some columns changed", save, and run again. After that the configuration runs as before. Check the changed
+columns in your downstream flows first.
 
 ## Tables (all full load, no primary key except `ico_change_set`)
 

@@ -28,6 +28,19 @@ def today() -> date:
     return datetime.now(TZ).date()
 
 
+NEW_SOURCE_MESSAGE = (
+    "The old ARES data source no longer exists. The component now loads the public register from the "
+    "Ministry of Justice open data (https://dataor.justice.cz/), and some columns changed: "
+    "`aktualizace_db` and `datum_vypisu` hold the day of the run, `cas_vypisu` is empty, `rejstrik` is derived "
+    "from the legal form, the address JSON (`sidlo`, `adresa`, `bydliste`) no longer has `ruianKod`, `mop`, "
+    "`dorucovaciCislo` and `skrytyUdaj` and `stat` may hold a country name, branches no longer have their own rows, "
+    "`CHANGE_DT` of `ico_change_set` is the release date of the ARES batch, and the data refreshes daily. "
+    'To continue, open the configuration, make sure the checkbox "I understand that the data source and some '
+    'columns changed" (parameter `confirm_new_source`) is ticked (the form may show it ticked already), save the '
+    "configuration and run the component again."
+)
+
+
 class Component(ComponentBase):
     def __init__(self, client: Client | None = None, tmp_dir: str | None = None):
         super().__init__()
@@ -42,6 +55,8 @@ class Component(ComponentBase):
 
     def run(self) -> None:
         params = Configuration(**self.configuration.parameters)
+        if not params.confirm_new_source:
+            raise UserException(NEW_SOURCE_MESSAGE)
         if params.debug:
             logging.getLogger().setLevel(logging.DEBUG)
         if params.ares_url:

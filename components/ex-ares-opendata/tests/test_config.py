@@ -8,3 +8,8 @@ def test_old_and_unknown_parameters_are_accepted():
 
 def test_empty_parameters_are_accepted():
     assert Configuration().ares_url is None
+
+
+def test_confirmation_is_off_by_default():
+    assert Configuration().confirm_new_source is False
+    assert Configuration(confirm_new_source=True).confirm_new_source is True

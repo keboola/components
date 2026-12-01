@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New parameter `confirm_new_source` (checkbox). Existing configurations must confirm the new source once: until the
+  box is ticked and saved, the job fails with a message that explains the changes and writes no table and no state.
 - New data source: the old ARES host is gone, so every job failed. The tables `firmy`, `fosoby`, `posoby` and
   `ico_change_set` keep their columns and now come from the Ministry of Justice open data (current extracts, loaded
   once per day) and the ARES change notifications. Changed meaning: `rejstrik` is derived from the legal form;

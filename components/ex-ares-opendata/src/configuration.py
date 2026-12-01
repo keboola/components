@@ -9,6 +9,8 @@ class Configuration(BaseModel):
 
     # Not used any more: the old host is gone. Kept only so the component can say so in the log.
     ares_url: str | None = None
+    # The owner's decision: nobody gets the changed data silently. Must be ticked once per configuration.
+    confirm_new_source: bool = False
     debug: bool = False
 
     def __init__(self, **data):
