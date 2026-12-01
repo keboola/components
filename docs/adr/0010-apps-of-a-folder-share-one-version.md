@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-01
-- **Ticket / PR:** this PR
+- **Ticket / PR:** #466
 - **Supersedes:** none. It is an alternative to ADR-0009 ("the apps of a folder are released together; the release
   check blocks a release of only some"), proposed in #462 and not merged. Only one of the two can be accepted.
 
