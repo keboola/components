@@ -1,62 +1,72 @@
-# Ares OpenData extractor / parser
+# ARES open data extractor
 
-Simple extractor downloading the CZ ARES registry [opendata dataset](http://wwwinfo.mfcr.cz/ares/ares_opendata.html.cz) . 
-The dataset is usually updated once a month.
+Loads the Czech public register (commercial register, associations, foundations, institutes and the other registers
+kept by the courts) into four tables. The data comes from the
+[Ministry of Justice open data](https://dataor.justice.cz/) (current extracts `*-actual-*` of the newest year, updated
+daily). The list of changed ICOs comes from the [ARES REST API](https://ares.gov.cz/) (change notifications, source
+`vr`).
 
-**CREDITS**: Parser function taken from [kokes/ares_opendata](https://github.com/kokes/ares_opendata) project.
+**CREDITS**: The first version took the idea and the parser from
+[kokes/ares_opendata](https://github.com/kokes/ares_opendata). The current parser is written for the XML schema of the
+open data (`https://dataor.justice.cz/files/opendata-xml-metadata.xsd`). The open data may contain personal data: you
+become the controller of the copy you load (see the terms of use on the open data site).
 
-# Functionality
+## Functionality
 
-The extractor downloads full ARES dataset from the registry along with list of ICOs that had changed since the last update. 
-It fetches the version of dataset that hadn't been downloaded already - it maintains the last state. The list of ICOs may 
-be used to understand what had changed since the last download and if that affects your data.
- 
+- Needs no configuration. The old parameter `ares_url` is ignored (logged once); `debug` (boolean) gives verbose logs.
+- Run date and snapshot date are the day of the run in Europe/Prague. State: `{"last_update": "YYYY-MM-DD"}`.
+- The first run of a day downloads all `*-actual-*` datasets of the newest year (about 230 files, 0.5 GB compressed)
+  one by one, and writes `firmy`, `fosoby`, `posoby`. A second run on the same day skips that and writes only
+  `ico_change_set`. The data files carry no date, so a run on a later day always loads the full snapshot.
+- A year is never mixed: if the newest year has fewer than 90 % of the datasets of the year before, the year before
+  is used (warning in the log).
+- A download is checked against `Content-Length` and retried 3 times; a failed run writes no table and no state.
+- Legal forms without a mapping (see `src/legal_forms.py`) are skipped with a warning. Trust funds (`sf`, `zsf`) are not mapped on purpose: they are a separate register and the old export did not hold them.
 
+## Tables (all full load, no primary key except `ico_change_set`)
 
-# Results
+### `firmy`: one row per subject with an ICO
 
-## ARES data
+| Column | Value | Differs from the old export |
+|---|---|---|
+| `aktualizace_db`, `datum_vypisu` | day of the run | yes: the open data carries no extract date |
+| `cas_vypisu` | empty | yes |
+| `typ_vypisu` | `aktualni` | constant |
+| `rejstrik` | `OR`, `NR`, `ROPS`, `RSVJ`, `RU` or `SR`, from the legal form of the dataset | yes: derived |
+| `ico` | ICO, 8 digits | no |
+| `obchodni_firma` | `nazev` | no |
+| `datum_zapisu`, `datum_vymazu` | `zapisDatum`, `vymazDatum` of the subject | no |
+| `sidlo` | JSON of the current seat (the entry `SIDLO` without `vymazDatum`, the newest when several) | yes: keys |
 
-Actual data downloaded in full mode.
+Keys of `sidlo`, `adresa` and `bydliste`: `stat`, `obec`, `castObce`, `ulice`, `cisloPop`, `cisloOr`, `cisloEv`,
+`cisloTxt`, `psc`, `okres`, `text`, `doplnujiciText`; only keys that are filled. `ruianKod`, `mop`,
+`dorucovaciCislo` and `skrytyUdaj` do not exist in the open data.
 
-- `firmy`
-- `fosoby`
-- `posoby`
+### `fosoby` and `posoby`: members of the bodies
 
-## ICO change set
+Members of the statutory body (`STATUTARNI_ORGAN`), supervisory board (`DOZORCI_RADA`), control commission
+(`KONTROLNI_KOMISE`) and administrative board (`SPRAVNI_RADA`). Shareholders, proxies, liquidators, insolvency
+administrators and founders are not included, as in the old export. The set is the constant `ORGAN_MEMBER_KOD` in
+`src/parser.py`.
 
-List of changes created since the last time the dataset was updated. Downloaded in full mode.
+- `fosoby` (natural person): `ico`, `nazev_organu`, `datum_zapisu`, `datum_vymazu`, `nazev_funkce`, `jmeno`,
+  `prijmeni`, `titul_pred`, `titul_za`, `adresa`, `bydliste`.
+- `posoby` (legal person): `ico`, `nazev_organu`, `datum_zapisu`, `datum_vymazu`, `nazev_funkce`, `obchodni_firma`,
+  `ico_organ`, `adresa`.
+- `nazev_organu` is the heading of the body, `nazev_funkce` the function of the member (else the heading of the
+  member). The dates are the dates of the member entry. A member without a person is skipped.
 
-- `ico_change_set` [`ICO`, `CHANGE_DT`, `DATASET_UPDATED`]
+### `ico_change_set` (sliced table, folder `ico_change_set/`, as before): primary key `ICO`, `CHANGE_DT`
 
- 
+ICOs of the ARES change notifications (all batches the API lists, about the last month). `CHANGE_DT` is the release
+date of the batch (changed: it was the date in the name of the old file), `DATASET_UPDATED` the day of the run. Changes
+of subjects without an ICO (`ARES_...`) are skipped.
+
 ## Development
- 
-This example contains runnable container with simple unittest. For local testing it is useful to include `data` folder in the root
-and use docker-compose commands to run the container or execute tests. 
 
-If required, change local data folder (the `CUSTOM_FOLDER` placeholder) path to your custom path:
-```yaml
-    volumes:
-      - ./:/code
-      - ./CUSTOM_FOLDER:/data
+```bash
+tools/component verify ex-ares-opendata            # from the repository root: build, ruff, ty, tests
+cd components/ex-ares-opendata && docker compose run --rm dev   # a real run against ./data (needs data/config.json)
 ```
 
-Clone this repository, init the workspace and run the component with following command:
-
-```
-git clone https://bitbucket.org:kds_consulting_team/kbc-python-template.git my-new-component
-cd my-new-component
-docker-compose build
-docker-compose run --rm dev
-```
-
-Run the test suite and lint check using this command:
-
-```
-docker-compose run --rm test
-```
-
-# Integration
-
-For information about deployment and integration with KBC, please refer to the [deployment section of developers documentation](https://developers.keboola.com/extend/component/deployment/) 
+Tests use synthetic data only and a local HTTP server; no real person may appear in tests, logs or this README.

@@ -1,5 +1,1 @@
-Simple extractor downloading the full snapshot of CZ ARES registry [opendata dataset](http://wwwinfo.mfcr.cz/ares/ares_opendata.html.cz) . 
-
-- The dataset is usually updated once a month.
-- Downloads list of changed ICOs since the last dataset update.
-- May be run repeatedly - full dataset is downloaded only when the new version is available. 
+No settings are needed. Each run loads the current snapshot of the public register from the Ministry of Justice open data (once per day) and the list of ICOs changed in ARES. The old parameter `ares_url` is ignored; configurations that still hold it keep working.

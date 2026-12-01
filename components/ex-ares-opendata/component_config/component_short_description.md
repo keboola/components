@@ -1,1 +1,1 @@
-Retrieve data about economic entities registered in CZ ARES registry opendata dataset.
+Extractor of the Czech public register (companies, associations, foundations and other legal entities): their seats and the people and companies in their statutory, supervisory and control bodies. The data comes from the [Ministry of Justice open data](https://dataor.justice.cz/), the list of changed ICOs from the [ARES REST API](https://ares.gov.cz/).
