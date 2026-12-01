@@ -23,7 +23,7 @@ concurrency:
 jobs:
   drift:
     # TEST ONLY, never merge: the workflow from the branch of keboola/component-ci#18 instead of @master.
-    uses: keboola/component-ci/.github/workflows/monorepo-drift.yml@cftl-905-drift-actiontest
+    uses: keboola/component-ci/.github/workflows/monorepo-drift.yml@cftl-905-monorepo-drift
     # TEST ONLY, never merge: end the run red although nothing differs, to test the report upload and the bot call.
     with:
       test-red: true
