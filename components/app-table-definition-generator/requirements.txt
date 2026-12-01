@@ -4,4 +4,5 @@ mock
 freezegun
 # change after release
 git+https://github.com/davidesner/sapi-python-client.git#egg=kbcstorage
-dataconf
+dataconf# 47.x warns on Python 3.8 at import; the warning lands in stderr of every job
+cryptography<47
