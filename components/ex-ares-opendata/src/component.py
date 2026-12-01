@@ -35,9 +35,8 @@ NEW_SOURCE_MESSAGE = (
     "from the legal form, the address JSON (`sidlo`, `adresa`, `bydliste`) no longer has `ruianKod`, `mop`, "
     "`dorucovaciCislo` and `skrytyUdaj` and `stat` may hold a country name, branches no longer have their own rows, "
     "`CHANGE_DT` of `ico_change_set` is the release date of the ARES batch, and the data refreshes daily. "
-    'To continue, open the configuration, make sure the checkbox "I understand that the data source and some '
-    'columns changed" (parameter `confirm_new_source`) is ticked (the form may show it ticked already), save the '
-    "configuration and run the component again."
+    'To continue, open the configuration, tick the checkbox "I understand that the data source and some columns '
+    'changed" (parameter `confirm_new_source`), save the configuration and run the component again.'
 )
 
 

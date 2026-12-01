@@ -13,7 +13,7 @@ become the controller of the copy you load (see the terms of use on the open dat
 
 ## Functionality
 
-- `confirm_new_source` (boolean, default false in the code, ticked by default in the UI) must be true. Otherwise the job
+- `confirm_new_source` (boolean, default false, also in the UI) must be true. Otherwise the job
   fails at once with a user error, before any download, and writes no table and no state. The old parameter `ares_url`
   is ignored (logged once); `debug` (boolean) gives verbose logs.
 - Run date and snapshot date are the day of the run in Europe/Prague. State: `{"last_update": "YYYY-MM-DD"}`.

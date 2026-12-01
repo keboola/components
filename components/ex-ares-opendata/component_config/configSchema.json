@@ -6,7 +6,7 @@
     "confirm_new_source": {
       "type": "boolean",
       "format": "checkbox",
-      "default": true,
+      "default": false,
       "title": "I understand that the data source and some columns changed",
       "description": "The old ARES source no longer exists; the data now comes from the Ministry of Justice open data. Changed: aktualizace_db and datum_vypisu hold the run day, cas_vypisu is empty, rejstrik is derived from the legal form, address JSON has no ruianKod, mop, dorucovaciCislo, skrytyUdaj and stat may hold a country name, branches have no own rows, CHANGE_DT is the release date of the ARES batch, data refreshes daily.",
       "propertyOrder": 1

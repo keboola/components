@@ -170,6 +170,7 @@ def test_debug_run_does_not_record_http(fake, base_url, datadir, tmp_path, monke
     Component(client=client, tmp_dir=str(tmp_path)).execute_action()
     assert len(read(datadir, "firmy")) == 2
     assert not (datadir / "cassettes").exists()
+    assert not list((datadir / "out" / "files").glob("vcr_debug_*"))  # where the SDK writes debug recordings
 
 
 @pytest.mark.parametrize(
@@ -184,7 +185,7 @@ def test_debug_run_does_not_record_http(fake, base_url, datadir, tmp_path, monke
 def test_unconfirmed_source_fails_before_any_work(fake, base_url, datadir, tmp_path, parameters):
     serve(fake)
     configure(datadir, parameters, {"last_update": "2025-10-01"})
-    with pytest.raises(UserException, match="make sure the checkbox") as caught:
+    with pytest.raises(UserException, match="tick the checkbox") as caught:
         run(base_url, tmp_path)
     assert "old ARES data source no longer exists" in str(caught.value)
     assert fake.calls == []
