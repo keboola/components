@@ -34,6 +34,12 @@ class Component(ComponentBase):
         self.client = client or Client()
         self.tmp_dir = tmp_dir
 
+    @staticmethod
+    def _should_vcr_record() -> bool:
+        # The SDK records every HTTP response of a platform debug job into a cassette. Here that would hold the
+        # whole register (0.5 GB, personal data) in memory and in the job's files, so debug jobs do not record.
+        return False
+
     def run(self) -> None:
         params = Configuration(**self.configuration.parameters)
         if params.debug:

@@ -159,3 +159,13 @@ def test_failed_download_leaves_no_tables_and_no_state(fake, base_url, datadir, 
         run(base_url, tmp_path)
     assert list((datadir / "out" / "tables").iterdir()) == []
     assert not (datadir / "out" / "state.json").exists()
+
+
+def test_debug_run_does_not_record_http(fake, base_url, datadir, tmp_path, monkeypatch):
+    serve(fake)
+    configure(datadir, {})
+    monkeypatch.setenv("KBC_COMPONENT_RUN_MODE", "debug")
+    client = Client(justice_url=base_url, ares_url=base_url, connect_timeout=2, read_timeout=2, retries=1, backoff=0)
+    Component(client=client, tmp_dir=str(tmp_path)).execute_action()
+    assert len(read(datadir, "firmy")) == 2
+    assert not (datadir / "cassettes").exists()
