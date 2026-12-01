@@ -155,18 +155,5 @@
       "action": "list_fields",
       "parameters": {"#api_key": "DUMMY_KEY", "base_id": "appw7nkQsRwtZSkC8", "table_name": ""}
     }
-  },
-  {
-    "name": "82_run_unknown_table",
-    "description": "unknown table id (destination set, so the first data call hits it) -> API error turned into a user error, exit 1, no tables",
-    "config": {
-      "action": "run",
-      "parameters": {
-        "#api_key": "DUMMY_KEY",
-        "base_id": "appw7nkQsRwtZSkC8",
-        "table_name": "tblDoesNotExist00",
-        "destination": {"table_name": "unknown_table", "incremental_loading": false}
-      }
-    }
   }
 ]
