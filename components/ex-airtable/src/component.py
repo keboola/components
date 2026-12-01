@@ -51,6 +51,24 @@ REQUIRED_IMAGE_PARS = []
 
 RECORD_CREATED_TIME_FIELD_NAME = "record_created_time"
 
+# VCR sanitizers, picked up by the keboola.datadirtest scaffolder while recording test cassettes.
+# keboola.vcr is a test-only dependency, so the import is guarded and the component runs without it.
+# - DefaultSanitizer: the token travels only in the Authorization header, which it drops (it keeps only
+#   content-type, content-length and accept), plus any `#` value of the config.
+# - BodyFieldSanitizer on `url`: attachment and thumbnail URLs are signed and expire (the signature is in the
+#   URL path, so a query-parameter sanitizer cannot remove it). scrub_before_read makes the component read the
+#   redacted value too, so the child table in expected/ is deterministic. The component never sends a `url`
+#   back to the API; paging uses `offset`, which stays.
+try:
+    from keboola.vcr import BodyFieldSanitizer, DefaultSanitizer
+
+    VCR_SANITIZERS = [
+        DefaultSanitizer(),
+        BodyFieldSanitizer(fields=["url"], scrub_before_read=True),
+    ]
+except ImportError:
+    VCR_SANITIZERS = []
+
 SUB = "_"
 HEADER_NORMALIZER = DefaultHeaderNormalizer(forbidden_sub=SUB)
 
