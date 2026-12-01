@@ -1,3 +1,4 @@
+# CFTL-905 end-to-end test of the shared checkout action; this branch never merges
 FROM python:3.13-slim AS base
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 

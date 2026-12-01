@@ -13,7 +13,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   ci:
-    uses: keboola/component-ci/.github/workflows/monorepo-ci.yml@master
+    # TEST ONLY, never merge: the workflow and its checkout action from a helper branch of keboola/component-ci.
+    uses: keboola/component-ci/.github/workflows/monorepo-ci.yml@cftl-905-checkout-e2e
     secrets: inherit
 
   ci-ok:
