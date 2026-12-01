@@ -44,6 +44,11 @@ held with `publish: false`), `wr-embeddings-v2` (0.0.15, 0.0.7, 0.0.13, all thre
 - Inference: own versions were chosen to carry each app's version line over from the old repositories without a
   wrong first release. No discussion of how shared code should then be released is recorded; #153 left it to the
   author of each release PR.
+- Record (asked in the team while this ADR was proposed): own versions were also a way to limit risk. When a new
+  app was added next to a widely used app of the same folder, the new app needed a large change (connection
+  security among others). Releasing only the new app kept that change away from the existing app's users, whose
+  working setups it might break. Releasing together is the ideal; own versions were the relief when a release of
+  every app felt too risky.
 - Record: the same per-app `VERSION` files made the migration hold apps that were not ahead of production. Most
   likely case: the `ex-wr-kafka` writer runs live 0.0.5, built from git tag 0.0.6, whose writer code equals the
   folder except two log lines.
@@ -96,6 +101,7 @@ and registry, and a refactor of every folder with shared code (6 public, 3 priva
 | Many apps (`ex-meta`: 3) | one release rebuilds 3 images | each alone | each release needs a decision for 2 more apps |
 | Urgent hotfix of one app | ships every app; the only way out is holding the others | fast; may carry an unreviewed shared change | the opt-out line, which today an agent can add and the bot can approve |
 | Version numbers | jump for apps with a lower line (0.0.5 -> 0.0.8) | continuous | continuous |
+| New app next to a widely used one, the shared change is risky for the old app's users | the old app ships the change now; the way out is a switch (build flag or configuration) that only the new app turns on, or holding the old app | the new app ships alone; the change waits in the old app and ships with its next release, maybe an urgent fix | as B, with an opt-out line that names the release |
 
 ## Decision
 
@@ -120,11 +126,17 @@ Proposed: **option A.**
 Why A: it is the only option where the apps of a folder cannot drift apart without a mechanism to maintain (C gets
 the same result with two version models, a check, an opt-out field and an open question who approves it). It is
 what all 20 public multi-app folders and 6 of the 9 private ones do already. A shared change is reviewed in the
-PR that ships it, not later inside an unrelated release. The cost (untouched apps re-released, version numbers jump) is visible and
-predictable; the cost of B and C's opt-out (a change shipped later, unseen) is not.
+PR that ships it, not later inside an unrelated release. The cost (untouched apps re-released, version numbers
+jump) is visible and predictable; the cost of B and C's opt-out (a change shipped later, unseen) is not.
+
+The strongest case against A is the risky change above. Own versions postpone that risk for the old app; they do
+not remove it, because the change ships with the old app's next release, when nobody looks at it. Under A the
+same change has to be made safe for the old app before it merges (a switch only the new app turns on), and is
+then reviewed and released once for both.
 
 When to revisit: when folders often need to release one app alone (different release cadence, a hotfix while
-another app has code that must not ship yet). Then C, or E for a folder that needs it, is the next step.
+another app has code that must not ship yet, a new app whose shared change cannot be made safe for the old one).
+Then C, or E for a folder that needs it, is the next step.
 
 ## Considered and rejected
 
