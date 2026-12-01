@@ -167,6 +167,37 @@ production.
 A leaves one judgment, made when the change is fresh and visible in the diff; it turns into a mechanism as the
 folders get tests in CI. B leaves the edge case to memory. C leaves it to memory after every opt-out.
 
+### A way out: releasing one app on purpose
+
+A team may want to keep a way out: the apps are released together by default, and releasing only one is a
+conscious decision that an agent cannot make by mistake or silently. Three ways to have it:
+
+| | A + hold | A + skip field (new) | C (ADR-0009, #462) |
+|---|---|---|---|
+| The step | the release PR sets `publish: false` and `liveTag` on the app left out | the release PR adds e.g. `skipRelease: "<folder version>"` to the app left out; publish skips it for that version | the release PR adds `notReleasedWith: "<released app> <version>"` to the app left out |
+| Where a reviewer sees it | a `component.yml` line in the diff; no message | a line in the diff and a `ci-ok` warning | a line in the diff and a `ci-ok` warning |
+| Can an agent do it silently | yes: an agent writes it, the PR reviewer bot can approve it | yes, the same | yes, the same (open in #462) |
+| Side effects | the held app gets no test images and no hotfix until unheld | none | the next release of either app must again raise the other or add a line (simulated: a later writer-only fix fails until the extractor is raised too) |
+| At the left-out app's next release | it ships everything since, nothing says so | it ships everything since, nothing says so | it ships everything since; `ci-ok` only warns "remove its `notReleasedWith` line" (simulated) |
+| Built | yes | no: new field, publish plan, rule | yes, in #462; own versions already in `tools/release` |
+
+None of them stops the leftover problem: the change not released in the other app ships later, maybe untested,
+with an unrelated fix. A way out is safe only with two more mechanisms, in any of the three:
+
+- **A human approves the way out.** A check fails the PR while it has a way-out line and no approving review
+  from a person (the PR reviewer bot does not count). Cost (estimate): one GitHub API call in the root CI and a
+  rule in `tools/release`; it also closes the open guardrail "an agent releases without a human" for every
+  release PR, if applied to all of them.
+- **The left-out app's next release names what it carries.** `ci-ok` fails (not warns) until that release PR
+  removes the line, and its message lists the commits to the folder since the app's last release, so the
+  reviewer sees the old change and tests it. Cost (estimate): a small change in `tools/release`; the tests
+  themselves still need the folder's tests in CI.
+
+With one shared version, the way out needs a new field (A + skip). With own versions it exists (#462). Both give
+the same behaviour; C needs only the two mechanisms above, A + skip needs them plus new tooling and the migration
+of three folders. So a team that wants a way out gets it most cheaply from ADR-0009's model plus these two
+mechanisms; what remains of this ADR then is the analysis and those two mechanisms.
+
 ## Considered and rejected
 
 - **B, own versions without a check:** a guardrail that is only a doc line; a shared fix ships later, unreviewed,
