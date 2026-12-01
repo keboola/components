@@ -267,6 +267,27 @@ class TestTypes(WritingTestCase):
         header, _ = self.read_csv("Tasks")
         self.assertEqual(rows[0][header.index("Pct")], "0.5")
 
+    def test_flattened_column_not_typed_from_field_with_same_name(self):
+        # only `Owner` is selected; its flattened `Owner_id` must not take the type of the numeric field `Owner id`
+        fields = [
+            {"id": "f1", "name": "Owner", "type": "singleCollaborator"},
+            {"id": "f2", "name": "Owner id", "type": "number"},
+            {"id": "f3", "name": "Amount", "type": "number"},
+        ]
+        schema = {"tables": [{"id": "tblX", "name": "Tasks", "fields": fields}]}
+        owner = {"id": "usr123", "email": "a@example.invalid", "name": "Person One"}
+        self.run_component(
+            [[rec(1, Owner=owner, Amount=1.5)]],
+            env={"KBC_DATA_TYPE_SUPPORT": "authoritative"},
+            schema=schema,
+        )
+        t = self.types()
+        self.assertEqual(t["Owner_id"], "STRING")
+        self.assertEqual(t["Owner_email"], "STRING")
+        self.assertEqual(t["Amount"], "FLOAT")
+        header, rows = self.read_csv("Tasks")
+        self.assertEqual(rows[0][header.index("Owner_id")], "usr123")
+
     def test_metadata_failure_all_string(self):
         with mock.patch.object(logging, "warning") as warning:
             self.run_component(

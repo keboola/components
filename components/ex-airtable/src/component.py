@@ -1,7 +1,7 @@
 import logging
 from collections import OrderedDict
 import os
-from typing import Dict, Iterable, List, Optional
+from typing import Dict, Iterable, List, Optional, Set
 from datetime import datetime, timezone
 import dateparser
 
@@ -21,7 +21,7 @@ from pyairtable import Api, Base, retry_strategy, Table as ApiTable
 from requests import HTTPError
 
 from keboola.csvwriter import ElasticDictWriter
-from transformation import ResultTable, RECORD_ID_FIELD_NAME
+from transformation import ResultTable, RECORD_ID_FIELD_NAME, flatten_dict
 
 # Configuration variables
 KEY_API_KEY = "#api_key"
@@ -101,6 +101,8 @@ class Component(ComponentBase):
         self.table_definitions: Dict[str, TableDefinition] = {}
         self.csv_writers: Dict[str, ElasticDictWriter] = {}
         self.table_primary_keys: Dict[str, List[str]] = {}
+        # main-table columns produced by flattening an object value in this run; never typed from metadata
+        self.flattened_columns: Set[str] = set()
         self._base_schema: Optional[dict] = None
         self.tables_columns = dict()
         self.incremental_destination: bool = False
@@ -204,6 +206,7 @@ class Component(ComponentBase):
         """Write batches of processed records (main table and its child tables) to CSV writers."""
         written = False
         for records in batches:
+            self.flattened_columns.update(self._get_flattened_columns(records))
             result_table = ResultTable.from_dicts(
                 destination_name, records, id_column_names=[RECORD_ID_FIELD_NAME]
             )
@@ -212,6 +215,22 @@ class Component(ComponentBase):
                 written = True
         if not written:
             logging.warning("The result is empty!")
+
+    @staticmethod
+    def _get_flattened_columns(records: List[Dict]) -> Set[str]:
+        """Normalized names of main-table columns that come from flattening object values (named as in ResultTable).
+
+        Such a column can share its name with an Airtable field (e.g. `Owner` -> `Owner_id` and a field `Owner id`),
+        so the field's type must not apply to it.
+        """
+        columns = set()
+        for record in records:
+            for key, value in record.items():
+                if isinstance(value, dict):
+                    columns.update(
+                        normalize_name(k) for k in flatten_dict(value, parent_key=key)
+                    )
+        return columns
 
     def _get_writer(self, table: ResultTable, is_main: bool) -> ElasticDictWriter:
         """Create the writer of a table on first use, seeded with columns from the state."""
@@ -301,7 +320,7 @@ class Component(ComponentBase):
                     dtype = SupportedDataTypes.TIMESTAMP
                 elif column in primary_key:
                     dtype = SupportedDataTypes.STRING
-                elif is_main:
+                elif is_main and column not in self.flattened_columns:
                     dtype = field_types.get(column, SupportedDataTypes.STRING)
                 else:
                     dtype = SupportedDataTypes.STRING
