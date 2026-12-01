@@ -160,6 +160,12 @@ Then C, or E for a folder that needs it, is the next step.
 - Harder: every release rebuilds every published app of the folder. An app with no change still gets a new image,
   and a floating base image (`python:3.12-slim`) or unpinned dependencies (`ex-wr-kafka`: `mock`, `freezegun`) can
   change it. Follow-up: pin base images and lock dependencies in folders whose apps have different users.
+- Harder: every release has to be tested for every app it ships. Where an app has no automated tests that run
+  in CI (`ex-wr-kafka` has none, its writer tests run only by hand against a local Kafka), that is manual work on
+  each release, which the team named as the practical reason to release one app alone (days of testing that did
+  not fit the priorities). B does not remove that work; it moves it to the other app's next release, often an
+  urgent fix. Follow-up: tests in CI for every app of a folder with shared code, so a release of all apps costs a
+  green check instead of days.
 - Version numbers of apps with a lower line jump to the folder version. CHANGELOG lines name the app when a change
   touches only one app, so users of the other app can see that nothing changed for them.
 - An urgent fix of one app ships every published app of its folder.
