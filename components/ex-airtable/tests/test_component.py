@@ -1,12 +1,16 @@
+import sys
 import unittest
+from pathlib import Path
 import mock
 import os
 from freezegun import freeze_time
-from component import Component
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+from component import Component  # noqa: E402
 
 
 class TestComponent(unittest.TestCase):
-
     # set global time to 2010-10-10 - affects functions like datetime.now()
     @freeze_time("2010-10-10")
     # set KBC_DATADIR env to non-existing dir
