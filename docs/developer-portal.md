@@ -147,6 +147,7 @@ The two descriptions answer different questions.
   - `Runs a dbt project against a remote Snowflake data warehouse.`
 - **`longDescription`: the detail, in markdown, on the intro page.** Supported objects or endpoints, load types
   (incremental or full), authentication, limits, links to the docs. Do not repeat the product blurb here.
+  Extractors and writers also carry the fixed Features table: [component copy](component-copy.md).
 - **`configurationDescription`:** markdown shown on the configuration page; headings start at `h3`.
 
 Update every description file after a design change, not only the schemas. A stale file ships wrong text and
