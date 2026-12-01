@@ -169,6 +169,9 @@ Then C, or E for a folder that needs it, is the next step.
   not fit the priorities). B does not remove that work; it moves it to the other app's next release, often an
   urgent fix. Follow-up: tests in CI for every app of a folder with shared code, so a release of all apps costs a
   green check instead of days.
+- Helps: the staged rollout of the Developer Portal brings a release to customers in waves, and a revert follows
+  the same waves ([release](../release.md)). It was built so that releases carry less fear; it lowers the risk of
+  re-releasing an app with no change of its own. It does not replace the tests, and a late rollback stays hard.
 - Version numbers of apps with a lower line jump to the folder version. CHANGELOG lines name the app when a change
   touches only one app, so users of the other app can see that nothing changed for them.
 - An urgent fix of one app ships every published app of its folder.
