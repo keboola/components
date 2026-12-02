@@ -248,14 +248,14 @@ def list_items(root, folder, runner=_run, out=print):
 def _secret_in(text, values):
     """The first kind of secret the notes seem to hold, or None: a value of one of the item's fields, or what the
     cassette check calls a secret. E-mail addresses are allowed: notes may name colleagues. A key followed by prose
-    ("Token: see the item X") is a guide, not a value: its first word is a plain lower-case word and more words
+    ("Token: see the item X") is a guide, not a value: its first word is a plain word ("see", "See") and more words
     follow. "password: Xy7-real (old)" still counts: its first word is not plain."""
     import cassette_check
 
     for pos, category in cassette_check.scan_text(text, values):
         if category == "email":
             continue
-        if category == "secret-key" and re.match(r"[a-z]{1,12} +\S", text[pos:].split("\n", 1)[0].strip()):
+        if category == "secret-key" and re.match(r"[A-Z]?[a-z]{1,12} +\S", text[pos:].split("\n", 1)[0].strip()):
             continue
         return "a field value" if category == "local-secret" else category
     return None
