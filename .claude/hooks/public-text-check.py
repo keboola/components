@@ -21,7 +21,7 @@ error. A `cd` in the command makes the target unknown (subshells), so the text i
 Known gaps, accepted for a guard against slips: `gh api` calls that post text, grouped short flags (`-db`), a `<<`
 inside quotes, `<<-` terminators indented with tabs, -R/--repo before the subcommand (`gh -R x pr comment`), a
 `--body-file -` fed by a pipe when the command also has an unrelated heredoc, a marker split across a `$(cat file)`
-boundary.
+boundary, a gh default repository (`gh repo set-default`, an upstream remote) that differs from origin.
 """
 import json
 import os
