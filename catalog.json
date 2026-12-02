@@ -381,6 +381,29 @@
       "language": "python"
     },
     {
+      "folder": "app-embed-lancedb",
+      "kind": "repo",
+      "source": {
+        "repo": "github.com/keboola/app-embeddings",
+        "path": "",
+        "ref": "tag 0.1.7 (the live kds-team.embed-lancedb image; the tag is only on the unmerged branch chunking, one commit ahead of main)"
+      },
+      "vendors": [
+        "kds-team"
+      ],
+      "apps": [
+        {
+          "id": "kds-team.embed-lancedb",
+          "name": "Embeddings",
+          "type": "application",
+          "public": false,
+          "sourceCodeUrl": "https://github.com/keboola/app-embeddings"
+        }
+      ],
+      "commit": "65c4928af0cc7b2faae6731f7bb69838723bb2e5",
+      "language": "python"
+    },
+    {
       "folder": "app-exasol-cluster-starter",
       "kind": "repo",
       "source": {

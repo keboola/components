@@ -1,0 +1,9 @@
+- **Column to Embed (`embed_column`)**: Specify the column that contains the text data to be embedded.
+- **Embedding Model (`model`):** The model that will generate the embeddings. Choose from:
+  - `text-embedding-3-small`
+  - `text-embedding-3-large`
+  - `text-embedding-ada-002` [Learn more](https://platform.openai.com/docs/models/embeddings).
+- **Output Format (`output_format`):** Determines if embeddings will be sent to a zipped Lance file or to a Keboola Table (CSV).
+- **Incremental Load (`incremental load`):** If enabled, the table will update instead of being overwritten.
+- **Output Table Name (`output_table_name`)**
+- **Primary Keys (`primary_keys`):**
