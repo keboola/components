@@ -1,6 +1,6 @@
 """What must not reach a recorded cassette or an expected table of the functional tests (tests/functional).
 
-Used only by the test tooling (VCR_SANITIZERS in component.py); a normal run never calls it.
+Used only by the test tooling (through tests/vcr_entry.py); a normal run of the component never loads it.
 
 Every real identifier is replaced by a made-up one before the component reads a response, so the component, its
 output tables, its logs and the cassette know only made-up identifiers:

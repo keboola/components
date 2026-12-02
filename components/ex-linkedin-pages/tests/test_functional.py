@@ -14,7 +14,8 @@ from . import vcr_compat  # noqa: F401  (patches the old keboola.component for t
 
 TESTS_DIR = Path(__file__).parent
 FUNCTIONAL_DIR = TESTS_DIR / "functional"
-COMPONENT_SCRIPT = TESTS_DIR.parent / "src" / "component.py"
+# Not src/component.py: vcr_entry.py holds the sanitizers and runs the component unchanged.
+COMPONENT_SCRIPT = TESTS_DIR / "vcr_entry.py"
 
 
 def functional_cases():

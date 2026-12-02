@@ -15,7 +15,6 @@ from data_processing import (FollowerStatisticsProcessor, PageStatisticsProcesso
                              create_standardized_data_enum_table, create_posts_subobject_table, create_table)
 from linkedin import (LinkedInClient, LinkedInClientException, URN, TimeIntervals, TimeGranularityType, TimeRange,
                       StandardizedDataType)
-from vcr_sanitizers import VCR_SANITIZERS  # noqa: F401  (read by the test tooling, see vcr_sanitizers.py)
 
 # Global config keys:
 KEY_DEBUG = "debug"
