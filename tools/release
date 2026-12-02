@@ -527,6 +527,12 @@ def partial_release(raised, head, base=None):
         if not released:
             continue
         for app in released:
+            skipped = old_lines.get(app["id"])
+            if skipped:
+                warnings.append(f"{folder}: {app['id']} was left out of the release of {skipped} "
+                                f"(`notReleasedWith`), so this release of {app['id']} also ships every change of "
+                                "the folder made since its last release, and nobody tested them with it. Test "
+                                f"{app['id']} with them before the merge")
             if app.get("notReleasedWith"):
                 warnings.append(f"{folder}: {app['id']} is released now; remove its `notReleasedWith` line")
         allowed = {f"{a['id']} {a['version']}" for a in released}

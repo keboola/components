@@ -28,6 +28,11 @@ The repo's rule is that a guardrail is a mechanism, not a line in a doc (`AGENTS
 - The way out, on purpose: `notReleasedWith: "<released app id> <its new version>"` on the app left behind. The
   error becomes a warning. The line names one release and counts only when the same PR adds it, so every release
   needs its own decision, visible in the PR diff.
+- The decision to leave an app out belongs to a human. The error says so: an agent stops and asks, and the PR
+  description names who decided and why. This is an instruction in the error text; no mechanism enforces it.
+- The next release of the app left behind gets a warning: it also ships every change of the folder made since its
+  last release, and nobody tested them with it. The check knows it from the app's `notReleasedWith` line on the
+  base branch, so the line stays until that release and leaves in its PR.
 
 ## Considered and rejected
 
@@ -53,7 +58,8 @@ The repo's rule is that a guardrail is a mechanism, not a line in a doc (`AGENTS
 - Adding an app to a folder with per-app versions needs the same decision for every app already there.
 - The rule applies as soon as it is on `main`, also in a repository that uses the kit at `main`, and to PRs that
   are already open there.
-- Open: who approves the opt-out. The ticket wants a human; today the author of the PR adds the line and the PR
-  reviewer bot can approve the PR ([release](../release.md#guardrails), "An agent releases without a human").
-- Open: a used `notReleasedWith` line stays in `component.yml` until that app is released; nothing warns about it
-  earlier.
+- Known limit: the human decision about the opt-out is only asked for in the error text. The author of the PR can
+  still add the line and the PR reviewer bot can approve the PR ([release](../release.md#guardrails), "An agent
+  releases without a human").
+- Known limit: when the `notReleasedWith` line is removed in a PR that does not release its app, the warning at
+  the app's next release does not come.

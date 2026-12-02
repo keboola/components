@@ -119,6 +119,20 @@ def test_a_released_app_that_still_carries_the_line_gets_a_warning(tmp_path):
     assert not errors and "remove its `notReleasedWith` line" in warnings[0]
 
 
+def test_the_next_release_of_the_app_left_out_gets_a_warning(tmp_path):
+    root = folder(tmp_path)
+    commit(root, {"component.yml": yml(a="1.1.0", extra_b=LINE)}, "release app-a on purpose")
+    # the line removed in the release PR of app-b: the warning still comes, from the line on the base
+    commit(root, {"component.yml": yml(a="1.2.0", b="2.1.0")}, "release both, line removed")
+    errors, warnings = check(root, ("keboola.app-a", "keboola.app-b"))
+    assert not errors and len(warnings) == 1
+    assert "keboola.app-b was left out of the release of keboola.app-a 1.1.0" in warnings[0]
+    assert "nobody tested them with it" in warnings[0]
+    # the release after that is a normal one
+    commit(root, {"component.yml": yml(a="1.3.0", b="2.2.0")}, "release both again")
+    assert check(root, ("keboola.app-a", "keboola.app-b")) == ([], [])
+
+
 def test_apps_without_their_own_published_image_are_not_counted(tmp_path):
     root = folder(tmp_path)
     held = yml(a="1.1.0").replace("publish: true\n    dockerfile: Dockerfile.b",
