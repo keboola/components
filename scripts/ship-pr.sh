@@ -23,6 +23,12 @@ main=$(ship_main "$wt")
 export GH_REPO=${GH_REPO:-$(ship_repo "$wt")}
 branch=$(git -C "$wt" rev-parse --abbrev-ref HEAD)
 
+# The title and body go to GitHub without passing through any file of the branch: a public repository checks them too.
+if [[ " $SHIP_PUBLIC_REPOS " == *" $GH_REPO "* ]]; then
+  { printf '%s\n' "$title"; cat "$body"; } | python3 "$here/../tools/public-check" --text - \
+    || { echo "remove the internal marker from the PR title or body, then run ship-pr.sh again" >&2; exit 1; }
+fi
+
 git -C "$wt" push -u --force-with-lease origin "$branch"
 
 pr=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')

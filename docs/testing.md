@@ -27,6 +27,10 @@ The marker list is secret and lives outside this repo; point `PUBLIC_CHECK_PATTE
 skips with a notice (so outside contributors are not blocked); CI sets `PUBLIC_CHECK_REQUIRED=true` to make a
 missing list an error. Accepted exceptions go in `tools/public-check.allow` (`<path-glob> <category>`, no pattern text).
 Exit codes: 0 clean or no patterns, 1 hits, 2 error (bad pattern file, git failure, `REQUIRED` without patterns).
+PR titles, bodies and comments go to GitHub without passing through a file, so `tools/public-check --text -` scans
+text from stdin: `scripts/ship-pr.sh` runs it on the title and body (repositories in `SHIP_PUBLIC_REPOS`), and the
+Claude Code hook `.claude/hooks/public-text-check.py` runs it before `gh pr|issue create|edit|comment` and
+`gh pr review` (it does not cover `gh api`).
 
 ## Secret scan of added lines
 

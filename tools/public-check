@@ -2,9 +2,11 @@
 """Fail when a change puts an internal marker (customer, host, stack, channel, repo name) into this public repo.
 
     tools/public-check [--all] [--base origin/main]
+    tools/public-check --text <file or ->
 
 Default scans the files this branch changed (plus uncommitted and untracked ones); --all scans every tracked file.
-Binary or undecodable files and files over 2 MB are skipped.
+Binary or undecodable files and files over 2 MB are skipped. --text scans one text instead (`-` reads stdin): a PR
+title and body or a comment, which go to GitHub without passing through any file of the branch.
 
 The marker list is sensitive, so it is not in this repo. PUBLIC_CHECK_PATTERNS names a file with one rule per line,
 `<category> <regex>` (category is one word: customer, host, stack, channel, repo, ...); `#` comments and blank lines
@@ -12,7 +14,8 @@ are ignored. Regexes match case-insensitively with word boundaries added by the 
 prints a notice and exits 0, unless PUBLIC_CHECK_REQUIRED=true (then exit 2).
 
 Exit codes: 0 clean or no patterns, 1 hits, 2 error (bad pattern file, git failure, REQUIRED without patterns).
-Output is `<path>:<line>: <category>` per hit. The matched text and the regex are never printed.
+Output is `<path>:<line>: <category>` per hit (`text:<line>: <category>` with --text). The matched text and the
+regex are never printed.
 Accepted exceptions live in tools/public-check.allow as `<path-glob> <category>` (fnmatch on the repo-relative path;
 category `*` allows all). The allowlist must not contain pattern text. Exit code 1 if any hit.
 """
@@ -123,10 +126,30 @@ def read_text(path):
         return None
 
 
+def check_text(source, rules):
+    """Scan one text (a PR title and body, a comment); the allowlist is per path, so it does not apply."""
+    try:
+        text = sys.stdin.read() if source == "-" else Path(source).read_text()
+    except (OSError, UnicodeDecodeError):
+        fail("cannot read the text")
+    hits = 0
+    for number, line in enumerate(text.splitlines(), 1):
+        for category, rx in rules:
+            if rx.search(line):
+                print(f"text:{number}: {category}")
+                hits += 1
+    if hits:
+        print(f"public-check FAILED: {hits} hit(s) in the text. Remove the internal marker.")
+        return 1
+    print("public-check OK: text scanned")
+    return 0
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser =argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--all", action="store_true", help="scan every tracked file, not just this branch's changes")
     parser.add_argument("--base", default="origin/main")
+    parser.add_argument("--text", metavar="FILE", help="scan this text instead of files ('-' reads stdin)")
     args = parser.parse_args()
 
     patterns = os.environ.get("PUBLIC_CHECK_PATTERNS", "")
@@ -136,6 +159,9 @@ def main():
             fail("PUBLIC_CHECK_REQUIRED=true but no patterns (PUBLIC_CHECK_PATTERNS unset, missing or without rules)")
         print("public-check: no patterns (PUBLIC_CHECK_PATTERNS unset, missing or empty), skipped", file=sys.stderr)
         return 0
+
+    if args.text is not None:
+        return check_text(args.text, rules)
 
     allowed = load_allowlist()
     files = sorted(git("ls-files", "-z")) if args.all else changed_files(args.base)
