@@ -164,3 +164,18 @@ def test_hook_wrappers_cd_and_unquoted_heredocs(patterns, tmp_path):
     # an unquoted heredoc expands $ and backticks: blocked
     assert run_hook("gh pr create -t x -F - <<EOF\nRun `make test`\nEOF", patterns).returncode == 2
     assert run_hook("gh pr create -t x -F - <<'EOF'\nRun `make test`\nEOF", patterns).returncode == 0
+
+
+def test_hook_wrapper_and_nested_shell_forms(patterns, tmp_path):
+    private = tmp_path / "private"
+    private.mkdir()
+    subprocess.run(["git", "init", "-q", str(private)], check=True)
+    subprocess.run(["git", "-C", str(private), "remote", "add", "origin", "git@github.com:keboola/other-repo.git"], check=True)
+    for command in [
+        f'env -C /tmp gh pr comment 1 --body "{MARKER}"',  # wrapper: target unknown, scanned from a private folder
+        f'bash --norc -c "gh pr comment 1 --body {MARKER}"',
+        f"ssh host 'gh pr comment 1 --body {MARKER}'",
+        f"find . -name x -exec gh pr comment 1 --body {MARKER} \;",
+        f'true && builtin cd /tmp && gh pr comment 1 --body "{MARKER}"',
+    ]:
+        assert run_hook(command, patterns, cwd=private).returncode == 2, command

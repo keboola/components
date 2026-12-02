@@ -50,7 +50,9 @@ CAT_SUBSTITUTION = re.compile(r"\$\(\s*cat\s+([^\s;)]+)[\s;]*\)")
 EXPANSION = re.compile(r"\$|`")
 LITERAL = {"$": "\x01", "`": "\x02"}
 WRAPPERS = {"timeout", "env", "sudo", "nice", "nohup", "command", "exec", "time"}
-NESTED_SHELL = re.compile(r"\b(?:ba|z|da)?sh\s+-\w*c\b|\beval\b|\bxargs\b")
+NESTED_SHELL = re.compile(
+    r"\b(?:ba|z|da|k)?sh\b[^;&|]*\s-\w*c\b|\b(?:eval|xargs|su|ssh|parallel|watch|script)\b|\bfind\b[^;&|]*-exec"
+)
 RESTORE = {ord(v): k for k, v in LITERAL.items()}
 
 
@@ -135,7 +137,7 @@ def gh_calls(command, cwd):
     for words in segments:
         if not words:
             continue
-        if words[0] in ("cd", "pushd", "popd"):
+        if any(w in ("cd", "pushd", "popd") for w in words):
             # body files resolve after the cd; subshells and pipelines make the folder uncertain, so the target does not
             env_changed = True
             if words[0] != "popd" and len(words) > 1:
@@ -151,7 +153,8 @@ def gh_calls(command, cwd):
             if w.startswith("GH_REPO="):
                 continue
             if w in WRAPPERS or (i > 0 and words[i - 1] in WRAPPERS and re.match(r"^(-\S*|\d+[smhd]?)$", w)):
-                continue  # timeout 30 gh ..., env gh ..., sudo gh ...
+                env_changed = True  # timeout 30 gh, env -C dir gh, sudo gh: may change folder or env, target unknown
+                continue
             if not re.match(r"^[A-Za-z_]\w*=", w):
                 break  # gh only counts as the command word of the segment
         if not found and ("GH_REPO" in " ".join(words) or words[:2] == ["set", "-a"]):
