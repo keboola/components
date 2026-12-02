@@ -21,3 +21,10 @@ build:
   secrets:
     AWS_ACCESS_KEY_ID: DRIVERS_AWS_ACCESS_KEY_ID
     AWS_SECRET_ACCESS_KEY: DRIVERS_AWS_SECRET_ACCESS_KEY
+
+# Settings that `tools/component verify` passes to the tests. The image build in verify downloads the ODBC driver
+# from the drivers bucket with the same key as test-image and publish (see build: above).
+ci:
+  secrets:
+    AWS_ACCESS_KEY_ID: DRIVERS_AWS_ACCESS_KEY_ID
+    AWS_SECRET_ACCESS_KEY: DRIVERS_AWS_SECRET_ACCESS_KEY
