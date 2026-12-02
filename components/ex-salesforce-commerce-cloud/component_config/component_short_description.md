@@ -1,1 +1,1 @@
-Commerce Cloud is a multi-tenant, cloud-based commerce platform by Salesforce
+Extracts objects from Salesforce Commerce Cloud.

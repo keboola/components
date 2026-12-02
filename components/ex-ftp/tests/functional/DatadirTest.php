@@ -69,6 +69,15 @@ class DatadirTest extends AbstractDatadirTestCase
         ];
         JsonHelper::writeFile(__DIR__ . '/simple-ssh/expected/data/out/state.json', $state);
 
+        // --- simple-run-with-disabled-ssh test ---
+        $state = [
+            "ex_ftp_state" => [
+                "newest_timestamp" => 0,
+                "last_timestamp_files" => [],
+            ],
+        ];
+        JsonHelper::writeFile(__DIR__ . '/simple-run-with-disabled-ssh/expected/data/out/state.json', $state);
+
         // --- nothing-to-update tests ---
         $state = [
             "ex_ftp_state" => [

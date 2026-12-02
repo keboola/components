@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Tests: removed a committed copy of a test symlink to /dev/full; the test creates it at run time. Tools that read every file of a checkout no longer hang on it. No change to the component. (CFTL-951)
+- Copy only: shortDescription added, longDescription added from the live Developer Portal value, so the next release keeps the portal text instead of overwriting it. No code or behaviour change.
+
 ## 3.5.0
 
 - CI: the tests start the MongoDB services before they run, with a default MongoDB version. No change to the component. (CFTL-876)

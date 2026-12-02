@@ -164,9 +164,22 @@ Flags of the scaffolder (`keboola.datadirtest` 2.3, `python -m keboola.datadirte
 | `--db-driver {oracledb,auto,none}` | database recording; `none` for HTTP-only components |
 
 ```bash
-uv run python -m keboola.datadirtest scaffold --secrets secrets.json            # first recording
-uv run python -m keboola.datadirtest scaffold --secrets secrets.json --regenerate   # after any fix
+tools/component record <folder> --secrets secrets.json            # first recording
+tools/component record <folder> --secrets secrets.json --regenerate   # after any fix
 ```
+
+`tools/component record <folder> [scaffolder flags]` builds the folder's test image, runs the scaffolder in it as
+your user (only `tests/` and, read-only, `secrets.json` are mounted) and returns the scaffolder's exit code; an
+`--output` outside `tests/` is refused. A folder without an `AS test` stage in its Dockerfile is refused (exit 2);
+there record locally with `uv run python -m keboola.datadirtest scaffold ...`, and if a failure case must be
+recorded, first add a test stage (copy it from `templates/python-component/Dockerfile`, as its own change). Keep the
+production stage last: a release without a `build.target` builds the last stage, and the production image must not
+change.
+
+A failure case saves its Python traceback in `logs.json`, with absolute paths of the machine that records it. In the
+test image these are container paths (`/usr/local/...`, `src/...`), with the same Python and libraries as replay;
+on your machine they would hold your home directory and OS user name (`/home/<user>/...`). Keep `secrets.json` in the
+folder: only that file is mounted, so `--secrets` takes no other path.
 
 A case that already has a cassette is skipped. To redo one case, delete its folder and run again. Never edit a
 cassette, `logs.json`, `sync_action_result.json` or `expected/` by hand: fix the source (`configs.json`, a
