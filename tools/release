@@ -548,9 +548,12 @@ def partial_release(raised, head, base=None):
                 continue
             errors.append(f"{folder}: this releases {names}, but {app['id']} of the same folder stays on "
                           f"{app['version']}. The apps of a folder share its code, so release them together: raise "
-                          f"the version of {app['id']} too, or add `notReleasedWith: \"{min(allowed)}\"` to it in "
-                          "component.yml to release without it on purpose (docs/release.md, several apps, own "
-                          "versions)")
+                          f"the version of {app['id']} too. Only a human can decide to release without it: if "
+                          "you are an agent, stop here and ask the human who gave you the task; do not add the "
+                          "line on your own. After the human says yes, add `notReleasedWith: "
+                          f"\"{min(allowed)}\"` to {app['id']} in component.yml, say in the PR description who "
+                          "decided it and why, and ask a human to review the PR (docs/release.md, several apps, "
+                          "own versions)")
     return errors, warnings
 
 

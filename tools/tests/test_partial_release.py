@@ -72,6 +72,7 @@ def test_one_app_released_alone_fails(tmp_path):
     assert len(errors) == 1 and not warnings
     assert "keboola.app-b of the same folder stays on 2.0.0" in errors[0]
     assert 'notReleasedWith: "keboola.app-a 1.1.0"' in errors[0]
+    assert "Only a human can decide" in errors[0] and "ask a human to review the PR" in errors[0]
 
 
 def test_it_fails_whatever_changed(tmp_path):
