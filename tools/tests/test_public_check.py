@@ -104,3 +104,32 @@ def test_hook_parses_only_the_gh_call_and_its_environment(patterns, tmp_path):
     assert run_hook(f'gh pr comment 1 --body "{MARKER}"', patterns, cwd=private).returncode == 0
     assert run_hook(f'GH_REPO=keboola/components gh pr comment 1 --body "{MARKER}"', patterns, cwd=private).returncode == 2
     assert run_hook(f'export GH_REPO=keboola/components; gh pr comment 1 --body "{MARKER}"', patterns, cwd=private).returncode == 2
+
+
+def test_hook_shell_forms(patterns, tmp_path):
+    private = tmp_path / "private"
+    private.mkdir()
+    subprocess.run(["git", "init", "-q", str(private)], check=True)
+    subprocess.run(["git", "-C", str(private), "remote", "add", "origin", "git@github.com:keboola/other-repo.git"], check=True)
+    blocked = [
+        f'gh pr create --draft \\\n  --title "Run on {MARKER}" \\\n  --body "x"',  # line continuation
+        f'echo start; $(gh pr comment 1 --body "{MARKER}")',
+        f'echo `gh pr comment 1 --body "{MARKER}"`',
+        f"# note\ngh pr comment 1 --body \"{MARKER}\"",
+        f"gh pr create -F - <<'EOF' --title \"{MARKER}\"\nok\nEOF",  # flags after the heredoc marker
+        f'gh pr comment 1 --body "-Rkeboola/other-repo {MARKER}"',  # a value is never read as a flag
+        f'gh pr review 5 -c -b "{MARKER}"',  # -c is a switch in pr review
+        'gh pr comment 1 --body "$(cat /etc/hostname) $(whoami)"',  # an unreadable substitution
+    ]
+    for command in blocked:
+        assert run_hook(command, patterns).returncode == 2, command
+    # a GH_REPO that is not a prefix of the call makes the target unknown: scanned
+    assert run_hook(f'GH_REPO=keboola/other-repo; gh pr comment 1 --body "{MARKER}"', patterns).returncode == 2
+    assert run_hook(f'export GH_REPO=keboola/other-repo; gh pr comment 1 --body "{MARKER}"', patterns, cwd=private).returncode == 2
+    passing = [
+        "gh pr comment 1 --body 'Run `make test`, then check $PATH'",  # single quotes are literal
+        'grep -n "gh pr create" scripts/ship-pr.sh',  # gh only inside quotes
+        f"gh pr comment 1 --body \"$(cat <<'EOF'\nUse `x` and don't panic\nEOF\n)\"",
+    ]
+    for command in passing:
+        assert run_hook(command, patterns).returncode == 0, command

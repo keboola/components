@@ -4,15 +4,18 @@
 tools/public-check scans the files of a branch; a PR title and body, a comment or release notes go to GitHub straight
 from the command line and were never scanned (a PR body once named single-tenant stacks). This hook finds gh commands
 that send text (`gh pr|issue create|new|edit|comment|review|merge|close`, `gh release create|edit`) and runs
-`tools/public-check --text -` on what they send: the values of the text flags, any heredoc body in the Bash command
+`tools/public-check --text -` on what they send: the values of the text flags, the heredoc bodies of the Bash command
 and the files passed with --body-file/-F/--notes-file. Like public-check, it prints only the category, never the match.
 
-It scans only when the target repository is public (SHIP_PUBLIC_REPOS in scripts/ship.config.sh): -R/--repo, else
-GH_REPO, else the origin of the folder the command runs in. Paths and other words of the command are not scanned (a
-worktree path may name a private repository). Without patterns (PUBLIC_CHECK_PATTERNS, or the repository that holds
-this kit as public/) the command passes, as public-check does.
-Fails closed: a body file it cannot read, `--body-file -` without a heredoc, `$(cat <file>)` it cannot read, or a
-public-check error blocks the command. Known gap: `gh api` calls that post text.
+It scans a gh call unless its target is known and not public: -R/--repo, else a `GH_REPO=` prefix of that call, else
+the origin of the folder the call runs in; a GH_REPO set anywhere else in the command makes the target unknown. Public
+repositories are SHIP_PUBLIC_REPOS in scripts/ship.config.sh. Paths and other words are not scanned (a worktree path
+may name a private repository). Without patterns (PUBLIC_CHECK_PATTERNS, or the repository that holds this kit as
+public/) the command passes, as public-check does.
+
+It is a guard against slips, so when in doubt it blocks: a command that mentions a gh text call it cannot parse, a body
+file it cannot read, `--body-file -` without a heredoc, a shell variable or substitution in the text (single-quoted
+text is literal), or a public-check error. Known gap: `gh api` calls that post text.
 """
 import json
 import os
@@ -23,17 +26,27 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-GH_TEXT = re.compile(
-    r"(?:^|[\s;&|(`'\"/])gh\s+(?:(?:pr|issue)\s+(?:create|new|edit|comment|review|merge|close)|release\s+(?:create|edit))\b"
-)
-TEXT_FLAGS = ["-t", "--title", "-b", "--body", "--subject", "-c", "--comment", "-n", "--notes"]
-FILE_FLAGS = ["-F", "--body-file", "--notes-file"]
-HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n(.*?)\n\s*\1\s*(?:\n|$)", re.DOTALL)
-CAT_FILE = re.compile(r"\$\(\s*cat\s+([^\s<)][^\s)]*)\s*\)")
-CD = re.compile(r"(?:^|[;&|(]\s*)cd\s+(\S+)")
-ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
-# Shell expansions this hook cannot resolve; `$(cat <file>)` and `$(cat <<EOF ...)` are read instead.
-EXPANSION = re.compile(r"\$\{?[A-Za-z_]|`|\$\((?!\s*cat\b)")
+GH_TEXT = re.compile(r"\bgh\s+(?:(?:pr|issue)\s+(?:create|new|edit|comment|review|merge|close)|release\s+(?:create|edit))\b")
+SUBCOMMANDS = {"pr": {"create", "new", "edit", "comment", "review", "merge", "close"}, "issue": {"create", "new", "edit", "comment", "close"}, "release": {"create", "edit"}}
+TEXT_FLAGS = {"-t", "--title", "-b", "--body", "--subject", "-c", "--comment", "-n", "--notes"}
+FILE_FLAGS = {"-F", "--body-file", "--notes-file"}
+REPO_FLAGS = {"-R", "--repo"}
+# gh flags of these subcommands that take a value; their value is never read as a flag
+VALUE_FLAGS = TEXT_FLAGS | FILE_FLAGS | REPO_FLAGS | {
+    "-B", "--base", "-H", "--head", "-a", "--assignee", "-l", "--label", "-m", "--milestone", "-p", "--project",
+    "-r", "--reviewer", "-T", "--template", "--add-label", "--remove-label", "--add-assignee", "--remove-assignee",
+    "--add-reviewer", "--remove-reviewer", "--add-project", "--remove-project", "--match-head-commit", "--author-email",
+    "--target", "--discussion-category", "--notes-start-tag", "--recover", "--reason", "-A",
+}
+# short flags that are switches (take no value) in some subcommands
+SWITCHES = {("pr", "review"): {"-a", "-c", "-r"}, ("pr", "merge"): {"-m", "-r", "-s", "-d"}, ("release", "create"): {"-p", "-d"}}
+SEPARATORS = set(";&|()")
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n(.*?)\n[ \t]*\2[ \t]*(?=\n|$)", re.DOTALL)
+HEREDOC_TOKEN = "__HEREDOC__"
+CAT_SUBSTITUTION = re.compile(r"\$\(\s*cat\s+([^\s;)]+)[\s;]*\)")
+EXPANSION = re.compile(r"\$|`")
+LITERAL = {"$": "\x01", "`": "\x02"}
+RESTORE = {ord(v): k for k, v in LITERAL.items()}
 
 
 def block(reason):
@@ -52,19 +65,6 @@ def normalize_repo(value):
     return re.sub(r"\.git$", "", value)
 
 
-def option_values(words, names):
-    values = []
-    for i, w in enumerate(words):
-        for name in names:
-            if w == name and i + 1 < len(words):
-                values.append(words[i + 1])
-            elif not name.startswith("--") and w.startswith(name) and len(w) > len(name) and not w.startswith("--"):
-                values.append(w[len(name) :].removeprefix("="))  # attached short form: -bTEXT, -Rowner/repo
-            elif name.startswith("--") and w.startswith(name + "="):
-                values.append(w.split("=", 1)[1])
-    return values
-
-
 def ship_settings():
     """PUBLIC_CHECK_PATTERNS and SHIP_PUBLIC_REPOS as scripts/ship.config.sh resolves them."""
     res = subprocess.run(
@@ -76,49 +76,112 @@ def ship_settings():
     return os.environ.get("PUBLIC_CHECK_PATTERNS") or patterns.strip(), {normalize_repo(r) for r in repos.split()}
 
 
-def run_dir(cwd, command):
-    """The folder gh runs in: the hook's cwd, moved by the last plain `cd <dir>` before gh."""
-    head = command[: GH_TEXT.search(command).start()]
-    folder = Path(cwd)
-    for target in CD.findall(head):
-        folder = folder / os.path.expanduser(target.strip("'\""))
-    return folder
+def prepare(command):
+    """Shell text ready for shlex: heredoc bodies cut out (scanned whole), backslash-newlines joined, unquoted
+    newlines turned into `;`, `$` and backticks inside single quotes marked literal."""
+    heredocs = []
+
+    def cut(match):
+        heredocs.append(match.group(4))
+        return f" {HEREDOC_TOKEN} {match.group(3)}"
+
+    text = HEREDOC.sub(cut, command)
+    text = re.sub(r"\\\n", " ", text)
+    out, skeleton, quote, i = [], [], None, 0
+    while i < len(text):
+        c = text[i]
+        if quote != "'" and c == "\\" and i + 1 < len(text):
+            out.append(text[i : i + 2])
+            skeleton.append("  " if quote else text[i : i + 2])
+            i += 2
+            continue
+        if quote is None:
+            if c in "'\"":
+                quote = c
+            elif c == "\n":
+                c = " ; "
+        elif c == quote:
+            quote = None
+        elif quote == "'" and c in LITERAL:
+            c = LITERAL[c]
+        out.append(c)
+        skeleton.append(" " if quote and c != quote else c)
+        i += 1
+    return "".join(out), heredocs, "".join(skeleton)
 
 
-def gh_calls(command):
-    """The words of each gh text command, with the NAME=value words in front of it. Heredoc bodies are cut out first
-    (they are scanned whole; an apostrophe in one would break shell parsing). Raises ValueError when it cannot parse."""
-    shell = HEREDOC.sub(" ", command).replace("\n", " ; ")
-    lexer = shlex.shlex(shell, posix=True, punctuation_chars=";&|")
+def gh_calls(command, cwd):
+    """(folder, inline env, words) for each gh text call. Raises ValueError when the command cannot be parsed."""
+    shell, heredocs, skeleton = prepare(command)
+    lexer = shlex.shlex(shell, posix=True, punctuation_chars="".join(sorted(SEPARATORS)))
     lexer.whitespace_split = True
+    lexer.commenters = ""
     segments, current = [], []
     for token in lexer:
-        if token and set(token) <= set(";&|"):
+        if token and set(token) <= SEPARATORS:
             segments.append(current)
             current = []
-        else:
+        elif token not in ("", "$", "{", "}", "!"):
             current.append(token)
     segments.append(current)
-    calls, shell_env = [], {}
+    calls, folder, env_changed = [], Path(cwd), False
     for words in segments:
-        assignments = [x for x in words if ASSIGNMENT.match(x)]
-        if words and (words[0] == "export" or len(assignments) == len(words)):  # `export X=1`, `X=1` for later calls
-            shell_env.update(x.split("=", 1) for x in assignments)
+        if not words:
             continue
+        if words[0] == "cd" and len(words) > 1:
+            folder = folder / os.path.expanduser(words[1])
+            continue
+        if any(w.startswith("GH_REPO=") for w in words) and not words[0].startswith("GH_REPO="):
+            env_changed = True  # export GH_REPO=..., or a bare assignment: the target is no longer known
         for i, w in enumerate(words):
-            if (w == "gh" or w.endswith("/gh")) and GH_TEXT.search(" ".join(["", "gh", *words[i + 1 : i + 3]])):
-                env = {**shell_env, **dict(x.split("=", 1) for x in words[:i] if ASSIGNMENT.match(x))}
-                calls.append((env, words[i:]))
+            if w.strip("`").rsplit("/", 1)[-1] == "gh" and i + 2 < len(words) and words[i + 2] in SUBCOMMANDS.get(words[i + 1], ()):
+                env = dict(x.split("=", 1) for x in words[:i] if re.match(r"^[A-Za-z_]\w*=", x))
+                calls.append((folder, env, env_changed, (words[i + 1], words[i + 2]), words[i + 3 :]))
                 break
-    return calls
+            if w.startswith("GH_REPO="):
+                continue
+            if not re.match(r"^[A-Za-z_]\w*=", w):
+                break  # gh only counts as the command word of the segment
+    # every gh text call outside quotes must have been understood
+    if len(GH_TEXT.findall(skeleton)) > len(calls):
+        raise ValueError("a gh text call was not parsed")
+    return calls, heredocs
 
 
-def target_repo(env, words, folder):
-    repos = option_values(words, ["-R", "--repo"])
+def parse_flags(command, words):
+    """gh flags positionally: the value of a flag that takes one is never read as a flag."""
+    takes_value = VALUE_FLAGS - SWITCHES.get(command, set())
+    flags, i = {}, 0
+    while i < len(words):
+        w = words[i]
+        if w in takes_value:
+            if i + 1 < len(words):
+                flags.setdefault(w, []).append(words[i + 1])
+            i += 2
+            continue
+        if w.startswith("--") and "=" in w:
+            name, value = w.split("=", 1)
+            flags.setdefault(name, []).append(value)
+        elif w.startswith("-") and not w.startswith("--") and len(w) > 2 and w[:2] in takes_value:
+            flags.setdefault(w[:2], []).append(w[2:].removeprefix("="))  # attached: -bTEXT
+        i += 1
+    return flags
+
+
+def values(flags, names):
+    return [v for name in names for v in flags.get(name, [])]
+
+
+def target_repo(folder, env, env_changed, flags):
+    repos = values(flags, REPO_FLAGS)
     if repos:
         return normalize_repo(repos[-1])
-    if env.get("GH_REPO") or os.environ.get("GH_REPO"):
-        return normalize_repo(env.get("GH_REPO") or os.environ["GH_REPO"])
+    if "GH_REPO" in env:
+        return normalize_repo(env["GH_REPO"])
+    if env_changed:
+        return None
+    if os.environ.get("GH_REPO"):
+        return normalize_repo(os.environ["GH_REPO"])
     res = subprocess.run(["git", "-C", str(folder), "remote", "get-url", "origin"], capture_output=True, text=True)
     return normalize_repo(res.stdout) if res.returncode == 0 and res.stdout.strip() else None
 
@@ -134,43 +197,48 @@ def main():
     if not patterns or not Path(patterns).is_file():
         return 0
     try:
-        calls = gh_calls(command)
+        calls, heredocs = gh_calls(command, payload.get("cwd") or os.getcwd())
     except ValueError:
-        return block("cannot parse the command to find the text gh sends; put the text in a --body-file")
-    folder = run_dir(payload.get("cwd") or os.getcwd(), command)
-    # Only the calls to a public repository, or to one this hook cannot tell, are scanned (all of them when the list of
-    # public repositories did not resolve).
-    words = [
-        w for env, call in calls
-        if not public_repos or (t := target_repo(env, call, folder)) is None or t in public_repos
-        for w in call
-    ]
-    if not words:
-        return 0
+        return block("this command sends text with gh, but the hook cannot parse it to check that text; run gh as its "
+                     "own command and put the text in a --body-file")
+    if not calls:
+        return 0  # gh is only mentioned inside quotes, e.g. grep "gh pr create"
 
-    heredocs = [body for _, body in HEREDOC.findall(command)]
-    text = [*option_values(words, TEXT_FLAGS), *heredocs]
-    for value in option_values(words, TEXT_FLAGS):
-        if EXPANSION.search(value):
-            return block("the text uses a shell variable or command substitution this hook cannot read; write the "
-                         "text into a file and pass it with --body-file <absolute path>")
-        for name in CAT_FILE.findall(value):
-            path = folder / os.path.expanduser(name.strip("'\""))
-            if not path.is_file():
-                return block(f"cannot read `{name}` from `$(cat ...)` to check it; pass the text inline or with "
-                             "--body-file <absolute path>")
-            text.append(path.read_text(errors="replace"))
-    for name in option_values(words, FILE_FLAGS):
-        if name == "-":
-            if not heredocs:
-                return block("the body comes from stdin, which this hook cannot read; use --body-file <file> or a "
-                             "heredoc in the same command")
+    text = list(heredocs)
+    scanned = False
+    for folder, env, env_changed, command_name, words in calls:
+        flags = parse_flags(command_name, words)
+        target = target_repo(folder, env, env_changed, flags)
+        if public_repos and target is not None and target not in public_repos:
             continue
-        path = folder / os.path.expanduser(name)
-        if path.is_file():
-            text.append(path.read_text(errors="replace"))
-        elif not heredocs:  # a heredoc in the same command may write the file; its body is scanned above
-            return block(f"cannot read the body file `{name}` to check it; use an absolute path")
+        scanned = True
+        for value in values(flags, TEXT_FLAGS):
+            rest = value
+            for match in CAT_SUBSTITUTION.finditer(value):
+                name = match.group(1)
+                if name != HEREDOC_TOKEN:
+                    path = folder / os.path.expanduser(name)
+                    if not path.is_file():
+                        return block(f"cannot read `{name}` from `$(cat ...)` to check it; use --body-file <absolute path>")
+                    text.append(path.read_text(errors="replace"))
+                rest = rest.replace(match.group(0), " ")
+            if EXPANSION.search(rest):
+                return block("the text uses a shell variable or command substitution this hook cannot read; write the "
+                             "text into a file and pass it with --body-file <absolute path>")
+            text.append(value.translate(RESTORE))
+        for name in values(flags, FILE_FLAGS):
+            if name == "-":
+                if not heredocs:
+                    return block("the body comes from stdin, which this hook cannot read; use --body-file <file> or a "
+                                 "heredoc in the same command")
+                continue
+            path = folder / os.path.expanduser(name)
+            if path.is_file():
+                text.append(path.read_text(errors="replace"))
+            elif not heredocs:  # a heredoc in the same command may write the file; its body is scanned
+                return block(f"cannot read the body file `{name}` to check it; use an absolute path")
+    if not scanned:
+        return 0
 
     res = subprocess.run(
         [sys.executable, str(ROOT / "tools" / "public-check"), "--text", "-"],
