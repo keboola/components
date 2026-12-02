@@ -175,7 +175,7 @@ def test_hook_wrapper_and_nested_shell_forms(patterns, tmp_path):
         f'env -C /tmp gh pr comment 1 --body "{MARKER}"',  # wrapper: target unknown, scanned from a private folder
         f'bash --norc -c "gh pr comment 1 --body {MARKER}"',
         f"ssh host 'gh pr comment 1 --body {MARKER}'",
-        f"find . -name x -exec gh pr comment 1 --body {MARKER} \;",
+        f"find . -name x -exec gh pr comment 1 --body {MARKER} +",
         f'true && builtin cd /tmp && gh pr comment 1 --body "{MARKER}"',
     ]:
         assert run_hook(command, patterns, cwd=private).returncode == 2, command
