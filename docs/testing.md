@@ -32,7 +32,8 @@ text from stdin: `scripts/ship-pr.sh` runs it on the title and body (repositorie
 Claude Code hook `.claude/hooks/public-text-check.py` runs it before a gh command sends text to a repository in
 `SHIP_PUBLIC_REPOS` (`gh pr|issue create|edit|comment|review|merge|close`, `gh release create|edit`). The hook scans
 the text flags, heredoc bodies and body files, not paths, and blocks when it cannot read the text (`--body-file -`
-from a pipe, a missing file). It does not cover `gh api`.
+from a pipe, a missing file, a shell variable in the text, a gh call it cannot parse). It does not cover `gh api`;
+the hook's docstring lists the other accepted gaps.
 
 ## Secret scan of added lines
 

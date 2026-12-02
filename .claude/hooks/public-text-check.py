@@ -15,7 +15,10 @@ public/) the command passes, as public-check does.
 
 It is a guard against slips, so when in doubt it blocks: a command that mentions a gh text call it cannot parse, a body
 file it cannot read, `--body-file -` without a heredoc, a shell variable or substitution in the text (single-quoted
-text is literal), or a public-check error. Known gap: `gh api` calls that post text.
+text is literal), an unquoted heredoc with `$` or backticks, gh inside `sh -c`, `eval` or `xargs`, or a public-check
+error. A `cd` in the command makes the target unknown (subshells), so the text is scanned.
+Known gaps, accepted for a guard against slips: `gh api` calls that post text, grouped short flags (`-db`), a `<<`
+inside quotes, `<<-` terminators indented with tabs.
 """
 import json
 import os
@@ -42,10 +45,12 @@ VALUE_FLAGS = TEXT_FLAGS | FILE_FLAGS | REPO_FLAGS | {
 SWITCHES = {("pr", "review"): {"-a", "-c", "-r"}, ("pr", "merge"): {"-m", "-r", "-s", "-d"}, ("release", "create"): {"-p", "-d"}}
 SEPARATORS = set(";&|()")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n(.*?)\n[ \t]*\2[ \t]*(?=\n|$)", re.DOTALL)
-HEREDOC_TOKEN = "__HEREDOC__"
+HEREDOC_TOKEN = "\x03"  # a control character: cannot come from the text itself
 CAT_SUBSTITUTION = re.compile(r"\$\(\s*cat\s+([^\s;)]+)[\s;]*\)")
 EXPANSION = re.compile(r"\$|`")
 LITERAL = {"$": "\x01", "`": "\x02"}
+WRAPPERS = {"timeout", "env", "sudo", "nice", "nohup", "command", "exec", "time"}
+NESTED_SHELL = re.compile(r"\b(?:ba|z|da)?sh\s+-\w*c\b|\beval\b|\bxargs\b")
 RESTORE = {ord(v): k for k, v in LITERAL.items()}
 
 
@@ -82,6 +87,8 @@ def prepare(command):
     heredocs = []
 
     def cut(match):
+        if not match.group(1) and EXPANSION.search(match.group(4)):
+            raise ValueError("an unquoted heredoc expands $ or backticks")
         heredocs.append(match.group(4))
         return f" {HEREDOC_TOKEN} {match.group(3)}"
 
@@ -128,22 +135,29 @@ def gh_calls(command, cwd):
     for words in segments:
         if not words:
             continue
-        if words[0] == "cd" and len(words) > 1:
-            folder = folder / os.path.expanduser(words[1])
+        if words[0] in ("cd", "pushd", "popd"):
+            # body files resolve after the cd; subshells and pipelines make the folder uncertain, so the target does not
+            env_changed = True
+            if words[0] != "popd" and len(words) > 1:
+                folder = folder / os.path.expanduser(words[1])
             continue
-        if any(w.startswith("GH_REPO=") for w in words) and not words[0].startswith("GH_REPO="):
-            env_changed = True  # export GH_REPO=..., or a bare assignment: the target is no longer known
+        found = False
         for i, w in enumerate(words):
             if w.strip("`").rsplit("/", 1)[-1] == "gh" and i + 2 < len(words) and words[i + 2] in SUBCOMMANDS.get(words[i + 1], ()):
                 env = dict(x.split("=", 1) for x in words[:i] if re.match(r"^[A-Za-z_]\w*=", x))
                 calls.append((folder, env, env_changed, (words[i + 1], words[i + 2]), words[i + 3 :]))
+                found = True
                 break
             if w.startswith("GH_REPO="):
                 continue
+            if w in WRAPPERS or (i > 0 and words[i - 1] in WRAPPERS and re.match(r"^(-\S*|\d+[smhd]?)$", w)):
+                continue  # timeout 30 gh ..., env gh ..., sudo gh ...
             if not re.match(r"^[A-Za-z_]\w*=", w):
                 break  # gh only counts as the command word of the segment
-    # every gh text call outside quotes must have been understood
-    if len(GH_TEXT.findall(skeleton)) > len(calls):
+        if not found and ("GH_REPO" in " ".join(words) or words[:2] == ["set", "-a"]):
+            env_changed = True  # export, a bare assignment, unset, declare: the target is no longer known
+    # every gh text call outside quotes must have been understood, and none may hide in a nested shell
+    if len(GH_TEXT.findall(skeleton)) > len(calls) or (GH_TEXT.search(command) and NESTED_SHELL.search(skeleton)):
         raise ValueError("a gh text call was not parsed")
     return calls, heredocs
 
@@ -173,11 +187,10 @@ def values(flags, names):
 
 
 def target_repo(folder, env, env_changed, flags):
-    repos = values(flags, REPO_FLAGS)
-    if repos:
-        return normalize_repo(repos[-1])
-    if "GH_REPO" in env:
-        return normalize_repo(env["GH_REPO"])
+    named = values(flags, REPO_FLAGS)[-1:] or ([env["GH_REPO"]] if "GH_REPO" in env else [])
+    if named:
+        # a variable or substitution in the name: unknown target
+        return None if re.search(r"[$`\x01\x02]", named[0]) else normalize_repo(named[0])
     if env_changed:
         return None
     if os.environ.get("GH_REPO"):

@@ -133,3 +133,34 @@ def test_hook_shell_forms(patterns, tmp_path):
     ]
     for command in passing:
         assert run_hook(command, patterns).returncode == 0, command
+
+
+def test_hook_unknown_targets_and_nested_shells(patterns, tmp_path):
+    private = tmp_path / "private"
+    private.mkdir()
+    subprocess.run(["git", "init", "-q", str(private)], check=True)
+    subprocess.run(["git", "-C", str(private), "remote", "add", "origin", "git@github.com:keboola/other-repo.git"], check=True)
+    for command in [
+        f'GH_REPO=keboola/components; gh pr comment 1 --body "{MARKER}"',  # bare assignment updates an exported var
+        f'unset GH_REPO; gh pr comment 1 --body "{MARKER}"',
+        f'gh pr comment 1 -R "$REPO" --body "{MARKER}"',
+        f'bash -c "gh pr comment 1 --body {MARKER}"',
+        f"echo 1 | xargs -I{{}} gh pr comment {{}} --body {MARKER}",
+    ]:
+        assert run_hook(command, patterns, cwd=private).returncode == 2, command
+    assert run_hook(f'git commit -m "docs: how gh pr create works"', patterns).returncode == 0
+
+
+def test_hook_wrappers_cd_and_unquoted_heredocs(patterns, tmp_path):
+    private = tmp_path / "private"
+    private.mkdir()
+    subprocess.run(["git", "init", "-q", str(private)], check=True)
+    subprocess.run(["git", "-C", str(private), "remote", "add", "origin", "git@github.com:keboola/other-repo.git"], check=True)
+    assert run_hook(f'timeout 30 gh pr comment 1 --body "{MARKER}"', patterns).returncode == 2
+    assert run_hook('timeout 30 gh pr comment 1 --body "clean"', patterns).returncode == 0
+    assert run_hook(f'env GH_PAGER= gh pr comment 1 --body "{MARKER}"', patterns).returncode == 2
+    # a cd (maybe in a subshell) makes the target unknown: scanned even from a private folder
+    assert run_hook(f'(cd {private}) && gh pr comment 1 --body "{MARKER}"', patterns).returncode == 2
+    # an unquoted heredoc expands $ and backticks: blocked
+    assert run_hook("gh pr create -t x -F - <<EOF\nRun `make test`\nEOF", patterns).returncode == 2
+    assert run_hook("gh pr create -t x -F - <<'EOF'\nRun `make test`\nEOF", patterns).returncode == 0
