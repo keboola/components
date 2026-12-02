@@ -717,8 +717,8 @@ def test_list_withholds_an_item_whose_label_shows_a_secret():
 
 
 def test_list_shows_a_guide_that_names_a_key_in_prose():
-    code, text = listed(ItemRunner("Token: see the item LinkedIn - developer apps (general)\npassword: ask the team"))
-    assert code == 0 and "Token: see the item" in text and "password: ask the team" in text
+    code, text = listed(ItemRunner("Token: See the item LinkedIn - developer apps (general)\npassword: ask the team"))
+    assert code == 0 and "Token: See the item" in text and "password: ask the team" in text
 
 
 def test_info_names_the_folder_without_a_relative_prefix(tmp_path, monkeypatch):
