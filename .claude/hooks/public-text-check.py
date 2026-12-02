@@ -7,8 +7,8 @@ that send text (`gh pr|issue create|new|edit|comment|review|merge|close`, `gh re
 `tools/public-check --text -` on what they send: the values of the text flags, the heredoc bodies of the Bash command
 and the files passed with --body-file/-F/--notes-file. Like public-check, it prints only the category, never the match.
 
-It scans a gh call unless its target is known and not public: -R/--repo, else a `GH_REPO=` prefix of that call, else
-the origin of the folder the call runs in; a GH_REPO set anywhere else in the command makes the target unknown. Public
+It scans a gh call unless its target is known and not public: a PR or issue URL given as the selector, else -R/--repo,
+else a `GH_REPO=` prefix of that call, else the origin of the folder the call runs in; a GH_REPO set anywhere else in the command makes the target unknown. Public
 repositories are SHIP_PUBLIC_REPOS in scripts/ship.config.sh. Paths and other words are not scanned (a worktree path
 may name a private repository). Without patterns (PUBLIC_CHECK_PATTERNS, or the repository that holds this kit as
 public/) the command passes, as public-check does.
@@ -18,7 +18,9 @@ file it cannot read, `--body-file -` without a heredoc, a shell variable or subs
 text is literal), an unquoted heredoc with `$` or backticks, gh inside `sh -c`, `eval` or `xargs`, or a public-check
 error. A `cd` in the command makes the target unknown (subshells), so the text is scanned.
 Known gaps, accepted for a guard against slips: `gh api` calls that post text, grouped short flags (`-db`), a `<<`
-inside quotes, `<<-` terminators indented with tabs.
+inside quotes, `<<-` terminators indented with tabs, -R/--repo before the subcommand (`gh -R x pr comment`), a
+`--body-file -` fed by a pipe when the command also has an unrelated heredoc, a marker split across a `$(cat file)`
+boundary.
 """
 import json
 import os
@@ -34,6 +36,7 @@ SUBCOMMANDS = {"pr": {"create", "new", "edit", "comment", "review", "merge", "cl
 TEXT_FLAGS = {"-t", "--title", "-b", "--body", "--subject", "-c", "--comment", "-n", "--notes"}
 FILE_FLAGS = {"-F", "--body-file", "--notes-file"}
 REPO_FLAGS = {"-R", "--repo"}
+SELECTOR_URL = re.compile(r"^(?:https?://)?(?:www\.)?github\.com/([^/\s]+/[^/\s]+)/(?:pull|issues)/\d+", re.IGNORECASE)
 # gh flags of these subcommands that take a value; their value is never read as a flag
 VALUE_FLAGS = TEXT_FLAGS | FILE_FLAGS | REPO_FLAGS | {
     "-B", "--base", "-H", "--head", "-a", "--assignee", "-l", "--label", "-m", "--milestone", "-p", "--project",
@@ -168,7 +171,8 @@ def gh_calls(command, cwd):
 
 
 def parse_flags(command, words):
-    """gh flags positionally: the value of a flag that takes one is never read as a flag."""
+    """gh flags positionally: the value of a flag that takes one is never read as a flag. Positional words are kept
+    under the key None."""
     takes_value = VALUE_FLAGS - SWITCHES.get(command, set())
     flags, i = {}, 0
     while i < len(words):
@@ -183,6 +187,8 @@ def parse_flags(command, words):
             flags.setdefault(name, []).append(value)
         elif w.startswith("-") and not w.startswith("--") and len(w) > 2 and w[:2] in takes_value:
             flags.setdefault(w[:2], []).append(w[2:].removeprefix("="))  # attached: -bTEXT
+        elif not w.startswith("-"):
+            flags.setdefault(None, []).append(w)
         i += 1
     return flags
 
@@ -202,6 +208,10 @@ def resolve(folder, name):
 
 
 def target_repo(folder, env, env_changed, flags):
+    # gh takes the repository from a PR or issue URL selector, whatever the folder or --repo say
+    urls = [m.group(1) for w in flags.get(None, []) if (m := SELECTOR_URL.match(w))]
+    if urls:
+        return normalize_repo(urls[0])
     named = values(flags, REPO_FLAGS)[-1:] or ([env["GH_REPO"]] if "GH_REPO" in env else [])
     if named:
         # a variable or substitution in the name: unknown target

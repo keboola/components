@@ -198,3 +198,18 @@ def test_hook_cd_argument_and_heredoc_targets(patterns, tmp_path):
     assert run_hook(f"builtin cd {other} && gh pr comment 1 --body-file body.md", patterns, cwd=tmp_path).returncode == 2
     assert run_hook(f"cd -P {other} && gh pr comment 1 --body-file body.md", patterns, cwd=tmp_path).returncode == 2
     assert run_hook(f"cd {other} && gh pr comment 1 --body-file body.md", patterns, cwd=tmp_path).returncode == 0
+
+
+def test_hook_takes_the_target_from_a_url_selector(patterns, tmp_path):
+    private = tmp_path / "private"
+    private.mkdir()
+    subprocess.run(["git", "init", "-q", str(private)], check=True)
+    subprocess.run(["git", "-C", str(private), "remote", "add", "origin", "git@github.com:keboola/other-repo.git"], check=True)
+    # a public PR named by URL from a private folder: gh posts to the public repo, so the text is scanned
+    url = "https://github.com/keboola/components/pull/12"
+    assert run_hook(f'gh pr comment {url} --body "{MARKER}"', patterns, cwd=private).returncode == 2
+    assert run_hook(f'gh issue comment {url.replace("pull", "issues")} --body "{MARKER}"', patterns, cwd=private).returncode == 2
+    # a private PR named by URL from a public folder is not scanned
+    assert run_hook(f'gh pr comment https://github.com/keboola/other-repo/pull/3 --body "{MARKER}"', patterns).returncode == 0
+    # a URL inside the text is not a selector
+    assert run_hook(f'gh pr comment 1 --body "see https://github.com/keboola/other-repo/pull/3 {MARKER}"', patterns).returncode == 2
