@@ -1,4 +1,4 @@
-FROM python:3.13-slim
+FROM python:3.13-slim AS base
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
 # uncomment the following line should you have any troubles installing certain packages which require C/C++ extensions
@@ -20,3 +20,9 @@ COPY flake8.cfg .
 COPY deploy.sh .
 
 CMD ["python", "-u", "src/component.py"]
+
+# Test image for recording VCR cases (tools/component record): the base already has all dependency groups and tests/.
+FROM base AS test
+
+# Default (last) stage: the production image, the same content as before.
+FROM base AS production
