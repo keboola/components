@@ -1,18 +1,18 @@
 {
   "exit_code": 1,
-  "stderr": "When downloading time bound statistics, Sync Options must be properly specified.\nTraceback (most recent call last):\n  File \"src/component.py\", line 328, in <module>\n    comp.execute_action()\n  File \"/usr/local/lib/python3.10/site-packages/keboola/component/base.py\", line 250, in execute_action\n    return action_method()\n  File \"src/component.py\", line 127, in run\n    self.set_time_intervals(time_range=time_range)\n  File \"src/component.py\", line 190, in set_time_intervals\n    raise UserException(\"When downloading time bound statistics, Sync Options must be properly specified.\")\nkeboola.component.exceptions.UserException: When downloading time bound statistics, Sync Options must be properly specified.\n",
+  "stderr": "When downloading time bound statistics, Sync Options must be properly specified.\nTraceback (most recent call last):\n  File \"/code/src/component.py\", line 327, in <module>\n    comp.execute_action()\n  File \"/usr/local/lib/python3.10/site-packages/keboola/component/base.py\", line 250, in execute_action\n    return action_method()\n  File \"/code/src/component.py\", line 126, in run\n    self.set_time_intervals(time_range=time_range)\n  File \"/code/src/component.py\", line 189, in set_time_intervals\n    raise UserException(\"When downloading time bound statistics, Sync Options must be properly specified.\")\nkeboola.component.exceptions.UserException: When downloading time bound statistics, Sync Options must be properly specified.\n",
   "logs": [
     {
       "level": "INFO",
       "logger": "root",
       "message": "Loading state file..",
-      "timestamp": "2026-11-28T22:10:05.000Z"
+      "timestamp": "2026-12-02T09:42:34.000Z"
     },
     {
       "level": "ERROR",
       "logger": "root",
-      "message": "When downloading time bound statistics, Sync Options must be properly specified.\nTraceback (most recent call last):\n  File \"src/component.py\", line 328, in <module>\n    comp.execute_action()\n  File \"/usr/local/lib/python3.10/site-packages/keboola/component/base.py\", line 250, in execute_action\n    return action_method()\n  File \"src/component.py\", line 127, in run\n    self.set_time_intervals(time_range=time_range)\n  File \"src/component.py\", line 190, in set_time_intervals\n    raise UserException(\"When downloading time bound statistics, Sync Options must be properly specified.\")\nkeboola.component.exceptions.UserException: When downloading time bound statistics, Sync Options must be properly specified.",
-      "timestamp": "2026-11-28T22:10:05.000Z"
+      "message": "When downloading time bound statistics, Sync Options must be properly specified.\nTraceback (most recent call last):\n  File \"/code/src/component.py\", line 327, in <module>\n    comp.execute_action()\n  File \"/usr/local/lib/python3.10/site-packages/keboola/component/base.py\", line 250, in execute_action\n    return action_method()\n  File \"/code/src/component.py\", line 126, in run\n    self.set_time_intervals(time_range=time_range)\n  File \"/code/src/component.py\", line 189, in set_time_intervals\n    raise UserException(\"When downloading time bound statistics, Sync Options must be properly specified.\")\nkeboola.component.exceptions.UserException: When downloading time bound statistics, Sync Options must be properly specified.",
+      "timestamp": "2026-12-02T09:42:34.000Z"
     }
   ]
 }

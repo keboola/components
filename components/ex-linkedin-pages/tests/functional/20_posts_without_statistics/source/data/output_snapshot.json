@@ -48,9 +48,9 @@
         "urn:li:activity:9999900000000000007",
         "urn:li:share:9999900000000000003"
       ],
-      "hash": "sha256:3d7fd928488c3a124b8fd4b122c80c7a72aeca9cf7401d21c7a78d08ba59cf69",
-      "row_count": 8,
-      "size_bytes": 2173
+      "hash": "sha256:9be4df224bf4d901e967636c13bea898664b0ae11073c7f0adc8914c7020ef67",
+      "row_count": 9,
+      "size_bytes": 2400
     },
     "likes.csv.manifest": {
       "columns": null,

@@ -48,9 +48,9 @@
         "urn:li:activity:9999900000000000007",
         "urn:li:share:9999900000000000003"
       ],
-      "hash": "sha256:3d7fd928488c3a124b8fd4b122c80c7a72aeca9cf7401d21c7a78d08ba59cf69",
-      "row_count": 8,
-      "size_bytes": 2173
+      "hash": "sha256:9be4df224bf4d901e967636c13bea898664b0ae11073c7f0adc8914c7020ef67",
+      "row_count": 9,
+      "size_bytes": 2400
     },
     "likes.csv.manifest": {
       "columns": null,
@@ -61,19 +61,19 @@
     "post_statistics.csv": {
       "columns": [
         "urn:li:share:9999900000000000004",
-        "2026-11-28",
+        "2026-12-02",
         "urn:li:organization:999990001",
-        "201",
+        "212",
         "0",
-        "0.06707317073170732",
-        "19",
-        "2",
-        "328",
+        "0.07331378299120235",
+        "21",
+        "3",
+        "341",
         "1"
       ],
-      "hash": "sha256:c28a2e06a12bfcbdb4de53dd74524bcfb448f4d3568f33d947a03d7d30d9ff88",
+      "hash": "sha256:8a29d5d75b2c6d5bfc88d0cd585f4e5f10f969441f3c9d1f9847b74710828fe6",
       "row_count": 4,
-      "size_bytes": 429
+      "size_bytes": 427
     },
     "post_statistics.csv.manifest": {
       "columns": null,
