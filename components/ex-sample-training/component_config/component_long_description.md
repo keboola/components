@@ -1,1 +1,0 @@
-ex_sample_component long description

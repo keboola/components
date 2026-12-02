@@ -4889,28 +4889,6 @@
       "language": "python"
     },
     {
-      "folder": "ex-sample-training",
-      "kind": "repo",
-      "source": {
-        "repo": "github.com/kbcmichal/kds-team.ex_sample_component",
-        "path": ""
-      },
-      "vendors": [
-        "kds-team"
-      ],
-      "apps": [
-        {
-          "id": "kds-team.ex-sample-training-component",
-          "name": "Sample Training Component",
-          "type": "extractor",
-          "public": false,
-          "sourceCodeUrl": "https://github.com/kbcMichal/kds-team.ex_sample_component.git"
-        }
-      ],
-      "commit": "17a0599711ca1fc29cf84abff3e703bfa748816f",
-      "language": "python"
-    },
-    {
       "folder": "ex-sap",
       "kind": "repo",
       "source": {
