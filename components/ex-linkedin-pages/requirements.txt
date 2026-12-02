@@ -6,4 +6,3 @@ mock
 freezegun
 dateparser
 inflection
-keboola.datadirtest==2.3.0
