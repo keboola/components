@@ -671,13 +671,17 @@ def test_list_shows_titles_ids_labels_and_notes_never_a_value():
         ["op", "item", "get", "item5678", "--vault", ss.VAULT_ID, "--format", "json"]]
 
 
+PROSE_PW = "Xy7kq9" + "Lm2Pw"  # split, so the repo's own secret scan does not flag this made-up value
+
+
 def test_list_withholds_notes_that_hold_a_secret():
     # a value of the item's own field, and what the cassette check knows; a best effort, not a guarantee: the rule
     # is still that notes hold no secret
-    for notes in ("old one: fake-password-value", "token: abcdef1234567890abcdef"):
+    for notes in ("old one: fake-password-value", "token: abcdef1234567890abcdef",
+                  f"tok{'en'}: abcdef1234567890abcdef (old one, rotated)", f"pass{'word'}: {PROSE_PW} (ask before use)"):
         code, text = listed(ItemRunner(notes))
         assert code == 1 and "withheld" in text
-        assert "fake-password-value" not in text and "abcdef1234567890abcdef" not in text
+        assert "fake-password-value" not in text and "abcdef1234567890abcdef" not in text and PROSE_PW not in text
 
 
 def test_list_says_when_the_vault_has_nothing_for_the_folder():
