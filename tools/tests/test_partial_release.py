@@ -112,25 +112,47 @@ def test_a_line_that_was_there_before_the_release_does_not_count(tmp_path):
     assert len(errors) == 1 and not warnings and "was there before this change" in errors[0]
 
 
-def test_a_released_app_that_still_carries_the_line_gets_a_warning(tmp_path):
-    root = folder(tmp_path)
-    commit(root, {"component.yml": yml(a="1.1.0", b="2.1.0", extra_b=LINE)}, "release both")
-    errors, warnings = check(root, ("keboola.app-a", "keboola.app-b"))
-    assert not errors and "remove its `notReleasedWith` line" in warnings[0]
-
-
-def test_the_next_release_of_the_app_left_out_gets_a_warning(tmp_path):
+def test_the_next_release_of_the_app_left_out_fails_until_the_line_is_removed(tmp_path):
     root = folder(tmp_path)
     commit(root, {"component.yml": yml(a="1.1.0", extra_b=LINE)}, "release app-a on purpose")
-    # the line removed in the release PR of app-b: the warning still comes, from the line on the base
+    commit(root, {"component.yml": yml(a="1.2.0", b="2.1.0", extra_b=LINE)}, "release both, line kept")
+    errors, warnings = check(root, ("keboola.app-a", "keboola.app-b"))
+    assert len(errors) == 1 and not warnings
+    assert "keboola.app-b was left out of an earlier release" in errors[0]
+    assert "Only a human can decide" in errors[0] and "do not remove the line on your own" in errors[0]
+    # removing the line in the release PR is how the human agrees: a warning is left
+    git(root, "reset", "-q", "--hard", "HEAD~1")
     commit(root, {"component.yml": yml(a="1.2.0", b="2.1.0")}, "release both, line removed")
     errors, warnings = check(root, ("keboola.app-a", "keboola.app-b"))
     assert not errors and len(warnings) == 1
     assert "keboola.app-b was left out of the release of keboola.app-a 1.1.0" in warnings[0]
-    assert "nobody tested them with it" in warnings[0]
     # the release after that is a normal one
     commit(root, {"component.yml": yml(a="1.3.0", b="2.2.0")}, "release both again")
     assert check(root, ("keboola.app-a", "keboola.app-b")) == ([], [])
+
+
+def test_a_second_release_without_the_app_keeps_the_mark(tmp_path):
+    root = folder(tmp_path)
+    commit(root, {"component.yml": yml(a="1.1.0", extra_b=LINE)}, "release app-a on purpose")
+    again = LINE.replace("1.1.0", "1.2.0")
+    commit(root, {"component.yml": yml(a="1.2.0", extra_b=again)}, "release app-a on purpose again")
+    errors, warnings = check(root)
+    assert not errors and len(warnings) == 1 and "keboola.app-b stays on 2.0.0" in warnings[0]
+    commit(root, {"component.yml": yml(a="1.3.0", b="2.1.0", extra_b=again)}, "release both, line kept")
+    errors, _ = check(root, ("keboola.app-a", "keboola.app-b"))
+    assert len(errors) == 1 and "keboola.app-b was left out of an earlier release" in errors[0]
+
+
+def test_removing_the_line_without_a_release_of_its_app_fails(tmp_path):
+    root = folder(tmp_path)
+    commit(root, {"component.yml": yml(a="1.1.0", extra_b=LINE)}, "release app-a on purpose")
+    commit(root, {"component.yml": yml(a="1.1.0")}, "line removed, no release")
+    tool = release_tool(root)
+    errors = tool.opt_out_removed(set(), {"demo"}, "HEAD", "HEAD~1")
+    assert len(errors) == 1 and "removes the `notReleasedWith` line of keboola.app-b" in errors[0]
+    assert tool.opt_out_removed({("demo", "keboola.app-b")}, {"demo"}, "HEAD", "HEAD~1") == []
+    # releasing only app-a again and dropping the line is the same mistake
+    assert len(tool.opt_out_removed({("demo", "keboola.app-a")}, {"demo"}, "HEAD", "HEAD~1")) == 1
 
 
 def test_apps_without_their_own_published_image_are_not_counted(tmp_path):
@@ -163,3 +185,18 @@ def test_ci_check_reports_the_rule(tmp_path, monkeypatch, capsys):
     tool.cmd_ci_check(args)
     out = capsys.readouterr().out
     assert "::error::demo: this releases keboola.app-a 1.1.0, but keboola.app-b of the same folder stays" in out
+
+
+def test_ci_check_reports_a_line_removed_without_a_release(tmp_path, monkeypatch, capsys):
+    root = folder(tmp_path)
+    base = commit(root, {"component.yml": yml(extra_b=LINE)}, "app-b carries the line")
+    commit(root, {"component.yml": yml()}, "line removed, no release")
+    tool = release_tool(root)
+    monkeypatch.chdir(root)
+    monkeypatch.setattr(tool, "audit_scores", lambda cwd, folders: {})
+    monkeypatch.setenv("KBC_DEVELOPERPORTAL_URL", "http://127.0.0.1:9")  # no portal in tests
+    try:
+        tool.cmd_ci_check(type("Args", (), {"base": base, "head": "HEAD"})())
+    except SystemExit:
+        pass
+    assert "::error::demo: this removes the `notReleasedWith` line of keboola.app-b" in capsys.readouterr().out

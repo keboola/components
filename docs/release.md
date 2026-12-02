@@ -66,9 +66,11 @@ apps:
     to the app left behind, in the same PR; `ci-ok` then shows a warning instead. A line that was already on the
     base branch does not count. The line names one release, so the next release needs a new decision. Only a
     human decides this: an agent asks first, and the PR description says who decided and why.
-  - Keep the line until the app left behind is released, and remove it in that release PR. `ci-ok` then warns
-    that this release also ships every change of the folder made since the app's last release, not tested with
-    it: test the app with them before the merge. Decision: [ADR-0009](adr/0009-apps-of-a-folder-release-together.md).
+  - The line then stays as the mark of an app that was left out. A PR that removes it without releasing that app
+    fails `ci-ok`. A release of that app fails too while the line is there: it also ships every change of the
+    folder made since the app's last release, not tested with it. Only a human decides this as well: after the
+    human says yes, remove the line in that release PR and say in its description who decided and what was
+    tested; `ci-ok` then shows a warning. Decision: [ADR-0009](adr/0009-apps-of-a-folder-release-together.md).
 - Lowering a version (to match the live tag) is not a release: publish skips it, `ci-ok` shows a warning.
 | `commands` | Optional `verify`, `format`, `build` overrides for `tools/component` when detection picks the wrong command. |
 

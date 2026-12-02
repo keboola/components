@@ -511,7 +511,8 @@ def partial_release(raised, head, base=None):
     next release would ship the change without anyone expecting it. No file is looked at.
     `notReleasedWith: "<raised app id> <its new version>"` on the app left behind allows it, for that one release
     (docs/release.md). The line counts only when this change adds it: a line that `base` already has was not
-    decided together with this release."""
+    decided together with this release. The line then stays as the mark of an app left out: a release of that app
+    is an error until the change removes the line, which is how a human agrees to it."""
     errors, warnings = [], []
     folders = {}
     for folder, app_id in raised:
@@ -528,13 +529,20 @@ def partial_release(raised, head, base=None):
             continue
         for app in released:
             skipped = old_lines.get(app["id"])
-            if skipped:
-                warnings.append(f"{folder}: {app['id']} was left out of the release of {skipped} "
-                                f"(`notReleasedWith`), so this release of {app['id']} also ships every change of "
-                                "the folder made since its last release, and nobody tested them with it. Test "
-                                f"{app['id']} with them before the merge")
             if app.get("notReleasedWith"):
-                warnings.append(f"{folder}: {app['id']} is released now; remove its `notReleasedWith` line")
+                errors.append(f"{folder}: {app['id']} was left out of an earlier release of this folder (its "
+                              f"`notReleasedWith` line), so this release of {app['id']} also ships every change of "
+                              "the folder made since its last release, and nobody tested them with it. Only a "
+                              "human can decide to release it like this: if you are an agent, stop here and ask "
+                              "the human who gave you the task; do not remove the line on your own. After the "
+                              f"human says yes, remove the `notReleasedWith` line of {app['id']} in this PR and "
+                              "say in the PR description who decided it and what was tested (docs/release.md, "
+                              "several apps, own versions)")
+            elif skipped:
+                warnings.append(f"{folder}: {app['id']} was left out of the release of {skipped}, so this release "
+                                f"of {app['id']} also ships every change of the folder made since its last "
+                                "release. This PR removes its `notReleasedWith` line, which says that a human "
+                                "agreed to it")
         allowed = {f"{a['id']} {a['version']}" for a in released}
         names = ", ".join(sorted(allowed))
         for app in image_apps:
@@ -561,6 +569,26 @@ def partial_release(raised, head, base=None):
                           "decided it and why, and ask a human to review the PR (docs/release.md, several apps, "
                           "own versions)")
     return errors, warnings
+
+
+def opt_out_removed(raised, folders, head, base):
+    """Errors for a `notReleasedWith` line that this change removes from an app it does not release. The line marks
+    an app that was left out of a release; it must stay until that app is released, or its next release would ship
+    the waiting changes without the check knowing."""
+    errors = []
+    for folder in sorted(folders):
+        old_text = git_show(base, f"components/{folder}/component.yml")
+        text = git_show(head, f"components/{folder}/component.yml")
+        if old_text is None or text is None:
+            continue
+        old_lines = {a.get("id"): a.get("notReleasedWith") for a in parse_component_yml(old_text)["apps"]}
+        for app in parse_component_yml(text)["apps"]:
+            app_id = app.get("id")
+            if old_lines.get(app_id) and not app.get("notReleasedWith") and (folder, app_id) not in raised:
+                errors.append(f"{folder}: this removes the `notReleasedWith` line of {app_id}, but does not release "
+                              f"{app_id}. The line marks an app that was left out of a release and must stay until "
+                              "that app is released: put it back (docs/release.md, several apps, own versions)")
+    return errors
 
 
 def audit_scores(cwd, folder_list):
@@ -619,9 +647,11 @@ def cmd_ci_check(args):
     planned = {"include": json.loads(plan.stdout)["include"], "follow": json.loads(followers.stdout)["include"]}
     warnings.extend(untidy_credentials({row["folder"] for row in planned["include"]},
                                        os.environ.get("CI_ENVIRONMENTS", "")))
-    partial = partial_release({(row["folder"], row["app"]) for row in planned["include"]}, args.head, args.base)
+    raised = {(row["folder"], row["app"]) for row in planned["include"]}
+    partial = partial_release(raised, args.head, args.base)
     errors.extend(partial[0])
     warnings.extend(partial[1])
+    errors.extend(opt_out_removed(raised, changed, args.head, args.base))
     for row in planned["follow"]:
         if row["version"] != row["imageVersion"]:
             errors.append(f"{row['folder']}: {row['app']} runs the image of {row['imageApp']}, so its version "

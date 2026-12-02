@@ -30,9 +30,12 @@ The repo's rule is that a guardrail is a mechanism, not a line in a doc (`AGENTS
   needs its own decision, visible in the PR diff.
 - The decision to leave an app out belongs to a human. The error says so: an agent stops and asks, and the PR
   description names who decided and why. This is an instruction in the error text; no mechanism enforces it.
-- The next release of the app left behind gets a warning: it also ships every change of the folder made since its
-  last release, and nobody tested them with it. The check knows it from the app's `notReleasedWith` line on the
-  base branch, so the line stays until that release and leaves in its PR.
+- The line stays as the mark of an app that was left out. Its next release is an error while the line is there:
+  it also ships every change of the folder made since its last release, and nobody tested them with it. Removing
+  the line in that release PR is how a human agrees; the error becomes a warning. A warning alone was built first
+  and rejected in review: it stops nothing, and no agent reads the annotations of `ci-ok`.
+- A PR that removes the line without releasing its app is an error, so the mark cannot disappear before that
+  release. A second release without the app rewrites the line to the new version; the mark stays.
 
 ## Considered and rejected
 
@@ -58,8 +61,8 @@ The repo's rule is that a guardrail is a mechanism, not a line in a doc (`AGENTS
 - Adding an app to a folder with per-app versions needs the same decision for every app already there.
 - The rule applies as soon as it is on `main`, also in a repository that uses the kit at `main`, and to PRs that
   are already open there.
-- Known limit: the human decision about the opt-out is only asked for in the error text. The author of the PR can
-  still add the line and the PR reviewer bot can approve the PR ([release](../release.md#guardrails), "An agent
-  releases without a human").
-- Known limit: when the `notReleasedWith` line is removed in a PR that does not release its app, the warning at
-  the app's next release does not come.
+- Known limit: both human decisions (leave an app out; release an app that was left out) are only asked for in
+  the error text. The author of the PR can still add or remove the line and the PR reviewer bot can approve the PR
+  ([release](../release.md#guardrails), "An agent releases without a human").
+- Known limit: the check does not know whether the app was tested. The line only says that the app was left out;
+  the human who agrees says what was tested.
