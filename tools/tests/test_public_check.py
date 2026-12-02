@@ -211,5 +211,11 @@ def test_hook_takes_the_target_from_a_url_selector(patterns, tmp_path):
     assert run_hook(f'gh issue comment {url.replace("pull", "issues")} --body "{MARKER}"', patterns, cwd=private).returncode == 2
     # a private PR named by URL from a public folder is not scanned
     assert run_hook(f'gh pr comment https://github.com/keboola/other-repo/pull/3 --body "{MARKER}"', patterns).returncode == 0
+    # a variable in the selector may name a public repository: scanned
+    assert run_hook(f'gh pr comment https://github.com/keboola/$repo/pull/1 --body "{MARKER}"', patterns, cwd=private).returncode == 2
+    assert run_hook(f'gh pr comment "$PR_URL" --body "{MARKER}"', patterns, cwd=private).returncode == 2
+    assert run_hook('gh pr comment "$PR_URL" --body "clean"', patterns, cwd=private).returncode == 0
+    # an explicit -R wins over a selector with a variable
+    assert run_hook(f'gh pr comment "$N" -R keboola/other-repo --body "{MARKER}"', patterns).returncode == 0
     # a URL inside the text is not a selector
     assert run_hook(f'gh pr comment 1 --body "see https://github.com/keboola/other-repo/pull/3 {MARKER}"', patterns).returncode == 2
