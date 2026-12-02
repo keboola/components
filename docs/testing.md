@@ -14,6 +14,7 @@ them. Verify a change by running the real thing; add a test when the logic is ha
 | Gate before a PR | `scripts/ship-gate.sh <worktree> '<verify>'` | every PR (rebase, format, AGENTS.md check, verify) |
 | No internal markers in public content | `tools/public-check` (`--all` for the whole tree) | every change; the gate runs it |
 | No secrets or personal data in recordings | `tools/component cassettes <folder>` (`--changed`, `--all`) | every change to cassettes, expected outputs or functional test input configs; the gate runs it |
+| No home path with an OS user name in new recordings | `tools/component cassettes --changed` | every new or changed recording (record with `tools/component record`); files already on the base stay as they are |
 | No secret in the added lines | `tools/component secrets --changed` | every change; the gate runs it ([below](#secret-scan-of-added-lines)) |
 | Record VCR cases | `tools/component record <folder> [scaffolder args]` | new or changed recordings: runs the scaffolder in the folder's test image, so logs hold container paths; folders without a test stage are refused |
 | Standards score | `tools/component audit <folder>` | upgrades ([standards](component-standards.md)) |

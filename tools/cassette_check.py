@@ -11,6 +11,9 @@ Categories (output is `<path>:<line>: <category>`, the matched text is never pri
   jwt           a JWT-shaped string
   email         an email address outside the reserved example domains
   local-secret  the literal value of a `#` key from the folder's data/config.json or secrets.json (compared only)
+  local-path    an absolute home directory with the OS user name (`/home/<user>/`, `/Users/<user>/`, `C:\\Users\\<user>\\`),
+                as a recorded traceback holds. Reported only in files that differ from the base (new, changed or
+                untracked), in every mode: existing files on the base stay as they are.
 
 A value counts as redacted when it is empty, only mask characters, or a whole-value placeholder (REDACTED, ***, <token>,
 {{token}}, ${{ secrets.X }}, dummy, PLACEHOLDER_SECRET, your_api_key, ...), mask characters plus placeholder words
@@ -25,9 +28,10 @@ import re
 import subprocess
 import sys
 from collections import Counter
+from itertools import chain
 from pathlib import Path
 
-CATEGORIES = ("auth-header", "secret-key", "private-key", "jwt", "email", "local-secret")
+CATEGORIES = ("auth-header", "secret-key", "private-key", "jwt", "email", "local-secret", "local-path")
 
 PLACEHOLDER = re.compile(
     r"^(?:[*xX#._\-\s]*|[*\[\]_\-\s]*redact(?:ed)?[*\[\]_\-\s]*|<[^>]*>|\$?\{\{[^{}]*\}\}|\$\{[^{}]*\}|%\w+%"
@@ -93,6 +97,18 @@ ODATA_ANNOTATIONS = {
     ).split()
 }
 MIN_LOCAL_SECRET = 6
+
+# An absolute home directory followed by more path. Not inside a URL or resource path (`/scim/v2/Users/x/`,
+# `root:/Users/x/`): a word character, dot, percent, colon or dash right before it rules that out. A name is any run of
+# characters but a separator, quote or space (accented ones raw or JSON-escaped as `\u00e9`); a Windows profile name
+# may also hold a space. A name that is only `*` is already masked. Windows: drive, `Users`, name, one separator used
+# throughout (`\`, JSON-escaped `\\`, or `/`).
+_NAME = r'(?:\\u[0-9a-fA-F]{4}|[^\\/"\s])+'
+_WIN_NAME = r'(?:\\u[0-9a-fA-F]{4}|[^\\/"\n\t])+'
+LOCAL_PATH_RX = re.compile(
+    rf"(?<![\w.%:-])(?:/(?:home|Users)/(?!\*+/){_NAME}/"
+    rf"|[A-Za-z]:(?P<sep>\\\\|\\|/)(?i:Users)(?P=sep)(?!\*+(?P=sep)){_WIN_NAME}(?P=sep))"
+)
 
 
 def is_redacted(value):
@@ -244,6 +260,14 @@ def scan_text(text, secrets=(), redacted=is_redacted):
                 start = text.find(variant, start + len(variant))
 
 
+def local_path_offsets(text):
+    """Offsets of absolute home directories in `text` (cheap substring check first)."""
+    low = text.lower()
+    if "/home/" in low or "users" in low:
+        for m in LOCAL_PATH_RX.finditer(text):
+            yield m.start()
+
+
 def is_target(parts):
     """parts = path below a component's tests/ directory: a cassette, an expected output or a test input config."""
     if "cassettes" in parts[:-1]:
@@ -289,11 +313,19 @@ def changed_targets(root, base):
     return out
 
 
-def run(root, folders=(), files=None, summary=False):
-    """Scan whole folders, or only `files` ({folder: [Path]}, for --changed). Exit 0 clean, 1 findings, 2 error."""
+def counts_by_category(counts, category):
+    return sum(n for (_, c), n in counts.items() if c == category)
+
+
+def run(root, folders=(), files=None, summary=False, base="origin/main"):
+    """Scan whole folders, or only `files` ({folder: [Path]}, for --changed). Exit 0 clean, 1 findings, 2 error.
+
+    `local-path` is reported only for files that differ from `base`: every scanned file with `files`, else those that
+    `changed_targets` lists."""
     counts = Counter()  # (folder, category) -> number of findings
     scanned, errors = 0, 0
     targets = files if files is not None else {f: folder_files(root / "components" / f) for f in folders}
+    differing = None if files is not None else {p.resolve() for ps in changed_targets(root, base).values() for p in ps}
     for folder, paths in targets.items():
         secrets, bad = local_secrets(root / "components" / folder)
         for path in bad:
@@ -314,7 +346,10 @@ def run(root, folders=(), files=None, summary=False):
             scanned += 1
             newlines = None
             seen = set()
-            for offset, category in scan_text(text, secrets):
+            findings = scan_text(text, secrets)
+            if differing is None or path.resolve() in differing:
+                findings = chain(findings, ((o, "local-path") for o in local_path_offsets(text)))
+            for offset, category in findings:
                 if newlines is None:
                     newlines = [m.start() for m in re.finditer("\n", text)]
                 line = bisect.bisect_left(newlines, offset) + 1
@@ -332,6 +367,13 @@ def run(root, folders=(), files=None, summary=False):
         print(f"cassettes ERROR: {errors} unreadable file(s); a file that cannot be scanned is not a pass", file=sys.stderr)
         return 2
     if total:
+        if counts_by_category(counts, "local-path"):
+            print(
+                "local-path: a traceback path: record the case again with `tools/component record <folder>`; "
+                "a path from a fixture or an API answer: fix that source (or a sanitizer) and record again; "
+                "never edit a recording by hand",
+                file=sys.stderr if summary else sys.stdout,
+            )
         print(
             f"cassettes FAILED: {total} finding(s) in {len({f for f, _ in counts})} folder(s), {scanned} file(s) scanned. "
             "Redact in the recorder's sanitizers and re-record. If it is not a secret, fix the scanner in a kit PR.",
