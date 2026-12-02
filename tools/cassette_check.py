@@ -369,7 +369,8 @@ def run(root, folders=(), files=None, summary=False, base="origin/main"):
     if total:
         if counts_by_category(counts, "local-path"):
             print(
-                "local-path: a traceback path: record the case again with `tools/component record <folder>`; "
+                "local-path: a traceback path: delete that case's folder and record it again with "
+                "`tools/component record <folder>` (an existing case is skipped); "
                 "a path from a fixture or an API answer: fix that source (or a sanitizer) and record again; "
                 "never edit a recording by hand",
                 file=sys.stderr if summary else sys.stdout,

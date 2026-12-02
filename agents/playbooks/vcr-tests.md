@@ -202,8 +202,9 @@ tools/component cassettes <folder>
 
 It fails on secrets (including the literal `#` values from the local `secrets.json`) and personal data it can match.
 It also fails on an absolute home path with an OS user name (`local-path`), only in new or changed files: a
-recording already on `main` is not flagged. Fix: record the case again with `tools/component record` (step 7), or
-fix the source of a path that is not in a traceback; never edit the file.
+recording already on `main` is not flagged. Fix: delete the case folder and record it again with
+`tools/component record` (step 7; an existing case is skipped), or fix the source of a path that is not in a
+traceback; never edit the file.
 It does not scan `source/` yet (a follow-up, #60, extends it), so also check by hand, without printing values, that
 no `tests/functional/*/source/data/config.json` holds a real `#` value: each must equal the dummy from `configs.json`.
 It cannot tell a real person from a made-up one, nor a failed recording from a good one. That is the judgment
