@@ -8,8 +8,8 @@ that send text (`gh pr|issue create|new|edit|comment|review|merge|close`, `gh re
 and the files passed with --body-file/-F/--notes-file. Like public-check, it prints only the category, never the match.
 
 It scans a gh call unless its target is known and not public: a PR or issue URL given as the selector, else -R/--repo,
-else a `GH_REPO=` prefix of that call, else the origin of the folder the call runs in (a selector with a variable
-makes it unknown); a GH_REPO set anywhere else in the command makes the target unknown. Public
+else a `GH_REPO=` prefix of that call, else the origin of the folder the call runs in (a PR or issue selector with
+a variable makes it unknown); a GH_REPO set anywhere else in the command makes the target unknown. Public
 repositories are SHIP_PUBLIC_REPOS in scripts/ship.config.sh. Paths and other words are not scanned (a worktree path
 may name a private repository). Without patterns (PUBLIC_CHECK_PATTERNS, or the repository that holds this kit as
 public/) the command passes, as public-check does.
@@ -208,7 +208,7 @@ def resolve(folder, name):
     return path if path.is_file() else None
 
 
-def target_repo(folder, env, env_changed, flags):
+def target_repo(folder, env, env_changed, command, flags):
     # gh takes the repository from a PR or issue URL selector, whatever the folder or --repo say
     positional = flags.get(None, [])
     urls = [m.group(1) for w in positional if (m := SELECTOR_URL.match(w))]
@@ -216,8 +216,8 @@ def target_repo(folder, env, env_changed, flags):
     if named:
         # a variable or substitution in the name: unknown target
         return None if re.search(r"[$`\x01\x02]", named[0]) else normalize_repo(named[0])
-    if any(re.search(r"[$`]", w) for w in positional):
-        return None  # a selector with a variable ("$PR_URL") may be a URL of a public repository
+    if command[0] in ("pr", "issue") and any(re.search(r"[$`]", w) for w in positional):
+        return None  # a selector with a variable ("$PR_URL") may be a URL of a public repository (a release tag cannot)
     if env_changed or folder is None:
         return None
     if os.environ.get("GH_REPO"):
@@ -248,7 +248,7 @@ def main():
     scanned = False
     for folder, env, env_changed, command_name, words in calls:
         flags = parse_flags(command_name, words)
-        target = target_repo(folder, env, env_changed, flags)
+        target = target_repo(folder, env, env_changed, command_name, flags)
         if public_repos and target is not None and target not in public_repos:
             continue
         scanned = True

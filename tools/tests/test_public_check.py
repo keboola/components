@@ -215,6 +215,8 @@ def test_hook_takes_the_target_from_a_url_selector(patterns, tmp_path):
     assert run_hook(f'gh pr comment https://github.com/keboola/$repo/pull/1 --body "{MARKER}"', patterns, cwd=private).returncode == 2
     assert run_hook(f'gh pr comment "$PR_URL" --body "{MARKER}"', patterns, cwd=private).returncode == 2
     assert run_hook('gh pr comment "$PR_URL" --body "clean"', patterns, cwd=private).returncode == 0
+    # a release tag in a variable cannot change the repository: a private release is not scanned
+    assert run_hook('gh release edit "$TAG" --notes "$NOTES"', patterns, cwd=private).returncode == 0
     # an explicit -R wins over a selector with a variable
     assert run_hook(f'gh pr comment "$N" -R keboola/other-repo --body "{MARKER}"', patterns).returncode == 0
     # a URL inside the text is not a selector
