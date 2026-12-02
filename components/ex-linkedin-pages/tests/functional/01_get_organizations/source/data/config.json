@@ -1,0 +1,12 @@
+{
+  "action": "get_organizations",
+  "parameters": {},
+  "authorization": {
+    "oauth_api": {
+      "credentials": {
+        "#data": "{\"access_token\": \"DUMMY_TOKEN\"}",
+        "oauthVersion": "2.0"
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "action": "run",
+  "parameters": {
+    "organizations_array": [
+      "999990001"
+    ],
+    "endpoints": "posts",
+    "post_statistics": false,
+    "destination": {
+      "load_type": "full_load"
+    }
+  },
+  "authorization": {
+    "oauth_api": {
+      "credentials": {
+        "#data": "{\"access_token\": \"DUMMY_TOKEN\"}",
+        "oauthVersion": "2.0"
+      }
+    }
+  }
+}
