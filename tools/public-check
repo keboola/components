@@ -146,7 +146,7 @@ def check_text(source, rules):
 
 
 def main():
-    parser =argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--all", action="store_true", help="scan every tracked file, not just this branch's changes")
     parser.add_argument("--base", default="origin/main")
     parser.add_argument("--text", metavar="FILE", help="scan this text instead of files ('-' reads stdin)")

@@ -50,17 +50,38 @@ def test_text_clean_and_without_patterns(patterns, tmp_path):
     assert run_check(f"see {MARKER}\n", None, "--text", "-").returncode == 0  # no patterns: skipped
 
 
-def test_hook_blocks_body_and_body_file(patterns, tmp_path):
-    res = run_hook(f'gh pr create --draft --title "x" --body "runs on the {MARKER} stack"', patterns)
-    assert res.returncode == 2
-    assert "customer" in res.stderr and MARKER not in res.stderr
+def test_hook_blocks_text_flags_body_files_and_heredocs(patterns, tmp_path):
     body = tmp_path / "body.md"
     body.write_text(f"Context: {MARKER}\n")
-    assert run_hook(f"gh pr edit 12 --body-file {body}", patterns).returncode == 2
-    assert run_hook(f"gh issue comment 3 -F {body}", patterns).returncode == 2
+    blocked = [
+        f'gh pr create --draft --title "x" --body "runs on the {MARKER} stack"',
+        f"gh pr edit 12 --body-file {body}",
+        f"gh issue comment 3 -F {body}",
+        f"cd {tmp_path} && gh pr comment 1 --body-file body.md",  # relative to the folder after cd
+        f'cd {tmp_path} && gh pr comment 1 --body "$(cat body.md)"',
+        f'gh pr comment 1 -R https://github.com/keboola/components --body "{MARKER}"',
+        f'gh pr merge 5 --squash --body "{MARKER}"',
+        f'/usr/bin/gh pr close 5 --comment "{MARKER}"',
+        f"gh pr create -t x -F - <<'EOF'\n{MARKER}\nEOF",
+        f"cat > {tmp_path}/new.md <<'EOF'\n{MARKER}\nEOF\ngh pr create -t x -F {tmp_path}/new.md",
+    ]
+    for command in blocked:
+        res = run_hook(command, patterns)
+        assert res.returncode == 2, command
+        assert MARKER not in res.stderr
 
 
-def test_hook_lets_other_commands_and_clean_text_pass(patterns):
+def test_hook_fails_closed_on_text_it_cannot_read(patterns):
+    assert run_hook("gh pr create -t x --body-file missing.md", patterns).returncode == 2
+    assert run_hook("cat body.md | gh pr create -t x --body-file -", patterns).returncode == 2
+
+
+def test_hook_lets_other_commands_paths_and_clean_text_pass(patterns, tmp_path):
     assert run_hook(f"grep -r {MARKER} components/", patterns).returncode == 0  # not a gh text command
     assert run_hook('gh pr create --title "Fix pagination" --body "No markers"', patterns).returncode == 0
+    # paths are not text that reaches GitHub (worktree paths may name a private repository)
+    clean = tmp_path / f"{MARKER}-wt"
+    clean.mkdir()
+    (clean / "body.md").write_text("Nothing internal\n")
+    assert run_hook(f"cd {clean} && gh pr comment 1 --body-file {clean}/body.md", patterns).returncode == 0
     assert run_hook(f'gh pr comment 5 -R keboola/other-repo --body "{MARKER}"', patterns).returncode == 0
