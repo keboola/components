@@ -1,0 +1,1 @@
+Makes a table CSV orthogonal. Each row will be extended to the maximum number of columns found in the table, therefore each row will have the same number of columns. Newly added columns (if any) have auto-generated names.

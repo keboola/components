@@ -52,8 +52,9 @@ Full rules: [workflow](docs/workflow.md). The essentials:
 - Procedures (any agent): [agents/](agents/README.md). Judge a task: `agents/playbooks/triage.md`; ship it:
   `ship-task.md`; clean drift: `upkeep.md`; answer PR feedback: `review-loop.md`; health review of
   one component: `review-component.md`; new component: `new-component.md`. Roles: architect, worker, reviewer.
-- **Draft first.** After the gate (`scripts/ship-gate.sh`) `scripts/ship-pr.sh` opens the PR as a draft. While it is
-  a draft, answer Copilot and your own review (`review-loop.md`) and wait for any requested human review.
+- **Draft first, finished work only.** After the gate (`scripts/ship-gate.sh`) `scripts/ship-pr.sh` opens the PR as a
+  draft. While it is a draft, answer Devin Review (rules: `REVIEW.md`) and your own review (`review-loop.md`) and
+  wait for any requested human review.
 - Then `scripts/ready-pr.sh <n> <worktree>`: ready for review starts `keboola-pr-reviewer-bot`; never request it by
   hand (after fix commits it has not seen, run the script again: it re-requests the bot). Every PR needs one
   approval (org rule), the bot's or a human's; then `scripts/merge-pr.sh <n> <worktree>` enqueues, waits and cleans
@@ -71,6 +72,7 @@ tools/component verify <folder>     # the component's own lint + tests, in its o
 tools/component format --changed    # autofix where the stack has one (ruff on uv components)
 tools/component audit <folder>      # score against the target standard
 tools/component cassettes <folder>  # check VCR recordings for secrets and personal data (the gate runs it)
+tools/component record <folder> [scaffolder args]   # record VCR cases in the component's test image
 tools/component secret-sources check|backup|set|restore <folder>   # CI secrets: sources in 1Password
 tools/component test-tag            # image tag to test this branch in the platform (runtime.tag)
 scripts/ship-gate.sh <worktree> '<verify command>'   # gate before a PR
