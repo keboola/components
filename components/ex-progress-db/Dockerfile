@@ -1,3 +1,10 @@
+FROM amazon/aws-cli:2.13.0 AS aws
+ARG AWS_SECRET_ACCESS_KEY
+ARG AWS_ACCESS_KEY_ID
+ARG AWS_SESSION_TOKEN
+
+RUN aws s3 cp --region us-east-1 s3://keboola-drivers/progress-odbc/progress-odbc-11.7.tar.gz /tmp/progress-odbc.tar.gz
+
 FROM php:7.4-cli
 
 ARG COMPOSER_FLAGS="--prefer-dist --no-interaction"
@@ -54,13 +61,13 @@ RUN set -ex; \
 	
 # ODBC driver
 #######################################
-COPY odbc/ /odbc/
-COPY odbc/progress/ /odbc/
-COPY odbc/install.ini /odbc/install.ini
-COPY odbc/odbcinst.ini /etc/odbcinst.ini
-#COPY odbc/odbc.ini /etc/odbc.ini
-RUN chmod +x /odbc/proinst
-RUN chmod +x /odbc/_ovrly
+# The installer (from the drivers bucket, see the aws stage) and its install.ini
+COPY --from=aws /tmp/progress-odbc.tar.gz /tmp/progress-odbc.tar.gz
+COPY docker/odbcinst.ini /etc/odbcinst.ini
+RUN mkdir /odbc \
+    && tar -xzf /tmp/progress-odbc.tar.gz -C /odbc \
+    && rm /tmp/progress-odbc.tar.gz \
+    && chmod +x /odbc/proinst /odbc/_ovrly
 
 RUN odbc/proinst -b /odbc/install.ini
 
