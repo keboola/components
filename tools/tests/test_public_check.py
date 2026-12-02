@@ -85,3 +85,22 @@ def test_hook_lets_other_commands_paths_and_clean_text_pass(patterns, tmp_path):
     (clean / "body.md").write_text("Nothing internal\n")
     assert run_hook(f"cd {clean} && gh pr comment 1 --body-file {clean}/body.md", patterns).returncode == 0
     assert run_hook(f'gh pr comment 5 -R keboola/other-repo --body "{MARKER}"', patterns).returncode == 0
+
+
+def test_hook_parses_only_the_gh_call_and_its_environment(patterns, tmp_path):
+    # an apostrophe in a heredoc must not break parsing of the title
+    assert run_hook(f"gh pr create --title \"Run on {MARKER} now\" --body-file - <<'EOF'\nDon't panic\nEOF", patterns).returncode == 2
+    # words of other commands are not gh flags
+    assert run_hook("grep -F foo x.txt; git checkout -b topic && gh pr comment 1 --body ok", patterns).returncode == 0
+    # attached short flag values
+    assert run_hook(f'gh pr comment 1 -b"{MARKER} here"', patterns).returncode == 2
+    # shell variables in the text cannot be read: fail closed
+    assert run_hook('gh pr comment 1 --body "$BODY"', patterns).returncode == 2
+    # GH_REPO given in the command wins over the origin of a private folder
+    private = tmp_path / "private"
+    private.mkdir()
+    subprocess.run(["git", "init", "-q", str(private)], check=True)
+    subprocess.run(["git", "-C", str(private), "remote", "add", "origin", "git@github.com:keboola/other-repo.git"], check=True)
+    assert run_hook(f'gh pr comment 1 --body "{MARKER}"', patterns, cwd=private).returncode == 0
+    assert run_hook(f'GH_REPO=keboola/components gh pr comment 1 --body "{MARKER}"', patterns, cwd=private).returncode == 2
+    assert run_hook(f'export GH_REPO=keboola/components; gh pr comment 1 --body "{MARKER}"', patterns, cwd=private).returncode == 2

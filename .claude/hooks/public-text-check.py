@@ -31,6 +31,9 @@ FILE_FLAGS = ["-F", "--body-file", "--notes-file"]
 HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n(.*?)\n\s*\1\s*(?:\n|$)", re.DOTALL)
 CAT_FILE = re.compile(r"\$\(\s*cat\s+([^\s<)][^\s)]*)\s*\)")
 CD = re.compile(r"(?:^|[;&|(]\s*)cd\s+(\S+)")
+ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
+# Shell expansions this hook cannot resolve; `$(cat <file>)` and `$(cat <<EOF ...)` are read instead.
+EXPANSION = re.compile(r"\$\{?[A-Za-z_]|`|\$\((?!\s*cat\b)")
 
 
 def block(reason):
@@ -55,6 +58,8 @@ def option_values(words, names):
         for name in names:
             if w == name and i + 1 < len(words):
                 values.append(words[i + 1])
+            elif not name.startswith("--") and w.startswith(name) and len(w) > len(name) and not w.startswith("--"):
+                values.append(w[len(name) :].removeprefix("="))  # attached short form: -bTEXT, -Rowner/repo
             elif name.startswith("--") and w.startswith(name + "="):
                 values.append(w.split("=", 1)[1])
     return values
@@ -80,12 +85,40 @@ def run_dir(cwd, command):
     return folder
 
 
-def target_repo(words, folder):
+def gh_calls(command):
+    """The words of each gh text command, with the NAME=value words in front of it. Heredoc bodies are cut out first
+    (they are scanned whole; an apostrophe in one would break shell parsing). Raises ValueError when it cannot parse."""
+    shell = HEREDOC.sub(" ", command).replace("\n", " ; ")
+    lexer = shlex.shlex(shell, posix=True, punctuation_chars=";&|")
+    lexer.whitespace_split = True
+    segments, current = [], []
+    for token in lexer:
+        if token and set(token) <= set(";&|"):
+            segments.append(current)
+            current = []
+        else:
+            current.append(token)
+    segments.append(current)
+    calls, shell_env = [], {}
+    for words in segments:
+        assignments = [x for x in words if ASSIGNMENT.match(x)]
+        if words and (words[0] == "export" or len(assignments) == len(words)):  # `export X=1`, `X=1` for later calls
+            shell_env.update(x.split("=", 1) for x in assignments)
+            continue
+        for i, w in enumerate(words):
+            if (w == "gh" or w.endswith("/gh")) and GH_TEXT.search(" ".join(["", "gh", *words[i + 1 : i + 3]])):
+                env = {**shell_env, **dict(x.split("=", 1) for x in words[:i] if ASSIGNMENT.match(x))}
+                calls.append((env, words[i:]))
+                break
+    return calls
+
+
+def target_repo(env, words, folder):
     repos = option_values(words, ["-R", "--repo"])
     if repos:
         return normalize_repo(repos[-1])
-    if os.environ.get("GH_REPO"):
-        return normalize_repo(os.environ["GH_REPO"])
+    if env.get("GH_REPO") or os.environ.get("GH_REPO"):
+        return normalize_repo(env.get("GH_REPO") or os.environ["GH_REPO"])
     res = subprocess.run(["git", "-C", str(folder), "remote", "get-url", "origin"], capture_output=True, text=True)
     return normalize_repo(res.stdout) if res.returncode == 0 and res.stdout.strip() else None
 
@@ -97,21 +130,30 @@ def main():
     command = (payload.get("tool_input") or {}).get("command", "")
     if not GH_TEXT.search(command):
         return 0
-    try:
-        words = shlex.split(command)
-    except ValueError:
-        words = command.split()
-    folder = run_dir(payload.get("cwd") or os.getcwd(), command)
     patterns, public_repos = ship_settings()
-    target = target_repo(words, folder)
-    if target is not None and target not in public_repos:
-        return 0
     if not patterns or not Path(patterns).is_file():
+        return 0
+    try:
+        calls = gh_calls(command)
+    except ValueError:
+        return block("cannot parse the command to find the text gh sends; put the text in a --body-file")
+    folder = run_dir(payload.get("cwd") or os.getcwd(), command)
+    # Only the calls to a public repository, or to one this hook cannot tell, are scanned (all of them when the list of
+    # public repositories did not resolve).
+    words = [
+        w for env, call in calls
+        if not public_repos or (t := target_repo(env, call, folder)) is None or t in public_repos
+        for w in call
+    ]
+    if not words:
         return 0
 
     heredocs = [body for _, body in HEREDOC.findall(command)]
     text = [*option_values(words, TEXT_FLAGS), *heredocs]
     for value in option_values(words, TEXT_FLAGS):
+        if EXPANSION.search(value):
+            return block("the text uses a shell variable or command substitution this hook cannot read; write the "
+                         "text into a file and pass it with --body-file <absolute path>")
         for name in CAT_FILE.findall(value):
             path = folder / os.path.expanduser(name.strip("'\""))
             if not path.is_file():
