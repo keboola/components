@@ -103,10 +103,12 @@ MIN_LOCAL_SECRET = 6
 # characters but a separator, quote or space (accented ones raw or JSON-escaped as `\u00e9`); a Windows profile name
 # may also hold a space. A name that is only `*` is already masked. Windows: drive, `Users`, name, one separator used
 # throughout (`\`, JSON-escaped `\\`, or `/`).
+# Under `/home/` only, a name that is a top-level directory of the component folder is not a user: an image that
+# copies the folder into `/home/` puts its code at `/home/<that directory>/`.
 _NAME = r'(?:\\u[0-9a-fA-F]{4}|[^\\/"\s])+'
 _WIN_NAME = r'(?:\\u[0-9a-fA-F]{4}|[^\\/"\n\t])+'
 LOCAL_PATH_RX = re.compile(
-    rf"(?<![\w.%:-])(?:/(?:home|Users)/(?!\*+/){_NAME}/"
+    rf"(?<![\w.%:-])(?:/(?:home|Users)/(?!\*+/)(?P<name>{_NAME})/"
     rf"|[A-Za-z]:(?P<sep>\\\\|\\|/)(?i:Users)(?P=sep)(?!\*+(?P=sep)){_WIN_NAME}(?P=sep))"
 )
 
@@ -260,12 +262,14 @@ def scan_text(text, secrets=(), redacted=is_redacted):
                 start = text.find(variant, start + len(variant))
 
 
-def local_path_offsets(text):
-    """Offsets of absolute home directories in `text` (cheap substring check first)."""
+def local_path_offsets(text, own_dirs=frozenset()):
+    """Offsets of absolute home directories in `text` (cheap substring check first); a name in `own_dirs` (the
+    top-level directories of the component folder) right under `/home/` is image code, not a user."""
     low = text.lower()
     if "/home/" in low or "users" in low:
         for m in LOCAL_PATH_RX.finditer(text):
-            yield m.start()
+            if not (m[0].startswith("/home/") and m["name"] in own_dirs):
+                yield m.start()
 
 
 def is_target(parts):
@@ -328,6 +332,7 @@ def run(root, folders=(), files=None, summary=False, base="origin/main"):
     differing = None if files is not None else {p.resolve() for ps in changed_targets(root, base).values() for p in ps}
     for folder, paths in targets.items():
         secrets, bad = local_secrets(root / "components" / folder)
+        own_dirs = {d.name for d in (root / "components" / folder).iterdir() if d.is_dir()}
         for path in bad:
             print(f"{path.relative_to(root).as_posix()}: unreadable-config")
             errors += 1
@@ -348,7 +353,7 @@ def run(root, folders=(), files=None, summary=False, base="origin/main"):
             seen = set()
             findings = scan_text(text, secrets)
             if differing is None or path.resolve() in differing:
-                findings = chain(findings, ((o, "local-path") for o in local_path_offsets(text)))
+                findings = chain(findings, ((o, "local-path") for o in local_path_offsets(text, own_dirs)))
             for offset, category in findings:
                 if newlines is None:
                     newlines = [m.start() for m in re.finditer("\n", text)]
