@@ -10,6 +10,7 @@ release: image
 # database there is none of; the old CI only built the image. verify builds it and runs the static checks.
 commands:
   verify: "docker compose build --quiet app && docker compose run --rm --no-deps app composer validate --no-check-publish --no-check-all && docker compose run --rm --no-deps app composer phplint && docker compose run --rm --no-deps app composer phpcs && docker compose run --rm --no-deps app composer phpstan"
+  build: docker compose build --quiet app   # passes AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY for the driver download
 apps:
   - id: kds-team.ex-progress-db
     vendor: kds-team
