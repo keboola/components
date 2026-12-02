@@ -184,3 +184,15 @@ def test_hook_wrapper_and_nested_shell_forms(patterns, tmp_path):
 def test_hook_gh_call_in_a_segment_with_the_word_cd(patterns):
     assert run_hook(f'gh pr comment 1 --body "{MARKER}" cd', patterns).returncode == 2
     assert run_hook('gh pr comment 1 --body ok cd', patterns).returncode == 0  # parsed, not a false block
+
+
+def test_hook_cd_argument_and_heredoc_targets(patterns, tmp_path):
+    other = tmp_path / "other"
+    other.mkdir()
+    (other / "body.md").write_text("clean\n")
+    (tmp_path / "body.md").write_text(f"{MARKER}\n")
+    # cd as an argument of gh does not move the folder the body file resolves in
+    assert run_hook(f"gh pr comment 1 --body-file body.md cd {other}", patterns, cwd=tmp_path).returncode == 2
+    # a missing body file passes only when a heredoc of the same command writes it
+    assert run_hook(f"cat > {tmp_path}/new.md <<'EOF'\nok\nEOF\ngh pr create -t x -F {tmp_path}/new.md", patterns).returncode == 0
+    assert run_hook(f"cat > {tmp_path}/a.md <<'EOF'\nok\nEOF\ngh pr create -t x -F {tmp_path}/missing.md", patterns).returncode == 2

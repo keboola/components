@@ -45,6 +45,7 @@ VALUE_FLAGS = TEXT_FLAGS | FILE_FLAGS | REPO_FLAGS | {
 SWITCHES = {("pr", "review"): {"-a", "-c", "-r"}, ("pr", "merge"): {"-m", "-r", "-s", "-d"}, ("release", "create"): {"-p", "-d"}}
 SEPARATORS = set(";&|()")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n(.*?)\n[ \t]*\2[ \t]*(?=\n|$)", re.DOTALL)
+HEREDOC_TARGET = re.compile(r">\s*['\"]?([^\s'\"<>;&|]+)['\"]?\s*<<")
 HEREDOC_TOKEN = "\x03"  # a control character: cannot come from the text itself
 CAT_SUBSTITUTION = re.compile(r"\$\(\s*cat\s+([^\s;)]+)[\s;]*\)")
 EXPANSION = re.compile(r"\$|`")
@@ -141,9 +142,8 @@ def gh_calls(command, cwd):
             # subshells and pipelines make the folder uncertain, so the target is unknown; the segment is still
             # searched for a gh call below
             env_changed = True
-            cd_at = next((i for i, w in enumerate(words) if w in ("cd", "pushd")), None)
-            if cd_at is not None and cd_at + 1 < len(words):
-                folder = folder / os.path.expanduser(words[cd_at + 1])  # body files resolve after the cd
+            if words[0] in ("cd", "pushd") and len(words) > 1:  # only as the command word, never an argument
+                folder = folder / os.path.expanduser(words[1])  # body files resolve after the cd
         found = False
         for i, w in enumerate(words):
             if w.strip("`").rsplit("/", 1)[-1] == "gh" and i + 2 < len(words) and words[i + 2] in SUBCOMMANDS.get(words[i + 1], ()):
@@ -222,6 +222,7 @@ def main():
         return 0  # gh is only mentioned inside quotes, e.g. grep "gh pr create"
 
     text = list(heredocs)
+    written = {Path(m).name for m in HEREDOC_TARGET.findall(command)}  # files a heredoc writes: cat > f <<'EOF'
     scanned = False
     for folder, env, env_changed, command_name, words in calls:
         flags = parse_flags(command_name, words)
@@ -252,7 +253,7 @@ def main():
             path = folder / os.path.expanduser(name)
             if path.is_file():
                 text.append(path.read_text(errors="replace"))
-            elif not heredocs:  # a heredoc in the same command may write the file; its body is scanned
+            elif Path(name).name not in written:  # a heredoc of the same command writes it; its body is scanned
                 return block(f"cannot read the body file `{name}` to check it; use an absolute path")
     if not scanned:
         return 0
