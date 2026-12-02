@@ -103,13 +103,13 @@ MIN_LOCAL_SECRET = 6
 # characters but a separator, quote or space (accented ones raw or JSON-escaped as `\u00e9`); a Windows profile name
 # may also hold a space. A name that is only `*` is already masked. Windows: drive, `Users`, name, one separator used
 # throughout (`\`, JSON-escaped `\\`, or `/`).
-# A name that is a top-level directory of the component folder is not a user: an image that copies the folder into
-# `/home/` puts its code at `/home/<that directory>/`.
+# Under `/home/` only, a name that is a top-level directory of the component folder is not a user: an image that
+# copies the folder into `/home/` puts its code at `/home/<that directory>/`.
 _NAME = r'(?:\\u[0-9a-fA-F]{4}|[^\\/"\s])+'
 _WIN_NAME = r'(?:\\u[0-9a-fA-F]{4}|[^\\/"\n\t])+'
 LOCAL_PATH_RX = re.compile(
     rf"(?<![\w.%:-])(?:/(?:home|Users)/(?!\*+/)(?P<name>{_NAME})/"
-    rf"|[A-Za-z]:(?P<sep>\\\\|\\|/)(?i:Users)(?P=sep)(?!\*+(?P=sep))(?P<wname>{_WIN_NAME})(?P=sep))"
+    rf"|[A-Za-z]:(?P<sep>\\\\|\\|/)(?i:Users)(?P=sep)(?!\*+(?P=sep)){_WIN_NAME}(?P=sep))"
 )
 
 
@@ -264,11 +264,11 @@ def scan_text(text, secrets=(), redacted=is_redacted):
 
 def local_path_offsets(text, own_dirs=frozenset()):
     """Offsets of absolute home directories in `text` (cheap substring check first); a name in `own_dirs` (the
-    top-level directories of the component folder) is image code, not a user."""
+    top-level directories of the component folder) right under `/home/` is image code, not a user."""
     low = text.lower()
     if "/home/" in low or "users" in low:
         for m in LOCAL_PATH_RX.finditer(text):
-            if (m.group("name") or m.group("wname")) not in own_dirs:
+            if not (m[0].startswith("/home/") and m["name"] in own_dirs):
                 yield m.start()
 
 

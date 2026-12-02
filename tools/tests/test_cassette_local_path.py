@@ -116,3 +116,9 @@ def test_own_directory_is_image_code(repo, capsys):
     assert local_path_exit(repo, capsys, files=cc.changed_targets(repo, "origin/main"))[0] == 0
     write(repo, LOGS, json.dumps({"tb": 'File "/home/someone/foo_writer/app.py", line 3'}))
     assert local_path_exit(repo, capsys, folders=["ex-foo"])[0] == 1
+
+
+@pytest.mark.parametrize("text", ['"/Users/foo_writer/a.py"', '"C:\\\\Users\\\\foo_writer\\\\a.py"'])
+def test_own_directory_counts_only_under_home(text):
+    assert list(cc.local_path_offsets(text, {"foo_writer"}))
+    assert not list(cc.local_path_offsets('"/home/foo_writer/a.py"', {"foo_writer"}))
