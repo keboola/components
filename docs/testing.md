@@ -25,12 +25,12 @@ them. Verify a change by running the real thing; add a test when the logic is ha
 Before you change a component, answer: **how will this change be validated, and what access is missing?** Start
 with the `tests:` line of `tools/component info <folder>`. It shows facts, not a verdict: whether `ci-<folder>`
 exists (`unknown` when GitHub did not answer: find out, do not assume), how many of its secrets have a source in
-1Password, and where VCR cassettes are.
+1Password, and in how many test cases VCR cassettes are.
 
 | What the folder has | What it validates |
 |---|---|
 | `ci-<folder>` with secrets | a signal that CI tests log in: check that the folder's `verify` (and the platform test of `test-image`) really exercises what you change. Secrets without a source in 1Password: remind the human (housekeeping, done when the component is released: `agents/playbooks/move-ci-secrets.md`); it does not block the change |
-| VCR cassettes | the recorded calls. Replay matches the URL, not the body or headers: a changed URL fails it, a changed body or header passes unchecked ([VCR or a platform run](#vcr-or-a-platform-run)). A new or changed request needs a new recording, so credentials |
+| VCR cassettes | the recorded calls. By default replay matches the URL, not the body or headers: a changed URL fails it, a changed body or header passes unchecked, unless the component's tests add matchers (check them; [VCR or a platform run](#vcr-or-a-platform-run)). A new or changed request needs a new recording, so credentials |
 | No external system, or tests against a local emulator or container | `verify` is the test |
 | An external system and none of the above | nothing live: see below |
 
@@ -38,8 +38,10 @@ When CI covers the change, the PR's own CI run is the validation, also in an aut
 do, the PR goes the normal way. The rest of this section is only for a change that nothing covers.
 
 - **Autonomous session** (no 1Password): stop and report which access is missing and how a human can provide it
-  (a credential in the vault, a `ci-<folder>` environment, cassettes a human records). Humans make sure the agent
-  has what it needs; then the agent delivers the change end to end (`ship-task` stops on a missing credential).
+  (a credential in the vault, a `ci-<folder>` environment). Humans make sure the agent has what it needs; then the
+  agent delivers the change end to end (`ship-task` stops on a missing credential). A change that needs a new
+  recording continues in an interactive session: the recorder runs the changed component, so the agent builds it
+  and the human records (`agents/playbooks/vcr-tests.md`).
 - **Interactive session:** with the human. The agent runs `tools/component secret-sources list <folder>` after the
   human unlocks 1Password, and reads what the items say: a guide, a linked shared account, a credential that may
   have expired. The human does what needs 1Password or the vendor: opens a linked item in another vault, gets or
@@ -178,9 +180,10 @@ ci:
   (the folder's components, the buckets it reads or writes; no bucket management). Never share a token between
   folders: a leaked one is then renewed in one place. Keep it as a field of the folder's item.
 - **`backup`, `set`, `restore` and `list` run only with the tool as it is on `main`.** They compare
-  `tools/secret_sources.py`, `tools/component` and `tools/cassette_check.py` with `main` (fetched just now) and stop on any difference: the
-  checks above live in those files, and a branch that adds a folder's sources could change them too. From a clean
-  checkout of `main`, `--from <branch>` reads the folder's `component.yml` from its branch.
+  `tools/secret_sources.py`, `tools/component` and `tools/cassette_check.py` with `main` (fetched just now) and
+  stop on any difference: the checks above live in those files, and a branch that adds a folder's sources could
+  change them too. From a clean checkout of `main`, `--from <branch>` reads the folder's `component.yml` from its
+  branch.
 - **Back up before `set`:** `tools/component secret-sources backup <folder>` saves the current secrets of
   `ci-<folder>`: a one-off job on a temporary branch encrypts them, the file lands in `.dev/secret-backups/`
   (git-ignored), and only the key in the vault opens it (the certificate it is encrypted for sits in the same item,
@@ -196,7 +199,9 @@ ci:
   it), and set one secret at a time.
 - **Agents never read a value.** They run `tools/component secret-sources`, never `op` itself (denied in
   `.claude/settings.json`). `list` prints titles, IDs, tags, field labels and notes, never a field value; it
-  withholds an item whose notes or labels look like a secret (best effort: the rule is still that notes hold none). This is a guardrail, not a guarantee: the human who unlocks 1Password stays responsible.
+  withholds an item whose notes or labels look like a secret (best effort: the rule is still that notes hold none;
+  a key followed by prose, "Token: see the item X", is a guide and is shown). This is a guardrail, not a
+  guarantee: the human who unlocks 1Password stays responsible.
 - **Is the move complete?** `tools/component secret-sources check <folder>` compares the secrets of `ci-<folder>`
   with the sources and names what is missing (`--vault` also checks the items in 1Password). The release warning
   only tells started from not started.
@@ -254,8 +259,9 @@ Unit tests and mocks:
 | Does a request change reach the API correctly? | re-record that one case against the live API |
 | Does it work with the platform (state, storage, UI sync actions, OAuth)? | platform run with `runtime.tag` |
 
-A cassette matches a request on method, scheme, host, port, path and query, not on body or headers. After a change
-to what the component sends (a body field, a header), the old cassette still replays green. Re-record the failing
+By default a cassette matches a request on method, scheme, host, port, path and query, not on body or headers
+(a component's tests may add matchers, for example the body of a GraphQL call). After a change to what the component
+sends (a body field, a header), the old cassette then still replays green. Re-record the failing
 case and check for a `2xx` with real rows before you call the fix done.
 
 Recording needs live credentials that a human holds in the component's `secrets.json` or `.env`, never committed.

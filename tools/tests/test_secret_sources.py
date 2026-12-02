@@ -710,3 +710,23 @@ def test_list_withholds_an_item_whose_label_shows_a_secret():
     runner.full["fields"][1]["label"] = "fake-password-value"
     code, text = listed(runner)
     assert code == 1 and "withheld" in text and "fake-password-value" not in text
+
+
+def test_list_shows_a_guide_that_names_a_key_in_prose():
+    code, text = listed(ItemRunner("Token: see the item LinkedIn - developer apps (general)\npassword: ask the team"))
+    assert code == 0 and "Token: see the item" in text and "password: ask the team" in text
+
+
+def test_info_names_the_folder_without_a_relative_prefix(tmp_path, monkeypatch):
+    loader = importlib.machinery.SourceFileLoader("component_tool3", str(TOOLS / "component"))
+    component = importlib.util.module_from_spec(importlib.util.spec_from_loader("component_tool3", loader))
+    loader.exec_module(component)
+    (tmp_path / "ex-thing").mkdir()
+    monkeypatch.setattr(component, "COMPONENTS", tmp_path)
+    import test_access
+
+    seen = []
+    monkeypatch.setattr(test_access, "access_facts", lambda root, folder, path, sources: seen.append(folder) or {})
+    monkeypatch.setattr(test_access, "describe", lambda folder, facts: folder)
+    assert component.test_access_line("./ex-thing") == "ex-thing" and seen == ["ex-thing"]
+    assert component.test_access_line("ex-thing/") == "ex-thing"

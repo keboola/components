@@ -1199,8 +1199,10 @@ def test_access_line(folder):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import test_access
 
-    sources = read_ci_settings(folder)["secret_sources"]
-    return test_access.describe(folder, test_access.access_facts(ROOT, folder, COMPONENTS / folder, sources))
+    path = COMPONENTS / folder
+    name = path.resolve().name  # ./ex-x or ex-x/ name the folder ex-x, as ci-ex-x does
+    sources = read_ci_settings(name)["secret_sources"]
+    return test_access.describe(name, test_access.access_facts(ROOT, name, path, sources))
 
 
 def main():
