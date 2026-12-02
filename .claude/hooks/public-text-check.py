@@ -138,11 +138,12 @@ def gh_calls(command, cwd):
         if not words:
             continue
         if any(w in ("cd", "pushd", "popd") for w in words):
-            # body files resolve after the cd; subshells and pipelines make the folder uncertain, so the target does not
+            # subshells and pipelines make the folder uncertain, so the target is unknown; the segment is still
+            # searched for a gh call below
             env_changed = True
-            if words[0] != "popd" and len(words) > 1:
-                folder = folder / os.path.expanduser(words[1])
-            continue
+            cd_at = next((i for i, w in enumerate(words) if w in ("cd", "pushd")), None)
+            if cd_at is not None and cd_at + 1 < len(words):
+                folder = folder / os.path.expanduser(words[cd_at + 1])  # body files resolve after the cd
         found = False
         for i, w in enumerate(words):
             if w.strip("`").rsplit("/", 1)[-1] == "gh" and i + 2 < len(words) and words[i + 2] in SUBCOMMANDS.get(words[i + 1], ()):

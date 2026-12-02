@@ -179,3 +179,8 @@ def test_hook_wrapper_and_nested_shell_forms(patterns, tmp_path):
         f'true && builtin cd /tmp && gh pr comment 1 --body "{MARKER}"',
     ]:
         assert run_hook(command, patterns, cwd=private).returncode == 2, command
+
+
+def test_hook_gh_call_in_a_segment_with_the_word_cd(patterns):
+    assert run_hook(f'gh pr comment 1 --body "{MARKER}" cd', patterns).returncode == 2
+    assert run_hook('gh pr comment 1 --body ok cd', patterns).returncode == 0  # parsed, not a false block
