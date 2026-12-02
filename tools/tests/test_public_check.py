@@ -63,7 +63,6 @@ def test_hook_blocks_text_flags_body_files_and_heredocs(patterns, tmp_path):
         f'gh pr merge 5 --squash --body "{MARKER}"',
         f'/usr/bin/gh pr close 5 --comment "{MARKER}"',
         f"gh pr create -t x -F - <<'EOF'\n{MARKER}\nEOF",
-        f"cat > {tmp_path}/new.md <<'EOF'\n{MARKER}\nEOF\ngh pr create -t x -F {tmp_path}/new.md",
     ]
     for command in blocked:
         res = run_hook(command, patterns)
@@ -193,6 +192,9 @@ def test_hook_cd_argument_and_heredoc_targets(patterns, tmp_path):
     (tmp_path / "body.md").write_text(f"{MARKER}\n")
     # cd as an argument of gh does not move the folder the body file resolves in
     assert run_hook(f"gh pr comment 1 --body-file body.md cd {other}", patterns, cwd=tmp_path).returncode == 2
-    # a missing body file passes only when a heredoc of the same command writes it
-    assert run_hook(f"cat > {tmp_path}/new.md <<'EOF'\nok\nEOF\ngh pr create -t x -F {tmp_path}/new.md", patterns).returncode == 0
-    assert run_hook(f"cat > {tmp_path}/a.md <<'EOF'\nok\nEOF\ngh pr create -t x -F {tmp_path}/missing.md", patterns).returncode == 2
+    # a body file that does not exist yet is blocked, also when the same command writes it
+    assert run_hook(f"cat > {tmp_path}/new.md <<'EOF'\nok\nEOF\ngh pr create -t x -F {tmp_path}/new.md", patterns).returncode == 2
+    # a cd the hook does not model leaves the folder unknown: a relative body file is blocked
+    assert run_hook(f"builtin cd {other} && gh pr comment 1 --body-file body.md", patterns, cwd=tmp_path).returncode == 2
+    assert run_hook(f"cd -P {other} && gh pr comment 1 --body-file body.md", patterns, cwd=tmp_path).returncode == 2
+    assert run_hook(f"cd {other} && gh pr comment 1 --body-file body.md", patterns, cwd=tmp_path).returncode == 0

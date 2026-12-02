@@ -45,7 +45,6 @@ VALUE_FLAGS = TEXT_FLAGS | FILE_FLAGS | REPO_FLAGS | {
 SWITCHES = {("pr", "review"): {"-a", "-c", "-r"}, ("pr", "merge"): {"-m", "-r", "-s", "-d"}, ("release", "create"): {"-p", "-d"}}
 SEPARATORS = set(";&|()")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n(.*?)\n[ \t]*\2[ \t]*(?=\n|$)", re.DOTALL)
-HEREDOC_TARGET = re.compile(r">\s*['\"]?([^\s'\"<>;&|]+)['\"]?\s*<<")
 HEREDOC_TOKEN = "\x03"  # a control character: cannot come from the text itself
 CAT_SUBSTITUTION = re.compile(r"\$\(\s*cat\s+([^\s;)]+)[\s;]*\)")
 EXPANSION = re.compile(r"\$|`")
@@ -134,7 +133,7 @@ def gh_calls(command, cwd):
         elif token not in ("", "$", "{", "}", "!"):
             current.append(token)
     segments.append(current)
-    calls, folder, env_changed = [], Path(cwd), False
+    calls, folder, env_changed = [], Path(cwd), False  # folder None: not known
     for words in segments:
         if not words:
             continue
@@ -142,8 +141,10 @@ def gh_calls(command, cwd):
             # subshells and pipelines make the folder uncertain, so the target is unknown; the segment is still
             # searched for a gh call below
             env_changed = True
-            if words[0] in ("cd", "pushd") and len(words) > 1:  # only as the command word, never an argument
-                folder = folder / os.path.expanduser(words[1])  # body files resolve after the cd
+            if words[0] in ("cd", "pushd") and len(words) == 2 and not words[1].startswith("-") and folder is not None:
+                folder = folder / os.path.expanduser(words[1])  # body files resolve after a plain `cd <dir>`
+            else:
+                folder = None  # builtin cd, cd -P, cd as an argument: the folder is not known
         found = False
         for i, w in enumerate(words):
             if w.strip("`").rsplit("/", 1)[-1] == "gh" and i + 2 < len(words) and words[i + 2] in SUBCOMMANDS.get(words[i + 1], ()):
@@ -190,12 +191,22 @@ def values(flags, names):
     return [v for name in names for v in flags.get(name, [])]
 
 
+def resolve(folder, name):
+    """A readable file for name, or None: a relative name needs a known folder."""
+    path = Path(os.path.expanduser(name))
+    if not path.is_absolute():
+        if folder is None:
+            return None
+        path = folder / path
+    return path if path.is_file() else None
+
+
 def target_repo(folder, env, env_changed, flags):
     named = values(flags, REPO_FLAGS)[-1:] or ([env["GH_REPO"]] if "GH_REPO" in env else [])
     if named:
         # a variable or substitution in the name: unknown target
         return None if re.search(r"[$`\x01\x02]", named[0]) else normalize_repo(named[0])
-    if env_changed:
+    if env_changed or folder is None:
         return None
     if os.environ.get("GH_REPO"):
         return normalize_repo(os.environ["GH_REPO"])
@@ -222,7 +233,6 @@ def main():
         return 0  # gh is only mentioned inside quotes, e.g. grep "gh pr create"
 
     text = list(heredocs)
-    written = {Path(m).name for m in HEREDOC_TARGET.findall(command)}  # files a heredoc writes: cat > f <<'EOF'
     scanned = False
     for folder, env, env_changed, command_name, words in calls:
         flags = parse_flags(command_name, words)
@@ -235,8 +245,8 @@ def main():
             for match in CAT_SUBSTITUTION.finditer(value):
                 name = match.group(1)
                 if name != HEREDOC_TOKEN:
-                    path = folder / os.path.expanduser(name)
-                    if not path.is_file():
+                    path = resolve(folder, name)
+                    if path is None:
                         return block(f"cannot read `{name}` from `$(cat ...)` to check it; use --body-file <absolute path>")
                     text.append(path.read_text(errors="replace"))
                 rest = rest.replace(match.group(0), " ")
@@ -250,11 +260,11 @@ def main():
                     return block("the body comes from stdin, which this hook cannot read; use --body-file <file> or a "
                                  "heredoc in the same command")
                 continue
-            path = folder / os.path.expanduser(name)
-            if path.is_file():
-                text.append(path.read_text(errors="replace"))
-            elif Path(name).name not in written:  # a heredoc of the same command writes it; its body is scanned
-                return block(f"cannot read the body file `{name}` to check it; use an absolute path")
+            path = resolve(folder, name)
+            if path is None:
+                return block(f"cannot read the body file `{name}` now, before the command runs; write the file in an "
+                             "earlier command and pass its absolute path, or use --body-file - with a heredoc")
+            text.append(path.read_text(errors="replace"))
     if not scanned:
         return 0
 
