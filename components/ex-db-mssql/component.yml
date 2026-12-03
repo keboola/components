@@ -17,3 +17,5 @@ apps:
 ci:
   env:
     MSSQL_VERSION: "2022"
+  secrets:
+    KBC_STORAGE_TOKEN: KBC_STORAGE_TOKEN
