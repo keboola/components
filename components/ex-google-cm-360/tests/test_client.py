@@ -5,11 +5,13 @@ Error") on ``reports().run()``: a transient server-side error must be retried, w
 success path and non-transient failures must behave exactly as before.
 """
 
+import json
 import unittest
 from unittest import mock
 
 import httplib2
 from googleapiclient.errors import HttpError
+from keboola.component.exceptions import UserException
 
 from google_cm360.client import GoogleCM360Client
 
@@ -77,6 +79,56 @@ class TestRunReportRetry(unittest.TestCase):
 
         self.assertEqual(execute.call_count, 1)
         mock_sleep.assert_not_called()
+
+
+REFUSED = "You cannot save or run a report for a date over 2 years in the past."
+
+
+def _bad_request(message: str) -> HttpError:
+    resp = httplib2.Response({"status": 400})
+    resp.reason = "Bad Request"
+    return HttpError(resp, json.dumps({"error": {"code": 400, "message": message}}).encode())
+
+
+class TestRefusedReportSettings(unittest.TestCase):
+    def _make_client(self) -> GoogleCM360Client:
+        client = GoogleCM360Client.__new__(GoogleCM360Client)
+        client.service = mock.MagicMock()
+        return client
+
+    def _calls(self, client):
+        reports = client.service.reports.return_value
+        return {
+            "insert": (reports.insert.return_value.execute, lambda: client.create_report({}, "p1")),
+            "update": (reports.update.return_value.execute, lambda: client.update_report({}, "r1", "p1")),
+            "run": (reports.run.return_value.execute, lambda: client.run_report("r1", "p1")),
+        }
+
+    def test_400_refusal_is_user_error_with_google_reason(self):
+        for name in ("insert", "update", "run"):
+            with self.subTest(method=name):
+                client = self._make_client()
+                execute, call = self._calls(client)[name]
+                execute.side_effect = _bad_request(REFUSED)
+                with self.assertRaises(UserException) as cm:
+                    call()
+                self.assertIn(REFUSED, str(cm.exception))
+
+    def test_400_malformed_request_stays_http_error(self):
+        for name in ("insert", "update", "run"):
+            with self.subTest(method=name):
+                client = self._make_client()
+                execute, call = self._calls(client)[name]
+                execute.side_effect = _bad_request("Invalid JSON payload received. Unknown name 'x'")
+                with self.assertRaises(HttpError):
+                    call()
+
+    def test_other_status_stays_http_error(self):
+        client = self._make_client()
+        execute, call = self._calls(client)["insert"]
+        execute.side_effect = _http_error(404)
+        with self.assertRaises(HttpError):
+            call()
 
 
 if __name__ == "__main__":
