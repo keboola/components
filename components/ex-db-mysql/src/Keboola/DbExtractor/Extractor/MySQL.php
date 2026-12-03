@@ -34,7 +34,29 @@ class MySQL extends BaseExtractor
             // Not declared for sync actions and legacy configs, both of which keep
             // unknown keys, so reading it straight from parameters is safe
             (bool) ($this->parameters['propagateDescriptions'] ?? true),
+            $this->getExplicitColumns(),
         );
+    }
+
+    /**
+     * @return array<string, string[]> "schema.table" => columns listed in the configuration
+     */
+    private function getExplicitColumns(): array
+    {
+        $exports = isset($this->parameters['tables']) && is_array($this->parameters['tables'])
+            ? $this->parameters['tables']
+            : [$this->parameters];
+
+        $explicitColumns = [];
+        foreach ($exports as $export) {
+            if (!isset($export['table']['schema'], $export['table']['tableName']) || empty($export['columns'])) {
+                continue;
+            }
+            $tableId = $export['table']['schema'] . '.' . $export['table']['tableName'];
+            $explicitColumns[$tableId] = array_merge($explicitColumns[$tableId] ?? [], $export['columns']);
+        }
+
+        return $explicitColumns;
     }
 
     protected function createManifestGenerator(): ManifestGenerator

@@ -10,6 +10,7 @@ use Keboola\DbExtractor\FunctionalTests\PdoTestConnection;
 use Keboola\DbExtractor\TableResultFormat\Metadata\ValueObject\Table;
 use Keboola\DbExtractor\TraitTests\RemoveAllTablesTrait;
 use Keboola\DbExtractor\TraitTests\Tables\CommentsTableTrait;
+use Keboola\DbExtractor\TraitTests\Tables\InvisibleColumnTableTrait;
 use PDO;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -17,6 +18,7 @@ use Psr\Log\NullLogger;
 class MySQLMetadataProviderTest extends TestCase
 {
     use CommentsTableTrait;
+    use InvisibleColumnTableTrait;
     use RemoveAllTablesTrait;
 
     protected PDO $connection;
@@ -72,12 +74,51 @@ class MySQLMetadataProviderTest extends TestCase
         }
     }
 
-    private function getTableMetadata(string $tableName, bool $propagateDescriptions = true): Table
+    public function testInvisibleColumnsAreSkipped(): void
     {
+        $this->skipIfInvisibleColumnsAreNotSupported();
+        $this->createInvisibleColumnTable();
+
+        $table = $this->getTableMetadata('invisible_column');
+
+        $this->assertSame(['id', 'email'], $table->getColumns()->getNames());
+    }
+
+    public function testExplicitlyConfiguredInvisibleColumnIsKept(): void
+    {
+        $this->skipIfInvisibleColumnsAreNotSupported();
+        $this->createInvisibleColumnTable();
+        $database = (string) getenv('MYSQL_DB_DATABASE');
+
+        $table = $this->getTableMetadata(
+            'invisible_column',
+            explicitColumns: [$database . '.invisible_column' => ['id', 'serviceEmail']],
+        );
+
+        $this->assertSame(['id', 'email', 'serviceEmail'], $table->getColumns()->getNames());
+    }
+
+    private function skipIfInvisibleColumnsAreNotSupported(): void
+    {
+        $version = $this->connection->getAttribute(PDO::ATTR_SERVER_VERSION);
+        if (!is_string($version) || version_compare($version, '8.0.23', '<')) {
+            $this->markTestSkipped('MySQL older than 8.0.23 has no INVISIBLE columns.');
+        }
+    }
+
+    /**
+     * @param array<string, string[]> $explicitColumns
+     */
+    private function getTableMetadata(
+        string $tableName,
+        bool $propagateDescriptions = true,
+        array $explicitColumns = [],
+    ): Table {
         $provider = new MySQLMetadataProvider(
             MySQLDbConnectionFactory::create(PdoTestConnection::createDbConfig(), new NullLogger(), 1),
             (string) getenv('MYSQL_DB_DATABASE'),
             $propagateDescriptions,
+            $explicitColumns,
         );
 
         return $provider->listTables()->getByNameAndSchema($tableName, (string) getenv('MYSQL_DB_DATABASE'));
