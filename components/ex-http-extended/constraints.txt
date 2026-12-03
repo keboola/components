@@ -1,0 +1,22 @@
+# Versions of the released image kds-team.ex-http-extended:0.2.3 (pip freeze --all).
+# Every pip install in the Dockerfile uses this file, so a rebuild installs exactly these.
+certifi==2026.7.22
+charset-normalizer==3.5.2
+dateparser==1.4.3
+flake8==7.4.1
+freezegun==1.5.5
+idna==3.20
+# kbc comes from a URL (pip cannot constrain a URL install).
+# Keboola comes from a URL (pip cannot constrain a URL install).
+mccabe==0.7.0
+mock==5.2.0
+nested-lookup==0.2.25
+pycodestyle==2.15.0
+pyflakes==4.0.3
+python-dateutil==2.9.0.post0
+pytz==2026.5
+regex==2026.9.29
+requests==2.34.2
+six==1.17.0
+tzlocal==5.4.4
+urllib3==2.8.0
