@@ -26,6 +26,8 @@ services:
     environment:
       - MARQUEZ_PORT=6000
       - MARQUEZ_ADMIN_PORT=6001
+      # Java 17.0.3 in this image crashes at start on newer kernels when it reads the container limits (cgroup v2).
+      - JAVA_OPTS=-XX:-UseContainerSupport
     ports:
       - "6000:6000"
       - "6001:6001"
