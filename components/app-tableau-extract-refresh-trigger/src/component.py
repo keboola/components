@@ -84,6 +84,10 @@ class Component(ComponentBase):
         # is present for all datasources and workbooks
         luid_required = self.image_params.get(KEY_LUID_REQUIRED, False)
         if luid_required:
+            if self.cfg_params[KEY_DATASOURCES]:
+                self._validate_entries(KEY_DATASOURCES, self.cfg_params[KEY_DATASOURCES])
+            if self.cfg_params.get(KEY_WORKBOOKS):
+                self._validate_entries(KEY_WORKBOOKS, self.cfg_params[KEY_WORKBOOKS])
             for ds in self.cfg_params[KEY_DATASOURCES]:
                 self._validate_required(ds.get(KEY_NAME), "Name")
                 self._validate_required(ds.get(KEY_LUID), "LUID")
@@ -185,6 +189,7 @@ class Component(ComponentBase):
             if data_sources:
                 # tasks
                 # filter only datasource refresh tasks
+                self._validate_entries(KEY_DATASOURCES, data_sources)
                 logging.info("Validating extract names...")
 
                 all_ds, validation_errors = self._get_all_ds_by_filter("datasources", data_sources)
@@ -222,6 +227,7 @@ class Component(ComponentBase):
 
             workbooks = params.get(KEY_WORKBOOKS, False)
             if workbooks:
+                self._validate_entries(KEY_WORKBOOKS, workbooks)
                 all_wb, validation_errors = self._get_all_ds_by_filter("workbooks", workbooks)
                 for wb in all_wb:
                     triggers_attempted += 1
@@ -253,6 +259,19 @@ class Component(ComponentBase):
                 self._wait_for_finish(executed_jobs)
 
         logging.info("Trigger finished successfully!")
+
+    @staticmethod
+    def _validate_entries(kind: str, entries) -> None:
+        """Check the shape of the ``datasources`` or ``workbooks`` list; raise a ``UserException`` naming the entry."""
+        if not isinstance(entries, list):
+            raise UserException(f'"{kind}" must be a list of objects. Fix it in the configuration.')
+        for position, entry in enumerate(entries, start=1):
+            if not isinstance(entry, dict):
+                raise UserException(f'"{kind}" entry {position} must be an object. Fix it in the configuration.')
+            if KEY_NAME not in entry:
+                raise UserException(f'"{kind}" entry {position} has no "{KEY_NAME}". Fix it in the configuration.')
+            if kind == KEY_DATASOURCES and not isinstance(entry.get(KEY_DS_TYPE), str):
+                raise UserException(f'"{kind}" entry {position} has no "{KEY_DS_TYPE}". Fix it in the configuration.')
 
     def _validate_required(self, value: str, field_name: str) -> None:
         if not value or value == "":
