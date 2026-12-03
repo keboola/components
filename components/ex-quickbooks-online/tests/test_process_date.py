@@ -39,6 +39,11 @@ class TestProcessDate(unittest.TestCase):
         with self.assertRaises(UserException):
             Component.process_date("2026-13-45")
 
+    def test_invalid_numeric_date_is_not_reinterpreted(self):
+        for value in ("2026-13-04", "13/04/2026", "2026-02-30"):
+            with self.assertRaises(UserException):
+                Component.process_date(value)
+
 
 if __name__ == "__main__":
     unittest.main()

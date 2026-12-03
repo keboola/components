@@ -289,8 +289,8 @@ class Component(ComponentBase):
                 return dt
             except ValueError:
                 pass
-            # relative dates such as "40 days ago" or "today"
-            parsed = dateparser.parse(dt)
+            # relative dates such as "40 days ago" or "today"; a numeric value must be a valid YYYY-MM-DD
+            parsed = dateparser.parse(dt) if any(c.isalpha() for c in dt) else None
             if parsed is None:
                 raise UserException(
                     f"Date {dt} is invalid. Valid types are: PrevMonthStart, PrevMonthEnd, YYYY-MM-DD "
