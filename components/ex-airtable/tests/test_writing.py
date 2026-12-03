@@ -18,7 +18,7 @@ SRC_DIR = str(Path(__file__).resolve().parent.parent / "src")
 # `unittest discover -s tests` does not import tests/__init__.py, so add src/ here
 sys.path.insert(0, SRC_DIR)
 
-from component import Component, OrderedElasticDictWriter  # noqa: E402
+from component import VCR_SANITIZERS, Component, OrderedElasticDictWriter  # noqa: E402
 
 FIELDS = [
     {"id": "f1", "name": "Name", "type": "singleLineText"},
@@ -307,6 +307,34 @@ class TestTypes(WritingTestCase):
         self.assertEqual(t["Done"], "STRING")
         self.assertEqual(t["record_created_time"], "TIMESTAMP")
         self.assertEqual(self.tables(), ["Tasks"])
+
+
+class TestDebugRunRedaction(unittest.TestCase):
+    """A platform debug run passes live responses through VCR_SANITIZERS before the component reads them."""
+
+    def test_only_attachment_urls_redacted(self):
+        link = "https://example.invalid/x"
+        fields = {
+            "url": link,
+            "Button": {"label": "Open", "url": link},
+            "Files": [
+                {
+                    "id": "att1",
+                    "filename": "a.png",
+                    "url": link,
+                    "thumbnails": {"small": {"url": link, "width": 1, "height": 1}},
+                }
+            ],
+        }
+        body = json.dumps({"records": [rec(1, **fields)]})
+        response = {"headers": {}, "body": {"string": body}}
+        for sanitizer in VCR_SANITIZERS:
+            response = sanitizer.before_record_response(response)
+        result = json.loads(response["body"]["string"])["records"][0]["fields"]
+        self.assertEqual(link, result["url"])
+        self.assertEqual(link, result["Button"]["url"])
+        self.assertEqual("REDACTED", result["Files"][0]["url"])
+        self.assertEqual("REDACTED", result["Files"][0]["thumbnails"]["small"]["url"])
 
 
 class TestState(WritingTestCase):

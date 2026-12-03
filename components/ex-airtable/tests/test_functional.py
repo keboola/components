@@ -41,10 +41,13 @@ if FUNCTIONAL_DIR.is_dir() and not CASES:
 class InputStateCase(VCRTestDataDir):
     """Replay with the case's input state from tests/setup/input_states/<case>.json, if it has one."""
 
+    states_used = set()
+
     def _override_input_state(self, input_state):
         fixture = INPUT_STATES_DIR / f"{self.id()}.json"
         if input_state is None and fixture.is_file():
             input_state = json.loads(fixture.read_text())
+            self.states_used.add(self.id())
         super()._override_input_state(input_state)
 
 
@@ -60,6 +63,9 @@ def test_functional(case):
             vcr_mode="replay",
             test_data_dir_class=InputStateCase,
         ).run()
+        # The output equals a run without state, so a state that is silently not used would pass.
+        if (INPUT_STATES_DIR / f"{case}.json").is_file():
+            assert case in InputStateCase.states_used
     else:
         DataDirTester(
             data_dir=data_dir, component_script=script, selected_tests=[case]
