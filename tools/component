@@ -15,6 +15,8 @@ each component's *own* checks the way its old CI did, inside its own container, 
                                                    scaffold a Python component from templates/python-component
     tools/component api-versions <folder>... [--json]  is the vendor API version we call still supported?
     tools/component cassettes <folder>... | --changed | --all   fail on secrets or personal data in cassettes and expected outputs
+    tools/component record <folder> [scaffolder args...]
+                                                   record VCR cases in the folder's test image (container paths in logs.json)
     tools/component upgrade <folder> [--python X.Y] [--dry-run]
                                                    move a Python component to uv and ruff (docs/component-standards.md)
     tools/component secrets <folder>... | --changed     fail on a secret in the lines the branch adds
@@ -32,6 +34,7 @@ the profile is detected from the files in the folder. Exit code is non-zero if a
 import argparse
 import json
 import os
+import posixpath
 import re
 import shlex
 import shutil
@@ -158,6 +161,85 @@ def ci_runs(path, pattern):
     return any(re.search(pattern, f.read_text(errors="ignore")) for f in files if f.is_file())
 
 
+def uv_steps(path, pyproject):
+    """Lint and test commands of a uv folder without scripts/build_n_test.sh, as its own CI ran them."""
+    steps = []
+    if "ruff" in pyproject or (path / "ruff.toml").exists() or (path / ".ruff.toml").exists():
+        steps.append("ruff check")  # formatting is `format`
+    if ci_runs(path, r"\bty check\b"):  # only as strict as the component's own CI (pre-commit may be advisory)
+        steps.append("ty check")
+    if "pytest" in pyproject:
+        steps.append("python -m pytest -q")
+    elif (path / "tests" / "__init__.py").exists():
+        # -t . imports tests/ as a package, so tests/__init__.py runs (it puts src/ on sys.path), as in the old CI
+        steps.append("python -m unittest discover -s tests -t .")
+    else:
+        steps.append("python -m unittest discover -s tests")
+    return steps
+
+
+def compose_test_needs_services(path):
+    """True if the compose service `test` starts other services (a mock server, FTP, a database) for its tests.
+    Docker Compose reads the file (it also turns `links` into `depends_on`). If it cannot, True: the compose run
+    then fails with Compose's own error, so verify never passes on a file nobody could read."""
+    if not compose_file(path):
+        return False
+    try:
+        res = sh(["docker", "compose", "config", "--format", "json", "--no-interpolate"], cwd=path, capture=True)
+    except OSError as e:  # no docker here: the compose run will say so
+        print(f"cannot read the compose file of {path.name}: {e}", file=sys.stderr)
+        return True
+    if res.returncode:
+        print(f"cannot read the compose file of {path.name}: {res.stderr.strip()}", file=sys.stderr)
+        return True
+    return bool((json.loads(res.stdout).get("services", {}).get("test") or {}).get("depends_on"))
+
+
+def verify_in_image(folder, path, steps):
+    """Lint and tests inside the component's image, as the old CI ran them: the Python and system libraries that
+    ship. In this order:
+    - the compose service `test` needs other services: `docker compose run --rm test` (compose starts them);
+    - the Dockerfile has a `test` stage: build it and `docker run` it without a command, so its own CMD runs
+      (every such stage lints in a RUN or its CMD, and the final stage often has no dev dependencies);
+    - scripts/build_n_test.sh: build the image and run the script in it (fed on stdin: the image may not hold it);
+    - else `steps` in the image, through `uv run --no-sync`.
+    With ruff configured, the test-stage branch also runs `ruff check` in the image itself.
+    Passes the names of the folder's `ci:` settings into the container; outside compose it mounts the folder's
+    component_config/ and README.md read-only at the image's WORKDIR: the image does not hold them, and tests that
+    check the configuration form against the code skip or fail without them (docs/testing.md)."""
+    ci = read_ci_settings(folder)
+    env = "".join(f" -e {shlex.quote(name)}" for name in sorted({*ci["env"], *ci["secrets"]}))
+    if compose_test_needs_services(path):
+        # its own compose project: the cleanup must never touch services a developer runs from this folder.
+        # Stop the services afterwards (a held port breaks the next folder), keep the test result.
+        compose = f"docker compose -p {shlex.quote(path.name + '-verify')}"  # path.name: no trailing slash
+        return (f"{compose} build --quiet && {compose} run --rm{env} test; rc=$?; "
+                f"{compose} down --volumes --remove-orphans >/dev/null 2>&1; exit $rc")
+    # repo files the image does not hold, read by tests that check the form against the code and the docs
+    # (not in compose: its test service mounts what it needs itself)
+    repo_files = [name for name in ("component_config", "README.md") if (path / name).exists()]
+    workdir = 'wd=$(docker image inspect -f \'{{.Config.WorkingDir}}\' "$img") && ' if repo_files else ""
+    env += "".join(f' -v "$PWD/{name}:${{wd%/}}/{name}:ro"' for name in repo_files)
+    # a test stage or build script runs its own lint (often flake8 or ruff on src/ only); the kit also runs ruff, as
+    # the runner did before: the image's ruff (the locked version) on the whole folder, mounted read-only, so verify
+    # never checks less and deleting a line cannot switch the lint off. Only when ruff is locked: a folder with ruff
+    # settings but only flake8 installed has no ruff in its image
+    locked_ruff = re.search(r'^name = "ruff"$', (path / "uv.lock").read_text(errors="ignore"), re.M)
+    lint = ('docker run --rm -v "$PWD:/lint:ro" "$img" sh -c '
+            f'{shlex.quote("uv run --frozen --no-sync ruff check --no-cache /lint")} && '
+            if "ruff check" in steps and locked_ruff else "")
+    # a Dockerfile is not YAML and Docker has no command that lists its stages: match the FROM line
+    if re.search(r"^FROM\s.+\sAS\s+test\s*$", (path / "Dockerfile").read_text(errors="ignore"), re.M | re.I):
+        return f'img=$(docker build -q --target test .) && {workdir}{lint}docker run --rm{env} "$img"'
+    if (path / "scripts" / "build_n_test.sh").exists():
+        run = f'{lint}docker run --rm -i{env} "$img" sh -s < scripts/build_n_test.sh'
+    else:
+        # uv run --no-sync: the image's own environment, whether uv put it in /usr/local or in /code/.venv
+        steps = [s for s in steps if not (lint and s == "ruff check")]
+        run = f'{lint}docker run --rm{env} "$img" sh -c {shlex.quote(" && ".join(f"uv run --frozen --no-sync {s}" for s in steps))}'
+    return f"img=$(docker build -q .) && {workdir}{run}"
+
+
 def detect(folder):
     """Return (profile, {verb: command}) for a folder. Commands run with the folder as working directory."""
     path = COMPONENTS / folder
@@ -172,16 +254,11 @@ def detect(folder):
         cmds["verify"] = "python3 -c \"import json,pathlib,sys; [json.loads(p.read_text()) for p in pathlib.Path('.').rglob('*.json')]\""
     elif has("uv.lock"):
         profile = "python-uv"
-        steps = ["uv sync --frozen --quiet"]
-        if "[tool.ruff" in pyproject or has("ruff.toml") or has(".ruff.toml") or "ruff" in pyproject:
-            steps.append("uv run --frozen ruff check")  # what the components' own CI ran; formatting is `format`
-        if ci_runs(path, r"\bty check\b"):  # only as strict as the component's own CI (pre-commit may be advisory)
-            steps.append("uv run --frozen ty check")
-        if "pytest" in pyproject:
-            steps.append("uv run --frozen python -m pytest -q")
+        steps = uv_steps(path, pyproject)
+        if has("Dockerfile"):
+            cmds["verify"] = verify_in_image(folder, path, steps)
         else:
-            steps.append("uv run --frozen python -m unittest discover -s tests")
-        cmds["verify"] = " && ".join(steps)
+            cmds["verify"] = " && ".join(["uv sync --frozen --quiet"] + [f"uv run --frozen {s}" for s in steps])
         if "ruff" in pyproject or has("ruff.toml") or has(".ruff.toml"):
             # {files} = the Python files this branch changed in the folder; never reformat a whole legacy component
             cmds["format"] = "uv run --frozen ruff format {files} && uv run --frozen ruff check --fix --exit-zero {files}"
@@ -255,6 +332,38 @@ def resolve(args):
 # ---------------------------------------------------------------- verbs
 
 
+def tests_that_ran(output):
+    """Tests that ran and were not skipped, summed over every pytest and unittest summary in the output; None when
+    there is no summary at all.
+    pytest:   "35 passed in 1.73s", "== 31 passed, 1 warning in 1.39s ==", "5 skipped in 0.1s", "no tests ran in 0.01s"
+    unittest: "Ran 7 tests in 0.105s", then "OK", "OK (skipped=2)" or "FAILED (errors=1)".
+    """
+    found, ran = False, 0
+    for line in output.splitlines():
+        if re.match(r"^[=\s]*(\d+ [a-z]|no tests ran)", line) and re.search(r" in [\d.]+s\b", line):
+            found = True
+            if m := re.search(r"(?<![a-z] )\b(\d+) passed", line):  # not "16 subtests passed"
+                ran += int(m.group(1))
+    # a test may print between "Ran N tests" and its result line (stdout and stderr are merged): skip a few lines
+    for m in re.finditer(r"^Ran (\d+) tests? in [\d.]+s\s*\n(?:(?!Ran \d).*\n){0,20}?(OK|FAILED)(?: \(([^)]*)\))?$",
+                         output, re.M):
+        found = True
+        extra = {k.strip(): int(v) for k, v in re.findall(r"([a-z ]+)=(\d+)", m.group(3) or "")}
+        ran += int(m.group(1)) - extra.get("skipped", 0) - extra.get("expected failures", 0)
+    return ran if found else None
+
+
+def run_checked(cmd, cwd, env):
+    """Run a verify command, stream its output and keep it, so the kit can check which tests ran."""
+    proc = subprocess.Popen(cmd, cwd=cwd, env=env, shell=True, text=True, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, errors="replace")
+    lines = []
+    for line in proc.stdout:
+        print(line, end="", flush=True)
+        lines.append(line)
+    return proc.wait(), "".join(lines)
+
+
 def run_verb(verb, folders, base="origin/main"):
     if not folders:
         print(f"{verb}: no component folders to run")
@@ -275,6 +384,17 @@ def run_verb(verb, folders, base="origin/main"):
             cmd = cmd.replace("{files}", " ".join(shlex.quote(f) for f in files))
         print(f"== {folder} [{profile}] {verb}: {cmd}", flush=True)
         env = ci_env(folder) if verb == "verify" else None
+        if verb == "verify" and profile.endswith("python-uv"):
+            # exit 0 is not enough: a test stage without CMD, a script that only lints or a suite where every test
+            # is skipped also exits 0. At least one test must have run and not been skipped.
+            code, output = run_checked(cmd, COMPONENTS / folder, env)
+            ran = tests_that_ran(output) if code == 0 else None
+            if code == 0 and not ran:
+                print(f"== {folder}: verify exited 0, but no test ran (or every test was skipped): "
+                      f"{'no pytest or unittest summary in the output' if ran is None else '0 tests ran'}")
+            if code or not ran:
+                failed.append(folder)
+            continue
         if sh(cmd, cwd=COMPONENTS / folder, env=env).returncode:
             failed.append(folder)
     if failed:
@@ -1014,6 +1134,64 @@ def upgrade(folder, py, dry_run):
     return 0
 
 
+def record_docker_args(folder_dir, tag, uid, gid, scaffold_args):
+    """The `docker run` argument list that runs the scaffolder in the test image as the host user.
+
+    Only tests/ (the scaffolder writes tests/functional/) and, when it exists, secrets.json (read-only) are mounted,
+    so nothing the image holds under /code is hidden. Only checks that secrets.json exists, never reads it.
+    """
+    folder_dir = Path(folder_dir)
+    cmd = ["docker", "run", "--rm", "--user", f"{uid}:{gid}", "-e", "HOME=/tmp",
+           "-v", f"{folder_dir / 'tests'}:/code/tests", "-w", "/code"]
+    if (folder_dir / "secrets.json").is_file():
+        cmd += ["-v", f"{folder_dir / 'secrets.json'}:/code/secrets.json:ro"]
+    return cmd + [tag, "python", "-m", "keboola.datadirtest", "scaffold", *scaffold_args]
+
+
+def record_output_outside_tests(scaffold_args):
+    """The `--output`/`--output-dir` value (also `=value` and argparse prefixes) that points outside tests/, else None.
+
+    Only tests/ is mounted: anything the scaffolder writes elsewhere is lost when the container is removed."""
+    for i, arg in enumerate(scaffold_args):
+        name, eq, value = arg.partition("=")
+        if len(name) < len("--output") or not "--output-dir".startswith(name):
+            continue
+        if not eq:
+            value = scaffold_args[i + 1] if i + 1 < len(scaffold_args) else ""
+        path = posixpath.normpath(posixpath.join("/code", value))
+        if path != "/code/tests" and not path.startswith("/code/tests/"):
+            return value
+    return None
+
+
+def record(folder, scaffold_args):
+    folder = folder.strip("/").removeprefix("components/")
+    folder_dir = COMPONENTS / folder
+    dockerfile = folder_dir / "Dockerfile"
+    text = dockerfile.read_text() if dockerfile.is_file() else ""
+    if not re.search(r"^FROM\s.*\sAS\s+test\s*$", text, re.I | re.M):
+        print(f"record {folder}: no `AS test` stage in the Dockerfile; record locally "
+              "(`uv run python -m keboola.datadirtest scaffold ...` in the folder), but a failure case then keeps "
+              "your home path in logs.json and fails the cassette check until the Dockerfile gets a test stage "
+              "(copy it from templates/python-component/Dockerfile; keep the production stage last)", file=sys.stderr)
+        return 2
+    outside = record_output_outside_tests(scaffold_args)
+    if outside is not None:
+        print(f"record {folder}: --output {outside!r} is outside tests/; only tests/ is mounted, so the recording "
+              "would be lost with the container", file=sys.stderr)
+        return 2
+    if not shutil.which("docker"):
+        print("record: needs `docker` on PATH", file=sys.stderr)
+        return 2
+    tag = f"component-record-{folder}"
+    built = sh(["docker", "build", "-q", "--target", "test", "-t", tag, str(folder_dir)], capture=True)
+    if built.returncode:
+        print(built.stdout + built.stderr, file=sys.stderr)
+        print(f"record {folder}: the test image did not build", file=sys.stderr)
+        return built.returncode
+    return sh(record_docker_args(folder_dir, tag, os.getuid(), os.getgid(), scaffold_args)).returncode
+
+
 # ---------------------------------------------------------------- CLI
 
 
@@ -1073,7 +1251,11 @@ def main():
     p.add_argument("folder")
     p.add_argument("--python", help="Python X.Y for the image (default: the Dockerfile's)")
     p.add_argument("--dry-run", action="store_true", help="show what would change, change nothing")
-    args = parser.parse_args()
+    p = sub.add_parser("record", help="record VCR cases in the folder's test image; other args go to the scaffolder")
+    p.add_argument("folder")
+    args, rest = parser.parse_known_args()
+    if args.cmd != "record" and rest:
+        parser.error(f"unrecognized arguments: {' '.join(rest)}")
 
     if args.cmd == "changed":
         print("\n".join(changed_folders(args.base)))
@@ -1104,7 +1286,9 @@ def main():
 
         if args.changed:
             return cassette_check.run(ROOT, files=cassette_check.changed_targets(ROOT, args.base), summary=args.summary)
-        return cassette_check.run(ROOT, resolve(args), summary=args.summary)
+        return cassette_check.run(ROOT, resolve(args), summary=args.summary, base=args.base)
+    if args.cmd == "record":
+        return record(args.folder, rest)
     if args.cmd == "upgrade":
         return upgrade(args.folder, args.python, args.dry_run)
     if args.cmd == "secrets":
