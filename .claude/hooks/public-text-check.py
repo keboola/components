@@ -22,7 +22,8 @@ Known gaps, accepted for a guard against slips: `gh api` calls that post text, g
 inside quotes, `<<-` terminators indented with tabs, -R/--repo before the subcommand (`gh -R x pr comment`), a
 `--body-file -` fed by a pipe when the command also has an unrelated heredoc, a marker split across a `$(cat file)`
 boundary, a gh default repository (`gh repo set-default`, an upstream remote) that differs from origin,
-a gh call inside a heredoc that feeds a shell or an interpreter (`bash <<'EOF'`).
+a gh call inside a heredoc that feeds a shell or an interpreter (`bash <<'EOF'`), a relative body file
+after a `cd` that is conditional or runs in a loop.
 """
 import json
 import os
@@ -58,7 +59,7 @@ WRAPPERS = {"timeout", "env", "sudo", "nice", "nohup", "command", "exec", "time"
 KEYWORDS = {"do", "then", "else", "elif", "if", "while", "until"}  # `for n in 1 2; do gh pr comment $n`
 # command names, not parts of a flag, path or file name (`gh pr checks --watch`, `~/.ssh/config`)
 NESTED_SHELL = re.compile(
-    r"(?<![\w.-])(?:(?:ba|z|da|k)?sh(?![\w./-])[^;&|]*\s-\w*c\b|(?:eval|xargs|su|ssh|parallel|watch|script)(?![\w./-]))"
+    r"(?<![\w.-])(?:(?:ba|z|da|k)?sh(?:\.exe)?(?![\w./-])[^;&|]*\s-\w*c\b|(?:eval|xargs|su|ssh|parallel|watch|script)(?:\.exe)?(?![\w./-]))"
     r"|\bfind\b[^;&|]*-exec"
 )
 RESTORE = {ord(v): k for k, v in LITERAL.items()}
@@ -112,7 +113,7 @@ def prepare(command):
         if quote != "'" and text.startswith("\\\n", i):
             i += 2
             continue
-        word_start = quote is None and (c.isspace() or c in SEPARATORS)
+        word_start = quote is None and (c in " \t\n" or c in SEPARATORS)
         if quote != "'" and c == "\\" and i + 1 < len(text):
             out.append(text[i : i + 2])
             skeleton.append("  " if quote else text[i : i + 2])

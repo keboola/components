@@ -232,13 +232,15 @@ def test_hook_reads_review_comments_and_skips_shell_comments(patterns):
     # a backslash at the end of a comment does not continue it, `#` inside a word starts no comment
     assert run_hook(f'# note \\\ngh pr comment 5 --body "{MARKER}"', patterns).returncode == 2
     assert run_hook(f'gh pr comment 5#x --body "{MARKER}"', patterns).returncode == 2
+    assert run_hook(f"gh pr comment 5 --body a\u00a0#{MARKER}", patterns).returncode == 2  # no word break in bash
 
 
 def test_hook_reads_gh_calls_in_loops_and_next_to_shell_names_in_flags(patterns):
     for text, code in (("clean", 0), (MARKER, 2)):
         assert run_hook(f'for n in 1 2; do gh pr comment $n -R keboola/components --body "{text}"; done', patterns).returncode == code
         assert run_hook(f'gh pr edit 1 --body "{text}" && gh pr checks 1 --watch', patterns).returncode == code
-    assert run_hook(f"bash -c 'gh pr comment 1 --body {MARKER}'", patterns).returncode == 2
+    for shell in ("bash", "/bin/sh", "bash.exe"):
+        assert run_hook(f"{shell} -c 'gh pr comment 1 --body {MARKER}'", patterns).returncode == 2
 
 
 def test_hook_command_warns_and_lets_bash_pass_when_the_hook_file_is_missing(tmp_path):
