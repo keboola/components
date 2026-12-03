@@ -6,6 +6,9 @@
 
 version: "1.4.1"
 release: image
+# The old CI's steps: the image needs the key for the driver download, the tests need a Hive server.
+commands:
+  verify: "bash -c 'export COMPOSE_PROJECT_NAME=wr-db-hive-verify; source ./set_env_vars.sh && docker build -q --build-arg AWS_ACCESS_KEY_ID --build-arg AWS_SECRET_ACCESS_KEY -t keboola-component-db-writer-hive . && docker compose build --quiet hive-metastore && docker compose run --rm wait && docker compose run --rm tests; rc=$?; docker compose down -v -t 1; exit $rc'"
 apps:
   - id: keboola.wr-db-hive
     vendor: keboola
@@ -25,3 +28,5 @@ ci:
   env:
     AWS_ACCESS_KEY_ID: "AKIATDSWT5244OKFBS7I"
     HIVE_VERSION: "2.3.6"
+  secrets:
+    AWS_SECRET_ACCESS_KEY: AWS_SECRET_ACCESS_KEY
