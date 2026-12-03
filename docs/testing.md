@@ -28,6 +28,13 @@ The marker list is secret and lives outside this repo; point `PUBLIC_CHECK_PATTE
 skips with a notice (so outside contributors are not blocked); CI sets `PUBLIC_CHECK_REQUIRED=true` to make a
 missing list an error. Accepted exceptions go in `tools/public-check.allow` (`<path-glob> <category>`, no pattern text).
 Exit codes: 0 clean or no patterns, 1 hits, 2 error (bad pattern file, git failure, `REQUIRED` without patterns).
+PR titles, bodies and comments go to GitHub without passing through a file, so `tools/public-check --text -` scans
+text from stdin: `scripts/ship-pr.sh` runs it on the title and body (repositories in `SHIP_PUBLIC_REPOS`), and the
+Claude Code hook `.claude/hooks/public-text-check.py` runs it before a gh command sends text to a repository in
+`SHIP_PUBLIC_REPOS` (`gh pr|issue create|edit|comment|review|merge|close`, `gh release create|edit`). The hook scans
+the text flags, heredoc bodies and body files, not paths, and blocks when it cannot read the text (`--body-file -`
+from a pipe, a missing file, a shell variable in the text, a gh call it cannot parse). It does not cover `gh api`;
+the hook's docstring lists the other accepted gaps.
 
 ## Secret scan of added lines
 
@@ -57,7 +64,7 @@ allowlist: a finding that is not a secret is a scanner bug, fixed in a kit PR. T
 
 | Profile | Detected by | verify |
 |---|---|---|
-| `python-uv` | `uv.lock` | `uv sync --frozen`, then `uv run --frozen`: `ruff check`, `ty check` (only if its own CI runs it), pytest or unittest; `format` runs ruff on the changed files only |
+| `python-uv` | `uv.lock` | in the component's image, as its old CI did, first match: the compose service `test` starts other services (a mock server, FTP; read by `docker compose config`) → `docker compose run --rm test` in its own compose project (`<folder>-verify`, so the cleanup never touches services a developer runs), then `docker compose down`; the Dockerfile has a `test` stage → build it, run the kit's `ruff check`, then run it without a command (its own `CMD`); `scripts/build_n_test.sh` → the kit's `ruff check`, then `docker run` the script in the built image; else the kit's `ruff check`, then `ty check` (only if its own CI runs it), pytest or unittest (`-t .` when `tests/__init__.py` exists) in the image through `uv run --no-sync`. The kit's `ruff check` runs when ruff is configured and locked in `uv.lock`: the image's ruff on the whole folder, mounted read-only, as the runner did before (a script or stage may lint only with flake8 or only `src/`; deleting its lint line cannot switch the lint off). verify fails unless the output shows at least one test that ran and was not skipped (pytest `N passed`, unittest `Ran N tests` + `OK`), also with `commands.verify`. Without a Dockerfile: the same steps with `uv run --frozen` on the runner. `format` runs ruff on the changed files only, on the runner |
 | `python-docker` | compose service `test` | `docker compose build` then `docker compose run --rm test` (its `build_n_test.sh`) |
 | `php-docker` | `composer.json` with a `ci` or `tests` script | `docker compose run --rm <app or dev> composer ci` |
 | `generic-extractor-template` | `release: template` | every JSON file parses |
@@ -80,7 +87,13 @@ ci:
 ```
 
 - `verify` exports `env` before it runs the tests, and copies each `secrets` source to the name the test reads.
+  In the image (`python-uv`), `docker run -e <name>` passes each of these names into the container.
   A value already set (the `ci-<folder>` environment in CI, your shell locally) wins.
+- **CI passes only the secrets the file names:** each one `secrets` points at and each key of `secret_sources`,
+  under its own name. A secret the tests need under its own name gets an entry `NAME: NAME`. A new secret in
+  `ci-<folder>` reaches no test until it is named here. The workflows look each name up on its own (at most 16 per
+  folder, `tools/release secret-names <folder>` lists them): GitHub holds every run of a public repository that
+  takes all secrets at once. The variables of `ci-<folder>` still all reach the tests.
 - Secret values stay in the GitHub environment `ci-<folder>`; never put one in `component.yml`
   ([where they come from](#where-ci-secrets-come-from-cisecret_sources)). A folder with only
   public settings needs no environment.
@@ -184,7 +197,8 @@ Unit tests and mocks:
 - Build a mocked response from the vendor's published examples (all fields, nested objects and arrays), not from a
   few hand-picked fields. A thin mock hides the bugs of nested data until the first real run.
 - A test that reads `component_config/` must skip when the file is absent: the test image copies only `src/`,
-  `tests/` and `scripts/`.
+  `tests/` and `scripts/`. `verify` mounts the folder's `component_config/` and `README.md` read-only into the
+  container (not in the compose branch), so these tests run in CI.
 - Run the suite as `python -m pytest`: `unittest discover` cannot find parametrized pytest tests and reports
   "Ran 0 tests".
 

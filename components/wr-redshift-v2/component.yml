@@ -22,3 +22,6 @@ ci:
     REDSHIFT_DB_SCHEMA: "public"
     REDSHIFT_DB_USER: "keboola"
     STORAGE_API_URL: "https://connection.keboola.com"
+  secrets:
+    REDSHIFT_DB_PASSWORD: REDSHIFT_DB_PASSWORD
+    STORAGE_API_TOKEN: STORAGE_API_TOKEN
