@@ -17,3 +17,5 @@ apps:
 ci:
   env:
     PROCESSOR_IMAGE: "keboola-processor-split"
+  secrets:
+    KBC_STORAGE_TOKEN: KBC_STORAGE_TOKEN

@@ -9,6 +9,9 @@
     tools/release properties <folder> <app-id>              component_config/ files a publish syncs (TSV)
     tools/release live-tag <vendor> <app-id>                the app's live tag in the Developer Portal
     tools/release build <folder> <app> --tag T [--dry-run] docker build with the folder's and app's build: inputs
+    tools/release secret-names <folder> [--app APP]         names of the secrets a job of the folder gets (JSON):
+                                                            the tests' (ci.secrets, ci.secret_sources) or with
+                                                            --app the build's (build.secrets)
     tools/release ci-plan --base SHA [--head SHA]           folders the root CI verifies (JSON)
     tools/release image-plan --base SHA [--head SHA]        apps that get a test image: every published app of
                                                             a folder with more than metadata changed (JSON)
@@ -195,9 +198,48 @@ def build_settings(folder, app_id):
     return merged
 
 
+# The workflows look a secret up by its name in a fixed number of slots: GitHub holds every run of a public
+# repository that takes all secrets at once, and an expression cannot loop. Raise both together.
+SECRET_SLOTS = 16
+# Never for a component's tests or build: org-wide keys, the release credentials, the kit's deploy key, KIT (the tool
+# path). The same list as the filter in component-ci's monorepo workflows. GitHub finds a secret by its name in any
+# case, so a name must be in the upper case GitHub stores, and the list matches any case.
+SECRET_NAME = re.compile(r"[A-Z_][A-Z0-9_]*")
+DENIED_SECRET = re.compile(r"(GITHUB_TOKEN|AI_CR_.*|GITOPS_.*|KBC_DEVELOPERPORTAL_.*|PUBLIC_KIT_.*|KIT)", re.I)
+
+
+def secret_names(folder, app_id=None):
+    """Names of the secrets a job of the folder gets. Tests: every secret `ci.secrets` points at and every key of
+    `ci.secret_sources` (both name secrets of ci-<folder>). Build of `app_id`: the sources of `build.secrets`."""
+    if app_id:
+        names = set(build_settings(folder, app_id)["secrets"].values())
+    else:
+        ci = yml_tree((COMPONENTS / folder / "component.yml").read_text()).get("ci") or {}
+        names = set()
+        for key, take in (("secrets", dict.values), ("secret_sources", dict.keys)):
+            if isinstance(ci.get(key), dict):
+                names |= set(take(ci[key]))
+    names.discard("")
+    bad = sorted(n for n in names if not SECRET_NAME.fullmatch(n))
+    if bad:
+        die(f"{folder}: not a secret name (upper case letters, digits, _): {', '.join(bad)}")
+    denied = sorted(n for n in names if DENIED_SECRET.fullmatch(n))
+    if denied:
+        die(f"{folder}: these secrets never reach a component: {', '.join(denied)}")
+    if len(names) > SECRET_SLOTS:
+        die(f"{folder}: {len(names)} secrets, the workflows look up at most {SECRET_SLOTS}")
+    return sorted(names)
+
+
+def cmd_secret_names(args):
+    print(json.dumps(secret_names(args.folder, args.app)))
+    return 0
+
+
 def cmd_build(args):
     """docker build of one app with the inputs its component.yml declares. Values of `build.secrets` come from the
-    JSON in VARS and SECRETS (the workflow's toJSON(vars) and toJSON(secrets)); only declared names reach the build."""
+    JSON in VARS (the job's variables) and SECRETS (the declared secrets the workflow looked up by name); only
+    declared names reach the build."""
     comp = component(args.folder)
     app = next((a for a in comp["apps"] if a["id"] == args.app), None)
     if app is None:
@@ -811,6 +853,9 @@ def main():
     p.add_argument("app")
     p.add_argument("--tag", required=True)
     p.add_argument("--dry-run", action="store_true")
+    p = sub.add_parser("secret-names")
+    p.add_argument("folder")
+    p.add_argument("--app", help="the build's secrets of this app instead of the tests'")
     p = sub.add_parser("portal-copy")
     p.add_argument("folders", nargs="*", help="component folders (default: all)")
     p.add_argument("--write", action="store_true", help="copy the portal text into the repo and add CHANGELOG lines")
@@ -822,7 +867,7 @@ def main():
     handler = {"publish-plan": cmd_publish_plan, "publish-check": cmd_publish_check, "properties": cmd_properties,
                "live-tag": cmd_live_tag, "ci-plan": cmd_ci_plan, "image-plan": cmd_image_plan,
                "ci-check": cmd_ci_check, "build": cmd_build,
-               "portal-copy": cmd_portal_copy}[args.cmd]
+               "secret-names": cmd_secret_names, "portal-copy": cmd_portal_copy}[args.cmd]
     sys.exit(handler(args))
 
 

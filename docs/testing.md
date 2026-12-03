@@ -81,6 +81,11 @@ ci:
 
 - `verify` exports `env` before it runs the tests, and copies each `secrets` source to the name the test reads.
   A value already set (the `ci-<folder>` environment in CI, your shell locally) wins.
+- **CI passes only the secrets the file names:** each one `secrets` points at and each key of `secret_sources`,
+  under its own name. A secret the tests need under its own name gets an entry `NAME: NAME`. A new secret in
+  `ci-<folder>` reaches no test until it is named here. The workflows look each name up on its own (at most 16 per
+  folder, `tools/release secret-names <folder>` lists them): GitHub holds every run of a public repository that
+  takes all secrets at once. The variables of `ci-<folder>` still all reach the tests.
 - Secret values stay in the GitHub environment `ci-<folder>`; never put one in `component.yml`
   ([where they come from](#where-ci-secrets-come-from-cisecret_sources)). A folder with only
   public settings needs no environment.

@@ -20,3 +20,5 @@ commands:
 ci:
   env:
     KBC_HOST: "connection.us-east4.gcp.keboola.com"
+  secrets:
+    KBC_STORAGE_TOKEN: KBC_STORAGE_TOKEN
