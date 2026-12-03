@@ -28,6 +28,13 @@ The marker list is secret and lives outside this repo; point `PUBLIC_CHECK_PATTE
 skips with a notice (so outside contributors are not blocked); CI sets `PUBLIC_CHECK_REQUIRED=true` to make a
 missing list an error. Accepted exceptions go in `tools/public-check.allow` (`<path-glob> <category>`, no pattern text).
 Exit codes: 0 clean or no patterns, 1 hits, 2 error (bad pattern file, git failure, `REQUIRED` without patterns).
+PR titles, bodies and comments go to GitHub without passing through a file, so `tools/public-check --text -` scans
+text from stdin: `scripts/ship-pr.sh` runs it on the title and body (repositories in `SHIP_PUBLIC_REPOS`), and the
+Claude Code hook `.claude/hooks/public-text-check.py` runs it before a gh command sends text to a repository in
+`SHIP_PUBLIC_REPOS` (`gh pr|issue create|edit|comment|review|merge|close`, `gh release create|edit`). The hook scans
+the text flags, heredoc bodies and body files, not paths, and blocks when it cannot read the text (`--body-file -`
+from a pipe, a missing file, a shell variable in the text, a gh call it cannot parse). It does not cover `gh api`;
+the hook's docstring lists the other accepted gaps.
 
 ## Secret scan of added lines
 
