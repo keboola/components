@@ -1,0 +1,23 @@
+{
+  "primary_key": [
+    "post_urn",
+    "snapshot_date"
+  ],
+  "columns": [
+    "post_urn",
+    "snapshot_date",
+    "organization_urn",
+    "uniqueImpressionsCount",
+    "shareCount",
+    "engagement",
+    "clickCount",
+    "likeCount",
+    "impressionCount",
+    "commentCount"
+  ],
+  "incremental": true,
+  "enclosure": "\"",
+  "delimiter": ",",
+  "metadata": [],
+  "column_metadata": {}
+}

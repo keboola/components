@@ -1,0 +1,12 @@
+{
+  "exit_code": null,
+  "stderr": "",
+  "logs": [
+    {
+      "level": "INFO",
+      "logger": "root",
+      "message": "Loading state file..",
+      "timestamp": "2026-12-02T09:42:34.000Z"
+    }
+  ]
+}
