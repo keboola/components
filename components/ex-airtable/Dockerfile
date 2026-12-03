@@ -21,8 +21,10 @@ COPY deploy.sh .
 
 CMD ["python", "-u", "src/component.py"]
 
-# Test image for recording VCR cases (tools/component record): the base already has all dependency groups and tests/.
+# Test image for verify and for recording VCR cases (tools/component): the base already has all dependency groups and
+# tests/.
 FROM base AS test
+CMD ["python", "-m", "pytest", "-q"]
 
 # Default (last) stage: the production image, the same content as before.
 FROM base AS production
