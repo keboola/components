@@ -224,7 +224,7 @@ def test_hook_takes_the_target_from_a_url_selector(patterns, tmp_path):
 
 
 def test_hook_command_lets_bash_pass_when_the_hook_file_is_missing(tmp_path):
-    # python3 exits 2 on a missing script and exit 2 blocks the tool: an older branch would block every Bash call
+    # python3 exits 2 on a missing script and exit 2 blocks the tool, so without the guard every Bash call fails
     settings = json.loads((ROOT / ".claude" / "settings.json").read_text())
     command = settings["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
     env = {**os.environ, "CLAUDE_PROJECT_DIR": str(tmp_path)}
