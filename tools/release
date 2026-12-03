@@ -485,20 +485,21 @@ def code_changed(base, head):
 
 
 def ci_block(ref, folder):
-    """The `ci:` block of a folder's component.yml at a git ref (empty when the file or the block is missing)."""
+    """The `ci:` and `commands:` blocks of a folder's component.yml at a git ref (empty when missing)."""
     res = subprocess.run(["git", "-C", str(ROOT), "show", f"{ref}:components/{folder}/component.yml"],
                          capture_output=True, text=True)
     block, inside = [], False
     for line in res.stdout.splitlines() if res.returncode == 0 else []:
         if line and not line.startswith((" ", "#")):
-            inside = line.startswith("ci:")
+            inside = line.startswith(("ci:", "commands:"))
         if inside:
             block.append(line)
     return "\n".join(block)
 
 
 def ci_settings_changed(base, head):
-    """Folders whose test settings (`ci:` in component.yml) changed: their tests must run again."""
+    """Folders whose test settings or test command (`ci:`, `commands:` in component.yml) changed: their tests must run
+    again."""
     return sorted(f for f, files in changed_by_folder(base, head).items()
                   if "component.yml" in files and ci_block(base, f) != ci_block(head, f))
 
