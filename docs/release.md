@@ -148,7 +148,7 @@ it calls the `tools/component` next to it, not one at that repo's root.
 - **`ci`** (every PR and the merge queue): runs `tools/component verify` for each changed folder, except folders whose
   change is metadata only and folders with their own workflow in `.github/workflows/<folder>.yml`. A changed `ci:`
   block in `component.yml` counts as a code change. A folder with a `ci-<folder>` environment gets its variables and
-  secrets as environment variables; public test settings come from `ci:` ([testing](testing.md)). `ci-ok` also enforces the
+  the secrets its `ci:` block names as environment variables; public test settings come from `ci:` ([testing](testing.md)). `ci-ok` also enforces the
   release rules (`tools/release ci-check`): a CHANGELOG line, a version higher than live, an audit score that does
   not drop; it warns when a PR changes more than one component.
 - **`publish`** (push to `main`, only with `PUBLISH_ENABLED=true`): per app, checks the live tag and ECR, builds,

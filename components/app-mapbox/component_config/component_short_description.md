@@ -1,1 +1,1 @@
-Mapbox is a platform providing customizable mapping solutions and location-based services for developers and businesses.
+Enriches data with Mapbox isochrone and routing results.

@@ -1,1 +1,1 @@
-EXASOL is a high-performance, in-memory, MPP database specifically designed for analytics
+Writes data to the Exasol analytics database.
