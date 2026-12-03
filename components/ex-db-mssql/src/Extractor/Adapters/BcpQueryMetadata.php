@@ -8,6 +8,7 @@ use Keboola\CommonExceptions\UserExceptionInterface;
 use Keboola\DbExtractor\Adapter\Exception\UserException;
 use Keboola\DbExtractor\Adapter\ValueObject\QueryMetadata;
 use Keboola\DbExtractor\Exception\BcpAdapterException;
+use Keboola\DbExtractor\Exception\UnnamedColumnException;
 use Keboola\DbExtractor\Extractor\MSSQLPdoConnection;
 use Keboola\DbExtractor\Metadata\SystemTypeName;
 use Keboola\DbExtractor\TableResultFormat\Metadata\Builder\ColumnBuilder;
@@ -36,8 +37,13 @@ class BcpQueryMetadata implements QueryMetadata
         try {
             $result = $this->connection->query($sql)->fetchAll();
             $columns = [];
-            foreach ($result as $columnMetadata) {
+            foreach ($result as $index => $columnMetadata) {
                 $builder = ColumnBuilder::create();
+                if (array_key_exists('name', $columnMetadata)
+                    && UnnamedColumnException::isUnnamed($columnMetadata['name'])
+                ) {
+                    throw new UnnamedColumnException($index + 1);
+                }
                 if (!isset($columnMetadata['name']) || !isset($columnMetadata['system_type_name'])) {
                     throw new UserException(sprintf(
                         'Cannot retrieve all column metadata via query "%s". Result: %s',

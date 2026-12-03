@@ -1,0 +1,1 @@
+Column 1 of the query result has no name. Name it in the query, for example: SELECT COUNT(*) AS row_count.

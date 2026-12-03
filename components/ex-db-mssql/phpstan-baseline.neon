@@ -31,11 +31,6 @@ parameters:
 			path: src/Extractor/Adapters/BcpExportAdapter.php
 
 		-
-			message: "#^Parameter \\#1 \\$name of method Keboola\\\\DbExtractor\\\\TableResultFormat\\\\Metadata\\\\Builder\\\\ColumnBuilder\\:\\:setName\\(\\) expects string, mixed given\\.$#"
-			count: 1
-			path: src/Extractor/Adapters/BcpQueryMetadata.php
-
-		-
 			message: "#^Method Keboola\\\\DbExtractor\\\\Extractor\\\\MSSQL\\:\\:getMaxOfIncrementalFetchingColumn\\(\\) should return string\\|null but returns mixed\\.$#"
 			count: 1
 			path: src/Extractor/MSSQL.php

@@ -11,6 +11,7 @@ use Keboola\DbExtractor\Adapter\Exception\UserRetriedException;
 use Keboola\DbExtractor\Exception\BcpAdapterException;
 use Keboola\DbExtractor\Extractor\Adapters\BcpQueryMetadata;
 use Keboola\DbExtractor\Extractor\MSSQLPdoConnection;
+use Keboola\DbExtractor\Tests\Stubs\CapturingMssqlPdoConnection;
 use PDOException;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -107,6 +108,25 @@ class BcpQueryMetadataErrorClassificationTest extends TestCase
         $this->assertInstanceOf(UserException::class, $exception);
         $this->assertStringContainsString('Cannot retrieve column metadata via query', $exception->getMessage());
         $this->assertStringContainsString('uses a temp table.', $exception->getMessage());
+    }
+
+    public function testUnnamedColumnGetsClearUserMessage(): void
+    {
+        $connection = new CapturingMssqlPdoConnection(columns: [['name' => null, 'system_type_name' => 'int']]);
+        $metadata = new BcpQueryMetadata($connection, 'SELECT COUNT(*) FROM [items]');
+
+        try {
+            $metadata->getColumns();
+            $this->fail('Expected a user exception.');
+        } catch (UserException $e) {
+            $this->assertStringContainsString(
+                'Column 1 of the query result has no name. Name it in the query, '
+                . 'for example: SELECT COUNT(*) AS row_count.',
+                $e->getMessage(),
+            );
+            $this->assertStringNotContainsString('var_export', $e->getMessage());
+            $this->assertStringNotContainsString('array (', $e->getMessage());
+        }
     }
 
     private function classify(Throwable $exception): Throwable

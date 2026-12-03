@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Keboola\DbExtractor\Tests;
 
 use Keboola\DbExtractor\Adapter\Exception\InvalidStateException;
+use Keboola\DbExtractor\Exception\UnnamedColumnException;
 use Keboola\DbExtractor\Extractor\MssqlPdoQueryMetadata;
 use PDOStatement;
 use PHPUnit\Framework\TestCase;
@@ -69,6 +70,22 @@ class MssqlPdoQueryMetadataFallbackTest extends TestCase
         $this->expectExceptionMessage('Cannot read metadata of PDO query column 0.');
 
         $this->createMetadata(false)->getDeclaredTypeColumns();
+    }
+
+    public function testUnnamedColumnRaisesUserErrorFromDeclaredTypeColumns(): void
+    {
+        $this->expectException(UnnamedColumnException::class);
+        $this->expectExceptionMessage('Column 1 of the query result has no name.');
+
+        $this->createMetadata(['name' => '', 'native_type' => 'string'])->getDeclaredTypeColumns();
+    }
+
+    public function testUnnamedColumnRaisesUserErrorFromColumns(): void
+    {
+        $this->expectException(UnnamedColumnException::class);
+        $this->expectExceptionMessage('Column 1 of the query result has no name.');
+
+        $this->createMetadata(['name' => '  ', 'native_type' => 'string'])->getColumns();
     }
 
     private function createMetadata(array|false $columnMetadata): MssqlPdoQueryMetadata

@@ -6,6 +6,7 @@ namespace Keboola\DbExtractor\Extractor;
 
 use Keboola\DbExtractor\Adapter\Exception\InvalidStateException;
 use Keboola\DbExtractor\Adapter\PDO\PdoQueryMetadata;
+use Keboola\DbExtractor\Exception\UnnamedColumnException;
 use Keboola\DbExtractor\TableResultFormat\Metadata\Builder\ColumnBuilder;
 use Keboola\DbExtractor\TableResultFormat\Metadata\ValueObject\ColumnCollection;
 
@@ -30,6 +31,13 @@ class MssqlPdoQueryMetadata extends PdoQueryMetadata
 
     private ?ColumnCollection $declaredTypeColumns = null;
 
+    public function getColumns(): ColumnCollection
+    {
+        $this->assertColumnsAreNamed();
+
+        return parent::getColumns();
+    }
+
     public function getDeclaredTypeColumns(): ColumnCollection
     {
         if ($this->declaredTypeColumns === null) {
@@ -49,6 +57,8 @@ class MssqlPdoQueryMetadata extends PdoQueryMetadata
                 throw new InvalidStateException(sprintf('Cannot read metadata of PDO query column %d.', $i));
             }
 
+            self::assertNamed($columnMetadata, $i);
+
             $builder = ColumnBuilder::create();
             $builder->setName($columnMetadata['name']);
             $builder->setType(self::resolveType($columnMetadata));
@@ -56,6 +66,28 @@ class MssqlPdoQueryMetadata extends PdoQueryMetadata
         }
 
         return new ColumnCollection($columns);
+    }
+
+    private function assertColumnsAreNamed(): void
+    {
+        $columnsCount = $this->stmt->columnCount();
+        for ($i = 0; $i < $columnsCount; $i++) {
+            self::assertNamed($this->stmt->getColumnMeta($i), $i);
+        }
+    }
+
+    /**
+     * Metadata that is unreadable or has no name key is not a naming problem of the user's query,
+     * so it is left to the code that fails on it today.
+     */
+    private static function assertNamed(mixed $columnMetadata, int $index): void
+    {
+        if (is_array($columnMetadata)
+            && array_key_exists('name', $columnMetadata)
+            && UnnamedColumnException::isUnnamed($columnMetadata['name'])
+        ) {
+            throw new UnnamedColumnException($index + 1);
+        }
     }
 
     /**
