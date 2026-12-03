@@ -21,7 +21,8 @@ error. A `cd` in the command makes the target unknown (subshells), so the text i
 Known gaps, accepted for a guard against slips: `gh api` calls that post text, grouped short flags (`-db`), a `<<`
 inside quotes, `<<-` terminators indented with tabs, -R/--repo before the subcommand (`gh -R x pr comment`), a
 `--body-file -` fed by a pipe when the command also has an unrelated heredoc, a marker split across a `$(cat file)`
-boundary, a gh default repository (`gh repo set-default`, an upstream remote) that differs from origin.
+boundary, a gh default repository (`gh repo set-default`, an upstream remote) that differs from origin,
+a gh call inside a heredoc that feeds a shell or an interpreter (`bash <<'EOF'`).
 """
 import json
 import os
@@ -45,8 +46,8 @@ VALUE_FLAGS = TEXT_FLAGS | FILE_FLAGS | REPO_FLAGS | {
     "--add-reviewer", "--remove-reviewer", "--add-project", "--remove-project", "--match-head-commit", "--author-email",
     "--target", "--discussion-category", "--notes-start-tag", "--recover", "--reason", "-A",
 }
-# short flags that are switches (take no value) in some subcommands
-SWITCHES = {("pr", "review"): {"-a", "-c", "-r"}, ("pr", "merge"): {"-m", "-r", "-s", "-d"}, ("release", "create"): {"-p", "-d"}}
+# flags that are switches (take no value) in some subcommands
+SWITCHES = {("pr", "review"): {"-a", "-c", "--comment", "-r"}, ("pr", "merge"): {"-m", "-r", "-s", "-d"}, ("release", "create"): {"-p", "-d"}}
 SEPARATORS = set(";&|()")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n(.*?)\n[ \t]*\2[ \t]*(?=\n|$)", re.DOTALL)
 HEREDOC_TOKEN = "\x03"  # a control character: cannot come from the text itself
@@ -54,8 +55,11 @@ CAT_SUBSTITUTION = re.compile(r"\$\(\s*cat\s+([^\s;)]+)[\s;]*\)")
 EXPANSION = re.compile(r"\$|`")
 LITERAL = {"$": "\x01", "`": "\x02"}
 WRAPPERS = {"timeout", "env", "sudo", "nice", "nohup", "command", "exec", "time"}
+KEYWORDS = {"do", "then", "else", "elif", "if", "while", "until"}  # `for n in 1 2; do gh pr comment $n`
+# command names, not parts of a flag, path or file name (`gh pr checks --watch`, `~/.ssh/config`)
 NESTED_SHELL = re.compile(
-    r"\b(?:ba|z|da|k)?sh\b[^;&|]*\s-\w*c\b|\b(?:eval|xargs|su|ssh|parallel|watch|script)\b|\bfind\b[^;&|]*-exec"
+    r"(?<![\w.-])(?:(?:ba|z|da|k)?sh(?![\w./-])[^;&|]*\s-\w*c\b|(?:eval|xargs|su|ssh|parallel|watch|script)(?![\w./-]))"
+    r"|\bfind\b[^;&|]*-exec"
 )
 RESTORE = {ord(v): k for k, v in LITERAL.items()}
 
@@ -88,8 +92,8 @@ def ship_settings():
 
 
 def prepare(command):
-    """Shell text ready for shlex: heredoc bodies cut out (scanned whole), backslash-newlines joined, unquoted
-    newlines turned into `;`, `$` and backticks inside single quotes marked literal."""
+    """Shell text ready for shlex: heredoc bodies cut out (scanned whole), comments dropped, backslash-newlines
+    joined, unquoted newlines turned into `;`, `$` and backticks inside single quotes marked literal."""
     heredocs = []
 
     def cut(match):
@@ -99,10 +103,16 @@ def prepare(command):
         return f" {HEREDOC_TOKEN} {match.group(3)}"
 
     text = HEREDOC.sub(cut, command)
-    text = re.sub(r"\\\n", " ", text)
-    out, skeleton, quote, i = [], [], None, 0
+    out, skeleton, quote, i, word_start = [], [], None, 0, True
     while i < len(text):
         c = text[i]
+        if quote is None and c == "#" and word_start:  # a comment; a backslash at its end does not continue it
+            i = text.find("\n", i) if "\n" in text[i:] else len(text)
+            continue
+        if quote != "'" and text.startswith("\\\n", i):
+            i += 2
+            continue
+        word_start = quote is None and (c.isspace() or c in SEPARATORS)
         if quote != "'" and c == "\\" and i + 1 < len(text):
             out.append(text[i : i + 2])
             skeleton.append("  " if quote else text[i : i + 2])
@@ -156,7 +166,7 @@ def gh_calls(command, cwd):
                 calls.append((folder, env, env_changed, (words[i + 1], words[i + 2]), words[i + 3 :]))
                 found = True
                 break
-            if w.startswith("GH_REPO="):
+            if w.startswith("GH_REPO=") or w in KEYWORDS:
                 continue
             if w in WRAPPERS or (i > 0 and words[i - 1] in WRAPPERS and re.match(r"^(-\S*|\d+[smhd]?)$", w)):
                 env_changed = True  # timeout 30 gh, env -C dir gh, sudo gh: may change folder or env, target unknown

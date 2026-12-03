@@ -223,9 +223,29 @@ def test_hook_takes_the_target_from_a_url_selector(patterns, tmp_path):
     assert run_hook(f'gh pr comment 1 --body "see https://github.com/keboola/other-repo/pull/3 {MARKER}"', patterns).returncode == 2
 
 
-def test_hook_command_lets_bash_pass_when_the_hook_file_is_missing(tmp_path):
+def test_hook_reads_review_comments_and_skips_shell_comments(patterns):
+    # --comment is a switch of `gh pr review`, not a flag that takes the next word as its text
+    assert run_hook(f'gh pr review 5 --comment --body "{MARKER}"', patterns).returncode == 2
+    # an apostrophe in a shell comment opens no quote: it neither hides the text nor blocks a clean one
+    assert run_hook(f'# don\'t wait\ngh pr comment 5 --body "{MARKER}"\n# it\'s done', patterns).returncode == 2
+    assert run_hook('# don\'t wait\ngh pr comment 5 --body "clean"', patterns).returncode == 0
+    # a backslash at the end of a comment does not continue it, `#` inside a word starts no comment
+    assert run_hook(f'# note \\\ngh pr comment 5 --body "{MARKER}"', patterns).returncode == 2
+    assert run_hook(f'gh pr comment 5#x --body "{MARKER}"', patterns).returncode == 2
+
+
+def test_hook_reads_gh_calls_in_loops_and_next_to_shell_names_in_flags(patterns):
+    for text, code in (("clean", 0), (MARKER, 2)):
+        assert run_hook(f'for n in 1 2; do gh pr comment $n -R keboola/components --body "{text}"; done', patterns).returncode == code
+        assert run_hook(f'gh pr edit 1 --body "{text}" && gh pr checks 1 --watch', patterns).returncode == code
+    assert run_hook(f"bash -c 'gh pr comment 1 --body {MARKER}'", patterns).returncode == 2
+
+
+def test_hook_command_warns_and_lets_bash_pass_when_the_hook_file_is_missing(tmp_path):
     # python3 exits 2 on a missing script and exit 2 blocks the tool, so without the guard every Bash call fails
     settings = json.loads((ROOT / ".claude" / "settings.json").read_text())
     command = settings["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
     env = {**os.environ, "CLAUDE_PROJECT_DIR": str(tmp_path)}
-    assert subprocess.run(["sh", "-c", command], input="{}", text=True, env=env).returncode == 0
+    res = subprocess.run(["sh", "-c", command], input="{}", capture_output=True, text=True, env=env)
+    assert res.returncode == 0
+    assert "not checked" in json.loads(res.stdout)["systemMessage"]
