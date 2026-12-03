@@ -15,6 +15,8 @@ each component's *own* checks the way its old CI did, inside its own container, 
                                                    scaffold a Python component from templates/python-component
     tools/component api-versions <folder>... [--json]  is the vendor API version we call still supported?
     tools/component cassettes <folder>... | --changed | --all   fail on secrets or personal data in cassettes and expected outputs
+    tools/component record <folder> [scaffolder args...]
+                                                   record VCR cases in the folder's test image (container paths in logs.json)
     tools/component upgrade <folder> [--python X.Y] [--dry-run]
                                                    move a Python component to uv and ruff (docs/component-standards.md)
     tools/component secrets <folder>... | --changed     fail on a secret in the lines the branch adds
@@ -32,6 +34,7 @@ the profile is detected from the files in the folder. Exit code is non-zero if a
 import argparse
 import json
 import os
+import posixpath
 import re
 import shlex
 import shutil
@@ -1014,6 +1017,64 @@ def upgrade(folder, py, dry_run):
     return 0
 
 
+def record_docker_args(folder_dir, tag, uid, gid, scaffold_args):
+    """The `docker run` argument list that runs the scaffolder in the test image as the host user.
+
+    Only tests/ (the scaffolder writes tests/functional/) and, when it exists, secrets.json (read-only) are mounted,
+    so nothing the image holds under /code is hidden. Only checks that secrets.json exists, never reads it.
+    """
+    folder_dir = Path(folder_dir)
+    cmd = ["docker", "run", "--rm", "--user", f"{uid}:{gid}", "-e", "HOME=/tmp",
+           "-v", f"{folder_dir / 'tests'}:/code/tests", "-w", "/code"]
+    if (folder_dir / "secrets.json").is_file():
+        cmd += ["-v", f"{folder_dir / 'secrets.json'}:/code/secrets.json:ro"]
+    return cmd + [tag, "python", "-m", "keboola.datadirtest", "scaffold", *scaffold_args]
+
+
+def record_output_outside_tests(scaffold_args):
+    """The `--output`/`--output-dir` value (also `=value` and argparse prefixes) that points outside tests/, else None.
+
+    Only tests/ is mounted: anything the scaffolder writes elsewhere is lost when the container is removed."""
+    for i, arg in enumerate(scaffold_args):
+        name, eq, value = arg.partition("=")
+        if len(name) < len("--output") or not "--output-dir".startswith(name):
+            continue
+        if not eq:
+            value = scaffold_args[i + 1] if i + 1 < len(scaffold_args) else ""
+        path = posixpath.normpath(posixpath.join("/code", value))
+        if path != "/code/tests" and not path.startswith("/code/tests/"):
+            return value
+    return None
+
+
+def record(folder, scaffold_args):
+    folder = folder.strip("/").removeprefix("components/")
+    folder_dir = COMPONENTS / folder
+    dockerfile = folder_dir / "Dockerfile"
+    text = dockerfile.read_text() if dockerfile.is_file() else ""
+    if not re.search(r"^FROM\s.*\sAS\s+test\s*$", text, re.I | re.M):
+        print(f"record {folder}: no `AS test` stage in the Dockerfile; record locally "
+              "(`uv run python -m keboola.datadirtest scaffold ...` in the folder), but a failure case then keeps "
+              "your home path in logs.json and fails the cassette check until the Dockerfile gets a test stage "
+              "(copy it from templates/python-component/Dockerfile; keep the production stage last)", file=sys.stderr)
+        return 2
+    outside = record_output_outside_tests(scaffold_args)
+    if outside is not None:
+        print(f"record {folder}: --output {outside!r} is outside tests/; only tests/ is mounted, so the recording "
+              "would be lost with the container", file=sys.stderr)
+        return 2
+    if not shutil.which("docker"):
+        print("record: needs `docker` on PATH", file=sys.stderr)
+        return 2
+    tag = f"component-record-{folder}"
+    built = sh(["docker", "build", "-q", "--target", "test", "-t", tag, str(folder_dir)], capture=True)
+    if built.returncode:
+        print(built.stdout + built.stderr, file=sys.stderr)
+        print(f"record {folder}: the test image did not build", file=sys.stderr)
+        return built.returncode
+    return sh(record_docker_args(folder_dir, tag, os.getuid(), os.getgid(), scaffold_args)).returncode
+
+
 # ---------------------------------------------------------------- CLI
 
 
@@ -1073,7 +1134,11 @@ def main():
     p.add_argument("folder")
     p.add_argument("--python", help="Python X.Y for the image (default: the Dockerfile's)")
     p.add_argument("--dry-run", action="store_true", help="show what would change, change nothing")
-    args = parser.parse_args()
+    p = sub.add_parser("record", help="record VCR cases in the folder's test image; other args go to the scaffolder")
+    p.add_argument("folder")
+    args, rest = parser.parse_known_args()
+    if args.cmd != "record" and rest:
+        parser.error(f"unrecognized arguments: {' '.join(rest)}")
 
     if args.cmd == "changed":
         print("\n".join(changed_folders(args.base)))
@@ -1104,7 +1169,9 @@ def main():
 
         if args.changed:
             return cassette_check.run(ROOT, files=cassette_check.changed_targets(ROOT, args.base), summary=args.summary)
-        return cassette_check.run(ROOT, resolve(args), summary=args.summary)
+        return cassette_check.run(ROOT, resolve(args), summary=args.summary, base=args.base)
+    if args.cmd == "record":
+        return record(args.folder, rest)
     if args.cmd == "upgrade":
         return upgrade(args.folder, args.python, args.dry_run)
     if args.cmd == "secrets":

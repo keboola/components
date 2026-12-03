@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Sample configuration: the example OAuth block now holds masked placeholder values. No change to the component.
+- Tests: functional tests that replay recorded LinkedIn API calls (VCR). No change for configurations.
 
 ## 0.4.0
 

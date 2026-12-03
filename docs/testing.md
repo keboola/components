@@ -14,7 +14,9 @@ them. Verify a change by running the real thing; add a test when the logic is ha
 | Gate before a PR | `scripts/ship-gate.sh <worktree> '<verify>'` | every PR (rebase, format, AGENTS.md check, verify) |
 | No internal markers in public content | `tools/public-check` (`--all` for the whole tree) | every change; the gate runs it |
 | No secrets or personal data in recordings | `tools/component cassettes <folder>` (`--changed`, `--all`) | every change to cassettes, expected outputs or functional test input configs; the gate runs it |
+| No home path with an OS user name in new recordings | `tools/component cassettes --changed` | every new or changed recording (record with `tools/component record`); files already on the base stay as they are |
 | No secret in the added lines | `tools/component secrets --changed` | every change; the gate runs it ([below](#secret-scan-of-added-lines)) |
+| Record VCR cases | `tools/component record <folder> [scaffolder args]` | new or changed recordings: runs the scaffolder in the folder's test image, so logs hold container paths; folders without a test stage are refused |
 | Standards score | `tools/component audit <folder>` | upgrades ([standards](component-standards.md)) |
 | In the platform | push the branch, then run a test configuration with `runtime.tag` = `tools/component test-tag` | behavior that depends on Keboola (state, storage, sync actions); the `test-image` workflow pushes the image |
 
@@ -201,6 +203,10 @@ case and check for a `2xx` with real rows before you call the fix done.
 Recording needs live credentials that a human holds in the component's `secrets.json` or `.env`, never committed.
 **Only the scaffolder records** (`python -m keboola.datadirtest scaffold`); a hand-written or hand-edited cassette
 drifts from the real API and gives a green test that proves nothing. Fix a stale recording by re-recording.
+A failed case stores its Python traceback in `cassettes/logs.json`, with the paths of the machine that records it:
+record with `tools/component record <folder>` (the scaffolder runs in the component's test image), so they are
+container paths and not your home directory (`/home/<user>/`). A folder without a test stage records locally
+with `uv run`.
 The procedure, from no recordings to checked cassettes, is `agents/playbooks/vcr-tests.md`. Published reference:
 https://github.com/keboola/datadirtest.
 
