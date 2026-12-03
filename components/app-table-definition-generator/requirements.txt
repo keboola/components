@@ -5,3 +5,4 @@ freezegun
 # change after release
 git+https://github.com/davidesner/sapi-python-client.git#egg=kbcstorage
 dataconf
+cryptography<47
