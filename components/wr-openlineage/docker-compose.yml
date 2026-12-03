@@ -35,7 +35,7 @@ services:
       - "marquez-db:postgres"
     depends_on:
       - marquez-db
-    entrypoint: ["./wait-for-it.sh", "db:5432", "--", "./entrypoint.sh"]
+    entrypoint: ["./wait-for-it.sh", "marquez-db:5432", "--", "./entrypoint.sh"]
 
   marquez-web:
     image: "marquezproject/marquez-web:0.22.0"
@@ -53,8 +53,6 @@ services:
   marquez-db:
     image: postgres:12.1
     container_name: marquez-db
-    ports:
-      - "5432:5432"
     environment:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=password
