@@ -24,3 +24,8 @@ ci:
     DB_WAREHOUSE: "snowflake_writer_gcs"
     KBC_RUNID: "123456"
     KBC_URL: "connection.europe-west3.gcp.keboola.com"
+  secrets:
+    DB_PASSWORD: DB_PASSWORD
+    DB_PRIVATEKEY: DB_PRIVATEKEY
+    KBC_STORAGE_TOKEN: KBC_STORAGE_TOKEN
+    STORAGE_API_TOKEN: STORAGE_API_TOKEN
