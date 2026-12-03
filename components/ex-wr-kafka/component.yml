@@ -6,6 +6,9 @@
 
 version: "0.0.7"
 release: image
+# The tests of each app against a local Kafka broker (compose), as in the old CI. `down`: both use the same container name.
+commands:
+  verify: "for a in ex-kafka wr-kafka; do (cd components/$a && docker compose build --quiet test && docker compose run --rm test; rc=$?; docker compose down -v -t 1; exit $rc) || exit 1; done"
 apps:
   - id: keboola.ex-kafka
     vendor: keboola
