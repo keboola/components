@@ -1,0 +1,34 @@
+{
+  "primary_key": [
+    "id"
+  ],
+  "columns": [
+    "vanityName",
+    "localizedName",
+    "website_localized_en_US",
+    "website_preferredLocale_country",
+    "website_preferredLocale_language",
+    "groups",
+    "versionTag",
+    "organizationType",
+    "defaultLocale_country",
+    "defaultLocale_language",
+    "alternativeNames",
+    "specialties",
+    "staffCountRange",
+    "localizedSpecialties",
+    "industries",
+    "name_localized_en_US",
+    "name_preferredLocale_country",
+    "name_preferredLocale_language",
+    "primaryOrganizationType",
+    "locations",
+    "id",
+    "URN",
+    "localizedWebsite"
+  ],
+  "enclosure": "\"",
+  "delimiter": ",",
+  "metadata": [],
+  "column_metadata": {}
+}

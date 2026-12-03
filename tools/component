@@ -1055,7 +1055,7 @@ def record(folder, scaffold_args):
     if not re.search(r"^FROM\s.*\sAS\s+test\s*$", text, re.I | re.M):
         print(f"record {folder}: no `AS test` stage in the Dockerfile; record locally "
               "(`uv run python -m keboola.datadirtest scaffold ...` in the folder), but a failure case then keeps "
-              "your home path and OS user name in logs.json until the Dockerfile gets a test stage "
+              "your home path in logs.json and fails the cassette check until the Dockerfile gets a test stage "
               "(copy it from templates/python-component/Dockerfile; keep the production stage last)", file=sys.stderr)
         return 2
     outside = record_output_outside_tests(scaffold_args)
@@ -1169,7 +1169,7 @@ def main():
 
         if args.changed:
             return cassette_check.run(ROOT, files=cassette_check.changed_targets(ROOT, args.base), summary=args.summary)
-        return cassette_check.run(ROOT, resolve(args), summary=args.summary)
+        return cassette_check.run(ROOT, resolve(args), summary=args.summary, base=args.base)
     if args.cmd == "record":
         return record(args.folder, rest)
     if args.cmd == "upgrade":

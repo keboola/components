@@ -49,7 +49,8 @@ broken backward compatibility (configuration, output tables, state, sync actions
 
 - **Recordings that are not anonymized:** a pull request that adds or changes recordings (cassettes, recorded
   logs, expected outputs) must not bring real data of the recorded account into the repository. Clearly made-up
-  values are fine; report a value when you cannot tell.
+  values are fine; report a value when you cannot tell. Also report an absolute home path with an OS user name
+  (`/home/<name>/`, `/Users/<name>/`, `C:\Users\<name>\`) in a new or changed recording.
 
 ## Report as a suggestion, never as a bug
 

@@ -1,0 +1,7 @@
+{
+  "_metadata": {"component_run_duration_seconds": 0.562, "component_run_ended_at": "2026-12-02T09:42:35.315667+00:00", "component_run_started_at": "2026-12-02T09:42:34.753559+00:00", "freeze_time": "2026-12-02T09:42:34", "keboola_vcr_version": "0.10.0", "recorded_at": "2026-12-02T09:42:35.316795+00:00", "recording_duration_seconds": 0.0, "recording_ended_at": "2026-12-02T09:42:35.311666+00:00", "recording_started_at": "2026-12-02T09:42:35.311666+00:00", "request_pairs": 1},
+  "interactions": [
+    {"request": {"body": null, "headers": {"Accept": ["*/*"]}, "method": "GET", "uri": "https://api.linkedin.com/v2/organizationAcls?role=ADMINISTRATOR&projection=%28%2A%2Celements%2A%28%2A%2Corganization~%28vanityName%29%29%29&q=roleAssignee&state=APPROVED&count=1000&start=0"}, "response": {"body": {"string": "{\"paging\": {\"total\": 1, \"start\": 0, \"count\": 1000, \"links\": []}, \"elements\": [{\"organization~\": {\"vanityName\": \"test-organization-1\"}, \"role\": \"ADMINISTRATOR\", \"organization\": \"urn:li:organization:999990001\", \"roleAssignee\": \"urn:li:person:id1\", \"state\": \"APPROVED\"}]}"}, "headers": {"Content-Type": ["application/json"], "content-length": ["261"]}, "status": {"code": 200, "message": "OK"}}}
+  ],
+  "version": 1
+}
