@@ -1,2 +1,2 @@
 ### Note
-Make sure the orchestration you wish to run is an Orchestration V2. If the link to your of your orchestration contains **orchestrations-v2** it is V2, if it contains **orchestrations** use the the [keboola.app-orchestrator-trigger application](https://github.com/keboola/app-orchestrator-trigger)
+Only flows (Orchestrations V2) are supported. Make sure the link to your orchestration contains **orchestrations-v2**.
