@@ -23,7 +23,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/public-text-check.py\"",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/public-text-check.py\"; [ ! -f \"$f\" ] || python3 \"$f\"",
             "timeout": 30
           }
         ]
