@@ -88,14 +88,14 @@
           "title": "Start Date",
           "type": "string",
           "default": "",
-          "description": "Valid types are: PrevMonthStart, PrevMonthEnd or a date in YYYY-MM-DD format. Only affects reports.",
+          "description": "Valid types are: PrevMonthStart, PrevMonthEnd, a date in YYYY-MM-DD format or a relative date such as \"40 days ago\" or \"today\". Only affects reports.",
           "propertyOrder": 1
         },
         "end_date": {
           "title": "End date",
           "type": "string",
           "default": "",
-          "description": "Valid types are: PrevMonthStart, PrevMonthEnd or a date in YYYY-MM-DD format. Only affects reports.",
+          "description": "Valid types are: PrevMonthStart, PrevMonthEnd, a date in YYYY-MM-DD format or a relative date such as \"40 days ago\" or \"today\". Only affects reports.",
           "propertyOrder": 3
         }
       },

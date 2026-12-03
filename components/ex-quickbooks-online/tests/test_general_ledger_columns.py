@@ -39,7 +39,7 @@ EXPECTED_LEGACY_COLUMNS = (
     "net_amount,tax_amount,tax_code,dept_name,subt_nat_amount,rbal_nat_amount,debt_amt,"
     "credit_amt "
 )
-EXPECTED_LEGACY_COLUMNS_DATED = (
+EXPECTED_LEGACY_COLUMNS_DATED_BEFORE_CLASS_FIX = (
     "dklass_name,account_name,account_num,chk_print_state,"
     "create_by,create_date,cust_name,doc_num,emp_name,inv_date,is_adj,"
     "is_ap_paid,is_ar_paid,"
@@ -47,6 +47,11 @@ EXPECTED_LEGACY_COLUMNS_DATED = (
     "split_acc,tx_date,"
     "txn_type,vend_name,net_amount,tax_amount,tax_code,dept_name,"
     "subt_nat_amount,rbal_nat_amount,debt_amt,credit_amt"
+)
+# The dated request asked for the unknown "dklass_name", so the Class column was missing.
+# It now asks for "klass_name" last, so every column returned before keeps its position.
+EXPECTED_LEGACY_COLUMNS_DATED = (
+    EXPECTED_LEGACY_COLUMNS_DATED_BEFORE_CLASS_FIX.replace("dklass_name,", "") + ",klass_name"
 )
 
 REPORT_PAYLOAD = {"Header": {"ReportName": "GeneralLedger"}, "Rows": {}}
@@ -102,6 +107,14 @@ class TestGeneralLedgerColumns(unittest.TestCase):
 
             self.assertIn("Preferences", session.get.call_args_list[0].args[0])
             return [requested_columns_string(call.args[0]) for call in session.get.call_args_list[1:]]
+
+    def test_dated_request_asks_for_class_without_moving_other_columns(self):
+        for columns in self._fetch_general_ledger(multicurrency=False):
+            requested = columns.split(",")
+            self.assertNotIn("dklass_name", requested)
+            self.assertEqual("klass_name", requested[-1])
+            before = EXPECTED_LEGACY_COLUMNS_DATED_BEFORE_CLASS_FIX.split(",")[1:]
+            self.assertEqual(before, requested[: len(before)])
 
     def test_single_currency_dated_request_is_unchanged(self):
         for columns in self._fetch_general_ledger(multicurrency=False):

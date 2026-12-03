@@ -31,11 +31,12 @@ TRANSPORT_MAX_TRIES = 5
 # this component never requested - that is why multicurrency companies got empty amount
 # columns.
 #
-# The two legacy column strings below are kept character for character, including the
-# historical "dklass_name" typo and the trailing space. A single currency company
-# therefore sends exactly the same request as before this change. A multicurrency company
-# sends the same columns PLUS the home currency ones, so the report keeps every column it
-# returns today and only gains the amounts that were missing.
+# The undated column string is kept character for character, including the trailing space.
+# The dated one used to ask for "dklass_name", which QuickBooks does not know, so the Class
+# column was missing; it now asks for "klass_name" at the END of the list, so every column
+# returned before keeps its position. A multicurrency company sends the same columns PLUS
+# the home currency ones, so the report keeps every column it returns today and only gains
+# the amounts that were missing.
 GENERAL_LEDGER_LEGACY_COLUMNS = (
     "klass_name,account_name,account_num,chk_print_state,create_by,create_date,"
     "cust_name,doc_num,emp_name,inv_date,is_adj,is_ap_paid,is_ar_paid,is_cleared,item_name,"
@@ -44,13 +45,13 @@ GENERAL_LEDGER_LEGACY_COLUMNS = (
     "credit_amt "
 )
 GENERAL_LEDGER_LEGACY_COLUMNS_DATED = (
-    "dklass_name,account_name,account_num,chk_print_state,"
+    "account_name,account_num,chk_print_state,"
     "create_by,create_date,cust_name,doc_num,emp_name,inv_date,is_adj,"
     "is_ap_paid,is_ar_paid,"
     "is_cleared,item_name,last_mod_by,last_mod_date,memo,name,quantity,rate,"
     "split_acc,tx_date,"
     "txn_type,vend_name,net_amount,tax_amount,tax_code,dept_name,"
-    "subt_nat_amount,rbal_nat_amount,debt_amt,credit_amt"
+    "subt_nat_amount,rbal_nat_amount,debt_amt,credit_amt,klass_name"
 )
 GENERAL_LEDGER_MULTI_CURRENCY_COLUMNS = [
     "home_net_amount",

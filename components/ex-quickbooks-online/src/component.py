@@ -3,6 +3,7 @@ import logging
 import datetime
 import requests
 import backoff
+import dateparser
 import json
 
 from mapping import Mapping
@@ -272,7 +273,7 @@ class Component(ComponentBase):
 
     @staticmethod
     def process_date(dt):
-        """Checks if date is in valid format. If not, raises UserException. If None, returns None"""
+        """Returns the date as YYYY-MM-DD (relative dates resolved to today's date). Raises UserException if invalid."""
         if not dt:
             return None
 
@@ -285,11 +286,17 @@ class Component(ComponentBase):
         else:
             try:
                 date.fromisoformat(dt)
+                return dt
             except ValueError:
+                pass
+            # relative dates such as "40 days ago" or "today"
+            parsed = dateparser.parse(dt)
+            if parsed is None:
                 raise UserException(
-                    f"Date {dt} is invalid. Valid types are: PrevMonthStart, PrevMonthEnd or YYYY-MM-DD"
+                    f"Date {dt} is invalid. Valid types are: PrevMonthStart, PrevMonthEnd, YYYY-MM-DD "
+                    f"or a relative date such as '40 days ago' or 'today'"
                 )
-            return dt
+            result = parsed.date()
         return result.strftime(dt_format)
 
 
