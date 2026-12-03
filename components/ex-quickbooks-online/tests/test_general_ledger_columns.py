@@ -39,7 +39,7 @@ EXPECTED_LEGACY_COLUMNS = (
     "net_amount,tax_amount,tax_code,dept_name,subt_nat_amount,rbal_nat_amount,debt_amt,"
     "credit_amt "
 )
-EXPECTED_LEGACY_COLUMNS_DATED_BEFORE_CLASS_FIX = (
+EXPECTED_LEGACY_COLUMNS_DATED = (
     "dklass_name,account_name,account_num,chk_print_state,"
     "create_by,create_date,cust_name,doc_num,emp_name,inv_date,is_adj,"
     "is_ap_paid,is_ar_paid,"
@@ -47,11 +47,6 @@ EXPECTED_LEGACY_COLUMNS_DATED_BEFORE_CLASS_FIX = (
     "split_acc,tx_date,"
     "txn_type,vend_name,net_amount,tax_amount,tax_code,dept_name,"
     "subt_nat_amount,rbal_nat_amount,debt_amt,credit_amt"
-)
-# The dated request asked for the unknown "dklass_name", so the Class column was missing.
-# It now asks for "klass_name" last, so every column returned before keeps its position.
-EXPECTED_LEGACY_COLUMNS_DATED = (
-    EXPECTED_LEGACY_COLUMNS_DATED_BEFORE_CLASS_FIX.replace("dklass_name,", "") + ",klass_name"
 )
 
 REPORT_PAYLOAD = {"Header": {"ReportName": "GeneralLedger"}, "Rows": {}}
@@ -61,13 +56,14 @@ def preferences_payload(multicurrency):
     return {"QueryResponse": {"Preferences": [{"CurrencyPrefs": {"MultiCurrencyEnabled": multicurrency}}]}}
 
 
-def make_client():
+def make_client(**kwargs):
     return QuickbooksClient(
         company_id="COMPANY",
         access_token="ACCESS",
         refresh_token="REFRESH",
         oauth=mock.Mock(appKey="KEY", appSecret="SECRET"),
         sandbox=False,
+        **kwargs,
     )
 
 
@@ -81,7 +77,7 @@ def requested_columns_string(url):
 
 
 class TestGeneralLedgerColumns(unittest.TestCase):
-    def _fetch_general_ledger(self, multicurrency, start_date="2024-01-01", end_date="2024-01-31"):
+    def _fetch_general_ledger(self, multicurrency, start_date="2024-01-01", end_date="2024-01-31", **client_kwargs):
         """Runs one GeneralLedger fetch and returns the ``columns`` string of every report call."""
         with mock.patch.object(client_module, "requesting") as session:
             session.get.side_effect = [
@@ -89,7 +85,7 @@ class TestGeneralLedgerColumns(unittest.TestCase):
                 ok_response(REPORT_PAYLOAD),
                 ok_response(REPORT_PAYLOAD),
             ]
-            qb = make_client()
+            qb = make_client(**client_kwargs)
             qb.fetch(endpoint="GeneralLedger", report_api_bool=True, start_date=start_date, end_date=end_date)
 
             self.assertIn("Preferences", session.get.call_args_list[0].args[0])
@@ -108,13 +104,15 @@ class TestGeneralLedgerColumns(unittest.TestCase):
             self.assertIn("Preferences", session.get.call_args_list[0].args[0])
             return [requested_columns_string(call.args[0]) for call in session.get.call_args_list[1:]]
 
-    def test_dated_request_asks_for_class_without_moving_other_columns(self):
-        for columns in self._fetch_general_ledger(multicurrency=False):
-            requested = columns.split(",")
-            self.assertNotIn("dklass_name", requested)
-            self.assertEqual("klass_name", requested[-1])
-            before = EXPECTED_LEGACY_COLUMNS_DATED_BEFORE_CLASS_FIX.split(",")[1:]
-            self.assertEqual(before, requested[: len(before)])
+    def test_include_class_asks_for_klass_name(self):
+        expected = EXPECTED_LEGACY_COLUMNS_DATED.replace("dklass_name,", "klass_name,")
+        for columns in self._fetch_general_ledger(multicurrency=False, include_class=True):
+            self.assertEqual(expected, columns)
+
+    def test_include_class_with_multicurrency(self):
+        expected = EXPECTED_LEGACY_COLUMNS_DATED.replace("dklass_name,", "klass_name,").split(",")
+        for columns in self._fetch_general_ledger(multicurrency=True, include_class=True):
+            self.assertEqual(expected + GENERAL_LEDGER_MULTI_CURRENCY_COLUMNS, columns.split(","))
 
     def test_single_currency_dated_request_is_unchanged(self):
         for columns in self._fetch_general_ledger(multicurrency=False):

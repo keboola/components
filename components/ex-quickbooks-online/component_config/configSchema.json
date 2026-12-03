@@ -79,10 +79,18 @@
       "type": "string",
       "propertyOrder": 4
     },
+    "include_class": {
+      "type": "boolean",
+      "title": "Include Class in GeneralLedger",
+      "format": "checkbox",
+      "default": false,
+      "description": "Adds the Class column to the GeneralLedger report. QuickBooks places it after Location, so the report columns after it move one position.",
+      "propertyOrder": 5
+    },
     "date_settings": {
       "type": "object",
       "title": "Date Settings",
-      "propertyOrder": 5,
+      "propertyOrder": 6,
       "properties": {
         "start_date": {
           "title": "Start Date",
@@ -108,7 +116,7 @@
     "destination": {
       "title": "Destination",
       "type": "object",
-      "propertyOrder": 6,
+      "propertyOrder": 7,
       "required": [
         "load_type"
       ],

@@ -31,12 +31,15 @@ TRANSPORT_MAX_TRIES = 5
 # this component never requested - that is why multicurrency companies got empty amount
 # columns.
 #
-# The undated column string is kept character for character, including the trailing space.
-# The dated one used to ask for "dklass_name", which QuickBooks does not know, so the Class
-# column was missing; it now asks for "klass_name" at the END of the list, so every column
-# returned before keeps its position. A multicurrency company sends the same columns PLUS
-# the home currency ones, so the report keeps every column it returns today and only gains
-# the amounts that were missing.
+# The two legacy column strings below are kept character for character, including the
+# historical "dklass_name" typo and the trailing space. A single currency company
+# therefore sends exactly the same request as before this change. A multicurrency company
+# sends the same columns PLUS the home currency ones, so the report keeps every column it
+# returns today and only gains the amounts that were missing.
+#
+# The Class column (SUPPORT-18271) is opt-in: with include_class the dated request asks for
+# "klass_name" instead of "dklass_name". QuickBooks places Class after Location in the
+# report, so the columns after it move one position; that is why it is not the default.
 GENERAL_LEDGER_LEGACY_COLUMNS = (
     "klass_name,account_name,account_num,chk_print_state,create_by,create_date,"
     "cust_name,doc_num,emp_name,inv_date,is_adj,is_ap_paid,is_ar_paid,is_cleared,item_name,"
@@ -45,13 +48,13 @@ GENERAL_LEDGER_LEGACY_COLUMNS = (
     "credit_amt "
 )
 GENERAL_LEDGER_LEGACY_COLUMNS_DATED = (
-    "account_name,account_num,chk_print_state,"
+    "dklass_name,account_name,account_num,chk_print_state,"
     "create_by,create_date,cust_name,doc_num,emp_name,inv_date,is_adj,"
     "is_ap_paid,is_ar_paid,"
     "is_cleared,item_name,last_mod_by,last_mod_date,memo,name,quantity,rate,"
     "split_acc,tx_date,"
     "txn_type,vend_name,net_amount,tax_amount,tax_code,dept_name,"
-    "subt_nat_amount,rbal_nat_amount,debt_amt,credit_amt,klass_name"
+    "subt_nat_amount,rbal_nat_amount,debt_amt,credit_amt"
 )
 GENERAL_LEDGER_MULTI_CURRENCY_COLUMNS = [
     "home_net_amount",
@@ -77,7 +80,9 @@ class QuickbooksClient:
     QuickBooks Requests Handler
     """
 
-    def __init__(self, company_id, access_token, refresh_token, oauth, sandbox, on_token_refresh=None):
+    def __init__(
+        self, company_id, access_token, refresh_token, oauth, sandbox, on_token_refresh=None, include_class=False
+    ):
         self.data_2 = None
         self.data = None
         self.app_key = oauth.appKey
@@ -96,6 +101,7 @@ class QuickbooksClient:
         self.company_id = company_id
         self.on_token_refresh = on_token_refresh
         self._multicurrency_enabled = None
+        self.include_class = include_class
         self.reports_required_accounting_type = [
             "ProfitAndLoss",
             "ProfitAndLossDetail",
@@ -385,9 +391,10 @@ class QuickbooksClient:
 
             # For GeneralLedger ONLY
             if endpoint == "GeneralLedger":
-                date_param = date_param + "&columns={0}".format(
-                    self.get_general_ledger_columns(GENERAL_LEDGER_LEGACY_COLUMNS_DATED)
-                )
+                legacy_columns = GENERAL_LEDGER_LEGACY_COLUMNS_DATED
+                if self.include_class:
+                    legacy_columns = legacy_columns.replace("dklass_name,", "klass_name,", 1)
+                date_param = date_param + "&columns={0}".format(self.get_general_ledger_columns(legacy_columns))
 
         url = "{0}/{1}/reports/{2}{3}".format(self.base_url, self.company_id, endpoint, date_param)
         if endpoint in self.reports_required_accounting_type:

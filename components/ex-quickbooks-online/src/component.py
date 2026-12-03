@@ -27,6 +27,7 @@ KEY_END_DATE = "end_date"
 KEY_GROUP_DESTINATION = "destination"
 KEY_LOAD_TYPE = "load_type"
 KEY_SUMMARIZE_COLUMN_BY = "summarize_column_by"
+KEY_INCLUDE_CLASS = "include_class"
 
 # list of mandatory parameters => if some is missing,
 # component will fail with readable message on initialization.
@@ -92,6 +93,7 @@ class Component(ComponentBase):
             oauth=oauth,
             sandbox=sandbox,
             on_token_refresh=self._on_token_refresh,
+            include_class=bool(params.get(KEY_INCLUDE_CLASS, False)),
         )
 
         self.process_oauth_tokens(quickbooks_param)
