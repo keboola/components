@@ -1,20 +1,16 @@
-FROM php:7
-# Debian 11 (bullseye) is end of life: its packages moved to archive.debian.org.
-RUN sed -i -e 's|http://deb.debian.org|http://archive.debian.org|g' -e 's|http://security.debian.org|http://archive.debian.org|g' /etc/apt/sources.list
+# Composer runs in its own stage: apt rejects the archive of the old Debian in the PHP image below (expired signing
+# keys).
+FROM composer:1.6.5 AS vendor
+COPY . /code
+WORKDIR /code
+RUN composer install --no-interaction
 
-RUN apt-get update && apt-get install -y \
-        git \
-        unzip \
-   --no-install-recommends && rm -r /var/lib/apt/lists/*
-
+# the PHP version of the released image
+FROM php:7.2.6-cli
 COPY ./php/php.ini /usr/local/etc/php/php.ini
 COPY . /code
+COPY --from=vendor /code/vendor /code/vendor
 
 WORKDIR /code
-
-RUN curl -sS https://getcomposer.org/installer | php \
-  && mv ./composer.phar /usr/local/bin/composer
-
-RUN composer install --no-interaction
 
 ENTRYPOINT php /code/src/main.php --data=/data
