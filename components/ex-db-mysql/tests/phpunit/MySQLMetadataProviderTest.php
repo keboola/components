@@ -74,28 +74,24 @@ class MySQLMetadataProviderTest extends TestCase
         }
     }
 
-    public function testInvisibleColumnsAreSkipped(): void
+    public function testInvisibleColumnsAreListedByDefault(): void
     {
         $this->skipIfInvisibleColumnsAreNotSupported();
         $this->createInvisibleColumnTable();
 
         $table = $this->getTableMetadata('invisible_column');
 
-        $this->assertSame(['id', 'email'], $table->getColumns()->getNames());
+        $this->assertSame(['id', 'email', 'serviceEmail'], $table->getColumns()->getNames());
     }
 
-    public function testExplicitlyConfiguredInvisibleColumnIsKept(): void
+    public function testInvisibleColumnsCanBeSkipped(): void
     {
         $this->skipIfInvisibleColumnsAreNotSupported();
         $this->createInvisibleColumnTable();
-        $database = (string) getenv('MYSQL_DB_DATABASE');
 
-        $table = $this->getTableMetadata(
-            'invisible_column',
-            explicitColumns: [$database . '.invisible_column' => ['id', 'serviceEmail']],
-        );
+        $table = $this->getTableMetadata('invisible_column', skipInvisibleColumns: true);
 
-        $this->assertSame(['id', 'email', 'serviceEmail'], $table->getColumns()->getNames());
+        $this->assertSame(['id', 'email'], $table->getColumns()->getNames());
     }
 
     private function skipIfInvisibleColumnsAreNotSupported(): void
@@ -106,19 +102,16 @@ class MySQLMetadataProviderTest extends TestCase
         }
     }
 
-    /**
-     * @param array<string, string[]> $explicitColumns
-     */
     private function getTableMetadata(
         string $tableName,
         bool $propagateDescriptions = true,
-        array $explicitColumns = [],
+        bool $skipInvisibleColumns = false,
     ): Table {
         $provider = new MySQLMetadataProvider(
             MySQLDbConnectionFactory::create(PdoTestConnection::createDbConfig(), new NullLogger(), 1),
             (string) getenv('MYSQL_DB_DATABASE'),
             $propagateDescriptions,
-            $explicitColumns,
+            $skipInvisibleColumns,
         );
 
         return $provider->listTables()->getByNameAndSchema($tableName, (string) getenv('MYSQL_DB_DATABASE'));

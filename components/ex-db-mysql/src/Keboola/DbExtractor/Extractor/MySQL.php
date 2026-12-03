@@ -28,35 +28,19 @@ class MySQL extends BaseExtractor
 
     public function createMetadataProvider(): MetadataProvider
     {
+        return $this->createMySQLMetadataProvider(false);
+    }
+
+    private function createMySQLMetadataProvider(bool $skipInvisibleColumns): MySQLMetadataProvider
+    {
         return new MySQLMetadataProvider(
             $this->connection,
             $this->database,
             // Not declared for sync actions and legacy configs, both of which keep
             // unknown keys, so reading it straight from parameters is safe
             (bool) ($this->parameters['propagateDescriptions'] ?? true),
-            $this->getExplicitColumns(),
+            $skipInvisibleColumns,
         );
-    }
-
-    /**
-     * @return array<string, string[]> "schema.table" => columns listed in the configuration
-     */
-    private function getExplicitColumns(): array
-    {
-        $exports = isset($this->parameters['tables']) && is_array($this->parameters['tables'])
-            ? $this->parameters['tables']
-            : [$this->parameters];
-
-        $explicitColumns = [];
-        foreach ($exports as $export) {
-            if (!isset($export['table']['schema'], $export['table']['tableName']) || empty($export['columns'])) {
-                continue;
-            }
-            $tableId = $export['table']['schema'] . '.' . $export['table']['tableName'];
-            $explicitColumns[$tableId] = array_merge($explicitColumns[$tableId] ?? [], $export['columns']);
-        }
-
-        return $explicitColumns;
     }
 
     protected function createManifestGenerator(): ManifestGenerator
@@ -65,6 +49,7 @@ class MySQL extends BaseExtractor
             $this->getMetadataProvider(),
             new DefaultManifestSerializer(),
             $this->parameters['extractor_class'],
+            $this->createMySQLMetadataProvider(true),
         );
     }
 

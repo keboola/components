@@ -26,25 +26,19 @@ class MySQLMetadataProvider implements MetadataProvider
     /** If false, table and column COMMENTs are not propagated as Storage descriptions */
     private bool $propagateDescriptions;
 
-    /** @var array<string, string[]> lowercase "schema.table" => lowercase names of explicitly configured columns */
-    private array $explicitColumns;
+    /** If true, INVISIBLE columns (MySQL 8.0.23+) are left out, as `SELECT *` does not return them */
+    private bool $skipInvisibleColumns;
 
-    /**
-     * @param array<string, string[]> $explicitColumns "schema.table" => columns listed in the configuration
-     */
     public function __construct(
         PdoConnection $connection,
         ?string $database,
         bool $propagateDescriptions = true,
-        array $explicitColumns = [],
+        bool $skipInvisibleColumns = false,
     ) {
         $this->connection = $connection;
         $this->database = $database; // database is optional
         $this->propagateDescriptions = $propagateDescriptions;
-        $this->explicitColumns = [];
-        foreach ($explicitColumns as $tableId => $columns) {
-            $this->explicitColumns[mb_strtolower($tableId)] = array_map('mb_strtolower', $columns);
-        }
+        $this->skipInvisibleColumns = $skipInvisibleColumns;
     }
 
     public function getTable(InputTable $table): Table
@@ -94,7 +88,7 @@ class MySQLMetadataProvider implements MetadataProvider
                 // In rare cases, a new table may be created between these requests,
                 // ... so the columns from the table are loaded but table not.
                 // This conditions prevents error.
-                if (isset($tableBuilders[$tableId]) && !$this->isSkippedInvisibleColumn($tableId, $data)) {
+                if (isset($tableBuilders[$tableId]) && !$this->isSkippedInvisibleColumn($data)) {
                     $columnId = $tableId . '.' . $data['COLUMN_NAME'];
                     $columnBuilder = $tableBuilders[$tableId]->addColumn();
                     $columnBuilders[$columnId] = $columnBuilder;
@@ -115,18 +109,9 @@ class MySQLMetadataProvider implements MetadataProvider
         return $builder->build();
     }
 
-    /**
-     * `SELECT *` does not return INVISIBLE columns (MySQL 8.0.23+), so they are left out of the metadata
-     * unless the configuration names them explicitly, which makes MySQL return them.
-     */
-    private function isSkippedInvisibleColumn(string $tableId, array $data): bool
+    private function isSkippedInvisibleColumn(array $data): bool
     {
-        if (!str_contains(strtoupper((string) $data['EXTRA']), 'INVISIBLE')) {
-            return false;
-        }
-
-        $explicitColumns = $this->explicitColumns[mb_strtolower($tableId)] ?? [];
-        return !in_array(mb_strtolower($data['COLUMN_NAME']), $explicitColumns, true);
+        return $this->skipInvisibleColumns && str_contains(strtoupper((string) $data['EXTRA']), 'INVISIBLE');
     }
 
     private function processTableData(TableBuilder $builder, array $data): void
