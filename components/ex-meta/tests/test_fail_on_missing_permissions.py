@@ -135,6 +135,31 @@ def test_on_page_token_denied_but_user_token_works(tmp_path, monkeypatch):
     assert output_files(tmp_path)
 
 
+def test_on_user_token_denied_after_other_page_token_error(tmp_path, monkeypatch):
+    routes = {
+        ("me/accounts", None): {"data": [{"id": "1", "access_token": "page-token"}]},
+        ("/1", "page-token"): meta_error(100, "Invalid parameter"),
+        ("/1", "user-token"): meta_error(200, "Requires pages_read_engagement permission"),
+    }
+    with pytest.raises(UserException) as exc:
+        run_component(tmp_path, monkeypatch, [sync_query("id,username")], ["1"], routes, fail=True)
+    assert "- 1: code 200" in str(exc.value)
+
+
+def test_on_denied_query_counts_when_a_later_query_has_the_same_id(tmp_path, monkeypatch):
+    class DeniedOnce(FakeHttp):
+        def _answer(self, endpoint_path, token):
+            super()._answer(endpoint_path, token)
+            if len(self.calls) == 1:
+                raise meta_error(200, "Requires ads_read permission")
+            return {"id": "1", "name": "One"}
+
+    monkeypatch.setitem(globals(), "FakeHttp", DeniedOnce)
+    with pytest.raises(UserException) as exc:
+        run_component(tmp_path, monkeypatch, [sync_query(), sync_query()], ["1"], {("/1", None): {}}, fail=True)
+    assert "- 1: code 200" in str(exc.value)
+
+
 def test_on_denied_async_report_fails(tmp_path, monkeypatch):
     routes = {
         ("act_1/insights", None): {"report_run_id": "r1"},

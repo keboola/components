@@ -173,8 +173,8 @@ class FacebookClient:
         # Count of objects skipped due to contained API errors; surfaced as an
         # end-of-run warning so partial output is not silently read as complete.
         self.skipped_objects = 0
-        # One loader per (query id, account id); remembers the authorization error it saw.
-        self._loaders: dict[tuple[int, str], PageLoader] = {}
+        # (account id, loader) of every attempt; a loader remembers the authorization error it saw.
+        self._loaders: list[tuple[str, PageLoader]] = []
 
         if self.oauth.data and self.oauth.data.get("token", None) and not self.oauth.data.get("access_token", None):
             logger.info("Direct insert token is used for authentication.")
@@ -260,7 +260,7 @@ class FacebookClient:
             try:
                 # Use the shared client and pass token in params
                 page_loader = PageLoader(self.client, row_config.type, self.api_version)
-                self._loaders[(row_config.id, page_id)] = page_loader
+                self._loaders.append((page_id, page_loader))
                 report_id = page_loader.start_async_insights_job(
                     row_config.query, page_id, params=self._with_token({}, token)
                 )
@@ -374,7 +374,7 @@ class FacebookClient:
                 # Create new client with page token
                 # Use the shared client and pass token in params
                 page_loader = PageLoader(self.client, row_config.type, self.api_version)
-                self._loaders[(row_config.id, page_id)] = page_loader
+                self._loaders.append((page_id, page_loader))
                 output_parser = OutputParser(page_loader, page_id, row_config, self.v1_compatibility)
 
                 # Construct Facebook Graph node path
@@ -389,13 +389,15 @@ class FacebookClient:
                     logger.debug(f"Page token failed for {page_id}, trying user token")
                     try:
                         # Fallback to user token
+                        page_token_loader = page_loader
                         page_loader = PageLoader(self.client, row_config.type, self.api_version)
+                        self._loaders.append((page_id, page_loader))
                         output_parser = OutputParser(page_loader, page_id, row_config, self.v1_compatibility)
                         fb_graph_node = self._get_fb_graph_node(False, row_config)
                         page_data = page_loader.load_page(row_config.query, page_id, params=self._with_token({}))
                         page_content = self._extract_page_content(row_config.query.path, page_data)
                         # The fallback worked: the page token error no longer counts.
-                        self._loaders[(row_config.id, page_id)] = page_loader
+                        page_token_loader.authorization_error = None
                     except Exception as user_token_error:
                         logger.debug(f"User token also failed for {page_id}: {str(user_token_error)}")
                         continue
@@ -425,7 +427,7 @@ class FacebookClient:
     def authorization_errors(self) -> dict[str, str]:
         """Accounts the sign-in could not read: account id -> first error text (no access token)."""
         errors: dict[str, str] = {}
-        for (_query_id, account_id), loader in self._loaders.items():
+        for account_id, loader in self._loaders:
             if loader.authorization_error and account_id not in errors:
                 errors[account_id] = loader.authorization_error
         return errors
