@@ -91,7 +91,7 @@ class Component(ComponentBase):
             for ds in self.cfg_params[KEY_DATASOURCES]:
                 self._validate_required(ds.get(KEY_NAME), "Name")
                 self._validate_required(ds.get(KEY_LUID), "LUID")
-            for wb in (self.cfg_params.get(KEY_WORKBOOKS) or []):
+            for wb in self.cfg_params.get(KEY_WORKBOOKS) or []:
                 self._validate_required(wb.get(KEY_NAME), "Name")
                 self._validate_required(wb.get(KEY_LUID), "LUID")
 
@@ -437,9 +437,7 @@ class Component(ComponentBase):
             time.sleep(60)  # preventing too many requests error
 
         if failed_jobs:
-            failed_names = ", ".join(
-                f"'{name}' (finish_code={job.finish_code})" for name, job in failed_jobs.items()
-            )
+            failed_names = ", ".join(f"'{name}' (finish_code={job.finish_code})" for name, job in failed_jobs.items())
             raise UserException(f"Some extract refresh jobs did not finish successfully: {failed_names}")
 
     def _get_all_ds_by_filter(self, kind, data_sources):
