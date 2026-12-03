@@ -6,6 +6,11 @@
 
 version: "4.6.7"
 release: image
+# The old CI's tests: PHP lint and unit tests, sync-action unit tests, flake8, sync-action calls and the documentation
+# examples. The service `ci` starts the servers the tests call; without them the tests hang. `down` after each part:
+# both folders with a mock server use the same container name.
+commands:
+  verify: "docker compose build --quiet ci jsontest ssh-proxy && docker compose run --rm ci && docker compose run --rm ci python -m unittest discover -v /code/python-sync-actions && (cd python-sync-actions && docker compose build --quiet dev test-calls && docker compose run --rm dev flake8 . --config=flake8.cfg && docker compose run --rm test-calls; rc=$?; docker compose down -v -t 1; exit $rc) && (cd doc && ./run-samples.sh; rc=$?; docker compose down -v -t 1; exit $rc); rc=$?; docker compose down -v -t 1; exit $rc"
 apps:
   - id: ex-generic-v2
     vendor: keboola
