@@ -19,7 +19,7 @@ Retrieve the orchestration ID from the link: </br>`...keboola.com/admin/projects
 
 Make sure the orchestration you wish to run is an Orchestration V2:
 - If the link to your orchestration contains **orchestrations-v2**: </br>`...keboola.com/admin/projects/{ProjectID}/orchestrations-v2/{OrchID}`, </br>Your orchestration is V2 and uses Queue V2.
-- If the link to your orchestration contains **orchestrations**: </br>`...keboola.com/admin/projects/{ProjectID}/orchestrations/{OrchID}`, </br> Your orchestration is **NOT** V2 and you should use the [keboola.app-orchestrator-trigger application](https://github.com/keboola/app-orchestrator-trigger).
+- If the link to your orchestration contains **orchestrations** (not **orchestrations-v2**), it is not supported. Only flows (Orchestrations V2) are supported.
 
 
 

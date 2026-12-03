@@ -1,1 +1,1 @@
-Warsaw Open Data is a service for distributing various open data sources about Warsaw
+Extracts data from the City of Warsaw Open Data API.

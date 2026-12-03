@@ -1,1 +1,1 @@
-Avro is a row-oriented remote procedure call and data serialization framework developed within Apache's Hadoop project. It uses JSON for defining data types and protocols, and serializes data in a compact binary format.
+Converts Avro files to CSV.
