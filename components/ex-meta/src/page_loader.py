@@ -14,6 +14,9 @@ from requests.exceptions import RetryError
 
 logger = logging.getLogger(__name__)
 
+# Meta access tokens look like "EAA..." followed by letters and digits.
+TOKEN_SHAPED = re.compile(r"EAA[A-Za-z0-9]{6,}")
+
 
 # Facebook API error codes
 @dataclass(frozen=True)
@@ -197,7 +200,11 @@ class FacebookErrorHandler:
         if not is_auth:
             return None
 
+        if code == 190:
+            # Meta's text for 190 can contain the token itself ("Malformed access token EAA...").
+            return "code 190: the sign-in is invalid or expired, authorize again"
         prefix = f"code {code}: " if code is not None else ""
+        api_message = TOKEN_SHAPED.sub("---ACCESS-TOKEN---", api_message)
         return f"{prefix}{api_message or 'the sign-in cannot access this account'}"
 
     @staticmethod

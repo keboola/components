@@ -15,6 +15,7 @@ from output_parser import OutputParser
 from page_loader import (
     _FB_TRANSIENT_ERROR_BACKOFF_BASE,
     _FB_TRANSIENT_ERROR_MAX_RETRIES,
+    TOKEN_SHAPED,
     AsyncInsightsJobTransientError,
     PageLoader,
 )
@@ -67,7 +68,8 @@ class AccessTokenFilter(logging.Filter):
     def _mask(self, obj):
         if isinstance(obj, str):
             obj = re.sub(r"access_token=[^&\s]+", "access_token=---ACCESS-TOKEN---", obj)
-            return re.sub(r"'access_token': '[^']+'", "'access_token': '---ACCESS-TOKEN---'", obj)
+            obj = re.sub(r"'access_token': '[^']+'", "'access_token': '---ACCESS-TOKEN---'", obj)
+            return TOKEN_SHAPED.sub("---ACCESS-TOKEN---", obj)
 
         if isinstance(obj, Exception):
             # Convert exception to string and mask it

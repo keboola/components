@@ -182,3 +182,20 @@ def test_on_unrelated_error_is_not_a_permission_failure(tmp_path, monkeypatch):
     routes = {("/1", None): meta_error(100, "Invalid parameter")}
     comp = run_component(tmp_path, monkeypatch, [sync_query()], ["1"], routes, fail=True)
     assert comp.client.authorization_errors() == {}
+
+
+FAKE_TOKEN = "EAABmadeUpTokenValue123456789"
+
+
+def test_token_in_api_message_never_reaches_exception_or_logs(tmp_path, monkeypatch, caplog):
+    routes = {
+        ("/1", None): meta_error(190, f"Malformed access token {FAKE_TOKEN}"),
+        ("/2", None): meta_error(200, f"Permission denied for {FAKE_TOKEN}"),
+    }
+    with caplog.at_level("DEBUG"), pytest.raises(UserException) as exc:
+        run_component(tmp_path, monkeypatch, [sync_query()], ["1", "2"], routes, fail=True)
+    assert "- 1: code 190" in str(exc.value)
+    assert "- 2: code 200" in str(exc.value)
+    assert FAKE_TOKEN not in str(exc.value)
+    assert exc.value.__cause__ is None and exc.value.__context__ is None
+    assert FAKE_TOKEN not in caplog.text
