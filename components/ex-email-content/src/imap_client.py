@@ -42,6 +42,10 @@ class ImapEmailFetcher:
         self.component = component
         self.config = config
         self._imap_client = None
+        # fetch() swallows imaplib errors raised while reading. Without remembering one, a
+        # failed logout would be the only thing that fails the run, and once close() ignores
+        # a failed logout an interrupted read would end as a success with missing e-mails.
+        self._read_error = None
 
     def fetch(self, output_table, download_content, download_attachments, mark_seen):
         """
@@ -93,6 +97,7 @@ class ImapEmailFetcher:
         except imaplib.IMAP4.error as e:
             if "SEARCH command error" in str(e):
                 raise UserException(f'Invalid search query, please check the syntax: "{query}"')
+            self._read_error = e
         except (ssl.SSLError, ConnectionError, TimeoutError) as e:
             # imap_tools issues the IMAP SEARCH/FETCH lazily, as the generator above is
             # iterated, so a TLS connection dropped mid-read surfaces here rather than at
@@ -275,4 +280,12 @@ class ImapEmailFetcher:
     def close(self):
         """Close the IMAP connection."""
         if self._imap_client is not None:
-            self._imap_client.logout()
+            try:
+                self._imap_client.logout()
+            except (imaplib.IMAP4.error, UnexpectedCommandStatusError, OSError) as e:
+                if self._read_error is not None:
+                    raise UserException(
+                        f"The connection to the IMAP server '{self.config.host}' was lost while reading "
+                        f"messages: {self._read_error}. Run the extraction again."
+                    ) from e
+                logging.warning(f"All messages were read, but the mail server closed the connection before logout: {e}")
