@@ -75,7 +75,7 @@ class MssqlPdoQueryMetadataFallbackTest extends TestCase
     public function testUnnamedColumnRaisesUserErrorFromDeclaredTypeColumns(): void
     {
         $this->expectException(UnnamedColumnException::class);
-        $this->expectExceptionMessage('Column 1 of the query result has no name.');
+        $this->expectExceptionMessage('Column 1 of the query result has no name, ');
 
         $this->createMetadata(['name' => '', 'native_type' => 'string'])->getDeclaredTypeColumns();
     }
@@ -83,7 +83,7 @@ class MssqlPdoQueryMetadataFallbackTest extends TestCase
     public function testUnnamedColumnRaisesUserErrorFromColumns(): void
     {
         $this->expectException(UnnamedColumnException::class);
-        $this->expectExceptionMessage('Column 1 of the query result has no name.');
+        $this->expectExceptionMessage('Column 1 of the query result has no name, ');
 
         $this->createMetadata(['name' => '  ', 'native_type' => 'string'])->getColumns();
     }

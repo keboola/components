@@ -120,8 +120,8 @@ class BcpQueryMetadataErrorClassificationTest extends TestCase
             $this->fail('Expected a user exception.');
         } catch (UserException $e) {
             $this->assertStringContainsString(
-                'Column 1 of the query result has no name. Name it in the query, '
-                . 'for example: SELECT COUNT(*) AS row_count.',
+                'Column 1 of the query result has no name, or its name differs between branches of the query. '
+                . 'Give it one name, for example: SELECT COUNT(*) AS row_count.',
                 $e->getMessage(),
             );
             $this->assertStringNotContainsString('var_export', $e->getMessage());

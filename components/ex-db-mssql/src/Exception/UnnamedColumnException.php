@@ -14,8 +14,8 @@ class UnnamedColumnException extends UserException
     public function __construct(int $position)
     {
         parent::__construct(sprintf(
-            'Column %d of the query result has no name. Name it in the query, for example: '
-            . 'SELECT COUNT(*) AS row_count.',
+            'Column %d of the query result has no name, or its name differs between branches of the query. '
+            . 'Give it one name, for example: SELECT COUNT(*) AS row_count.',
             $position,
         ));
     }
