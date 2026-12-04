@@ -735,29 +735,6 @@
       "language": "python"
     },
     {
-      "folder": "app-orchestrator-trigger",
-      "kind": "repo",
-      "source": {
-        "repo": "github.com/keboola/app-orchestrator-trigger",
-        "path": ""
-      },
-      "vendors": [
-        "keboola"
-      ],
-      "apps": [
-        {
-          "id": "keboola.app-orchestrator-trigger",
-          "name": "Orchestrator Trigger",
-          "type": "application",
-          "public": false,
-          "sourceCodeUrl": null,
-          "sourceMatchedBy": "repoName"
-        }
-      ],
-      "commit": "ec28bc512407fd3412686809be853e4a9b56b212",
-      "language": "php"
-    },
-    {
       "folder": "app-portable",
       "kind": "repo",
       "source": {
@@ -867,29 +844,6 @@
         }
       ],
       "commit": "6ffc03c3bfc558200d4eefd692a760d3ebc0ab9a",
-      "language": "python"
-    },
-    {
-      "folder": "app-scd-transformation-generator",
-      "kind": "repo",
-      "source": {
-        "repo": "bitbucket.org/kds_consulting_team/kds-team.app-scd-transformation-generator",
-        "path": "",
-        "ref": "tag 0.2.6 (the live image): released commits since the import ported on top of the monorepo changes"
-      },
-      "vendors": [
-        "kds-team"
-      ],
-      "apps": [
-        {
-          "id": "kds-team.app-scd-transformation-generator",
-          "name": "Snapshot (SCD) transformation generator",
-          "type": "application",
-          "public": false,
-          "sourceCodeUrl": "https://bitbucket.org/kds_consulting_team/kds-team.app-scd-transformation-generator/src/master/"
-        }
-      ],
-      "commit": "52b3c95acc4878f7147958ef83384006d51c3477",
       "language": "python"
     },
     {
@@ -3551,29 +3505,6 @@
         }
       ],
       "commit": "5c3e525fe0f4007d8246c914340a49fc1b420931",
-      "language": "python"
-    },
-    {
-      "folder": "ex-kafka-consumer",
-      "kind": "repo",
-      "source": {
-        "repo": "bitbucket.org/kds_consulting_team/ex-kafka-consumer",
-        "path": ""
-      },
-      "vendors": [
-        "kds-team"
-      ],
-      "apps": [
-        {
-          "id": "kds-team.ex-kafka-consumer",
-          "name": "Kafka Consumer",
-          "type": "extractor",
-          "public": false,
-          "sourceCodeUrl": null,
-          "sourceMatchedBy": "repoName"
-        }
-      ],
-      "commit": "08ed643b16e7b0f0b1ede17896798896b4e9f73e",
       "language": "python"
     },
     {
