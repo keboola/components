@@ -8,7 +8,8 @@
                                                             higher than the live tag
     tools/release properties <folder> <app-id>              component_config/ files a publish syncs (TSV)
     tools/release live-tag <vendor> <app-id>                the app's live tag in the Developer Portal
-    tools/release build <folder> <app> --tag T [--dry-run] docker build with the folder's and app's build: inputs
+    tools/release build <folder> <app> --tag T [--dry-run] docker build with the folder's and app's build: inputs,
+                                                            then a check that the image starts
     tools/release secret-names <folder> [--app APP]         names of the secrets a job of the folder gets (JSON):
                                                             the tests' (ci.secrets, ci.secret_sources) or with
                                                             --app the build's (build.secrets)
@@ -183,15 +184,16 @@ def yml_tree(text):
 
 
 def build_settings(folder, app_id):
-    """The folder's `build:` merged with the app's own `build:` (the app wins): target, args (plain values) and
-    secrets (build arg -> repository or environment variable or secret that holds the value)."""
+    """The folder's `build:` merged with the app's own `build:` (the app wins): target, args (plain values), secrets
+    (build arg -> repository or environment variable or secret that holds the value) and skip_start_check (why)."""
     tree = yml_tree((COMPONENTS / folder / "component.yml").read_text())
-    merged = {"target": "", "args": {}, "secrets": {}}
+    merged = {"target": "", "args": {}, "secrets": {}, "skip_start_check": ""}
     app = next((a for a in tree.get("apps", []) if a.get("id") == app_id), None)
     for build in (tree.get("build") or {}, (app or {}).get("build") or {}):
         if not isinstance(build, dict):
             continue
-        merged["target"] = build.get("target", merged["target"])
+        for key in ("target", "skip_start_check"):
+            merged[key] = build.get(key, merged[key])
         for key in ("args", "secrets"):
             if isinstance(build.get(key), dict):
                 merged[key].update(build[key])
@@ -236,6 +238,58 @@ def cmd_secret_names(args):
     return 0
 
 
+# What a program prints when a part of its image is missing. A missing configuration value is not in here: the start
+# check runs without one.
+CANNOT_START = re.compile("|".join([
+    r"ModuleNotFoundError|ImportError|SyntaxError|can't open file",  # Python
+    r"(Class|Interface|Trait) [\"'][^\"']+[\"'] not found|Call to undefined function|Failed opening required"
+    r"|PHP Parse error|Could not open input file",
+    r"error while loading shared libraries|cannot open shared object file|version `GLIBC",
+    r"ClassNotFoundException|NoClassDefFoundError|UnsupportedClassVersionError|Could not find or load main class",  # Java
+    r"Cannot find module",  # Node
+    r"there is no package called",  # R
+    r"unable to start container process|exec format error",  # Docker: the image's command is missing or cannot run
+]))
+START_SECONDS = 60  # a program that still runs after this has started
+
+
+def start_problem(code, output):
+    """Why an image that ran with an empty configuration cannot start; None when it can. Most components end with an
+    error then (the configuration is missing), so the exit code says nothing, except 126 and 127: the shell could not
+    run the command."""
+    if hit := CANNOT_START.search(output):
+        return next(line.strip() for line in output.splitlines() if hit.group(0) in line)
+    return f"exit code {code}: the command of the image cannot run" if code in (126, 127) else None
+
+
+def start_check(tag):
+    """Start the image as the platform does, with an empty configuration. A build can end well without a library the
+    component needs; released, such an image fails every job."""
+    config = {"parameters": {}, "image_parameters": {}, "authorization": {}, "action": "run",
+              "storage": {"input": {"tables": [], "files": []}, "output": {"tables": [], "files": []}}}
+    created = subprocess.run(["docker", "create", "-e", "KBC_DATADIR=/data/", tag], capture_output=True, text=True)
+    if created.returncode:
+        return created.stderr.strip()  # for example an image without a command
+    container = created.stdout.strip()
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / "data"
+            for name in ("in/tables", "in/files", "out/tables", "out/files"):
+                (data / name).mkdir(parents=True)
+            (data / "config.json").write_text(json.dumps(config))
+            subprocess.run(["chmod", "-R", "777", str(data)], check=True)  # an image may run as another user
+            # copied, not mounted: files the component writes as root would stay on the machine
+            subprocess.run(["docker", "cp", "-q", f"{data}/.", f"{container}:/data"], check=True)
+        try:
+            run = subprocess.run(["docker", "start", "-a", container], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                 text=True, errors="replace", timeout=START_SECONDS)
+        except subprocess.TimeoutExpired:
+            return None
+        return start_problem(run.returncode, run.stdout)
+    finally:
+        subprocess.run(["docker", "rm", "-f", container], capture_output=True)
+
+
 def cmd_build(args):
     """docker build of one app with the inputs its component.yml declares. Values of `build.secrets` come from the
     JSON in VARS (the job's variables) and SECRETS (the declared secrets the workflow looked up by name); only
@@ -272,7 +326,18 @@ def cmd_build(args):
     print("build:", " ".join(cmd[:2] + flags), flush=True)  # names only: values stay in the environment
     if args.dry_run:
         return 0
-    return subprocess.run(cmd, env=env).returncode
+    code = subprocess.run(cmd, env=env).returncode
+    if code:
+        return code
+    if reason := settings["skip_start_check"]:
+        print(f"::warning::{args.app}: start check skipped (component.yml build.skip_start_check): {reason}")
+        return 0
+    if problem := start_check(args.tag):
+        print(f"::error::{args.app}: the image is built, but cannot start: {problem}")
+        print("If the image does work, release it with `build.skip_start_check: <reason>` in component.yml.")
+        return 1
+    print(f"{args.app}: the image starts")
+    return 0
 
 
 def image_source(comp, app):
