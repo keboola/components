@@ -36,6 +36,8 @@ PASS = {
     "details inside the section": f"## After release\n{STATEMENT}\n<details><summary>log</summary>\n\nx\n</details>",
     "after a details block": f"<details>\n<summary>log</summary>\n\n## Notes\nx\n</details>\n\n## After release\n{STATEMENT}",
     "quote and own words": f"## After release\n> What changes once this is released?\n\n{STATEMENT}",
+    "details named in inline code": f"The check skips `<details>` blocks and `<!--` comments.\n\n## After release\n{STATEMENT}",
+    "comment marker in double backticks": f"Use ``<!-- note -->`` here.\n\n## After release\n{STATEMENT}",
     "todo as part of a name": "## After release\nThe table todoist_items keeps its columns and its primary key.",
 }
 
@@ -78,6 +80,7 @@ FAIL = {
     "only a quoted question": "## After release\n\n> What changes for existing configurations once this is released?\n",
     "todo": "## After release\n\nTODO: fill in after the release is tested.\n",
     "tbd in a sentence": "## After release\n\nThe image is rebuilt. Rollback: tbd, ask the platform team.\n",
+    "real details after inline code": f"About `x`.\n<details>\n\n## After release\n{STATEMENT}\n</details>",
     "mentioned in prose": "This PR has no After release section because it only changes the tests of the folder.",
 }
 

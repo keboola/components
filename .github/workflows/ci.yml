@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
   actions: read
-  pull-requests: read   # in the merge queue the release rules read the PR description (docs/release.md, After release)
+  pull-requests: read   # for the shared workflow: its release rules will read the PR description in the merge queue
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.event.merge_group.head_sha }}
   cancel-in-progress: true

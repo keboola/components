@@ -33,6 +33,7 @@ _RULE = re.compile(r"^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$")
 _URL = re.compile(r"(?:https?://|www\.)\S+")
 _TAG = re.compile(r"</?[A-Za-z][^>]*>")
 _WORD = re.compile(r"[^\W_]+")
+_CODE_SPAN = re.compile(r"(`+)(?!`).+?(?<!`)\1(?!`)")
 _HIDDEN = re.compile(r"<!--|<details\b[^>]*>", re.IGNORECASE)
 _DETAILS = re.compile(r"<(/)?details\b[^>]*>", re.IGNORECASE)
 _STRUCK = re.compile(r"~~.*?~~|<(del|s|strike)\b[^>]*>.*?</\1\s*>", re.IGNORECASE | re.DOTALL)
@@ -104,7 +105,9 @@ def _lines(body, collapsed_counts=False):
             elif not state["details"]:
                 yield number, "code", line
             continue
-        line = _visible(line, state, collapsed_counts)
+        # `<details>` or `<!--` written as inline code is text about HTML, not HTML
+        line = _visible(_CODE_SPAN.sub(lambda span: span.group(0).replace("<", "\u2039"), line), state,
+                        collapsed_counts)
         opening = _FENCE.match(line)
         if opening and not (opening.group(1)[0] == "`" and "`" in opening.group(2)):
             fence = opening.group(1)

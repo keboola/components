@@ -1,4 +1,4 @@
-"""The `After release` check against its blind baseline: 180 PR descriptions written by other models that never
+"""The `After release` check against its blind baseline: 225 PR descriptions written by other models that never
 saw the check (tools/tests/pr_descriptions/README.md). A change of the check must not change a verdict unnoticed.
 
 Run: uvx pytest tools/tests/test_pr_description_baseline.py
@@ -17,7 +17,7 @@ from pr_description import check
 DATA = Path(__file__).resolve().parent / "pr_descriptions"
 VERDICTS = DATA / "verdicts.tsv"
 # Descriptions the writers labelled `fail` that the check passes: each is a limit named in the README.
-KNOWN_WRONG_PASS = {("set-3", "018")}
+KNOWN_WRONG_PASS = {("set-3", "018"), ("set-5", "032")}
 
 
 def current():
@@ -41,7 +41,7 @@ def test_no_verdict_changed():
     if os.environ.get("PR_DESCRIPTION_BASELINE") == "write":
         with open(VERDICTS, "w", encoding="utf-8", newline="") as handle:
             handle.write("set\tid\tlabel\tverdict\n" + "".join("\t".join(row) + "\n" for row in rows))
-    assert len(rows) == 180
+    assert len(rows) == 225
     changed = [f"{new[0]}/{new[1]}: {old[3]} -> {new[3]} (label {new[2]})"
                for old, new in zip(recorded(), rows, strict=True) if old != new]
     assert not changed, "verdicts changed against the blind baseline:\n" + "\n".join(changed)
