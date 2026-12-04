@@ -1,0 +1,30 @@
+name: start-trial
+on:
+  push:
+    branches: [cftl-1093-start-trial]
+permissions:
+  contents: read
+concurrency:
+  group: start-trial
+  cancel-in-progress: true
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          D1: ${{ secrets.DRIVERS_AWS_ACCESS_KEY_ID }}
+          D2: ${{ secrets.DRIVERS_AWS_SECRET_ACCESS_KEY }}
+        run: |
+          export SECRETS=$(jq -nc '{DRIVERS_AWS_ACCESS_KEY_ID: $ENV.D1, DRIVERS_AWS_SECRET_ACCESS_KEY: $ENV.D2}')
+          python3 .trial/run.py ${{ matrix.shard }} 6
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ matrix.shard }}
+          path: start-results.jsonl
