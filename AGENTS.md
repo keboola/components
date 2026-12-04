@@ -48,7 +48,8 @@ Full rules: [workflow](docs/workflow.md). The essentials:
 - Work comes from Linear or Jira tickets, or a human in chat; no GitHub issues. **Triage a task before you build
   it** (`agents/playbooks/triage.md`) and build only on the verdict Build; follow-ups go into your report.
 - One worktree per task from fresh `origin/main` (`scripts/ship-start.sh <branch>`); never work in the main checkout.
-- **One component per PR**, with a line under `## Unreleased` in its `CHANGELOG.md`.
+- **One component per PR**, with a line under `## Unreleased` in its `CHANGELOG.md` and, in the PR description, a
+  section `After release`: what the change does in production once released ([why](docs/release.md#after-release)).
 - Procedures (any agent): [agents/](agents/README.md). Judge a task: `agents/playbooks/triage.md`; ship it:
   `ship-task.md`; clean drift: `upkeep.md`; answer PR feedback: `review-loop.md`; health review of
   one component: `review-component.md`; new component: `new-component.md`. Roles: architect, worker, reviewer.

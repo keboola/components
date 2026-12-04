@@ -69,7 +69,8 @@ These files were generated during the migration; from now on they change only th
 
 - **Code change:** a PR that changes a component adds a line under `## Unreleased` in its `CHANGELOG.md`. Agents
   merge these PRs themselves after the gate and review. It keeps `version` as it is, so the merge releases nothing:
-  this is also the path for build, pipeline and test changes that must not reach production yet.
+  this is also the path for build, pipeline and test changes that must not reach production yet. Its description
+  says what the change does once it is released ([After release](#after-release)).
 - **Release:** a PR that raises `version` in `component.yml` and moves the `## Unreleased` lines under the new
   version. It needs the same one approval as every PR; no code-owner rule applies (removed by decision, 2026-10-12).
   Agents open a release PR only when a human asks for it.
@@ -143,10 +144,53 @@ have no item there yet.
 |---|---|
 | `publish-plan`, `publish-check`, `properties`, `live-tag` | The steps the publish job runs (`publish-plan --follow`: the `imageFrom` apps, whose tag only moves) |
 | `ci-plan`, `ci-check` | The steps of the root CI: folders to verify, and the release rules of `ci-ok` |
+| `description-check` | The `After release` section of a PR description, handed over as a file ([After release](#after-release)) |
 
 Without `KBC_DEVELOPERPORTAL_USERNAME` and `KBC_DEVELOPERPORTAL_PASSWORD` it reads only public apps.
 It works on the `components/` of the repo you run it from, also when that repo holds this kit as a git submodule;
 it calls the `tools/component` next to it, not one at that repo's root.
+
+## After release
+
+Decision: [ADR-0010](adr/0010-production-effect-change-states-release-owns.md). *When* a change reaches production (a code change PR
+releases nothing) and *what* it does once it is there are two facts. The PR that makes the change states the
+second one, because the release PR later only raises a version.
+
+Every PR that must add a CHANGELOG line, and every `component.yml` change of what is built or published (`build`,
+`dockerfile`, `publish`, `config`, `imageFrom`), has this section in its description:
+
+```markdown
+## After release
+
+The image is rebuilt. Libraries have the versions of the live image 0.1.3; OS packages come from the archive and
+can differ, which would show as a failed start of the job. Expected: no change for existing configurations.
+Not verified: no run in the platform. Rollback to 0.1.3 works: the component keeps no state.
+```
+
+It answers in plain words: what changes for existing configurations once this is released (configuration, output
+tables, state, sync actions, the form); what can go wrong and how somebody would notice; what was verified and what
+was not; whether a rollback to the previous tag still works. There is no rule for "this change does not ship":
+a change with no effect says so with its reason ("test files only; the image carries them, a job never runs them").
+The `CHANGELOG.md` stays the public list of changes; nothing of this goes into it.
+
+What the check (`tools/release description-check`, the rules in `tools/pr_description.py`) accepts:
+
+```text
+a Markdown heading whose whole text is "After release"
+    any heading level and letter case; emoji and punctuation around the words are ignored
+    not counted: inside a code block, an HTML comment, a collapsed <details> block, a quote or a list
+the text under it, up to the next heading of the same level, a horizontal line, or the end
+    not counted: HTML comments, links, struck-through, quoted or collapsed text
+passes with at least 3 words and no TODO / TBD / FIXME
+```
+
+A bold line instead of a heading, "After the release", or the statement on the heading line are stopped; the
+message names the line. The check cannot tell a true statement from an empty sentence: the reviewer reads the
+section against the diff. How the check was proven on descriptions its author had never seen:
+[blind baseline](../tools/tests/pr_descriptions/README.md).
+
+Where it runs: `scripts/ship-pr.sh`, before it opens a PR and on the description of a PR that is already open
+(`SHIP_AFTER_RELEASE_LEVEL` in `scripts/ship.config.sh`: `error` stops, `warn` only shows).
 
 ## Root CI and publish job
 
@@ -191,6 +235,7 @@ folder still checks the credentials and the build from `main` at any time.
 | Two PRs land conflicting changes or the same version | Merge queue: checks run again on the merged result |
 | An agent releases without a human | **Open:** only the org rule of one approval, which the PR reviewer bot can also give |
 | Code changed without a CHANGELOG line | Check `ci-ok` (`tools/release ci-check`); make it required in the ruleset |
+| A change reaches production and nobody said what it does there | `scripts/ship-pr.sh` refuses a component PR without the `After release` section (`tools/release description-check`). **Open:** PRs not opened by the script (the check in CI is the next step of [ADR-0010](adr/0010-production-effect-change-states-release-owns.md)); whether the statement is true (the reviewer, [REVIEW.md](../REVIEW.md)) |
 | Version not semver, or not higher than the live Dev Portal tag of every app | `ci-ok` compares against the live tag of public apps; the publish job checks every app again with credentials |
 | A version is published twice | Publish job re-checks ECR and the live tag right before it pushes; one publish per app at a time. ECR tags are mutable, so this check is the only block |
 | A CI change reaches the release jobs | The workflows live in `keboola/component-ci`: one approval there (org ruleset), like here. Release credentials still come only from this repo's environments limited to `main` |

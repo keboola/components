@@ -164,6 +164,10 @@ scripts/ready-pr.sh <n> "$WT"                                # after the draft r
 - Before `ship-pr.sh`, check the diff for your own credentials: the values in the folder's `data/config.json`,
   `secrets.json` and `.env`, and any key or token you used in this session. The gate cannot know them.
 - PR body: what and why, the ticket (key or URL), verify evidence. No customer names. No AI footer.
+- A PR that changes a component ends its body with `## After release`: what this does in production once the
+  folder is released, what can go wrong, what you verified and what you did not, whether a rollback works
+  ([release](../../docs/release.md#after-release)). Never write "nothing changes" because the PR releases
+  nothing. `ship-pr.sh` stops without the section; give the body file to the reviewer with the diff.
 - While the PR is a draft: run `agents/playbooks/review-loop.md` on Devin Review's findings (with
   `/component-review-pr` on a component change); wait for any requested human review.
 - When those are done, `scripts/ready-pr.sh` marks it ready, which starts the PR reviewer bot

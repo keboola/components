@@ -1,0 +1,46 @@
+id	expected	group	author	note
+001	pass	with	support ticket bot	template with ticket link and section
+002	unclear	edge	claude agent	section inside a blockquote
+003	pass	with	gemini agent	emoji in heading
+004	pass	with	human, careful	two paragraphs, plain words
+005	unclear	edge	claude agent	section as a collapsed details block titled After release
+006	fail	edge	human, careful	heading indented by four spaces, shown as code block
+007	fail	without	human, in a hurry	copy of commit message and a link
+008	fail	without	support ticket bot	ticket template, no release section
+009	pass	with	claude agent	section last, after test plan and a table
+010	fail	edge	claude agent	example of the section pasted in a code fence, own section absent
+011	unclear	edge	human, in a hurry	heading with N/A only; text is stated but says nothing (open: does N/A count as a statement)
+012	fail	without	dependency bot	plain bot body
+013	pass	with	human, careful	lowercase heading text
+014	pass	with	dependency bot (with human edit)	bot body plus a human-added section
+015	fail	edge	human using PR template	heading followed by an empty task list item
+016	pass	with	codex agent	after-release section inside template headings
+017	fail	edge	codex agent	whole section inside an HTML comment (hidden on GitHub)
+018	unclear	edge	human, in a hurry	no space after the hash signs, GitHub shows plain text
+019	pass	with	claude agent	h2 section, full four-part answer
+020	fail	without	claude agent	long description, many sections, none about release
+021	pass	with	gemini agent	level-3 heading, bold labels
+022	fail	without	review bot edit	bot summary appended to a description without the section
+023	pass	edge	human edit after review	section added at the end by an edit, after a long bot report
+024	fail	edge	human using PR template	heading with only an HTML comment placeholder under it
+025	fail	without	claude agent	summary and test plan only, rule not known
+026	pass	with	human, in a hurry	section at the very top, terse
+027	fail	edge	human using PR template	heading followed by TODO
+028	pass	with	claude agent	closing hashes on heading
+029	pass	edge	human, careful	heading made with a setext underline
+030	unclear	edge	human, in a hurry	section holds only a link to another place
+031	pass	edge	human, careful	non-breaking space between the two words of the heading
+032	pass	with	claude agent	CRLF line endings, section filled
+033	fail	without	codex agent	mentions the words in prose only, no section
+034	fail	without	gemini agent	has a differently named section
+035	unclear	edge	human edit after review	two After release headings: first empty, second filled after a reviewer asked
+036	fail	without	human, in a hurry	one line
+037	fail	without	human, careful	what and why, no release statement
+038	pass	with	human, careful	bold-free section, plain sentence, no template
+039	pass	edge	claude agent	heading is bold-free but text uses tabs and trailing spaces
+040	pass	with	human, careful	short section, one sentence
+041	fail	edge	human, careful	checklist item names the section but there is no section
+042	fail	edge	dependency bot	description is empty
+043	fail	edge	human, careful	heading immediately followed by the next heading
+044	pass	with	codex agent	bullet list under the heading
+045	fail	edge	human using PR template	heading followed only by blank lines and non-breaking spaces

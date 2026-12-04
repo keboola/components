@@ -41,6 +41,10 @@ claims in its report against the code.
 - An empty `{}` written to `component_config/configSchema.json` (it wipes the live schema on deploy).
 - A `version` change in `component.yml` that the task did not ask for, or changes outside the component folder
   the PR is about.
+- The `After release` section of the PR description (the body file in your brief, or the PR) does not fit the
+  diff: it says nothing changes while the diff changes what a job does or what the image holds; it gives "no
+  release" as the reason; it claims a verification nobody ran; it leaves out a change of configuration, output
+  tables, state or sync actions the diff makes ([release](../../docs/release.md#after-release)).
 
 A brand-new component (`version: 0.0.0`, never released) has no users to break. A change that restores behavior
 from before a recent accidental regression is a revert, not a break: check `git log -L` before you report.
