@@ -79,3 +79,4 @@ FROM base AS disabled-pgsql-logs
 # - https://www.postgresql.org/docs/current/config-setting.html#CONFIG-SETTING-SHELL "20.1.4. Parameter Interaction via the Shell"
 # - https://www.postgresql.org/docs/16/runtime-config-client.html "20.11. Client Connection Defaults / client_min_messages"
 ENV PGOPTIONS="-c client_min_messages=ERROR"
+# trial of the test-image workflow, never merged

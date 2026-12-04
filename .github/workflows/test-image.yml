@@ -14,5 +14,5 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test-image:
-    uses: keboola/component-ci/.github/workflows/monorepo-test-image.yml@master
+    uses: keboola/component-ci/.github/workflows/monorepo-test-image.yml@cftl-1097-test-image-apps
     secrets: inherit
