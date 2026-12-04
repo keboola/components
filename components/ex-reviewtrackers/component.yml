@@ -6,6 +6,9 @@
 
 version: "1.0.10"
 release: image
+# Lint and tests in the built image.
+commands:
+  verify: "img=$(docker build -q .) && docker run --rm -w /code $img flake8 --config=flake8.cfg && docker run --rm -w /code $img python -m unittest discover"
 apps:
   - id: kds-team.ex-reviewtrackers
     vendor: kds-team

@@ -24,4 +24,9 @@
     - Accepted formats: YYYY-MM-DD, PrevMonthStart, PrevMonthEnd or a relative date such as "40 days ago" or "today"
     - Include Class in GeneralLedger (`include_class`, default off): adds the Class column to a dated GeneralLedger report. QuickBooks places it after Location, so the report columns after it move one position
 
+5. Destination
+    - Data endpoint tables (e.g. Invoice, Customer) are always overwritten; the Load Type setting currently has no effect.
+    - Report tables are kept per report and period (primary key ReportName, StartPeriod, EndPeriod): a run for a new period adds a row, a run for the same period updates it.
+    - Replace report tables (`destination.replace_report_tables`, default off): every run overwrites the report tables with the latest result. A report that returns no data leaves its table unchanged.
+
 ### Docker Version: 0.2.0 ###
