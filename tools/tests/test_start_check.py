@@ -45,5 +45,5 @@ def test_a_command_that_cannot_run_is_a_problem(code, output):
 
 
 def test_only_words_skip_the_check():
-    assert all(release.NO_REASON.fullmatch(v) for v in ("", "false", "True", "# later"))
-    assert not release.NO_REASON.fullmatch("needs a license server")
+    assert all(release.NO_REASON.fullmatch(v) for v in ("", "false", "True"))
+    assert not release.NO_REASON.fullmatch("#556 false alarm")

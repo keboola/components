@@ -251,7 +251,7 @@ CANNOT_START = re.compile("|".join([
     r"there is no package called",  # R
     r"unable to start container process|exec format error",  # Docker: the image's command is missing or cannot run
 ]))
-NO_REASON = re.compile(r"(#.*|true|false|yes|no|null|~)?", re.I)  # skip_start_check needs words, not a switch
+NO_REASON = re.compile(r"(true|false|yes|no|null|~)?", re.I)  # skip_start_check needs words, not a switch
 START_SECONDS = 60  # a program that still runs after this has started
 
 
@@ -331,7 +331,7 @@ def cmd_build(args):
     code = subprocess.run(cmd, env=env).returncode
     if code:
         return code
-    reason = settings["skip_start_check"]
+    reason = settings["skip_start_check"] or ""  # an empty key is an empty map
     if not NO_REASON.fullmatch(reason):
         print(f"::warning::{args.app}: start check skipped (component.yml build.skip_start_check): {reason}")
         return 0
