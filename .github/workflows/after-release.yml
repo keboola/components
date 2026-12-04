@@ -14,5 +14,5 @@ concurrency:
   cancel-in-progress: true
 jobs:
   after-release:
-    uses: keboola/component-ci/.github/workflows/monorepo-after-release.yml@cftl-1103-after-release-check
+    uses: keboola/component-ci/.github/workflows/monorepo-after-release.yml@cftl-1103-after-release-errortest
     secrets: inherit
