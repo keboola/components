@@ -43,3 +43,6 @@ class Configuration(BaseModel):
     # OutputParser behaves exactly like 0.0.17. When true it copies all scalar fields
     # onto per-action-breakdown rows and backfills declared-but-omitted fields.
     v1_compatibility: bool = Field(default=False)
+    # Opt-in: fail the job at the end when the sign-in cannot read some accounts.
+    # Off (default): such accounts are skipped with a warning, as before.
+    fail_on_missing_permissions: bool = Field(alias="fail-on-missing-permissions", default=False)
