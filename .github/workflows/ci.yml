@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   ci:
-    uses: keboola/component-ci/.github/workflows/monorepo-ci.yml@master
+    uses: keboola/component-ci/.github/workflows/monorepo-ci.yml@cftl-1103-after-release-check
     secrets: inherit
 
   ci-ok:

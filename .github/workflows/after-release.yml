@@ -1,0 +1,18 @@
+# The `After release` section of a pull request's description (docs/release.md, "After release"): a pull request that
+# changes a component says there what happens in production once the change is released. The steps live in
+# keboola/component-ci (monorepo-after-release.yml); this file only says when it runs. It is its own workflow, not
+# part of `ci`, so that an edit of the description runs it again without starting the whole CI.
+name: after-release
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: after-release-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  after-release:
+    uses: keboola/component-ci/.github/workflows/monorepo-after-release.yml@cftl-1103-after-release-check
+    secrets: inherit
