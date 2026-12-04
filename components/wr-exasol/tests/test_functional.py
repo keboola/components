@@ -1,11 +1,33 @@
 import json
 import os
 from pathlib import Path
+import time
 import unittest
+
+import pyexasol
 from datadirtest import DataDirTester, TestDataDir
 from keboola.component import CommonInterface
 
 from src.exasol import ExasolClient
+
+# the `exasol` service of docker-compose.yml, with the image's default login
+DATABASE = {'user': 'sys', '#password': 'exasol', 'schema': 'WR_EXASOL_TEST', 'host': 'exasol', 'port': '8563'}
+
+
+def setUpModule():
+    """Waits until the database accepts connections, then creates the schema the component writes to."""
+    deadline = time.time() + 120
+    while True:
+        try:
+            connection = pyexasol.connect(dsn=f"{DATABASE['host']}:{DATABASE['port']}", user=DATABASE['user'],
+                                          password=DATABASE['#password'], protocol_version=3, encryption=True)
+            break
+        except pyexasol.ExaConnectionError:
+            if time.time() > deadline:
+                raise
+            time.sleep(2)
+    connection.execute(f"CREATE SCHEMA IF NOT EXISTS {DATABASE['schema']}")
+    connection.close()
 
 
 class ExasolWriterIntegrationTest(TestDataDir):
@@ -28,7 +50,7 @@ class ExasolWriterIntegrationTest(TestDataDir):
                                      config_dict['parameters']['db']['host'],
                                      config_dict['parameters']['db']['port'],
                                      True,
-                                     token=config_dict['parameters']['db']['#refresh_token'],
+                                     password=config_dict['parameters']['db']['#password'],
                                      case_sensitive=case_sensitive)
         exasol_client.login()
         return exasol_client
@@ -49,17 +71,7 @@ class ExasolWriterIntegrationTest(TestDataDir):
 
     def _inject_exasol_credentials(self):
         config_dict = self.ci.configuration.config_data
-        user = os.environ['EXASOL_CLOUD_USER']
-        schema = os.environ['EXASOL_CLOUD_SCHEMA']
-        host = os.environ['EXASOL_CLOUD_HOST']
-        port = os.environ['EXASOL_CLOUD_PORT']
-        refresh_token = os.environ['EXASOL_CLOUD_REFRESH_TOKEN']
-
-        config_dict["parameters"]['db']['user'] = user
-        config_dict['parameters']['db']['schema'] = schema
-        config_dict['parameters']['db']['host'] = host
-        config_dict['parameters']['db']['port'] = port
-        config_dict['parameters']['db']['#refresh_token'] = refresh_token
+        config_dict["parameters"]['db'] = dict(DATABASE)
 
         with open(os.path.join(self.ci.data_folder_path, 'config.json'), 'w+') as cfg_out:
             json.dump(config_dict, cfg_out)

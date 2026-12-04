@@ -1,0 +1,1 @@
+Iconv processor. Takes all CSV files (or sliced tables) in /data/in/tables and /data/in/files, converts their encoding to destination encoding and stores them in /data/out/tables or /data/out/files. Manifests (if present) are copied without any change. Sliced files are supported.

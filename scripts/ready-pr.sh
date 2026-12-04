@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Marks a draft PR ready for review once its draft-stage reviews are done; that starts the PR reviewer bot, which
-# runs on ready-for-review. Refuses while a check fails, a review thread is unresolved or a requested review is
-# pending. On a PR that is already ready it re-requests the bot when the bot has not reviewed the head commit
-# (fix commits pushed after its review).
+# runs on ready-for-review. Refuses while a check fails, a review thread is unresolved, a requested review is
+# pending or, in a repository listed in SHIP_DEVIN_REPOS, Devin Review is not done with the head commit
+# (scripts/devin-status.sh says why and what to do). On a PR that is already ready it re-requests the bot
+# when the bot has not reviewed the head commit (fix commits pushed after its review), with the same Devin and
+# thread checks first.
 # A PR authored by a GitHub App (login ending in [bot]): the reviewer bot checks the author's write permission on
 # ready for review, and an App has none, so it does not start; a human with write access must request it.
 #
@@ -21,6 +23,20 @@ export GH_REPO=$repo
 read -r state draft head author < <(gh pr view "$pr" --json state,isDraft,headRefOid,author \
   --jq '[.state, .isDraft, .headRefOid, .author.login] | @tsv')
 [[ $state == OPEN ]] || { echo "PR $pr is $state, not open" >&2; exit 1; }
+# Why Devin Review has not finished the head commit and what to do (scripts/devin-status.sh); prints nothing when
+# it has, or when the repository is not in SHIP_DEVIN_REPOS.
+devin_problem() {
+  local v
+  v=$("$(dirname "$0")/devin-status.sh" "$pr") || v="could not read the Devin Review status (above)"
+  [[ $v == DONE:* ]] || echo "${v:-could not read the Devin Review status}"
+}
+open_threads() {
+  gh api graphql -F owner="${repo%/*}" -F repo="${repo#*/}" -F number="$pr" -f query='
+query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$number){
+ reviewThreads(first:100){nodes{isResolved path line}}}}}' \
+    --jq '[.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not)
+    | "\(.path):\(.line // "-")"] | join(", ")'
+}
 app_note() {
   if [[ $author == *"[bot]" || $author == app/* ]]; then
     echo "NOTE: PR $pr is authored by the GitHub App $author. $bot does not start on such a PR (it needs a" >&2
@@ -39,6 +55,14 @@ if [[ $draft != true ]]; then
     echo "PR $pr is ready and $bot is already requested (or reviewing); nothing to do"
     app_note
   else
+    devin=$(devin_problem)
+    open=$(open_threads)
+    if [[ -n $devin ]]; then echo "$devin" >&2; fi
+    if [[ -n $open ]]; then echo "unresolved review threads (answer them with review-loop): $open" >&2; fi
+    if [[ -n $devin || -n $open ]]; then
+      echo "PR $pr: not re-requesting $bot yet; finish the above, then run this again" >&2
+      exit 1
+    fi
     echo "PR $pr is ready, but $bot has not reviewed the head commit ${head:0:8}: re-requesting it"
     gh api -X POST "repos/$repo/pulls/$pr/requested_reviewers" -f "reviewers[]=$bot" --silent
     app_note
@@ -52,16 +76,15 @@ failed=$(gh pr view "$pr" --json statusCheckRollup --jq '[.statusCheckRollup[]
   | (.name // .context)] | join(", ")')
 if [[ -n $failed ]]; then echo "failing checks: $failed" >&2; blocked=1; fi
 
-open=$(gh api graphql -F owner="${repo%/*}" -F repo="${repo#*/}" -F number="$pr" -f query='
-query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$number){
- reviewThreads(first:100){nodes{isResolved path line}}}}}' \
-  --jq '[.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not)
-  | "\(.path):\(.line // "-")"] | join(", ")')
+open=$(open_threads)
 if [[ -n $open ]]; then echo "unresolved review threads (answer them with review-loop): $open" >&2; blocked=1; fi
 
 pending=$(gh api "repos/$repo/pulls/$pr/requested_reviewers" \
   --jq "[.users[].login, .teams[].slug | select(startswith(\"$bot\") | not)] | join(\", \")")
 if [[ -n $pending ]]; then echo "requested reviews still pending: $pending" >&2; blocked=1; fi
+
+devin=$(devin_problem)
+if [[ -n $devin ]]; then echo "$devin" >&2; blocked=1; fi
 
 if [[ $blocked == 1 ]]; then
   echo "PR $pr stays a draft; finish the above, then run this again" >&2
