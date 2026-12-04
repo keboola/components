@@ -23,7 +23,7 @@ for folder, app in apps[shard::shards]:
     rec = {"folder": folder, "app": app["id"], "publish": app["publish"]}
     print(f"::group::{folder} {app['id']}", flush=True)
     t = time.time()
-    b = subprocess.run(["tools/release", "build", folder, app["id"], "--tag", "trial:x"],
+    b = subprocess.run(["timeout", "-k", "5", "900", "tools/release", "build", folder, app["id"], "--tag", "trial:x"],
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
     rec["build_s"] = round(time.time() - t)
     if b.returncode:
