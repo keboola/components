@@ -11,3 +11,7 @@ apps:
     vendor: kds-team
     publish: false
     liveTag: "1.2.0"  # held: the folder is ahead of this live tag (code that never ran in production); review, then publish: true
+ci:
+  secret_sources:
+    # Storage token of the test project: starts the test configuration in the platform
+    KBC_STORAGE_TOKEN: op://aunaey3g5isrfynnjn77khwpa4/rqwsgsvo2zwedyv42nheftm3qq/kbc_storage_token
