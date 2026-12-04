@@ -22,7 +22,8 @@ Extractor's task is to help user to extract the data from QuickBooks online to K
 
   4. Date Parameters
         - If start_date and end_date are not specified, component will request the API with the endpoint's default parameter, Fiscal Year to Date
-        - Required format: YYYY-MM-DD
+        - Accepted formats: YYYY-MM-DD, PrevMonthStart, PrevMonthEnd or a relative date such as "40 days ago" or "today"
+        - Include Class in GeneralLedger (`include_class`, default off): adds the Class column to a dated GeneralLedger report. QuickBooks places it after Location, so the report columns after it move one position
 
   5. Destination
         - Data endpoint tables (e.g. Invoice, Customer) are always overwritten; the Load Type setting currently has no effect.

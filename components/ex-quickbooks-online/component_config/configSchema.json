@@ -79,23 +79,31 @@
       "type": "string",
       "propertyOrder": 4
     },
+    "include_class": {
+      "type": "boolean",
+      "title": "Include Class in GeneralLedger",
+      "format": "checkbox",
+      "default": false,
+      "description": "Adds the Class column to the GeneralLedger report. QuickBooks places it after Location, so the report columns after it move one position.",
+      "propertyOrder": 5
+    },
     "date_settings": {
       "type": "object",
       "title": "Date Settings",
-      "propertyOrder": 5,
+      "propertyOrder": 6,
       "properties": {
         "start_date": {
           "title": "Start Date",
           "type": "string",
           "default": "",
-          "description": "Valid types are: PrevMonthStart, PrevMonthEnd or a date in YYYY-MM-DD format. Only affects reports.",
+          "description": "Valid types are: PrevMonthStart, PrevMonthEnd, a date in YYYY-MM-DD format or a relative date such as \"40 days ago\" or \"today\". Only affects reports.",
           "propertyOrder": 1
         },
         "end_date": {
           "title": "End date",
           "type": "string",
           "default": "",
-          "description": "Valid types are: PrevMonthStart, PrevMonthEnd or a date in YYYY-MM-DD format. Only affects reports.",
+          "description": "Valid types are: PrevMonthStart, PrevMonthEnd, a date in YYYY-MM-DD format or a relative date such as \"40 days ago\" or \"today\". Only affects reports.",
           "propertyOrder": 3
         }
       },
@@ -108,7 +116,7 @@
     "destination": {
       "title": "Destination",
       "type": "object",
-      "propertyOrder": 6,
+      "propertyOrder": 7,
       "required": [
         "load_type"
       ],

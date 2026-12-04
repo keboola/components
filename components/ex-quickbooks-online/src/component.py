@@ -3,6 +3,7 @@ import logging
 import datetime
 import requests
 import backoff
+import dateparser
 import json
 
 from mapping import Mapping
@@ -27,6 +28,7 @@ KEY_GROUP_DESTINATION = "destination"
 KEY_LOAD_TYPE = "load_type"
 KEY_REPLACE_REPORT_TABLES = "replace_report_tables"
 KEY_SUMMARIZE_COLUMN_BY = "summarize_column_by"
+KEY_INCLUDE_CLASS = "include_class"
 
 # list of mandatory parameters => if some is missing,
 # component will fail with readable message on initialization.
@@ -95,6 +97,7 @@ class Component(ComponentBase):
             oauth=oauth,
             sandbox=sandbox,
             on_token_refresh=self._on_token_refresh,
+            include_class=bool(params.get(KEY_INCLUDE_CLASS, False)),
         )
 
         self.process_oauth_tokens(quickbooks_param)
@@ -291,7 +294,7 @@ class Component(ComponentBase):
 
     @staticmethod
     def process_date(dt):
-        """Checks if date is in valid format. If not, raises UserException. If None, returns None"""
+        """Returns the date as YYYY-MM-DD (relative dates resolved to today's date). Raises UserException if invalid."""
         if not dt:
             return None
 
@@ -304,11 +307,17 @@ class Component(ComponentBase):
         else:
             try:
                 date.fromisoformat(dt)
+                return dt
             except ValueError:
+                pass
+            # relative dates such as "40 days ago" or "today"; a numeric value must be a valid YYYY-MM-DD
+            parsed = dateparser.parse(dt) if any(c.isalpha() for c in dt) else None
+            if parsed is None:
                 raise UserException(
-                    f"Date {dt} is invalid. Valid types are: PrevMonthStart, PrevMonthEnd or YYYY-MM-DD"
+                    f"Date {dt} is invalid. Valid types are: PrevMonthStart, PrevMonthEnd, YYYY-MM-DD "
+                    f"or a relative date such as '40 days ago' or 'today'"
                 )
-            return dt
+            result = parsed.date()
         return result.strftime(dt_format)
 
 
