@@ -16,7 +16,8 @@
     tools/release image-plan --base SHA [--head SHA]        apps that get a test image: every published app of
                                                             a folder with more than metadata changed (JSON)
     tools/release ci-check --base SHA [--head SHA]          release rules of ci-ok: CHANGELOG line, version higher
-                                                            than live, audit score not lower
+                                                            than live, audit score not lower, no release of only
+                                                            some apps of a folder
     tools/release portal-copy [--write] [folder ...]        description files that differ from the live portal
                                                             (TSV, exit 1 on drift, 2 when a portal request
                                                             failed); --write copies the portal text in and adds
@@ -544,6 +545,95 @@ def cmd_image_plan(args):
     return 0
 
 
+# ---------------------------------------------------------------- releasing only some apps of a folder
+
+def partial_release(raised, head, base=None):
+    """Errors and warnings for a release of only some apps of a folder. `raised` holds (folder, app id) of the apps
+    whose version this change raises. The whole folder counts as code shared by its apps, so an app of the folder
+    that is published with its own image and is not raised too is an error: it would stay on the old code and its
+    next release would ship the change without anyone expecting it. No file is looked at.
+    `notReleasedWith: "<raised app id> <its new version>"` on the app left behind allows it, for that one release
+    (docs/release.md). The line counts only when this change adds it: a line that `base` already has was not
+    decided together with this release. The line then stays as the mark of an app left out: a release of that app
+    is an error until the change removes the line, which is how a human agrees to it."""
+    errors, warnings = [], []
+    folders = {}
+    for folder, app_id in raised:
+        folders.setdefault(folder, set()).add(app_id)
+    for folder, ids in sorted(folders.items()):
+        text = git_show(head, f"components/{folder}/component.yml")
+        if text is None:
+            continue
+        old_text = git_show(base, f"components/{folder}/component.yml") if base else None
+        old_lines = {a.get("id"): a.get("notReleasedWith") for a in parse_component_yml(old_text or "")["apps"]}
+        image_apps = [a for a in component(folder, text)["apps"] if a["publish"] and not a["imageFrom"]]
+        released = [a for a in image_apps if a["id"] in ids]
+        if not released:
+            continue
+        for app in released:
+            skipped = old_lines.get(app["id"])
+            if app.get("notReleasedWith"):
+                errors.append(f"{folder}: {app['id']} was left out of an earlier release of this folder (its "
+                              f"`notReleasedWith` line), so this release of {app['id']} also ships every change of "
+                              "the folder made since its last release, and nobody tested them with it. Only a "
+                              "human can decide to release it like this: if you are an agent, stop here and ask "
+                              "the human who gave you the task; do not remove the line on your own. After the "
+                              f"human says yes, remove the `notReleasedWith` line of {app['id']} in this PR and "
+                              "say in the PR description who decided it and what was tested (docs/release.md, "
+                              "several apps, own versions)")
+            elif skipped:
+                warnings.append(f"{folder}: {app['id']} was left out of the release of {skipped}, so this release "
+                                f"of {app['id']} also ships every change of the folder made since its last "
+                                "release. This PR removes its `notReleasedWith` line, which says that a human "
+                                "agreed to it")
+        allowed = {f"{a['id']} {a['version']}" for a in released}
+        names = ", ".join(sorted(allowed))
+        for app in image_apps:
+            if app["id"] in ids:
+                continue
+            line = app.get("notReleasedWith")
+            if line in allowed and line == old_lines.get(app["id"]):
+                errors.append(f"{folder}: this releases {names}, but {app['id']} of the same folder stays on "
+                              f"{app['version']}. Its `notReleasedWith` line was there before this change, so it "
+                              f"does not count: the line must come in the same PR as the release. Raise the "
+                              f"version of {app['id']} too (docs/release.md, several apps, own versions)")
+                continue
+            if line in allowed:
+                warnings.append(f"{folder}: this releases {names} and {app['id']} stays on {app['version']}, as its "
+                                "`notReleasedWith` line says; its next release ships every change of the folder "
+                                "made since")
+                continue
+            errors.append(f"{folder}: this releases {names}, but {app['id']} of the same folder stays on "
+                          f"{app['version']}. The apps of a folder share its code, so release them together: raise "
+                          f"the version of {app['id']} too. Only a human can decide to release without it: if "
+                          "you are an agent, stop here and ask the human who gave you the task; do not add the "
+                          "line on your own. After the human says yes, add `notReleasedWith: "
+                          f"\"{min(allowed)}\"` to {app['id']} in component.yml, say in the PR description who "
+                          "decided it and why, and ask a human to review the PR (docs/release.md, several apps, "
+                          "own versions)")
+    return errors, warnings
+
+
+def opt_out_removed(raised, folders, head, base):
+    """Errors for a `notReleasedWith` line that this change removes from an app it does not release. The line marks
+    an app that was left out of a release; it must stay until that app is released, or its next release would ship
+    the waiting changes without the check knowing."""
+    errors = []
+    for folder in sorted(folders):
+        old_text = git_show(base, f"components/{folder}/component.yml")
+        text = git_show(head, f"components/{folder}/component.yml")
+        if old_text is None or text is None:
+            continue
+        old_lines = {a.get("id"): a.get("notReleasedWith") for a in parse_component_yml(old_text)["apps"]}
+        for app in parse_component_yml(text)["apps"]:
+            app_id = app.get("id")
+            if old_lines.get(app_id) and not app.get("notReleasedWith") and (folder, app_id) not in raised:
+                errors.append(f"{folder}: this removes the `notReleasedWith` line of {app_id}, but does not release "
+                              f"{app_id}. The line marks an app that was left out of a release and must stay until "
+                              "that app is released: put it back (docs/release.md, several apps, own versions)")
+    return errors
+
+
 def audit_scores(cwd, folder_list):
     # the kit's own script, next to this one: a repo with the kit as a submodule has no tools/component at its root
     res = subprocess.run([str(Path(__file__).resolve().parent / "component"), "audit", "--json", *folder_list], cwd=cwd,
@@ -600,6 +690,11 @@ def cmd_ci_check(args):
     planned = {"include": json.loads(plan.stdout)["include"], "follow": json.loads(followers.stdout)["include"]}
     warnings.extend(untidy_credentials({row["folder"] for row in planned["include"]},
                                        os.environ.get("CI_ENVIRONMENTS", "")))
+    raised = {(row["folder"], row["app"]) for row in planned["include"]}
+    partial = partial_release(raised, args.head, args.base)
+    errors.extend(partial[0])
+    warnings.extend(partial[1])
+    errors.extend(opt_out_removed(raised, changed, args.head, args.base))
     for row in planned["follow"]:
         if row["version"] != row["imageVersion"]:
             errors.append(f"{row['folder']}: {row['app']} runs the image of {row['imageApp']}, so its version "
