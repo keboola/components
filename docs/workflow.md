@@ -33,11 +33,7 @@ queue: GitHub issues are not used for component work, and agents never open them
 - **One component per PR.** A PR changes one folder under `components/` (plus its docs); shared tooling goes in its
   own PR. A component change adds a line under `## Unreleased` in that folder's `CHANGELOG.md`.
 - **Say what happens after release.** The description of a PR that changes a component has a section
-  `## After release`: what changes for existing configurations once this is released, what can go wrong and how
-  somebody would notice, what was verified and what was not, and whether a rollback to the previous tag works.
-  "This PR releases nothing" is never a reason for "nothing changes": the change ships with the next release of the
-  folder. A change with no effect says so with its reason. `scripts/ship-pr.sh` refuses to open the PR without the
-  section ([release](release.md#after-release), [ADR-0010](adr/0010-production-effect-change-states-release-owns.md)).
+  `## After release` ([what it says](release.md#after-release)); `scripts/ship-pr.sh` refuses the PR without it.
 - **Gate:** `scripts/ship-gate.sh <worktree> '<verify command>'` (rebase, `tools/component format` and `verify` for
   the changed folders, AGENTS.md check).
 - **Review:** a reviewer agent locally (`agents/roles/reviewer.md`), then the reviews on GitHub. Answer each

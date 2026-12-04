@@ -280,26 +280,6 @@ and run CI on an internal network. Example: `components/ex-azure-storage-table` 
 service `tests`). Where the emulator differs from the real service, fix the test input or expected output and say
 why in the PR; never change `src/` for it.
 
-## Checks on text written by a language model
-
-A check in the kit that reads text written by a language model or a person (a PR description, a review, an answer)
-is a fixed program on input nobody controls. Test data its author writes only covers the shapes the author thought
-of, and the author then tunes the check to that data. So such a check is proven on blind data:
-
-```text
-1. other agents, each on a different model, write the test inputs and the expected verdicts
-   from the rule alone; they never see the check
-2. the author writes the check from the rule and does not open the data
-3. run one set, write down the counts, only then open it and fix the check
-4. repeat on the next unopened set; every fix is measured on data nobody tuned for
-5. the last set runs once on the finished check; its numbers are the result that is reported
-```
-
-Make at least three sets, so there is one left that was never opened. If the last set shows something that needs a
-fix, generate one more. Report the two error rates apart (wrongly passed, wrongly stopped) and list what the check
-cannot do. Keep the sets in the repo as a regression baseline next to the tests. Example with the brief of the
-generators' task and the numbers: [the `After release` check](../tools/tests/pr_descriptions/README.md).
-
 ## Rules
 
 - Tests that need live credentials or paid services stay out of `verify`. Use VCR cassettes

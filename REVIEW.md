@@ -47,12 +47,11 @@ broken backward compatibility (configuration, output tables, state, sync actions
   has recordings (a `cassettes/` folder under `tests/`, usually `tests/*/<case>/source/data/cassettes/`; PHP
   components record through a proxy, [ADR-0005](docs/adr/0005-php-http-tests-recording-proxy.md)).
 
-- **`After release` that does not fit the diff:** a pull request that changes a component says in the section
-  `After release` of its description what the change does in production once it is released
-  ([ADR-0010](docs/adr/0010-production-effect-change-states-release-owns.md)). Report it when the section says nothing
-  changes while the diff changes what a job does or what the image holds, when "this PR releases nothing" is its
-  reason, when it leaves out a change of configuration, output tables, state or sync actions that the diff makes,
-  or when it is a general sentence that would fit any pull request.
+- **`After release` that does not fit the diff:** the section `After release` of a description says what a
+  component change does in production once released
+  ([ADR-0010](docs/adr/0010-production-effect-change-states-release-owns.md)). Report it when it says nothing changes
+  while the diff changes what a job does or what the image holds, when "this PR releases nothing" is its reason, or
+  when it is a general sentence that would fit any pull request.
 
 - **Recordings that are not anonymized:** a pull request that adds or changes recordings (cassettes, recorded
   logs, expected outputs) must not bring real data of the recorded account into the repository. Clearly made-up

@@ -1,2 +1,0 @@
-# The cases are PR descriptions byte for byte: some have Windows line ends on purpose.
-*.md -text
