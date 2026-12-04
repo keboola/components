@@ -6,6 +6,9 @@
 
 version: "0.0.2"
 release: image
+# Lint, static analysis and tests of the old CI.
+commands:
+  verify: "img=$(docker build -q .) && docker run --rm $img vendor/bin/phpcs --standard=psr2 --ignore=vendor -n . && docker run --rm $img vendor/bin/phpstan analyse --level=7 ./src ./tests ./main.php && docker run --rm $img php tests/run.php"
 apps:
   - id: keboola.processor-escape-character
     vendor: keboola

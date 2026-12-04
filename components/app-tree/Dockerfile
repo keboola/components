@@ -1,7 +1,8 @@
 FROM python:3.6.3-alpine3.6
-RUN apk add --no-cache git \
-	&& pip3 install --no-cache-dir --upgrade pytest flake8 \
-	&& pip3 install --no-cache-dir --upgrade --force-reinstall git+git://github.com/keboola/python-docker-application.git@2.0.1
+# constraints.txt pins every library to the released versions.
+COPY constraints.txt /tmp/constraints.txt
+RUN pip3 install --no-cache-dir -c /tmp/constraints.txt pytest flake8 \
+	&& pip3 install --no-cache-dir -c /tmp/constraints.txt https://github.com/keboola/python-docker-application/archive/2.0.1.zip
 
 WORKDIR /code
 
