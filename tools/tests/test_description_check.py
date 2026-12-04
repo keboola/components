@@ -111,6 +111,19 @@ def test_version_only_does_not_need_it(repo, capsys):
     assert code == 0 and "no component change" in out
 
 
+def test_release_pr_does_not_need_it(repo):
+    # a release raises the version and moves the Unreleased lines under it (docs/release.md)
+    change(repo, "component.yml", YML.replace("1.0.0", "1.0.1"))
+    change(repo, "CHANGELOG.md", "# Changelog\n\n## 1.0.1\n\n- Fix.\n\n## 1.0.0\n\n- First release.\n")
+    assert run(repo, WITHOUT)[0] == 0
+
+
+def test_changelog_with_a_code_change_needs_it(repo):
+    change(repo, "src/main.py", "print('b')\n")
+    change(repo, "CHANGELOG.md", "# Changelog\n\n## Unreleased\n\n- Fix.\n\n## 1.0.0\n\n- First release.\n")
+    assert run(repo, WITHOUT)[0] == 1
+
+
 def test_portal_link_only_does_not_need_it(repo):
     change(repo, "component_config/documentationUrl.md", "https://example.com/b\n")
     assert run(repo, WITHOUT)[0] == 0

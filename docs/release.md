@@ -172,6 +172,8 @@ tables, state, sync actions, the form); what can go wrong and how somebody would
 was not; whether a rollback to the previous tag still works. There is no rule for "this change does not ship":
 a change with no effect says so with its reason ("test files only; the image carries them, a job never runs them").
 The `CHANGELOG.md` stays the public list of changes; nothing of this goes into it.
+A release PR (a raised `version` and the `## Unreleased` lines moved under it) does not need this section: what a
+release owes is rule 3 of the ADR, the summary of everything it ships, which no tool checks yet.
 
 What the check (`tools/release description-check`, the rules in `tools/pr_description.py`) accepts:
 

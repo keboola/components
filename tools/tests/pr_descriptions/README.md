@@ -34,6 +34,11 @@ stopped, 103 of 111 with one pass, and 19 of the 21 `unclear` ones are stopped.
 
 ## What the numbers do not say
 
+- **Review found what the sets did not.** After round 5 an automated review of the code found that the label of a
+  Markdown link counted as a statement (`[Link to the session](...)` under an empty heading passed). Fixed, with
+  unit tests; no verdict of the 225 changed. No writer of the sets had thought of that shape, so blind data is one
+  proof next to review, not instead of it.
+
 - **Two descriptions pass that should not**, both of one kind: text of a template left in the section, with no
   answer (`set-3/018` an instruction sentence, `set-5/032` the question labels with nothing after the colons).
   Three writers came up with this kind on their own, each in another shape; one shape (the question as a quote) is

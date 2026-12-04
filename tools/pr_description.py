@@ -31,6 +31,8 @@ _FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 _UNDERLINE = re.compile(r"^ {0,3}(=+|-+)[ \t]*$")
 _RULE = re.compile(r"^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$")
 _URL = re.compile(r"(?:https?://|www\.)\S+")
+# a Markdown link or image, inline or by reference: its label or alt text is not a statement
+_MD_LINK = re.compile(r"!?\[[^\]]*\]\([^)]*\)|!?\[[^\]]*\]\[[^\]]*\]")
 _TAG = re.compile(r"</?[A-Za-z][^>]*>")
 _WORD = re.compile(r"[^\W_]+")
 _CODE_SPAN = re.compile(r"(`+)(?!`).+?(?<!`)\1(?!`)")
@@ -121,7 +123,7 @@ def _lines(body, collapsed_counts=False):
 def _words(text):
     """The words of a statement: no links, HTML tags or struck-through text."""
     text = _STRUCK.sub(" ", text)
-    text = _TAG.sub(" ", _URL.sub(" ", text))
+    text = _TAG.sub(" ", _URL.sub(" ", _MD_LINK.sub(" ", text)))
     return _WORD.findall(html.unescape(text))
 
 

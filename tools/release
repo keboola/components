@@ -562,11 +562,13 @@ def release_inputs(ref, folder):
 
 
 def statement_needed(base, head):
-    """Folders whose change must state its effect after release (ADR-0010): every change that needs a CHANGELOG
-    line, and a component.yml change of what is built or published."""
+    """Folders whose change must state its effect after release (ADR-0010): every change that must add a
+    CHANGELOG line, and a component.yml change of what is built or published."""
+    # A CHANGELOG.md edit alone states nothing new: a release PR raises `version` and moves the Unreleased lines
+    # under it, and its own rule is the release summary, not this section.
     return sorted(f for f, files in changed_by_folder(base, head).items()
                   if (COMPONENTS / f).is_dir()
-                  and (needs_changelog(files)
+                  and (needs_changelog([p for p in files if p != "CHANGELOG.md"])
                        or ("component.yml" in files and release_inputs(base, f) != release_inputs(head, f))))
 
 
