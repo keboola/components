@@ -9,8 +9,7 @@ loader.exec_module(release)
 
 ENV = []
 for k, v in {"KBC_DATADIR": "/data/", "KBC_RUNID": "1", "KBC_PROJECTID": "1", "KBC_STACKID": "connection.keboola.com",
-             "KBC_CONFIGID": "1", "KBC_COMPONENTID": "start-check", "KBC_BRANCHID": "1", "KBC_URL": "https://connection.keboola.com/",
-             "KBC_LOGGER_ADDR": "127.0.0.1", "KBC_LOGGER_PORT": "12201"}.items():
+             "KBC_CONFIGID": "1", "KBC_COMPONENTID": "start-check", "KBC_BRANCHID": "1", "KBC_URL": "https://connection.keboola.com/"}.items():
     ENV += ["-e", f"{k}={v}"]
 apps = []
 for folder in Path(sys.argv[3]).read_text().split():
@@ -36,13 +35,18 @@ for folder, app in apps[shard::shards]:
             "storage": {"input": {"tables": [], "files": []}, "output": {"tables": [], "files": []}}}))
         subprocess.run(["chmod", "-R", "777", str(data)])
         t = time.time()
-        r = subprocess.run(["timeout", "-k", "5", "120", "docker", "run", "--rm", "--name", "trial", *ENV,
-                            "-v", f"{data}:/data", "trial:x"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                           text=True, errors="replace")
-        subprocess.run(["docker", "rm", "-f", "trial"], capture_output=True)
-        rec.update(result="ran", code=r.returncode, run_s=round(time.time() - t, 1), tail=r.stdout[-3000:],
-                   head=r.stdout[:1500] if len(r.stdout) > 3000 else "")
-    print(json.dumps({k: v for k, v in rec.items() if k not in ("tail", "head")}))
+        # plain: logs go to stdout; gelf: as on the platform, for components that need the logger variables
+        for kind, env in (("plain", ENV), ("gelf", ENV + ["-e", "KBC_LOGGER_ADDR=127.0.0.1", "-e", "KBC_LOGGER_PORT=12201"])):
+            t = time.time()
+            r = subprocess.run(["timeout", "-k", "5", "120", "docker", "run", "--rm", "--name", "trial", *env,
+                                "-v", f"{data}:/data", "trial:x"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               text=True, errors="replace")
+            subprocess.run(["docker", "rm", "-f", "trial"], capture_output=True)
+            rec[kind] = {"code": r.returncode, "run_s": round(time.time() - t, 1), "out": r.stdout[:4000] + "\n[...]\n" + r.stdout[-6000:]
+                         if len(r.stdout) > 10000 else r.stdout}
+        rec["result"] = "ran"
+        rec["tail"] = rec["plain"]["out"][-1500:]
+    print(json.dumps({k: v for k, v in rec.items() if k not in ("tail", "plain", "gelf")}))
     print(rec["tail"], "\n::endgroup::", flush=True)
     out.write(json.dumps(rec) + "\n"); out.flush()
     subprocess.run("docker rmi -f trial:x; docker builder prune -af; docker image prune -af", shell=True, capture_output=True)
