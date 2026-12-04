@@ -72,6 +72,7 @@ FAIL = {
     "footer link after an empty section": "## After release\n\nhttps://claude.ai/code/session_0123456789abcdef\n",
     "link with a label after an empty section": "## After release\n\n[Link to the agent session](https://example.com/s/1)\n",
     "link with code as its label": "## After release\n\n[`the session`](https://example.com/s/1)\n",
+    "link with indexed code as its label": '## After release\n\n[`state["tables"]["orders"]`](https://example.com/s)\n',
     "only an image": "## After release\n\n![screenshot of the job log](https://example.com/a.png)\n",
     "only a reference link": "## After release\n\n[see the ticket for details][1]\n\n[1]: https://example.com/t\n",
     "rule and footer after an empty section": "## After release\n\n---\nOpened by the bot for the support team.\n",

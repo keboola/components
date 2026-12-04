@@ -124,7 +124,7 @@ def _words(text):
     """The words of a statement: no links, HTML tags or struck-through text."""
     text = _STRUCK.sub(" ", text)
     # brackets in inline code are code (`state["tables"]["orders"]`), not a link
-    text = _CODE_SPAN.sub(lambda span: span.group(0).replace("[", " "), text)
+    text = _CODE_SPAN.sub(lambda span: re.sub(r"[\[\]]", " ", span.group(0)), text)
     text = _TAG.sub(" ", _URL.sub(" ", _MD_LINK.sub(" ", text)))
     return _WORD.findall(html.unescape(text))
 
