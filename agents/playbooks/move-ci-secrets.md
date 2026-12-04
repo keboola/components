@@ -132,12 +132,9 @@ A secret may have copies outside GitHub (a key stored in a platform test configu
 
 ## 4. The item
 
-One item per folder in the vault `Component Factory CI`, a field per credential, tag `component:<folder>`. A
-separate item only for something shared by nature, with one tag per folder. A credential that only renews others
-(an admin login) always gets its own item, tagged `ci:never` as well: `set` then refuses every field of it. Secrets go into
-concealed fields, never notes. Notes: `Used by`, `How to renew` (with every copy outside GitHub, and which access
-a person needs before they can do it), `Whom to ask` (a team or a group, not one person: people leave),
-`Account / project`. Old items stay untouched until step 7.
+Store every credential in the standard format: `docs/testing.md`, "Where CI secrets come from", "The items" (tags,
+`ci:never`, notes, one account for several folders, links by title and item ID). Old items stay untouched until
+step 7.
 
 ## 5. Sources, then `set`
 

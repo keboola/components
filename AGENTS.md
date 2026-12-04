@@ -67,19 +67,21 @@ Full rules: [workflow](docs/workflow.md). The essentials:
 ## 4. Run and check
 
 ```bash
-tools/component info <folder>       # stack profile and the exact commands for this folder
+tools/component info <folder>       # stack profile, the exact commands and the test access of this folder
 tools/component verify <folder>     # the component's own lint + tests, in its own container (or --changed)
 tools/component format --changed    # autofix where the stack has one (ruff on uv components)
 tools/component audit <folder>      # score against the target standard
 tools/component cassettes <folder>  # check VCR recordings for secrets and personal data (the gate runs it)
 tools/component record <folder> [scaffolder args]   # record VCR cases in the component's test image
-tools/component secret-sources check|backup|set|restore <folder>   # CI secrets: sources in 1Password
+tools/component secret-sources check|backup|set|restore|list <folder>   # CI secrets: sources in 1Password
 tools/component test-tag            # image tag to test this branch in the platform (runtime.tag)
 scripts/ship-gate.sh <worktree> '<verify command>'   # gate before a PR
 ```
 
 Docker is required (most components test in their container). Secrets only in `.env` or `data/config.json` of a
 component, never committed. What to run after which change: [testing](docs/testing.md).
+Before you change a component, know how the change is validated: the `tests:` line of `tools/component info`
+and [test access](docs/testing.md#test-access) (how to read it, reminders, missing access, autonomous work).
 Root CI (`ci`, `test-image`, `publish`): the steps live once in `keboola/component-ci` (`monorepo-*.yml`) for this
 repo and the private one. Change them there; a tool they need lands here first
 ([release](docs/release.md#where-the-workflows-live)).

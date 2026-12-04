@@ -1195,6 +1195,16 @@ def record(folder, scaffold_args):
 # ---------------------------------------------------------------- CLI
 
 
+def test_access_line(folder):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import test_access
+
+    path = COMPONENTS / folder
+    name = path.resolve().name  # ./ex-x or ex-x/ name the folder ex-x, as ci-ex-x does
+    sources = read_ci_settings(name)["secret_sources"]
+    return test_access.describe(name, test_access.access_facts(ROOT, name, path, sources))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -1221,8 +1231,8 @@ def main():
     p.add_argument("folders", nargs="*")
     p.add_argument("--changed", action="store_true")
     p.add_argument("--base", default="origin/main")
-    p = sub.add_parser("secret-sources", help="copy CI secrets from 1Password into the folder's GitHub environment; back them up before")
-    p.add_argument("action", choices=["set", "check", "backup", "restore"])
+    p = sub.add_parser("secret-sources", help="copy CI secrets from 1Password into the folder's GitHub environment; back them up before; list what the vault holds for the folder (no values)")
+    p.add_argument("action", choices=["set", "check", "backup", "restore", "list"])
     p.add_argument("folder")
     p.add_argument("names", nargs="*", help="secret names (default: every secret with a source, or in the backup)")
     p.add_argument("--file", help="restore: the backup file (default: the folder's newest in .dev/secret-backups/)")
@@ -1267,6 +1277,7 @@ def main():
             print(f"{folder}: profile={profile} version={meta.get('version', '-')} release={meta.get('release', '-')}")
             for verb, cmd in cmds.items():
                 print(f"  {verb}: {cmd}")
+            print(f"  {test_access_line(folder)}")
         return 0
     if args.cmd == "api-versions":
         import api_versions
@@ -1317,6 +1328,8 @@ def main():
             return secret_sources.backup(ROOT, folder)
         if args.action == "restore":
             return secret_sources.restore(ROOT, folder, args.names, args.file)
+        if args.action == "list":
+            return secret_sources.list_items(ROOT, folder)
         text = None
         if args.source_ref:
             shown = subprocess.run(["git", "-C", str(ROOT), "show",
