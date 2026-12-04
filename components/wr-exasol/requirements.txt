@@ -4,7 +4,7 @@ keboola.http-client==1.0.0
 mock==4.0.3
 freezegun==1.1.0
 pyexasol==0.20.0
-pyOpenSSL==20.0.1
+pyOpenSSL==26.0.0
 https://github.com/keboola/datadirtest/archive/84f7e45b0bc62225108f8ec82e2e4131c8495164.zip#egg=datadirtest
 # Versions of the released image 1.0.0: newer ones would change the component.
 backports.zoneinfo==0.2.1
