@@ -1,0 +1,11 @@
+{
+  "action": "run",
+  "parameters": {
+    "#api_key": "DUMMY_KEY",
+    "base_id": "appw7nkQsRwtZSkC8",
+    "table_name": "tblEa4WmWrteCHt83",
+    "destination": {
+      "incremental_loading": false
+    }
+  }
+}

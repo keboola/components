@@ -1,0 +1,9 @@
+{
+  "incremental": false,
+  "primary_key": [
+    "record_id"
+  ],
+  "write_always": false,
+  "delimiter": ",",
+  "enclosure": "\""
+}
