@@ -242,7 +242,7 @@ def cmd_secret_names(args):
 # check runs without one.
 CANNOT_START = re.compile("|".join([
     r"ModuleNotFoundError|ImportError|SyntaxError|can't open file",  # Python
-    r"(Class|Interface|Trait) [\"'][^\"']+[\"'] not found|Call to undefined function|Failed opening required"
+    r"(Class|Interface|Trait) [\"'][^\"'\n]+[\"'] not found|Call to undefined function|Failed opening required"
     r"|PHP Parse error|Could not open input file",
     r"error while loading shared libraries|cannot open shared object file|version `GLIBC",
     r"ClassNotFoundException|NoClassDefFoundError|UnsupportedClassVersionError|Could not find or load main class",  # Java
