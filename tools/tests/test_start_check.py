@@ -35,5 +35,15 @@ def test_a_missing_configuration_is_not(code, output):
     assert release.start_problem(code, output) is None
 
 
-def test_a_command_the_shell_cannot_run_is_a_problem():
-    assert release.start_problem(127, "sh: 1: pyhton: not found")
+@pytest.mark.parametrize("code, output", [
+    (127, "sh: 1: pyhton: not found"),
+    (2, "sh: 0: cannot open code/script.sh: No such file"),
+    (139, ""),
+])
+def test_a_command_that_cannot_run_is_a_problem(code, output):
+    assert release.start_problem(code, output)
+
+
+def test_only_words_skip_the_check():
+    assert all(release.NO_REASON.fullmatch(v) for v in ("", "false", "True", "# later"))
+    assert not release.NO_REASON.fullmatch("needs a license server")
