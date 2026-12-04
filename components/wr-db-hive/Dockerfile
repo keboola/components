@@ -13,6 +13,8 @@ RUN aws s3 cp \
       /tmp/hive-odbc.deb
 
 FROM php:7.4-cli-bullseye
+# Debian 11 (bullseye) is end of life: its packages moved to archive.debian.org.
+RUN sed -i -e 's|http://deb.debian.org|http://archive.debian.org|g' -e 's|http://security.debian.org|http://archive.debian.org|g' /etc/apt/sources.list
 
 ARG COMPOSER_FLAGS="--prefer-dist --no-interaction"
 ARG DEBIAN_FRONTEND=noninteractive
