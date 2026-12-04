@@ -1,0 +1,66 @@
+# SPIKE, never merged: can a CI job read the live description of the pull request it checks?
+# Runs on every PR event including an edit of the description, and in the merge queue.
+name: spike-pr-description
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  merge_group:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  as-ci-today:
+    name: with the permissions ci has today
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read the description
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          PR: ${{ github.event.pull_request.number }}
+          PAYLOAD_BODY: ${{ github.event.pull_request.body }}
+          QUEUE_REF: ${{ github.event.merge_group.head_ref }}
+        run: |
+          number="$PR"
+          if [ "$EVENT" = merge_group ]; then
+            number=$(sed -n 's|.*/pr-\([0-9][0-9]*\)-[0-9a-f]*$|\1|p' <<<"$QUEUE_REF")
+          fi
+          echo "event=$EVENT action=$ACTION pr=$number"
+          printf '%s' "$PAYLOAD_BODY" > payload.md
+          echo "payload: $(wc -c < payload.md) bytes, marker lines: $(grep -c '^spike-marker' payload.md || true)"
+          if gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.body // ""' > live.md 2> error.txt; then
+            echo "LIVE READ OK: $(wc -c < live.md) bytes, marker lines: $(grep -c '^spike-marker' live.md || true)"
+            grep '^spike-marker' live.md || true
+          else
+            echo "LIVE READ FAILED: $(head -c 300 error.txt)"
+          fi
+  with-pull-requests-read:
+    name: with pull-requests read
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Read the description
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          PR: ${{ github.event.pull_request.number }}
+          PAYLOAD_BODY: ${{ github.event.pull_request.body }}
+          QUEUE_REF: ${{ github.event.merge_group.head_ref }}
+        run: |
+          number="$PR"
+          if [ "$EVENT" = merge_group ]; then
+            number=$(sed -n 's|.*/pr-\([0-9][0-9]*\)-[0-9a-f]*$|\1|p' <<<"$QUEUE_REF")
+          fi
+          echo "event=$EVENT action=$ACTION pr=$number"
+          printf '%s' "$PAYLOAD_BODY" > payload.md
+          echo "payload: $(wc -c < payload.md) bytes, marker lines: $(grep -c '^spike-marker' payload.md || true)"
+          if gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.body // ""' > live.md 2> error.txt; then
+            echo "LIVE READ OK: $(wc -c < live.md) bytes, marker lines: $(grep -c '^spike-marker' live.md || true)"
+            grep '^spike-marker' live.md || true
+          else
+            echo "LIVE READ FAILED: $(head -c 300 error.txt)"
+          fi
