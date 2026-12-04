@@ -31,6 +31,7 @@ import json
 import logging
 import re
 import sqlite3
+import sys
 import time
 from collections import deque
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -266,8 +267,9 @@ class PkTracker:
         self._conn.execute("PRAGMA journal_mode=OFF")
         self._conn.execute("PRAGMA synchronous=OFF")
         self._conn.execute("PRAGMA temp_store=FILE")
-        self._conn.execute("CREATE TABLE pk (value TEXT NOT NULL, row_hash TEXT NOT NULL)")
-        self._pending: list[tuple[str, str]] = []
+        self._conn.execute("CREATE TABLE pk (value TEXT NOT NULL, row_hash TEXT NOT NULL, ordinal INTEGER NOT NULL)")
+        self._pending: list[tuple[str, str, int]] = []
+        self._ordinal = -1
         self.has_null = False
         self._closed = False
 
@@ -278,16 +280,18 @@ class PkTracker:
         self.close()
 
     def add(self, value: Any, row_hash: str = "") -> None:
+        """Record the key of the next written row; rows are numbered in the order they are added."""
+        self._ordinal += 1
         if value is None:
             self.has_null = True
             return
-        self._pending.append((_stringify(value), row_hash))
+        self._pending.append((_stringify(value), row_hash, self._ordinal))
         if len(self._pending) >= self._FLUSH_EVERY:
             self.flush()
 
     def flush(self) -> None:
         if self._pending:
-            self._conn.executemany("INSERT INTO pk (value, row_hash) VALUES (?, ?)", self._pending)
+            self._conn.executemany("INSERT INTO pk (value, row_hash, ordinal) VALUES (?, ?, ?)", self._pending)
             self._pending.clear()
 
     def is_unique(self, row_count: int) -> bool:
@@ -318,6 +322,17 @@ class PkTracker:
             if distinct_rows > 1:
                 differing += 1
         return repeated, differing
+
+    def superseded_rows(self) -> set[int]:
+        """Ordinals of the rows that a later row with the same key replaces (all but the last per key)."""
+        self.flush()
+        return {
+            ordinal
+            for (ordinal,) in self._conn.execute(
+                "SELECT ordinal FROM pk WHERE value IN (SELECT value FROM pk GROUP BY value HAVING COUNT(*) > 1) "
+                "AND ordinal NOT IN (SELECT MAX(ordinal) FROM pk GROUP BY value)"
+            )
+        }
 
     def close(self) -> None:
         if not self._closed:
@@ -441,12 +456,14 @@ class _RowConsumer:
         pk_unique = self._pk is not None and self._pk.is_unique(self.row_count)
         repeated: set[str] = set()
         differing = 0
+        superseded: set[int] = set()
         if self._pk is not None and not pk_unique and not self._pk.has_null:
             repeated, differing = self._pk.repeated_keys()
+            superseded = self._pk.superseded_rows()
         self.close()
         duplicates_removed = 0
         if repeated:
-            duplicates_removed = self._keep_last_row_per_key(repeated)
+            duplicates_removed = self._drop_rows(superseded)
             pk_unique = True
             logger.warning(
                 "Table %s: the API returned %d primary key value(s) more than once (%d of them with different "
@@ -465,29 +482,24 @@ class _RowConsumer:
             duplicates_removed=duplicates_removed,
         )
 
-    def _keep_last_row_per_key(self, repeated: set[str]) -> int:
-        """Rewrite the scratch CSV keeping only the last row of each repeated key; return how many went."""
-        pk_index = self._fieldnames.index(self._schema.pk_column)
-        last_line: dict[str, int] = {}
-        with open(self._csv_path, encoding="utf-8", newline="") as src:
-            for line_no, cells in enumerate(csv.reader(src)):
-                if cells[pk_index] in repeated:
-                    last_line[cells[pk_index]] = line_no
-        dropped = 0
+    def _drop_rows(self, ordinals: set[int]) -> int:
+        """Rewrite the scratch CSV without the rows at `ordinals`; return how many went."""
         deduped_path = self._csv_path.with_suffix(".dedup.csv")
-        with (
-            open(self._csv_path, encoding="utf-8", newline="") as src,
-            open(deduped_path, "w", encoding="utf-8", newline="") as dst,
-        ):
-            writer = csv.writer(dst)
-            for line_no, cells in enumerate(csv.reader(src)):
-                key = cells[pk_index]
-                if key in repeated and last_line[key] != line_no:
-                    dropped += 1
-                    continue
-                writer.writerow(cells)
+        # The writer accepts cells of any size; the reader's default 128 KiB cell limit must not apply.
+        previous_limit = csv.field_size_limit(sys.maxsize)
+        try:
+            with (
+                open(self._csv_path, encoding="utf-8", newline="") as src,
+                open(deduped_path, "w", encoding="utf-8", newline="") as dst,
+            ):
+                writer = csv.writer(dst)
+                for ordinal, cells in enumerate(csv.reader(src)):
+                    if ordinal not in ordinals:
+                        writer.writerow(cells)
+        finally:
+            csv.field_size_limit(previous_limit)
         deduped_path.replace(self._csv_path)
-        return dropped
+        return len(ordinals)
 
 
 def _fetch_window(client: RetainCloudClient, table: str, key: str, start: int, want: int) -> list[dict]:

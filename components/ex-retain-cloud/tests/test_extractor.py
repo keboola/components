@@ -359,6 +359,28 @@ class TestFetchTableWindowed(unittest.TestCase):
         self.assertNotIn("first", written[1])
         self.assertIn("1 of them with different content", "\n".join(logs.output))
 
+    def test_repeated_key_with_a_large_cell_in_another_row(self):
+        # A cell over the csv reader's default 131,072-character limit must not break the cleanup.
+        big = "x" * 200_000
+        rows = [_booking_row("dup"), _booking_row("big", notes=big), _booking_row("dup")]
+        client = _FakeClient(rows)
+        with self.assertLogs(extractor.logger, level="WARNING"):
+            result = fetch_table(client, "booking", self.schema, scratch_dir=self.scratch_dir)
+        self.assertTrue(result.pk_unique)
+        self.assertEqual(result.duplicates_removed, 1)
+        csv.field_size_limit(1_000_000)
+        written = list(csv.reader(io.StringIO(result.scratch_path.read_text())))
+        csv.field_size_limit(131_072)
+        self.assertEqual([r[0] for r in written], ["big", "dup"])
+        self.assertIn(big, written[0])
+
+    def test_superseded_rows_keeps_the_last_row_per_key(self):
+        path = self.scratch_dir / "pk.sqlite"
+        with extractor.PkTracker(path) as tracker:
+            for v in ("a", "b", "a", None, "a"):
+                tracker.add(v, "h")
+            self.assertEqual(tracker.superseded_rows(), {0, 2})
+
     def test_exact_repeated_row_is_dropped_and_pk_kept(self):
         # CFTL-927: the paged read returned one booking twice; the key must stay declared.
         rows = [_booking_row("a"), _booking_row("dup"), _booking_row("b"), _booking_row("dup")]
