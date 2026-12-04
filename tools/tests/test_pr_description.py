@@ -40,6 +40,8 @@ PASS = {
     "comment marker in double backticks": f"Use ``<!-- note -->`` here.\n\n## After release\n{STATEMENT}",
     "sentence with a link inside": "## After release\nRollback works, see [the runbook](https://example.com/r) first.",
     "indexes in inline code": '## After release\nPreserves `state["tables"]["orders"]`.\n',
+    "escaped bracket before a link": "## After release\nRejects \\[ in `state[\"tables\"]` keys; see "
+                                     "[migration notes](https://example.com/notes).\n",
     "todo as part of a name": "## After release\nThe table todoist_items keeps its columns and its primary key.",
 }
 

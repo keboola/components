@@ -32,7 +32,7 @@ _UNDERLINE = re.compile(r"^ {0,3}(=+|-+)[ \t]*$")
 _RULE = re.compile(r"^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$")
 _URL = re.compile(r"(?:https?://|www\.)\S+")
 # a Markdown link or image, inline or by reference: its label or alt text is not a statement
-_MD_LINK = re.compile(r"!?\[[^\]]*\]\([^)]*\)|!?\[[^\]]*\]\[[^\]]*\]")
+_MD_LINK = re.compile(r"!?(?<!\\)\[[^\]]*\]\([^)]*\)|!?(?<!\\)\[[^\]]*\]\[[^\]]*\]")
 _TAG = re.compile(r"</?[A-Za-z][^>]*>")
 _WORD = re.compile(r"[^\W_]+")
 _CODE_SPAN = re.compile(r"(`+)(?!`).+?(?<!`)\1(?!`)")
