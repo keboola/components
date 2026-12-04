@@ -136,7 +136,7 @@
           "title": "Replace report tables",
           "format": "checkbox",
           "default": false,
-          "description": "If checked, every run overwrites the report tables with the latest result. By default report rows are kept per report and period (primary key ReportName, StartPeriod, EndPeriod), so a run for a new period adds a row and a run for the same period updates it.",
+          "description": "If checked, every run overwrites the report tables with the latest result; a report that returns no data leaves its table unchanged. By default report rows are kept per report and period (primary key ReportName, StartPeriod, EndPeriod), so a run for a new period adds a row and a run for the same period updates it.",
           "propertyOrder": 5
         }
       }

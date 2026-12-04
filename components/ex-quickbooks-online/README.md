@@ -27,7 +27,7 @@ Extractor's task is to help user to extract the data from QuickBooks online to K
   5. Destination
         - Data endpoint tables (e.g. Invoice, Customer) are always overwritten; the Load Type setting currently has no effect.
         - Report tables are kept per report and period (primary key ReportName, StartPeriod, EndPeriod): a run for a new period adds a row, a run for the same period updates it.
-        - Replace report tables (`destination.replace_report_tables`, default off): every run overwrites the report tables with the latest result.
+        - Replace report tables (`destination.replace_report_tables`, default off): every run overwrites the report tables with the latest result. A report that returns no data leaves its table unchanged.
 
 ## Available Endpoints: ##
         
