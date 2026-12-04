@@ -8,7 +8,8 @@
                                                             higher than the live tag
     tools/release properties <folder> <app-id>              component_config/ files a publish syncs (TSV)
     tools/release live-tag <vendor> <app-id>                the app's live tag in the Developer Portal
-    tools/release build <folder> <app> --tag T [--dry-run] docker build with the folder's and app's build: inputs
+    tools/release build <folder> <app> --tag T [--dry-run] docker build with the folder's and app's build: inputs,
+                                                            then a check that the image starts
     tools/release secret-names <folder> [--app APP]         names of the secrets a job of the folder gets (JSON):
                                                             the tests' (ci.secrets, ci.secret_sources) or with
                                                             --app the build's (build.secrets)
@@ -183,15 +184,16 @@ def yml_tree(text):
 
 
 def build_settings(folder, app_id):
-    """The folder's `build:` merged with the app's own `build:` (the app wins): target, args (plain values) and
-    secrets (build arg -> repository or environment variable or secret that holds the value)."""
+    """The folder's `build:` merged with the app's own `build:` (the app wins): target, args (plain values), secrets
+    (build arg -> repository or environment variable or secret that holds the value) and skip_start_check (why)."""
     tree = yml_tree((COMPONENTS / folder / "component.yml").read_text())
-    merged = {"target": "", "args": {}, "secrets": {}}
+    merged = {"target": "", "args": {}, "secrets": {}, "skip_start_check": ""}
     app = next((a for a in tree.get("apps", []) if a.get("id") == app_id), None)
     for build in (tree.get("build") or {}, (app or {}).get("build") or {}):
         if not isinstance(build, dict):
             continue
-        merged["target"] = build.get("target", merged["target"])
+        for key in ("target", "skip_start_check"):
+            merged[key] = build.get(key, merged[key])
         for key in ("args", "secrets"):
             if isinstance(build.get(key), dict):
                 merged[key].update(build[key])
@@ -265,8 +267,10 @@ def start_check(tag):
     component needs; released, such an image fails every job."""
     config = {"parameters": {}, "image_parameters": {}, "authorization": {}, "action": "run",
               "storage": {"input": {"tables": [], "files": []}, "output": {"tables": [], "files": []}}}
-    container = subprocess.run(["docker", "create", "-e", "KBC_DATADIR=/data/", tag], check=True, capture_output=True,
-                               text=True).stdout.strip()
+    created = subprocess.run(["docker", "create", "-e", "KBC_DATADIR=/data/", tag], capture_output=True, text=True)
+    if created.returncode:
+        return created.stderr.strip()  # for example an image without a command
+    container = created.stdout.strip()
     try:
         with tempfile.TemporaryDirectory() as tmp:
             data = Path(tmp) / "data"
@@ -325,8 +329,12 @@ def cmd_build(args):
     code = subprocess.run(cmd, env=env).returncode
     if code:
         return code
+    if reason := settings["skip_start_check"]:
+        print(f"::warning::{args.app}: start check skipped (component.yml build.skip_start_check): {reason}")
+        return 0
     if problem := start_check(args.tag):
         print(f"::error::{args.app}: the image is built, but cannot start: {problem}")
+        print("If the image does work, release it with `build.skip_start_check: <reason>` in component.yml.")
         return 1
     print(f"{args.app}: the image starts")
     return 0
