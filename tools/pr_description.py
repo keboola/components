@@ -123,6 +123,8 @@ def _lines(body, collapsed_counts=False):
 def _words(text):
     """The words of a statement: no links, HTML tags or struck-through text."""
     text = _STRUCK.sub(" ", text)
+    # brackets in inline code are code (`state["tables"]["orders"]`), not a link
+    text = _CODE_SPAN.sub(lambda span: span.group(0).replace("[", " "), text)
     text = _TAG.sub(" ", _URL.sub(" ", _MD_LINK.sub(" ", text)))
     return _WORD.findall(html.unescape(text))
 

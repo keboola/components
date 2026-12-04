@@ -39,6 +39,7 @@ PASS = {
     "details named in inline code": f"The check skips `<details>` blocks and `<!--` comments.\n\n## After release\n{STATEMENT}",
     "comment marker in double backticks": f"Use ``<!-- note -->`` here.\n\n## After release\n{STATEMENT}",
     "sentence with a link inside": "## After release\nRollback works, see [the runbook](https://example.com/r) first.",
+    "indexes in inline code": '## After release\nPreserves `state["tables"]["orders"]`.\n',
     "todo as part of a name": "## After release\nThe table todoist_items keeps its columns and its primary key.",
 }
 
@@ -70,6 +71,7 @@ FAIL = {
     "other wording": f"## Post-release impact\n{STATEMENT}",
     "footer link after an empty section": "## After release\n\nhttps://claude.ai/code/session_0123456789abcdef\n",
     "link with a label after an empty section": "## After release\n\n[Link to the agent session](https://example.com/s/1)\n",
+    "link with code as its label": "## After release\n\n[`the session`](https://example.com/s/1)\n",
     "only an image": "## After release\n\n![screenshot of the job log](https://example.com/a.png)\n",
     "only a reference link": "## After release\n\n[see the ticket for details][1]\n\n[1]: https://example.com/t\n",
     "rule and footer after an empty section": "## After release\n\n---\nOpened by the bot for the support team.\n",
