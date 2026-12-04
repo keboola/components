@@ -28,12 +28,18 @@ class MySQL extends BaseExtractor
 
     public function createMetadataProvider(): MetadataProvider
     {
+        return $this->createMySQLMetadataProvider(false);
+    }
+
+    private function createMySQLMetadataProvider(bool $skipInvisibleColumns): MySQLMetadataProvider
+    {
         return new MySQLMetadataProvider(
             $this->connection,
             $this->database,
             // Not declared for sync actions and legacy configs, both of which keep
             // unknown keys, so reading it straight from parameters is safe
             (bool) ($this->parameters['propagateDescriptions'] ?? true),
+            $skipInvisibleColumns,
         );
     }
 
@@ -43,6 +49,7 @@ class MySQL extends BaseExtractor
             $this->getMetadataProvider(),
             new DefaultManifestSerializer(),
             $this->parameters['extractor_class'],
+            $this->createMySQLMetadataProvider(true),
         );
     }
 
