@@ -1,4 +1,0 @@
-parameters:
-    reportUnmatchedIgnoredErrors: false
-    ignoreErrors:
-        - '#mailparse_rfc822_parse_addresses#'
