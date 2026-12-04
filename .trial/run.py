@@ -7,8 +7,13 @@ loader = importlib.machinery.SourceFileLoader("release", "tools/release")
 release = importlib.util.module_from_spec(importlib.util.spec_from_loader("release", loader))
 loader.exec_module(release)
 
+ENV = []
+for k, v in {"KBC_DATADIR": "/data/", "KBC_RUNID": "1", "KBC_PROJECTID": "1", "KBC_STACKID": "connection.keboola.com",
+             "KBC_CONFIGID": "1", "KBC_COMPONENTID": "start-check", "KBC_BRANCHID": "1", "KBC_URL": "https://connection.keboola.com/",
+             "KBC_LOGGER_ADDR": "127.0.0.1", "KBC_LOGGER_PORT": "12201"}.items():
+    ENV += ["-e", f"{k}={v}"]
 apps = []
-for folder in Path(".trial/folders.txt").read_text().split():
+for folder in Path(sys.argv[3]).read_text().split():
     comp = release.component(folder)
     if comp["release"] != "image":
         continue
@@ -27,10 +32,11 @@ for folder, app in apps[shard::shards]:
         data = Path(tempfile.mkdtemp())
         for d in ("in/tables", "in/files", "out/tables", "out/files"):
             (data / d).mkdir(parents=True)
-        (data / "config.json").write_text('{"parameters": {}}')
+        (data / "config.json").write_text(json.dumps({"parameters": {}, "image_parameters": {}, "authorization": {}, "action": "run",
+            "storage": {"input": {"tables": [], "files": []}, "output": {"tables": [], "files": []}}}))
         subprocess.run(["chmod", "-R", "777", str(data)])
         t = time.time()
-        r = subprocess.run(["timeout", "-k", "5", "120", "docker", "run", "--rm", "--name", "trial", "-e", "KBC_DATADIR=/data/",
+        r = subprocess.run(["timeout", "-k", "5", "120", "docker", "run", "--rm", "--name", "trial", *ENV,
                             "-v", f"{data}:/data", "trial:x"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                            text=True, errors="replace")
         subprocess.run(["docker", "rm", "-f", "trial"], capture_output=True)

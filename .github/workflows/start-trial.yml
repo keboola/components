@@ -10,19 +10,26 @@ concurrency:
 jobs:
   start:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, before]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - env:
           D1: ${{ vars.DRIVERS_AWS_ACCESS_KEY_ID }}
           D2: ${{ secrets.DRIVERS_AWS_SECRET_ACCESS_KEY }}
         run: |
           export SECRETS=$(jq -nc '{DRIVERS_AWS_ACCESS_KEY_ID: $ENV.D1, DRIVERS_AWS_SECRET_ACCESS_KEY: $ENV.D2}')
-          python3 .trial/run.py ${{ matrix.shard }} 6
+          if [ "${{ matrix.shard }}" = before ]; then
+            git checkout 3367682e^ -- $(sed 's|^|components/|' .trial/before-fix.txt)
+            python3 .trial/run.py 0 1 .trial/before-fix.txt
+          else
+            python3 .trial/run.py ${{ matrix.shard }} 15 .trial/folders.txt
+          fi
       - if: always()
         uses: actions/upload-artifact@v4
         with:
