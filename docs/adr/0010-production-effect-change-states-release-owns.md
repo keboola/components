@@ -1,6 +1,6 @@
 # ADR-0010: A change states its effect after release; the release owns the whole difference to production
 
-- **Status:** Proposed
+- **Status:** Accepted (by the repo owner in chat, 2026-12-04: "agreed and approved")
 - **Date:** 2026-12-04
 - **Ticket / PR:** CFTL-1103
 - **Supersedes:** none (sharpens [ADR-0002](0002-release-model.md), which is still Proposed)
@@ -84,8 +84,8 @@ publishes, a tool generates a *release summary* into the release PR, so nobody h
 
 The author of the release PR answers each item in the description: verified and how, or not verified and why.
 `ci-ok` fails a release whose description leaves an item unanswered. A release without a platform run passes when
-it says why. Comparing the packages and files of the new image with the live one is not part of this rule
-(decided 2026-12-04); it can be added later.
+it says why. Comparing the packages and files of the new image with the live one is not part of this rule. But
+it should be considered and inferred by the reviewer.
 
 **4. The approver of a release judges what is not verified.** A release needs the same one approval as every PR
 (unchanged). The approving bot's rules are extended: a raised `version` is a change in production for every
@@ -150,7 +150,8 @@ reason "no release". An approval of a change PR approves the code and its statem
 - **Fields with fixed choices** (risk level, yes/no boxes): invites the same safe answer in every PR.
 - **A human's approving review on every release, or on every release with an unverified item:** a check in this
   repository instead of the bot's judgment. Rejected by the repo owner: the bot reads the PR text and can judge
-  the stated risks; the rule of one approval stays.
+  the stated risks; the rule of one approval stays. If it approves something it shouldn't, it's a rule update in
+  the bot.
 - **Fail a release that has no platform run:** folders without test access could not be released, also not for an
   urgent fix. Rejected by the repo owner: the release states the reason instead.
 - **Raise the version in every PR:** removes the split, but every agent PR becomes a release (rejected in ADR-0002).
