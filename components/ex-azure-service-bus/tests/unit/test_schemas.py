@@ -138,10 +138,11 @@ def test_schema_fields_match_model():
 
 
 def test_portal_urls_point_at_main():
-    repo = "https://github.com/keboola/component-ex-azure-service-bus"
-    assert (ROOT / "sourceCodeUrl.md").read_text().strip() == repo
-    assert (ROOT / "documentationUrl.md").read_text().strip() == f"{repo}/blob/main/README.md"
-    assert (ROOT / "licenseUrl.md").read_text().strip() == f"{repo}/blob/main/LICENSE.md"
+    repo = "https://github.com/keboola/components"
+    folder = "main/components/ex-azure-service-bus"
+    assert (ROOT / "sourceCodeUrl.md").read_text().strip() == f"{repo}/tree/{folder}"
+    assert (ROOT / "documentationUrl.md").read_text().strip() == f"{repo}/blob/{folder}/README.md"
+    assert (ROOT / "licenseUrl.md").read_text().strip() == f"{repo}/blob/{folder}/LICENSE.md"
 
 
 def test_test_connection_is_on_the_configuration_and_on_the_row():
