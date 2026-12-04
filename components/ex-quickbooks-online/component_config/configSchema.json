@@ -128,8 +128,16 @@
           "default": "full_load",
           "format": "checkbox",
           "title": "Load Type",
-          "description": "If Full load is used, the destination table will be overwritten every run. If incremental load is used, data will be upserted into the destination table. Tables with a primary key will have rows updated, tables without a primary key will have rows appended.",
+          "description": "Currently has no effect: data endpoint tables are always overwritten, and report tables are kept per period (see Replace report tables).",
           "propertyOrder": 4
+        },
+        "replace_report_tables": {
+          "type": "boolean",
+          "title": "Replace report tables",
+          "format": "checkbox",
+          "default": false,
+          "description": "If checked, every run overwrites the report tables with the latest result. By default report rows are kept per report and period (primary key ReportName, StartPeriod, EndPeriod), so a run for a new period adds a row and a run for the same period updates it.",
+          "propertyOrder": 5
         }
       }
     }
