@@ -13,12 +13,9 @@ from unittest import mock
 
 import pyairtable
 import pyairtable.metadata
+from component import VCR_SANITIZERS, Component, OrderedElasticDictWriter
 
 SRC_DIR = str(Path(__file__).resolve().parent.parent / "src")
-# `unittest discover -s tests` does not import tests/__init__.py, so add src/ here
-sys.path.insert(0, SRC_DIR)
-
-from component import VCR_SANITIZERS, Component, OrderedElasticDictWriter  # noqa: E402
 
 FIELDS = [
     {"id": "f1", "name": "Name", "type": "singleLineText"},
