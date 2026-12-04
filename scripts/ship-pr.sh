@@ -6,6 +6,9 @@
 # merge-pr.sh after the approval.
 # Run ship-gate.sh first. Exits with merge-pr's code.
 #
+# Before it opens a PR it checks the body file for the `After release` section when the branch changes a component;
+# for an open PR it checks the description on GitHub (tools/release description-check).
+#
 # Usage: scripts/ship-pr.sh <worktree> <title> <body-file>
 set -euo pipefail
 
@@ -30,11 +33,23 @@ if [[ " $SHIP_PUBLIC_REPOS " == *" $target "* ]]; then
     || { echo "remove the internal marker from the PR title or body, then run ship-pr.sh again" >&2; exit 1; }
 fi
 
+# A PR that changes a component says in its description what happens in production after its release
+# (docs/adr/0010-production-effect-change-states-release-owns.md). CI checks the same later; here it costs nothing.
+after_release() {  # <file with the description> <what to do when it fails>
+  python3 "$here/../tools/release" description-check --base "origin/$SHIP_BASE" --body-file "$1" \
+    --level "${SHIP_AFTER_RELEASE_LEVEL:-error}" || { echo "$2" >&2; exit 1; }
+}
+pr=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')
+[[ -n $pr ]] || after_release "$body" "add the section to $body, then run ship-pr.sh again"
+
 git -C "$wt" push -u --force-with-lease origin "$branch"
 
-pr=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')
 if [[ -n $pr ]]; then
-  echo "reusing open PR #$pr"
+  echo "reusing open PR #$pr (its description stays as it is on GitHub; $body is not used)"
+  live=$(mktemp)
+  gh pr view "$pr" --json body --jq '.body // ""' > "$live"
+  after_release "$live" "edit the description of PR #$pr (gh pr edit $pr --body-file <file>), then run ship-pr.sh again"
+  rm -f "$live"
 else
   url=$(gh pr create --draft --base "$SHIP_BASE" --head "$branch" --title "$title" --body-file "$body")
   echo "$url"
