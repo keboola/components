@@ -182,11 +182,34 @@ class Component(ComponentBase):
     def process_oauth_tokens(self, client) -> None:
         """Uses Quickbooks client to get new tokens and saves them using API if they have changed since the last run."""
         original_refresh_token = self.refresh_token
-        new_refresh_token, new_access_token = client.get_new_refresh_token()
+        try:
+            new_refresh_token, new_access_token = client.get_new_refresh_token()
+        except QuickBooksClientException as e:
+            error = self._oauth_error(e)
+            if error is not None and error.get("error") == "invalid_grant":
+                description = error.get("error_description")
+                detail = f" ({description})" if description else ""
+                raise UserException(
+                    f"QuickBooks refused the saved sign-in, it is expired or revoked{detail}. "
+                    "Authorize the QuickBooks account again in the configuration."
+                ) from e
+            raise
         if original_refresh_token != new_refresh_token:
             self.save_new_oauth_tokens(new_refresh_token, new_access_token)
             self.refresh_token = new_refresh_token
             self.access_token = new_access_token
+
+    @staticmethod
+    def _oauth_error(exception):
+        """Returns the JSON object of the OAuth error answer behind the exception, or None."""
+        response = getattr(exception.__cause__, "response", None)
+        if response is None:
+            return None
+        try:
+            body = response.json()
+        except ValueError:
+            return None
+        return body if isinstance(body, dict) else None
 
     def save_new_oauth_tokens(self, refresh_token: str, access_token: str) -> None:
         logging.debug("Saving new tokens to state using Keboola API.")
