@@ -11,7 +11,7 @@ backports.zoneinfo==0.2.1
 certifi==2022.6.15
 cffi==1.15.1
 charset-normalizer==2.1.0
-cryptography==37.0.4
+cryptography==50.0.0
 dateparser==1.1.1
 idna==3.3
 pyasn1==0.4.8
