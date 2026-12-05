@@ -8,7 +8,7 @@ pyOpenSSL==20.0.1
 https://github.com/keboola/datadirtest/archive/84f7e45b0bc62225108f8ec82e2e4131c8495164.zip#egg=datadirtest
 # Versions of the released image 1.0.0: newer ones would change the component.
 backports.zoneinfo==0.2.1
-certifi==2022.6.15
+certifi==2026.10.18
 cffi==1.15.1
 charset-normalizer==2.1.0
 cryptography==37.0.4
