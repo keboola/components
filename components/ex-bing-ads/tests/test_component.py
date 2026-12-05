@@ -79,15 +79,15 @@ class TestDestinationValidation(unittest.TestCase):
             comp._init_configuration()
 
 
-def _write_freshly_authorized_datadir(directory: str) -> None:
+def _write_freshly_authorized_datadir(directory: str, image_parameters: dict = None, parameters: dict = None) -> None:
     """
     Write the config.json of a configuration that was only just authorized: OAuth is done,
     but the user has not saved the form yet, so `parameters` has no `authorization` section.
     """
     os.makedirs(os.path.join(directory, "in"), exist_ok=True)
     config = {
-        "parameters": {},
-        "image_parameters": {"developer_token": "dummy-token"},
+        "parameters": parameters if parameters is not None else {},
+        "image_parameters": image_parameters if image_parameters is not None else {"#developer_token": "dummy-token"},
         "authorization": {
             "oauth_api": {
                 "credentials": {
@@ -147,6 +147,34 @@ class TestSyncActionsAfterOauth(unittest.TestCase):
             self.assertEqual("dummy-token", config_dict["#developer_token"])
             # The live configuration must not gain a developer token as a side effect.
             self.assertEqual({}, comp.configuration.parameters)
+
+    def _developer_token_used(self, authorization_mock, image_parameters, parameters=None):
+        with tempfile.TemporaryDirectory() as datadir:
+            _write_freshly_authorized_datadir(datadir, image_parameters, parameters)
+            comp = BingAdsExtractor(data_path_override=datadir)
+            comp._init_authorization()
+            return authorization_mock.call_args.kwargs["config_dict"]["#developer_token"]
+
+    @mock.patch("component.Authorization")
+    def test_encrypted_image_parameter_wins_over_plaintext(self, authorization_mock):
+        token = self._developer_token_used(
+            authorization_mock, {"#developer_token": "encrypted-token", "developer_token": "plaintext-token"})
+        self.assertEqual("encrypted-token", token)
+
+    @mock.patch("component.Authorization")
+    def test_plaintext_image_parameter_is_still_a_fallback(self, authorization_mock):
+        """
+        Until every stack stores the encrypted `#developer_token`, the plaintext key must keep working.
+        """
+        token = self._developer_token_used(authorization_mock, {"developer_token": "plaintext-token"})
+        self.assertEqual("plaintext-token", token)
+
+    @mock.patch("component.Authorization")
+    def test_users_own_developer_token_wins_over_image_parameters(self, authorization_mock):
+        token = self._developer_token_used(
+            authorization_mock, {"#developer_token": "encrypted-token"},
+            {"authorization": {"#developer_token": "own-token"}})
+        self.assertEqual("own-token", token)
 
 
 class TestConfigSchema(unittest.TestCase):
