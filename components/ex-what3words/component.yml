@@ -6,6 +6,10 @@
 
 version: "0.1.0"
 release: image
+# Lint, static analysis and tests of the old CI. The case success-run needs a what3words API key, which CI does not have;
+# the other 5 cases check that a wrong configuration is refused and need only some value as the key.
+commands:
+  verify: "img=$(docker build -q .) && docker run --rm $img vendor/bin/phpcs --standard=psr2 --ignore=vendor -n . && docker run --rm $img vendor/bin/phpstan analyse --level=7 ./tests ./main.php && docker run --rm -e W3WTOKEN=none $img sh -c 'rm -r tests/success-run && php tests/run.php' verify"
 apps:
   - id: keboola.app-what3words
     vendor: keboola

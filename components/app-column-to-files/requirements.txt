@@ -1,0 +1,5 @@
+https://github.com/keboola/python-docker-application/archive/2.1.1.zip#egg=keboola
+pandas
+python-dateutil
+pytz
+requests

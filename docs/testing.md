@@ -97,7 +97,7 @@ ci:
 - Secret values stay in the GitHub environment `ci-<folder>`; never put one in `component.yml`
   ([where they come from](#where-ci-secrets-come-from-cisecret_sources)). A folder with only
   public settings needs no environment.
-- A change to `ci:` makes CI verify the folder again, although `component.yml` is otherwise metadata.
+- A change to `ci:` or `commands:` makes CI verify the folder again, although `component.yml` is otherwise metadata.
 
 ### Where CI secrets come from (`ci.secret_sources`)
 
