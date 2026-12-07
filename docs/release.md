@@ -175,8 +175,10 @@ verified and what was not, whether a rollback works. "This PR releases nothing" 
 changes"; a change with no effect gives its real reason. A release PR does not need the section.
 
 `scripts/ship-pr.sh` stops without it (`tools/release description-check`: a heading `After release` with at least
-three words under it; `SHIP_AFTER_RELEASE_LEVEL` in `scripts/ship.config.sh`). Whether the statement is true is the
-reviewer's job ([REVIEW.md](../REVIEW.md)).
+three words under it; `SHIP_AFTER_RELEASE_LEVEL` in `scripts/ship.config.sh`). In CI the check `after-release`
+runs the same on every PR, again after each edit of the description, and `ci-ok` reads the description once more in
+the merge queue. Both only warn until the repository variable `AFTER_RELEASE_LEVEL` is `error`. Whether the statement
+is true is the reviewer's job ([REVIEW.md](../REVIEW.md)).
 
 ## Root CI and publish job
 
@@ -192,8 +194,9 @@ reviewer's job ([REVIEW.md](../REVIEW.md)).
 
 ### Where the workflows live
 
-`.github/workflows/ci.yml`, `test-image.yml` and `publish.yml` only say when they run. Their steps are the reusable
-workflows `monorepo-ci.yml`, `monorepo-test-image.yml` and `monorepo-publish.yml` in
+`.github/workflows/ci.yml`, `test-image.yml`, `publish.yml` and `after-release.yml` only say when they run. Their
+steps are the reusable workflows `monorepo-ci.yml`, `monorepo-test-image.yml`, `monorepo-publish.yml` and
+`monorepo-after-release.yml` in
 [keboola/component-ci](https://github.com/keboola/component-ci) (next to the old repos' `component-pipeline.yml`,
 which is a separate thing); the steps they share are composite actions in its `actions/monorepo/`. The private
 monorepo calls the same files with `kit-path: public`, so a CI change is one PR there and reaches both repos on merge
@@ -206,6 +209,8 @@ monorepo calls the same files with `kit-path: public`, so a CI change is one PR 
   close it. A publish dry run needs `main` (the release environments).
 - **Order, when a CI change needs a tool change:** first the PR here (the tool, still working with the workflows on
   `master`), merged; then the PR in component-ci. Removing a tool is the other way round.
+- **A `ci` run that does not start, with an error about permissions:** it is a full re-run of a run made before
+  `ci.yml` got a permission the shared workflow now asks for. Update the PR's branch; the new run starts.
 
 ## Cutover from the old repos
 
@@ -221,7 +226,7 @@ folder still checks the credentials and the build from `main` at any time.
 | Two PRs land conflicting changes or the same version | Merge queue: checks run again on the merged result |
 | An agent releases without a human | **Open:** only the org rule of one approval, which the PR reviewer bot can also give |
 | Code changed without a CHANGELOG line | Check `ci-ok` (`tools/release ci-check`); make it required in the ruleset |
-| A change reaches production and nobody said what it does there | `scripts/ship-pr.sh` refuses a component PR without the [`After release`](#after-release) section. **Open:** PRs not opened by the script (the check in CI comes next); whether the statement is true (the reviewer) |
+| A change reaches production and nobody said what it does there | `scripts/ship-pr.sh` refuses a component PR without the [`After release`](#after-release) section; for every other PR the check `after-release` and `ci-ok` in the merge queue. **Open:** CI only warns until `AFTER_RELEASE_LEVEL` is `error`; whether the statement is true (the reviewer) |
 | Version not semver, or not higher than the live Dev Portal tag of every app | `ci-ok` compares against the live tag of public apps; the publish job checks every app again with credentials |
 | A version is published twice | Publish job re-checks ECR and the live tag right before it pushes; one publish per app at a time. ECR tags are mutable, so this check is the only block |
 | A CI change reaches the release jobs | The workflows live in `keboola/component-ci`: one approval there (org ruleset), like here. Release credentials still come only from this repo's environments limited to `main` |
