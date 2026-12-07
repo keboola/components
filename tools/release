@@ -643,14 +643,15 @@ def ci_settings_changed(base, head):
                   if "component.yml" in files and ci_block(base, f) != ci_block(head, f))
 
 
-def released(base, head):
-    """The apps a branch releases against its base: those that get a build, and the `imageFrom` apps. Counted from
-    where the branch left the base, so a version that the base raised later is not read as one this branch lowers."""
+def released_folders(base, head):
+    """Folders with an app that a branch releases against its base (a build, or an `imageFrom` app whose tag
+    moves). Counted from where the branch left the base, so a version that the base raised later is not read as
+    one this branch lowers."""
     res = subprocess.run(["git", "-C", str(ROOT), "merge-base", base, head], capture_output=True, text=True)
     if res.returncode:
         die(res.stderr.strip() or f"no common commit of {base} and {head}")
     matrix, follow, _ = publish_plan(res.stdout.strip(), head)
-    return matrix, follow
+    return {row["folder"] for row in matrix + follow if (COMPONENTS / row["folder"]).is_dir()}
 
 
 def cmd_ci_plan(args):
@@ -658,7 +659,7 @@ def cmd_ci_plan(args):
     this change (a release ships the folder as it is, so its tests must pass: ADR-0010), and without their own
     workflow."""
     folders = set(code_changed(args.base, args.head)) | set(ci_settings_changed(args.base, args.head))
-    folders |= {row["folder"] for rows in released(args.base, args.head) for row in rows}
+    folders |= released_folders(args.base, args.head)
     print(json.dumps(sorted(f for f in folders if not own_workflow(f))))
     return 0
 
@@ -685,7 +686,7 @@ def cmd_image_plan(args):
     not only the released ones: the workflow tells the apps' platform test configurations apart by this list."""
     matrix = []
     folders = set(code_changed(args.base, args.head)) | set(build_changed(args.base, args.head))
-    folders |= {row["folder"] for rows in released(args.base, args.head) for row in rows}
+    folders |= released_folders(args.base, args.head)
     for folder in sorted(folders):
         comp = component(folder)
         if comp["release"] != "image":
