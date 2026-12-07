@@ -291,7 +291,7 @@ def test_draft_heading_of_the_released_version_may_be_replaced(repo):
 def test_comment_marks_written_as_code_hide_nothing(repo):
     log = RELEASED.replace("- Reads every page.", "- Keeps `<!--` in the text.").replace(
         "- First release.", "- Keeps `-->` in the text.")
-    raise_version(repo, log=log)
+    raise_version(repo, log=log.replace("## 1.0.1", "## `1.0.1`"))  # a version written as code is still a version
     assert missing(repo) == []
 
 

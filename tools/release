@@ -704,7 +704,8 @@ def version_sections(text):
     sentence; not an HTML comment)."""
     sections, current = {}, None
     # `<!--` written as inline code is text about HTML, not the start of a comment
-    shown = re.sub(r"<!--.*?-->", "", re.sub(r"`[^`\n]*`", "`code`", text or ""), flags=re.S)
+    marks = re.sub(r"`[^`\n]*`", lambda span: span.group().replace("<!--", "").replace("-->", ""), text or "")
+    shown = re.sub(r"<!--.*?-->", "", marks, flags=re.S)
     for line in shown.splitlines():
         if line.startswith("## "):
             current = line[3:].strip()
