@@ -108,6 +108,11 @@ apps:
 - Only the names a folder declares reach its build; other secrets of the repository never do. A declared name that
   is not set fails the build with its name, before Docker runs.
 - Without `target` Docker builds the Dockerfile's last stage.
+- After the build the image starts once with an empty configuration. A missing library, class or command fails the build,
+  so `publish` never pushes an image that cannot start. A missing configuration does not fail it, nor does a program that
+  still runs after a minute. A failed publish leaves the live tag as it was; the fixed release needs a new `version`.
+- False alarm, or a release that cannot wait: `build.skip_start_check: <reason>` in `component.yml`, in the same PR as the
+  `version`. The log of the build shows a warning with the reason. Remove the line when the check is fixed.
 - A changed `build:` (or an app's `dockerfile`) builds new test images, although `component.yml` is otherwise
   metadata.
 - Driver downloads: database components that fetch drivers from `s3://keboola-drivers` while building declare
@@ -163,7 +168,7 @@ answered with another error, or no app of that vendor is in `components/`.
 - **`ci`** (every PR and the merge queue): runs `tools/component verify` for each changed folder, except folders whose
   change is metadata only and folders with their own workflow in `.github/workflows/<folder>.yml`. A changed `ci:`
   block in `component.yml` counts as a code change. A folder with a `ci-<folder>` environment gets its variables and
-  secrets as environment variables; public test settings come from `ci:` ([testing](testing.md)). `ci-ok` also enforces the
+  the secrets its `ci:` block names as environment variables; public test settings come from `ci:` ([testing](testing.md)). `ci-ok` also enforces the
   release rules (`tools/release ci-check`): a CHANGELOG line, a version higher than live, an audit score that does
   not drop; it warns when a PR changes more than one component.
 - **`publish`** (push to `main`, only with `PUBLISH_ENABLED=true`): per app, checks the live tag and ECR, builds,
