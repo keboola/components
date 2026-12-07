@@ -278,6 +278,23 @@ def test_older_section_renamed_to_the_new_version_fails(repo):
                              "a section for the new version and keeps the older ones as they are"]
 
 
+def test_draft_heading_of_the_released_version_may_be_replaced(repo):
+    git(repo, "checkout", "-q", "main")
+    write(repo, "ex-demo", "CHANGELOG.md", LOG.replace("## Unreleased", "## 1.0.1 - unreleased"))
+    commit(repo, "a numbered draft section")
+    git(repo, "checkout", "-q", "change")
+    git(repo, "rebase", "-q", "main")
+    raise_version(repo, log=LOG.replace("## Unreleased", "## 1.0.1 - 2026-12-08"))
+    assert missing(repo) == []
+
+
+def test_comment_marks_written_as_code_hide_nothing(repo):
+    log = RELEASED.replace("- Reads every page.", "- Keeps `<!--` in the text.").replace(
+        "- First release.", "- Keeps `-->` in the text.")
+    raise_version(repo, log=log)
+    assert missing(repo) == []
+
+
 def test_unreleased_heading_turned_into_the_version_passes(repo):
     raise_version(repo, log=LOG.replace("## Unreleased", "## 1.0.1"))
     assert missing(repo) == []
