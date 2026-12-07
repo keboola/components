@@ -274,7 +274,10 @@ def test_section_that_was_there_before_fails(repo):
     commit(repo, "the section is on the base already")
     git(repo, "checkout", "-q", "change")
     git(repo, "rebase", "-q", "main")
-    assert "has no new section" in missing(repo)[0]
+    assert "has no new section" in missing(repo)[0] and "name the app in the new one" in missing(repo)[0]
+    write(repo, "ex-multi", "CHANGELOG.md", LOG.replace("## 1.0.0", "## keboola.ex-multi-b 1.2.0\n\n- Same.\n\n## 1.2.0"))
+    commit(repo, "a section of its own")
+    assert missing(repo) == []
 
 
 def test_folder_without_a_changelog_fails(repo):
@@ -285,6 +288,16 @@ def test_folder_without_a_changelog_fails(repo):
     git(repo, "checkout", "-q", "change")
     raise_version(repo, log=None)
     assert len(missing(repo)) == 1
+
+
+def test_new_folder_is_not_asked_for_a_section(repo, capsys):
+    """A new component starts at 0.0.0 with its lines under Unreleased; it raises no version."""
+    write(repo, "ex-new", "component.yml", ONE.replace("ex-demo", "ex-new").replace("1.0.0", "0.0.0"))
+    write(repo, "ex-new", "CHANGELOG.md", "# Changelog\n\n## Unreleased\n\n- Created from the template.\n")
+    write(repo, "ex-new", "src/main.py", "print('a')\n")
+    commit(repo, "new component")
+    assert missing(repo) == []
+    assert plan(repo, "cmd_ci_plan", capsys) == ["ex-new"]
 
 
 def test_apps_that_share_an_image_need_one_section(repo):

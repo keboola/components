@@ -713,9 +713,12 @@ def version_sections(text):
 def release_without_section(base, head, rows):
     """Errors for released apps whose version has no new section in the folder's CHANGELOG.md: a release with no
     record of what it ships. The section is a level-2 heading that holds the version (`## 1.2.3`, `## 1.2.3 -
-    2026-12-08`), is not in the file on the base and has at least one line under it."""
+    2026-12-08`), is not in the file on the base and has at least one line under it. A folder that is new in this
+    change is not asked: it raises no version (a new component starts at 0.0.0 with its lines under Unreleased)."""
     errors = []
     for folder, version in sorted({(row["folder"], row["version"]) for row in rows}):
+        if git_show(base, f"components/{folder}/component.yml") is None:
+            continue
         path = f"components/{folder}/CHANGELOG.md"
         old = version_sections(git_show(base, path))
         holds = re.compile(rf"(?<![\w.-])v?{re.escape(version)}(?![\w.-])")
@@ -723,9 +726,12 @@ def release_without_section(base, head, rows):
                if holds.search(heading) and heading not in old]
         if not any(new):
             apps = ", ".join(sorted(row["app"] for row in rows if (row["folder"], row["version"]) == (folder, version)))
+            again = any(holds.search(heading) for heading in old)
             errors.append(f"{folder}: this PR releases {apps} as {version}, and {path} has no "
                           f"{'lines under its' if new else 'new'} section for it: move the lines of `## Unreleased` "
-                          f"that this release ships under a new heading `## {version}`")
+                          f"that this release ships under a new heading `## {version}`"
+                          + (" (the heading that is there belongs to an earlier release; name the app in the new "
+                             "one)" if again and not new else ""))
     return errors
 
 
