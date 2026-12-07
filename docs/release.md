@@ -108,6 +108,11 @@ apps:
 - Only the names a folder declares reach its build; other secrets of the repository never do. A declared name that
   is not set fails the build with its name, before Docker runs.
 - Without `target` Docker builds the Dockerfile's last stage.
+- After the build the image starts once with an empty configuration. A missing library, class or command fails the build,
+  so `publish` never pushes an image that cannot start. A missing configuration does not fail it, nor does a program that
+  still runs after a minute. A failed publish leaves the live tag as it was; the fixed release needs a new `version`.
+- False alarm, or a release that cannot wait: `build.skip_start_check: <reason>` in `component.yml`, in the same PR as the
+  `version`. The log of the build shows a warning with the reason. Remove the line when the check is fixed.
 - A changed `build:` (or an app's `dockerfile`) builds new test images, although `component.yml` is otherwise
   metadata.
 - Driver downloads: database components that fetch drivers from `s3://keboola-drivers` while building declare
@@ -138,10 +143,25 @@ have no item there yet.
 |---|---|
 | `publish-plan`, `publish-check`, `properties`, `live-tag` | The steps the publish job runs (`publish-plan --follow`: the `imageFrom` apps, whose tag only moves) |
 | `ci-plan`, `ci-check` | The steps of the root CI: folders to verify, and the release rules of `ci-ok` |
+| `drift --vendor <vendor>` | Published image apps of one vendor whose live tag differs from `version` on `main` (markdown table); exit 1 on a difference or an app it cannot read, exit 2 when the check cannot run |
 
 Without `KBC_DEVELOPERPORTAL_USERNAME` and `KBC_DEVELOPERPORTAL_PASSWORD` it reads only public apps.
 It works on the `components/` of the repo you run it from, also when that repo holds this kit as a git submodule;
 it calls the `tools/component` next to it, not one at that repo's root.
+
+**Drift.** A live tag can move away from `main`: a tag changed by hand in the portal, or a publish that failed. Fix
+each row of `drift`:
+
+- **Live tag lower than `main`:** publish the version on `main`, or lower `version` to the live tag when the portal
+  is right (a lowered version never publishes).
+- **Live tag higher than `main`** (a tag raised by hand): `version` cannot follow it, because a raised `version` must
+  be higher than the live tag (`ci-ok`). Release a version above the live tag, or set the tag back in the portal
+  when it was raised by mistake.
+
+Templates, `publish: false` apps and `waveTags` are not compared. An app the reader cannot see (HTTP 403 or 404, for
+example a non-public app without credentials) is listed as not read (exit 1). Exit 2 means nothing reliable was
+compared: the login failed, the credentials are for another vendor than `--vendor`, the portal did not answer or
+answered with another error, or no app of that vendor is in `components/`.
 
 ## Root CI and publish job
 

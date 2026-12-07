@@ -1,1 +1,4 @@
+https://github.com/keboola/python-docker-application/archive/2.1.1.zip#egg=keboola
 logging_gelf
+pandas
+requests
