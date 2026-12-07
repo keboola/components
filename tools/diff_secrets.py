@@ -55,8 +55,9 @@ HUNK_RX = re.compile(r"^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 # permission level, never a token; GitHub allows the values `write` and `none` for it and nothing else.
 # Exact on purpose: a workflow file of the repository, the whole line, the key as GitHub spells it, one of the two
 # values, no quotes and no comment. Any other value, a comment after it or another file stays a finding.
+# `\r?`: a file saved with CRLF line ends keeps the `\r` on each line here; a line end is not content.
 WORKFLOW_FILE_RX = re.compile(r"^\.github/workflows/[^/]+\.ya?ml$")
-ID_TOKEN_PERMISSION_RX = re.compile(r"^ +id-token: +(?:write|none) *$")
+ID_TOKEN_PERMISSION_RX = re.compile(r"^ +id-token: +(?:write|none) *\r?$")
 
 
 class GateError(Exception):

@@ -224,7 +224,8 @@ WORKFLOW = ".github/workflows/drift.yml"
 
 
 @pytest.mark.parametrize("line", ["  id-token: write", "  id-token: none", "      id-token: write",
-                                  "  id-token:  write", "  id-token: write  "])
+                                  "  id-token:  write", "  id-token: write  ",
+                                  "  id-token: write\r", "  id-token: none \r"])   # a CRLF file keeps the `\r`
 def test_id_token_permission_in_a_workflow_is_not_a_secret(line, tmp_path):
     assert scan(WORKFLOW, f"permissions:\n  contents: read\n{line}", tmp_path) == []
     assert scan(".github/workflows/publish.yaml", line, tmp_path) == []
@@ -249,6 +250,9 @@ def test_id_token_permission_in_a_workflow_is_not_a_secret(line, tmp_path):
     "  my-id-token: write",
     "  access-token: write",
     "  x-api-token: write",
+    "  id-token: write\rx",        # `\r` is left out only as the end of the line
+    "  id-token: write\r\r",
+    "  id-token: write\r ",
 ])
 def test_anything_else_with_id_token_stays_a_finding(line, tmp_path):
     assert scan(WORKFLOW, line, tmp_path), line
@@ -289,6 +293,31 @@ def test_run_passes_a_workflow_that_asks_for_an_oidc_token(tmp_path, capsys):
     assert ds.run(tmp_path, "main") == 0
     capsys.readouterr()
     workflow.write_text(workflow.read_text() + f"env:\n  id-token: {REAL_TOKEN}\n")
+    assert ds.run(tmp_path, "main") == 1
+    out, err = capsys.readouterr()
+    assert f"{WORKFLOW}:7: " in out
+    assert REAL_TOKEN not in out + err
+
+
+def test_run_passes_the_permission_in_a_workflow_with_crlf_line_ends(tmp_path, capsys):
+    """Both ways a line reaches the scan keep the `\r`: an untracked file, and the diff of a tracked one."""
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "config", "core.autocrlf", "false")
+    (tmp_path / "README.md").write_text("x\n")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-qm", "base")
+    git(tmp_path, "checkout", "-qb", "feature")
+    workflow = tmp_path / WORKFLOW
+    workflow.parent.mkdir(parents=True)
+    text = "name: drift\r\npermissions:\r\n  contents: read\r\n  id-token: write\r\njobs: {}\r\n"
+    workflow.write_bytes(text.encode())
+    assert ds.run(tmp_path, "main") == 0   # untracked
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-qm", "workflow")
+    assert b"\r\n" in workflow.read_bytes()
+    assert ds.run(tmp_path, "main") == 0   # in the diff against main
+    capsys.readouterr()
+    workflow.write_bytes((text + f"env:\r\n  id-token: {REAL_TOKEN}\r\n").encode())
     assert ds.run(tmp_path, "main") == 1
     out, err = capsys.readouterr()
     assert f"{WORKFLOW}:7: " in out
