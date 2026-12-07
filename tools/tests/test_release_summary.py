@@ -117,13 +117,24 @@ def test_version_raised_and_set_back_does_not_hide_older_changes(repo):
     assert keys(repo)[0]["keys"] == ["#11", "#12", "#13"] + FIXED
 
 
+def test_version_only_lowered_to_the_live_tag_hides_nothing(repo):
+    """The folder came in ahead of the live tag and its version was corrected down: that commit is no release."""
+    code(repo, "ex-demo", "print('b')\n", "merged while the version was too high (#11)")
+    bump(repo, "ex-demo", "1.0.0", "0.9.0", "ex-demo: version down to the live tag (#12)")
+    code(repo, "ex-demo", "print('c')\n", "merged after the correction (#13)")
+    release_branch(repo, old="0.9.0", new="0.9.1")
+    found = keys(repo)[0]["keys"]
+    assert found[-len(FIXED) - 3:] == ["#11", "#12", "#13"] + FIXED and len(found) == len(FIXED) + 4
+
+
 def test_change_merged_after_the_release_branch_left_is_a_new_item(repo):
-    """The merge queue computes the items against the newest base."""
+    """Before a rebase too: the tool prints on the branch what CI asks for on the merge with the newest base."""
     release_branch(repo)
     assert keys(repo)[0]["keys"] == FIXED
     git(repo, "checkout", "-q", "main")
     code(repo, "ex-demo", "print('b')\n", "landed meanwhile (#14)")
     git(repo, "checkout", "-q", "release")
+    assert keys(repo)[0]["keys"] == ["#14"] + FIXED
     git(repo, "rebase", "-q", "main")
     assert keys(repo)[0]["keys"] == ["#14"] + FIXED
 
@@ -140,7 +151,7 @@ def test_app_that_runs_another_apps_image_has_no_summary_of_its_own(repo):
     release_branch(repo, "ex-pair", "2.0.0", "2.0.1")
     module = tool(repo)
     assert [app["app"] for app in module.summary_keys("main", "HEAD")] == ["keboola.ex-pair"]
-    assert module.summary_apps("main", "HEAD")[1][0]["also"] == ["keboola.ex-pair-variant"]
+    assert [f["app"] for f in module.summary_apps("main", "HEAD")[0]["also"]] == ["keboola.ex-pair-variant"]
 
 
 def test_code_change_new_folder_and_lowered_version_have_no_summary(repo):
@@ -177,6 +188,9 @@ def test_no_section_fails():
     "- **#11**:\n  > After release: reads every page, rollback works",   # only the quoted fact of the tool
     "- **#11**: ~~Verified on the test image.~~",   # struck through
     "- #11: Verified on the test image.",           # the key is not in bold: not an item
+    "- **#11**: \n  > a fact of the tool\n\nPlease review this release, thank you.",   # a paragraph after the item
+    "- **#11**: \n- Verified on the test image.",   # another bullet, not this item's answer
+    "10. **#11**:\n    > After release: reads every page, rollback works",   # the tool's fact, indented deeper
     "",                                             # the item is not there
 ])
 def test_item_without_an_answer_fails(line):
@@ -192,6 +206,7 @@ def test_item_without_an_answer_fails(line):
     "1. **#11**: Verified on the test image.",
     "- **#11**:\n  Verified on the test image,\n  job 123.",
     "- **#11**: \n  > After release: reads every page\n\n  Verified on the test image.",
+    "- **#11**: Verified:\n  - **Job**: 123 ran on the test image\n  - **Rows**: the same as before",
 ])
 def test_forms_of_an_answer_pass(line):
     body = "## Release summary\n\n### keboola.ex-demo 1.0.1\n\n" + line + "\n" + ANSWERS
@@ -218,6 +233,11 @@ def test_other_headings_are_not_the_section(heading):
 
 def test_one_app_may_leave_its_heading_out():
     assert release_summary.check(FULL.replace("### keboola.ex-demo 1.0.1\n\n", ""), APP) == []
+
+
+def test_answers_under_another_apps_heading_do_not_count():
+    body = FULL.replace("### keboola.ex-demo 1.0.1", "### keboola.ex-other 0.0.3")
+    assert release_summary.check(body, APP) == ["keboola.ex-demo 1.0.1: no answer for #11, " + ", ".join(FIXED)]
 
 
 def test_answers_in_a_code_block_or_another_section_do_not_count():
@@ -250,6 +270,47 @@ def test_dockerfile_facts():
     assert facts == {"images": ["python:3.11-slim (not pinned by digest)", "python@sha256:abc (pinned by digest)"],
                      "os_packages": True}
     assert release_summary.dockerfile_facts("FROM alpine:3\nRUN pip install x\n")["os_packages"] is False
+
+
+# ------------------------------------------------------------------ the printed summary
+
+
+def test_printed_summary_has_the_items_the_check_asks_for(repo, capsys, monkeypatch):
+    """`summary` and `description-check` must name the same items, or the author follows the tool and still fails."""
+    write(repo, "ex-demo", "docs/My Logo.png", "x")
+    write(repo, "ex-demo", "Dockerfile", "FROM python:3.13-slim\nRUN apt-get install -y gcc\n")
+    commit(repo, "CFTL-1 ex-demo: a file with a space in its name (#11)")
+    release_branch(repo)
+    module = tool(repo)
+    real = module.subprocess.run
+
+    def run(cmd, *args, **kwargs):  # no GitHub and no kit script in tests
+        if cmd[0] == "gh":
+            return types.SimpleNamespace(returncode=0, stdout="## After release\n\nJobs read every page.\n", stderr="")
+        if str(cmd[0]).endswith("component"):
+            return types.SimpleNamespace(returncode=0, stdout="  verify: make test\n  tests: none\n", stderr="")
+        return real(cmd, *args, **kwargs)
+
+    monkeypatch.setattr(module.subprocess, "run", run)
+    monkeypatch.setattr(module, "live_facts", lambda *_: ("v1.0.0", "differ from the live values: none"))
+    assert module.cmd_summary(types.SimpleNamespace(base="main", head="HEAD")) == 0
+    printed = capsys.readouterr().out
+    assert "> After release: Jobs read every page." in printed
+    assert "> Changed: Dockerfile, docs/My Logo.png" in printed
+    assert "> Base image: python:3.13-slim (not pinned by digest)" in printed
+    wanted = module.summary_keys("main", "HEAD")
+    assert wanted[0]["keys"] == ["#11"] + FIXED
+    # the skeleton as printed answers nothing; with a sentence after each key it answers everything
+    assert release_summary.check(printed, wanted) == ["keboola.ex-demo 1.0.1: no answer for #11, " + ", ".join(FIXED)]
+    assert release_summary.check(printed.replace("**: \n", "**: Verified on the test image.\n"), wanted) == []
+
+
+def test_shallow_clone_is_refused(repo, monkeypatch):
+    release_branch(repo)
+    module = tool(repo)
+    monkeypatch.setattr(module, "shallow_repo", lambda: True)
+    with pytest.raises(SystemExit):
+        module.summary_keys("main", "HEAD")
 
 
 # ------------------------------------------------------------------ description-check

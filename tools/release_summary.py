@@ -17,7 +17,7 @@ description says so item by item, under a heading `Release summary`:
 `tools/release summary` prints this skeleton with the facts for the author as quoted lines (`>`) under each item.
 `check()` answers one mechanical question: does every item of every released app have an answer? An item is a list
 item (bulleted or numbered) that starts with its key in bold. An answer is at least `MIN_WORDS` words after the key, on its line or the
-lines under it; quoted lines, code blocks, links and struck-through text are not an answer, and neither is one that
+lines indented under it; quoted lines, code blocks, links and struck-through text are not an answer, and neither is one that
 still holds `TODO`. "Not run, because ..." is an answer. Whether an answer is true is the approver's job.
 
 Which items a release has (the keys) is computed from git by `tools/release`; this module only compares.
@@ -32,7 +32,7 @@ MIN_WORDS = 3
 # the fixed items of every released app, after one item per shipped change
 FIXED = ("Rebuild", "Portal properties", "Tests", "Platform run", "Way back")
 
-_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(\*\*|__)(.+?)\1\s*:?\s*(.*)$")
+_ITEM = re.compile(r"^(\s*)(?:[-*+]|\d+[.)])\s+(\*\*|__)(.+?)\2\s*:?\s*(.*)$")
 _SHORTCODE = re.compile(r":[a-z0-9_+-]+:")  # an emoji written as `:package:`
 _LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 _OS_PACKAGES = re.compile(r"\b(apt-get|apt|apk|yum|dnf|microdnf|zypper)\s+(-\S+\s+)*(install|add)\b")
@@ -65,21 +65,27 @@ def _blocks(body):
             if depth <= level:
                 break
             blocks.append((title, []))
-        elif blocks is not None and kind == "text" and not text._QUOTE.match(line):
+        elif blocks is not None and kind == "text" and not line.lstrip().startswith(">"):
             blocks[-1][1].append(line)
     return blocks
 
 
-def _answers(lines):
-    """key -> the words of its answer, for the list items that start with a key in bold."""
-    answers, current = {}, None
+def _answers(lines, keys):
+    """key -> the text of its answer, for the list items that start with one of `keys` in bold: the rest of the
+    item's line and the lines indented under it. A line that is not indented deeper than the item (a new paragraph,
+    another bullet) ends the item, so text that follows an empty item is not read as its answer. A bold bullet
+    with another word (`- **Job**: 123` under an answer) is part of the answer."""
+    answers, current, depth = {}, None, 0
     for line in lines:
+        indent = len(line.expandtabs(4)) - len(line.expandtabs(4).lstrip())
         item = _ITEM.match(line)
-        if item:
-            current = _key(item.group(2))
-            answers[current] = item.group(3)
-        elif current is not None:
+        if item and _key(item.group(3)) in keys:
+            current, depth = _key(item.group(3)), indent
+            answers[current] = item.group(4)
+        elif current is not None and indent > depth:
             answers[current] += "\n" + line
+        else:
+            current = None
     return answers
 
 
@@ -95,8 +101,8 @@ def check(body, apps):
     for app in apps:
         lines = [line for heading, block in blocks if _names(heading, app["app"]) for line in block]
         if not lines and len(apps) == 1:
-            lines = [line for _, block in blocks for line in block]  # one app: its heading may be left out
-        answers = _answers(lines)
+            lines = blocks[0][1]  # one app: its heading may be left out; a heading that names another app is not it
+        answers = _answers(lines, {_key(key) for key in app["keys"]})
         missing = []
         for key in app["keys"]:
             answer = answers.get(_key(key))
