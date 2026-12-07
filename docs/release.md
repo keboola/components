@@ -76,6 +76,7 @@ These files were generated during the migration; from now on they change only th
   ([ADR-0010](adr/0010-production-effect-change-states-release-owns.md)): `ci-ok` runs the folder's lint and tests,
   so a folder whose tests fail cannot be released, and the branch gets a test image. `ci-ok` also fails a release
   whose `CHANGELOG.md` has no new section `## <version>` with at least one line.
+  Its description carries the [release summary](#release-summary).
 - **Before a release, tidy the folder's test credentials:** if the folder has a `ci-<folder>` environment and its
   `component.yml` has no `ci.secret_sources` yet, or its tests need credentials kept only outside GitHub (a test
   configuration in a Keboola test project), move them to 1Password first, in a PR of its own
