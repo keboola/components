@@ -651,7 +651,8 @@ def cmd_ci_check(args):
     partial = partial_release(raised, args.head, args.base)
     errors.extend(partial[0])
     warnings.extend(partial[1])
-    errors.extend(opt_out_removed(raised, changed, args.head, args.base))
+    released = raised | {(row["folder"], row["app"]) for row in planned["follow"]}  # imageFrom apps move too
+    errors.extend(opt_out_removed(released, changed, args.head, args.base))
     for row in planned["follow"]:
         if row["version"] != row["imageVersion"]:
             errors.append(f"{row['folder']}: {row['app']} runs the image of {row['imageApp']}, so its version "

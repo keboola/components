@@ -200,3 +200,19 @@ def test_ci_check_reports_a_line_removed_without_a_release(tmp_path, monkeypatch
     except SystemExit:
         pass
     assert "::error::demo: this removes the `notReleasedWith` line of keboola.app-b" in capsys.readouterr().out
+
+
+def test_ci_check_accepts_the_line_removed_when_the_app_starts_to_follow_the_other(tmp_path, monkeypatch, capsys):
+    root = folder(tmp_path)
+    base = commit(root, {"component.yml": yml(extra_b=LINE)}, "app-b carries the line")
+    follows = yml(a="2.1.0", b="2.1.0", extra_b="    imageFrom: keboola.app-a\n")
+    commit(root, {"component.yml": follows, "CHANGELOG.md": "# Changelog\n\n## 2.1.0\n\n- Fix.\n"}, "release")
+    tool = release_tool(root)
+    monkeypatch.chdir(root)
+    monkeypatch.setattr(tool, "audit_scores", lambda cwd, folders: {})
+    monkeypatch.setenv("KBC_DEVELOPERPORTAL_URL", "http://127.0.0.1:9")  # no portal in tests
+    try:
+        tool.cmd_ci_check(type("Args", (), {"base": base, "head": "HEAD"})())
+    except SystemExit:
+        pass
+    assert "removes the `notReleasedWith` line" not in capsys.readouterr().out
