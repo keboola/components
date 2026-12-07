@@ -288,6 +288,17 @@ def test_draft_heading_of_the_released_version_may_be_replaced(repo):
     assert missing(repo) == []
 
 
+def test_heading_of_another_app_with_the_same_version_is_no_draft(repo):
+    """Two apps with own versions share the file: the second may not take over the section of the first."""
+    git(repo, "checkout", "-q", "main")
+    write(repo, "ex-demo", "CHANGELOG.md", LOG.replace("## Unreleased", "## keboola.ex-other 1.0.1"))
+    commit(repo, "the other app released 1.0.1")
+    git(repo, "checkout", "-q", "change")
+    git(repo, "rebase", "-q", "main")
+    raise_version(repo, log=LOG.replace("## Unreleased", "## keboola.ex-demo 1.0.1"))
+    assert len(missing(repo)) == 1 and "lost its section `## keboola.ex-other 1.0.1`" in missing(repo)[0]
+
+
 def test_comment_marks_written_as_code_hide_nothing(repo):
     log = RELEASED.replace("- Reads every page.", "- Keeps `<!--` in the text.").replace(
         "- First release.", "- Keeps `-->` in the text.")

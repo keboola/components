@@ -722,7 +722,8 @@ def release_without_section(base, head, rows):
     change is not asked: it raises no version (a new component starts at 0.0.0 with its lines under Unreleased).
     A release adds a section: a heading of an older version that is gone from the file (renamed to the new version)
     is an error too, or the lines of an older release would pass as the record of this one. A draft heading of the
-    released version itself (`## 1.2.3 - unreleased`) may be replaced."""
+    released version itself, marked with the word (`## 1.2.3 - unreleased`), may be replaced; without the word it
+    can be the record of another app that released the same version."""
     errors = []
     for folder in sorted({row["folder"] for row in rows}):
         path = f"components/{folder}/CHANGELOG.md"
@@ -731,7 +732,7 @@ def release_without_section(base, head, rows):
                   if row["folder"] == folder]
         gone = [heading for heading in version_sections(git_show(base, path))
                 if re.search(r"\d+\.\d+\.\d+", heading) and heading not in now
-                and not any(draft.search(heading) for draft in drafts)]
+                and not ("unreleased" in heading.lower() and any(draft.search(heading) for draft in drafts))]
         if gone:
             errors.append(f"{folder}: {path} lost its section `## {gone[0]}`: a release adds a section for the new "
                           "version and keeps the older ones as they are")
