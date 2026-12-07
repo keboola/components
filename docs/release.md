@@ -147,7 +147,8 @@ have no item there yet.
 | `publish-plan`, `publish-check`, `properties`, `live-tag` | The steps the publish job runs (`publish-plan --follow`: the `imageFrom` apps, whose tag only moves) |
 | `ci-plan`, `ci-check` | The steps of the root CI: folders to verify, and the release rules of `ci-ok` |
 | `drift --vendor <vendor>` | Published image apps of one vendor whose live tag differs from `version` on `main` (markdown table); exit 1 on a difference or an app it cannot read, exit 2 when the check cannot run |
-| `description-check` | A component PR has the [`After release`](#after-release) section in its description |
+| `description-check` | A component PR has the [`After release`](#after-release) section in its description, and a release PR answers its [release summary](#release-summary) |
+| `summary` | Prints the [release summary](#release-summary) for the description of a release PR |
 
 Without `KBC_DEVELOPERPORTAL_USERNAME` and `KBC_DEVELOPERPORTAL_PASSWORD` it reads only public apps.
 It works on the `components/` of the repo you run it from, also when that repo holds this kit as a git submodule;
@@ -175,13 +176,29 @@ the change is made; the release PR later only raises a version
 CHANGELOG line, or changes what `component.yml` builds or publishes, has a section `## After release` in its
 description: what changes for existing configurations, what can go wrong and how somebody would notice, what was
 verified and what was not, whether a rollback works. "This PR releases nothing" is never the reason for "nothing
-changes"; a change with no effect gives its real reason. A release PR does not need the section.
+changes"; a change with no effect gives its real reason. A release PR has the [release summary](#release-summary)
+instead.
 
 `scripts/ship-pr.sh` stops without it (`tools/release description-check`: a heading `After release` with at least
 three words under it; `SHIP_AFTER_RELEASE_LEVEL` in `scripts/ship.config.sh`). In CI the check `after-release`
 runs the same on every PR, again after each edit of the description, and `ci-ok` reads the description once more in
 the merge queue. Both only warn until the repository variable `AFTER_RELEASE_LEVEL` is `error`. Whether the statement
 is true is the reviewer's job ([REVIEW.md](../REVIEW.md)).
+
+## Release summary
+
+A release ships everything merged into the folder since the app's last release, and a rebuild of the image on top.
+The release PR owns that whole difference ([ADR-0010](adr/0010-production-effect-change-states-release-owns.md),
+rule 3). On the release branch, `tools/release summary` prints a section `## Release summary` for the description:
+per released app one item for each merged PR (with its `After release` statement) and the items `Rebuild`,
+`Portal properties`, `Tests`, `Platform run`, `Way back`, each with what the tool knows as quoted lines. Write an
+answer after each item: verified and how, or not verified and why; put the not verified ones first. "Not run,
+because ..." is an answer; an empty item is not. A release PR that also changes code has both sections.
+
+`description-check` compares the items with the description (same places and the same level as
+[After release](#after-release)); in the merge queue a PR that landed in the folder meanwhile is a new item.
+The items are read from git: when the live tag differs from `main` (a failed publish, a tag set by hand), `summary`
+says so and the list can be too short. Templates and new folders have no summary.
 
 ## Root CI and publish job
 
@@ -231,6 +248,7 @@ folder still checks the credentials and the build from `main` at any time.
 | Code changed without a CHANGELOG line | Check `ci-ok` (`tools/release ci-check`); make it required in the ruleset |
 | A release ships a folder whose tests fail, or with no record of what it ships | `ci-ok` verifies a release PR like a code change and asks for the `## <version>` section. **Open:** folders with their own workflow (it runs on a release PR, outside `ci-ok`); a failed test image or platform run does not block |
 | A change reaches production and nobody said what it does there | `scripts/ship-pr.sh` refuses a component PR without the [`After release`](#after-release) section; for every other PR the check `after-release` and `ci-ok` in the merge queue. **Open:** CI only warns until `AFTER_RELEASE_LEVEL` is `error`; whether the statement is true (the reviewer) |
+| A release ships changes nobody looked at together | `scripts/ship-pr.sh` refuses a release PR that does not answer every item of its [release summary](#release-summary); CI warns until `AFTER_RELEASE_LEVEL` is `error`. **Open:** whether an answer is true (the approver) |
 | Version not semver, or not higher than the live Dev Portal tag of every app | `ci-ok` compares against the live tag of public apps; the publish job checks every app again with credentials |
 | A version is published twice | Publish job re-checks ECR and the live tag right before it pushes; one publish per app at a time. ECR tags are mutable, so this check is the only block |
 | A CI change reaches the release jobs | The workflows live in `keboola/component-ci`: one approval there (org ruleset), like here. Release credentials still come only from this repo's environments limited to `main` |
