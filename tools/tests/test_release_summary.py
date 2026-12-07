@@ -189,6 +189,7 @@ def test_item_without_an_answer_fails(line):
     "- **#11:** Verified on the test image.",
     "- **[#11](https://example.com/pull/11)**: Verified on the test image.",
     "* __#11__ Verified on the test image.",
+    "1. **#11**: Verified on the test image.",
     "- **#11**:\n  Verified on the test image,\n  job 123.",
     "- **#11**: \n  > After release: reads every page\n\n  Verified on the test image.",
 ])
@@ -201,6 +202,18 @@ def test_missing_fixed_items_are_named():
     body = "## Release summary\n\n- **#11**: Verified on the test image.\n- **Tests**: Run by ci-ok here.\n"
     assert release_summary.check(body, APP) == [
         "keboola.ex-demo 1.0.1: no answer for Rebuild, Portal properties, Platform run, Way back"]
+
+
+@pytest.mark.parametrize("heading", ["## :package: Release summary", "## 📦 Release summary ##",
+                                     "# **Release summary:**"])
+def test_forms_of_the_heading_pass(heading):
+    assert release_summary.check(FULL.replace("## Release summary", heading), APP) == []
+
+
+@pytest.mark.parametrize("heading", ["**Release summary**", "## Release notes", "## Summary of the release"])
+def test_other_headings_are_not_the_section(heading):
+    assert release_summary.check(FULL.replace("## Release summary", heading), APP) == [
+        "the description has no section `## Release summary`"]
 
 
 def test_one_app_may_leave_its_heading_out():

@@ -16,7 +16,7 @@ description says so item by item, under a heading `Release summary`:
 
 `tools/release summary` prints this skeleton with the facts for the author as quoted lines (`>`) under each item.
 `check()` answers one mechanical question: does every item of every released app have an answer? An item is a list
-item that starts with its key in bold. An answer is at least `MIN_WORDS` words after the key, on its line or the
+item (bulleted or numbered) that starts with its key in bold. An answer is at least `MIN_WORDS` words after the key, on its line or the
 lines under it; quoted lines, code blocks, links and struck-through text are not an answer, and neither is one that
 still holds `TODO`. "Not run, because ..." is an answer. Whether an answer is true is the approver's job.
 
@@ -32,7 +32,8 @@ MIN_WORDS = 3
 # the fixed items of every released app, after one item per shipped change
 FIXED = ("Rebuild", "Portal properties", "Tests", "Platform run", "Way back")
 
-_ITEM = re.compile(r"^\s*[-*+]\s+(\*\*|__)(.+?)\1\s*:?\s*(.*)$")
+_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(\*\*|__)(.+?)\1\s*:?\s*(.*)$")
+_SHORTCODE = re.compile(r":[a-z0-9_+-]+:")  # an emoji written as `:package:`
 _LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 _OS_PACKAGES = re.compile(r"\b(apt-get|apt|apk|yum|dnf|microdnf|zypper)\s+(-\S+\s+)*(install|add)\b")
 LOCK_FILES = ("uv.lock", "poetry.lock", "Pipfile.lock", "composer.lock", "package-lock.json", "yarn.lock",
@@ -58,7 +59,7 @@ def _blocks(body):
         if heading:
             depth, title = len(heading.group(1)), heading.group(2) or ""
             if blocks is None:
-                if text._title(title) == TITLE:
+                if text._title(_SHORTCODE.sub(" ", title)) == TITLE:
                     blocks, level = [("", [])], depth
                 continue
             if depth <= level:
