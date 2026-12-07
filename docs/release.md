@@ -144,6 +144,7 @@ have no item there yet.
 | `publish-plan`, `publish-check`, `properties`, `live-tag` | The steps the publish job runs (`publish-plan --follow`: the `imageFrom` apps, whose tag only moves) |
 | `ci-plan`, `ci-check` | The steps of the root CI: folders to verify, and the release rules of `ci-ok` |
 | `drift --vendor <vendor>` | Published image apps of one vendor whose live tag differs from `version` on `main` (markdown table); exit 1 on a difference or an app it cannot read, exit 2 when the check cannot run |
+| `description-check` | A component PR has the [`After release`](#after-release) section in its description |
 
 Without `KBC_DEVELOPERPORTAL_USERNAME` and `KBC_DEVELOPERPORTAL_PASSWORD` it reads only public apps.
 It works on the `components/` of the repo you run it from, also when that repo holds this kit as a git submodule;
@@ -162,6 +163,20 @@ Templates, `publish: false` apps and `waveTags` are not compared. An app the rea
 example a non-public app without credentials) is listed as not read (exit 1). Exit 2 means nothing reliable was
 compared: the login failed, the credentials are for another vendor than `--vendor`, the portal did not answer or
 answered with another error, or no app of that vendor is in `components/`.
+
+## After release
+
+A code change PR releases nothing, so what the change does in production once it *is* released has to be said where
+the change is made; the release PR later only raises a version
+([ADR-0010](adr/0010-production-effect-change-states-release-owns.md), with an example). Every PR that must add a
+CHANGELOG line, or changes what `component.yml` builds or publishes, has a section `## After release` in its
+description: what changes for existing configurations, what can go wrong and how somebody would notice, what was
+verified and what was not, whether a rollback works. "This PR releases nothing" is never the reason for "nothing
+changes"; a change with no effect gives its real reason. A release PR does not need the section.
+
+`scripts/ship-pr.sh` stops without it (`tools/release description-check`: a heading `After release` with at least
+three words under it; `SHIP_AFTER_RELEASE_LEVEL` in `scripts/ship.config.sh`). Whether the statement is true is the
+reviewer's job ([REVIEW.md](../REVIEW.md)).
 
 ## Root CI and publish job
 
@@ -206,6 +221,7 @@ folder still checks the credentials and the build from `main` at any time.
 | Two PRs land conflicting changes or the same version | Merge queue: checks run again on the merged result |
 | An agent releases without a human | **Open:** only the org rule of one approval, which the PR reviewer bot can also give |
 | Code changed without a CHANGELOG line | Check `ci-ok` (`tools/release ci-check`); make it required in the ruleset |
+| A change reaches production and nobody said what it does there | `scripts/ship-pr.sh` refuses a component PR without the [`After release`](#after-release) section. **Open:** PRs not opened by the script (the check in CI comes next); whether the statement is true (the reviewer) |
 | Version not semver, or not higher than the live Dev Portal tag of every app | `ci-ok` compares against the live tag of public apps; the publish job checks every app again with credentials |
 | A version is published twice | Publish job re-checks ECR and the live tag right before it pushes; one publish per app at a time. ECR tags are mutable, so this check is the only block |
 | A CI change reaches the release jobs | The workflows live in `keboola/component-ci`: one approval there (org ruleset), like here. Release credentials still come only from this repo's environments limited to `main` |

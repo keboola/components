@@ -21,6 +21,9 @@
                                                             a folder with more than metadata changed (JSON)
     tools/release ci-check --base SHA [--head SHA]          release rules of ci-ok: CHANGELOG line, version higher
                                                             than live, audit score not lower
+    tools/release description-check --base SHA --body-file F [--level warn|error]
+                                                            the `After release` section of the PR description
+                                                            (ADR-0010); F holds the description
     tools/release portal-copy [--write] [folder ...]        description files that differ from the live portal
                                                             (TSV, exit 1 on drift, 2 when a portal request
                                                             failed); --write copies the portal text in and adds
@@ -45,6 +48,9 @@ import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pr_description
 
 PORTAL = os.environ.get("KBC_DEVELOPERPORTAL_URL", "https://apps-api.keboola.com").rstrip("/")
 SEMVER = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
@@ -551,6 +557,49 @@ def changed_by_folder(base, head):
     return out
 
 
+def needs_changelog(files):
+    """Release metadata and portal links only: nothing for users to read, so no CHANGELOG line."""
+    return not all(NO_CHANGELOG.match(p) for p in files)
+
+
+def release_inputs(ref, folder):
+    """What a folder builds and publishes at a git ref: the component.yml settings ADR-0010 names."""
+    text = git_show(ref, f"components/{folder}/component.yml")
+    if text is None:
+        return None
+    tree = yml_tree(text)
+    return [tree.get("build")] + [tuple(a.get(key) for key in ("id", "build", "dockerfile", "publish", "config",
+                                                                "imageFrom")) for a in tree.get("apps", [])]
+
+
+def statement_needed(base, head):
+    """Folders whose change must state its effect after release (ADR-0010): every change that must add a
+    CHANGELOG line, and a component.yml change of what is built or published."""
+    # A CHANGELOG.md edit alone states nothing new: a release PR raises `version` and moves the Unreleased lines
+    # under it, and its own rule is the release summary, not this section.
+    return sorted(f for f, files in changed_by_folder(base, head).items()
+                  if (COMPONENTS / f).is_dir()
+                  and (needs_changelog([p for p in files if p != "CHANGELOG.md"])
+                       or ("component.yml" in files and release_inputs(base, f) != release_inputs(head, f))))
+
+
+def cmd_description_check(args):
+    """The `After release` section of a PR description (ADR-0010). The caller hands the description over as a
+    file; this tool calls no API. `--level warn` only shows a missing section, `--level error` fails."""
+    folders = statement_needed(args.base, args.head)
+    if not folders:
+        print("after release: no component change that needs the section")
+        return 0
+    with open(args.body_file, encoding="utf-8", errors="replace") as handle:
+        ok, message = pr_description.check(handle.read())
+    if ok:
+        print(f"after release: {message}")
+        return 0
+    shown = ", ".join(folders[:5]) + (" ..." if len(folders) > 5 else "")
+    print(f"::{'error' if args.level == 'error' else 'warning'}::This PR changes {shown}. {message}")
+    return 1 if args.level == "error" else 0
+
+
 def own_workflow(folder):
     """A folder tested by its own root workflow (for example a recording-proxy replay) is not verified twice."""
     return (ROOT / ".github" / "workflows" / f"{folder}.yml").is_file()
@@ -666,8 +715,8 @@ def cmd_ci_check(args):
     for folder, files in sorted(changed.items()):
         if not (COMPONENTS / folder).is_dir():
             continue  # the folder was removed
-        if all(NO_CHANGELOG.match(p) for p in files):
-            continue  # release metadata and portal links only: nothing for users to read
+        if not needs_changelog(files):
+            continue
         log = COMPONENTS / folder / "CHANGELOG.md"
         if "CHANGELOG.md" not in files or not log.is_file():
             errors.append(f"{folder}: add a line under `## Unreleased` in components/{folder}/CHANGELOG.md")
@@ -1016,10 +1065,16 @@ def main():
         p = sub.add_parser(name)
         p.add_argument("--base", required=True)
         p.add_argument("--head", default="HEAD")
+    p = sub.add_parser("description-check")
+    p.add_argument("--base", required=True)
+    p.add_argument("--head", default="HEAD")
+    p.add_argument("--body-file", required=True, help="the PR description, as text")
+    p.add_argument("--level", choices=("warn", "error"), default="warn")
     args = parser.parse_args()
     handler = {"publish-plan": cmd_publish_plan, "publish-check": cmd_publish_check, "properties": cmd_properties,
                "live-tag": cmd_live_tag, "ci-plan": cmd_ci_plan, "image-plan": cmd_image_plan,
                "ci-check": cmd_ci_check, "build": cmd_build, "drift": cmd_drift,
+               "description-check": cmd_description_check,
                "secret-names": cmd_secret_names, "portal-copy": cmd_portal_copy}[args.cmd]
     sys.exit(handler(args))
 
