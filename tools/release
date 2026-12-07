@@ -642,9 +642,11 @@ PR_NUMBER = re.compile(r"\(#(\d+)\)\s*$")
 
 
 def last_release(base, folder, app_id):
-    """The commit on `base` that set the app's version to what it is there: its last release from this repository,
-    or the commit that brought the folder in. None when the history does not show it. The oldest such commit: a
-    version that was raised and lowered again (a failed publish, set back) does not hide what came before it."""
+    """The commit on `base` that raised the app's version to what it is there, or brought the folder in with it:
+    its last release. The oldest such commit: a version that was raised and lowered again (a failed publish, set
+    back) does not hide what came before it. A commit that lowered the version is a correction to the live tag,
+    never a release; when the version was only ever lowered to its value, this returns None and everything in the
+    folder's history counts as not released."""
     path = f"components/{folder}/component.yml"
     current = app_versions(git_show(base, path)).get(app_id)
     log = subprocess.run(["git", "-C", str(ROOT), "log", "--first-parent", "--format=%H", base, "--", path],
@@ -653,7 +655,8 @@ def last_release(base, folder, app_id):
     for commit in log.stdout.split():
         here = app_versions(git_show(commit, path)).get(app_id)
         before = app_versions(git_show(f"{commit}^", path)).get(app_id)
-        if here == current and before != current:
+        rose = before is None or (semver(before) and semver(here) and semver(before) < semver(here))
+        if here == current and before != current and rose:
             found = commit
     return found
 
@@ -661,6 +664,8 @@ def last_release(base, folder, app_id):
 def shipped_changes(base, folder, app_id):
     """[(key, commit, title)] of what was merged into the folder after the app's last release, oldest first. The
     key is the pull request number from the commit title (`#583`), or the short hash of a commit without one."""
+    if shallow_repo():
+        die("a shallow clone does not hold the folder's history: the list of shipped changes would be too short")
     since = last_release(base, folder, app_id)
     log = subprocess.run(["git", "-C", str(ROOT), "log", "--first-parent", "--reverse", "--format=%H%x09%s",
                           f"{since}..{base}" if since else base, "--", f"components/{folder}/"],
@@ -681,7 +686,9 @@ def shipped_changes(base, folder, app_id):
 def summary_apps(base, head):
     """The apps whose release needs a summary: every app that gets a build because its version rose, with the
     changes it ships. A folder that is new in this change raises no version; an `imageFrom` app is named with the
-    app whose image it runs. Returns (merge base, [{"folder", "app", "vendor", "version", "also", "changes"}])."""
+    app whose image it runs. What is released is read from where the branch left `base`; the changes are listed up
+    to `base` itself, so the list is the one CI computes on the merge with the newest base. Each app:
+    {"folder", "app", "vendor", "version", "dockerfile", "also", "was", "since", "changes"}."""
     res = subprocess.run(["git", "-C", str(ROOT), "merge-base", base, head], capture_output=True, text=True)
     if res.returncode:
         die(res.stderr.strip() or f"no common commit of {base} and {head}")
@@ -693,16 +700,18 @@ def summary_apps(base, head):
             continue
         apps.append({"folder": row["folder"], "app": row["app"], "vendor": row["vendor"], "version": row["version"],
                      "dockerfile": row["dockerfile"],
-                     "also": [f["app"] for f in follow if f["imageApp"] == row["app"]],
-                     "changes": shipped_changes(start, row["folder"], row["app"])})
-    return start, apps
+                     "also": [f for f in follow if f["imageApp"] == row["app"]],
+                     "was": app_versions(git_show(base, f"components/{row['folder']}/component.yml")).get(row["app"], ""),
+                     "since": last_release(base, row["folder"], row["app"]),
+                     "changes": shipped_changes(base, row["folder"], row["app"])})
+    return apps
 
 
 def summary_keys(base, head):
     """What `release_summary.check` compares a description with. From git only."""
     return [{"app": app["app"], "version": app["version"],
              "keys": [key for key, _, _ in app["changes"]] + list(release_summary.FIXED)}
-            for app in summary_apps(base, head)[1]]
+            for app in summary_apps(base, head)]
 
 
 def change_facts(folder, key, commit, title):
@@ -719,80 +728,95 @@ def change_facts(folder, key, commit, title):
             said = " ".join(line.strip() for _, _, lines in sections for line in lines if line.strip())
             statement = f"After release: {said}" if said else None
     facts.append(statement or "No `After release` statement (merged before the rule): this release owns it")
-    files = subprocess.run(["git", "-C", str(ROOT), "show", "--format=", "--name-only", commit, "--",
-                            f"components/{folder}/"], capture_output=True, text=True).stdout.split()
-    names = [name.split("/", 2)[2] for name in files]
+    files = subprocess.run(["git", "-C", str(ROOT), "show", "-z", "--format=", "--name-only", commit, "--",
+                            f"components/{folder}/"], capture_output=True, text=True).stdout.split("\0")
+    names = [name.split("/", 2)[2] for name in files if name.count("/") >= 2]
     facts.append("Changed: " + ", ".join(names[:4]) + (f" and {len(names) - 4} more" if len(names) > 4 else ""))
     return facts
 
 
-def summary_facts(start, app):
-    """[(key, [quoted lines])] of one released app: what the author answers, with what the tool knows."""
-    folder = app["folder"]
-    items = [(key, change_facts(folder, key, commit, title)) for key, commit, title in app["changes"]]
-    was = app_versions(git_show(start, f"components/{folder}/component.yml")).get(app["app"], "")
-    since = last_release(start, folder, app["app"])
+def live_facts(folder, vendor, app_id):
+    """(live tag, line about the portal properties) of one app. Public apps without credentials, the vendor's apps
+    with them; an app or a portal that cannot be read gives an empty tag and says so."""
+    try:
+        live = Portal().lookup(vendor, app_id)
+    except (PortalError, SystemExit) as err:
+        return "", f"cannot read the Developer Portal ({err})"
+    if live is None:
+        return "", "cannot read the app in the Developer Portal (not public; set credentials)"
+    entry = next((a for a in component(folder)["apps"] if a["id"] == app_id), {})
+    differ = [path.name for prop, path in property_files(folder, entry)
+              if property_value(path, prop) != (live.get(prop) if prop in JSON_PROPERTIES
+                                                else (live.get(prop) or "").strip())]
+    return (live.get("repository") or {}).get("tag") or "", "differ from the live values: " + (", ".join(differ) or "none")
+
+
+CUTOVER = "2026-11-12"  # docs/release.md, "Cutover from the old repos": until then a version here only followed the old repo
+
+
+def summary_facts(app):
+    """[(key, [quoted lines])] of one released app: what the author answers, with what the tool knows. The fixed
+    items are built by name and emitted in the order of `release_summary.FIXED`, so the printed items are the ones
+    the check asks for."""
+    folder, was, since = app["folder"], app["was"], app["since"]
     when = subprocess.run(["git", "-C", str(ROOT), "log", "-1", "--format=%cs", since], capture_output=True,
                           text=True).stdout.strip() if since else ""
-    # live state: public apps without credentials, the vendor's apps with them
-    try:
-        live = Portal().lookup(app["vendor"], app["app"])
-        tag = ((live or {}).get("repository") or {}).get("tag") or ""
-        seen = "" if live is not None else "cannot read the app in the Developer Portal (not public; set credentials)"
-    except (PortalError, SystemExit) as err:
-        live, tag, seen = None, "", f"cannot read the Developer Portal ({err})"
-
+    tag, properties = live_facts(folder, app["vendor"], app["app"])
+    # an app that runs this image has its own tag and its own properties in the portal
+    followers = [(f["app"], *live_facts(folder, f["vendor"], f["app"])) for f in app["also"]]
     dockerfile = COMPONENTS / folder / app["dockerfile"]
     built = release_summary.dockerfile_facts(dockerfile.read_text(errors="replace") if dockerfile.is_file() else "")
     locks = sorted({path.name for name in release_summary.LOCK_FILES for path in (COMPONENTS / folder).rglob(name)
                     if "node_modules" not in path.parts and "vendor" not in path.parts})
-    # docs/release.md, "Cutover from the old repos": until 2026-11-12 a version here only followed the old repo
-    if when and when > "2026-11-12":
+    if not since:
+        rebuild = [f"Version {was} was never raised in this repository, only lowered to the live tag: the list above "
+                   "holds everything merged since the folder came in, and the folder came in ahead of the live image"]
+    elif when > CUTOVER:
         rebuild = [f"Last released from this repository: {was} on {when}"]
     else:
         rebuild = [f"First build of the app in this repository: version {was} was set here on "
                    f"{when or 'an unknown date'}, when releases still came from the old repository"]
-    if tag and tag.lstrip("v") != was:
+    if tag and not live_matches(was, tag):
         rebuild.append(f"The live tag is {tag}, `main` says {was}: a publish failed or the tag was set by hand, so "
                        "the list of changes above can be too short")
-    rebuild.append("Base image: " + ("; ".join(built["images"]) or f"no FROM line found in {app['dockerfile']}"))
-    rebuild.append("Installs OS packages while building: " + ("yes" if built["os_packages"] else "no"))
-    rebuild.append("Lock files in the folder: " + (", ".join(locks) or "none"))
-    items.append(("Rebuild", rebuild))
-
-    if live is None:
-        properties = [seen or "cannot read the app in the Developer Portal"]
-    else:
-        comp = component(folder)
-        entry = next((a for a in comp["apps"] if a["id"] == app["app"]), {})
-        differ = [path.name for prop, path in property_files(folder, entry)
-                  if property_value(path, prop) != (live.get(prop) if prop in JSON_PROPERTIES
-                                                    else (live.get(prop) or "").strip())]
-        properties = ["A publish writes these files over the live values; setting the tag back does not bring "
-                      "the old values back",
-                      "Differ from the live values: " + (", ".join(differ) or "none")]
-    items.append(("Portal properties", properties))
-
+    rebuild += ["Base image: " + ("; ".join(built["images"]) or f"no FROM line found in {app['dockerfile']}"),
+                "Installs OS packages while building: " + ("yes" if built["os_packages"] else "no"),
+                "Lock files in the folder: " + (", ".join(locks) or "none")]
     info = subprocess.run([str(Path(__file__).resolve().parent / "component"), "info", folder], cwd=ROOT,
                           capture_output=True, text=True).stdout
     tests = [line.strip() for line in info.splitlines() if line.strip().startswith(("verify:", "tests:"))]
-    items.append(("Tests", tests + ["ci-ok runs `verify` on this PR; say what it covers, or that there are no tests"]))
-    items.append(("Platform run", ["The `test-image` run of this branch builds a test image and runs the folder's "
-                                   "test configurations when it has them; give the job, or \"Not run, because ...\""]))
-    items.append(("Way back", [f"The version before this release: {was}" + (f"; live tag: {tag}" if tag else ""),
-                               "Say whether the old version still reads the state and the output of the new one"]))
-    return items
+    if own_workflow(folder):
+        tests.append(f"ci-ok does not run this folder's tests: its own workflow `{folder}` does, on this PR too, and "
+                     "it is not a required check. Give its run")
+    else:
+        tests.append("ci-ok runs `verify` on this PR; say what it covers, or that there are no tests")
+    fixed = {
+        "Rebuild": rebuild,
+        "Portal properties": ["A publish writes the files of `component_config/` over the live values; setting the "
+                              "tag back does not bring the old values back", f"{app['app']}: {properties}"]
+                             + [f"{name}: {line}" for name, _, line in followers],
+        "Tests": tests,
+        "Platform run": ["The `test-image` run of this branch builds a test image and runs the folder's test "
+                         "configurations when it has them; give the job, or \"Not run, because ...\""],
+        "Way back": [f"The version before this release: {was}" + (f"; live tag: {tag}" if tag else "")]
+                    + [f"{name} moves with it" + (f"; its live tag: {its}" if its else "")
+                       for name, its, _ in followers]
+                    + ["Say whether the old version still reads the state and the output of the new one"],
+    }
+    return ([(key, change_facts(folder, key, commit, title)) for key, commit, title in app["changes"]]
+            + [(key, fixed[key]) for key in release_summary.FIXED])
 
 
 def cmd_summary(args):
     """The skeleton of the `Release summary` section for the description of a release PR, with the facts the tool
     knows as quoted lines. Reads pull requests with `gh` and the Developer Portal; the check does not."""
-    start, apps = summary_apps(args.base, args.head)
+    apps = summary_apps(args.base, args.head)
     if not apps:
         print(f"this branch releases nothing against {args.base}: no app whose version rose", file=sys.stderr)
         return 1
-    print(release_summary.render([{"app": app["app"], "version": app["version"], "also": app["also"],
-                                   "items": summary_facts(start, app)} for app in apps]))
+    print(release_summary.render([{"app": app["app"], "version": app["version"],
+                                   "also": [f["app"] for f in app["also"]],
+                                   "items": summary_facts(app)} for app in apps]))
     return 0
 
 
