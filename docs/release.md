@@ -196,8 +196,9 @@ is true is the reviewer's job ([REVIEW.md](../REVIEW.md)).
   required check. The report is in the run summary. A red run (a live tag differs from `version` on `main`, an app
   cannot be read, or the check could not run) makes Component Factory Bot file or rewrite the CFTL ticket
   `Developer Portal drift: keboola/components`; a green run tells nobody. Close the ticket by hand when the rows are
-  fixed: the bot never closes it, and a later red run files a new one. The bot needs the repository variable
-  `TICKET_FACTORY_URL`; without it the run is still red, with no ticket.
+  fixed: the bot never closes it, and a later red run files a new one. The bot needs the repository secret
+  `TICKET_FACTORY_URL` (its address; a secret only so that the public run logs do not show it); without it the run
+  is still red, with no ticket.
 
 ### Where the workflows live
 
