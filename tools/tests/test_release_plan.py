@@ -265,6 +265,24 @@ def test_empty_section_fails(repo):
     assert "has no lines under its section" in missing(repo)[0]
 
 
+def test_section_with_only_a_comment_fails(repo):
+    raise_version(repo, log=RELEASED.replace("- Reads every page.", "<!-- Add the release notes\nhere. -->", 1)
+                  .replace("## Unreleased\n\n", "## Unreleased\n\n- Reads every page.\n\n"))
+    assert "has no lines under its section" in missing(repo)[0]
+
+
+def test_older_section_renamed_to_the_new_version_fails(repo):
+    """The lines of 1.0.0 would pass as the record of 1.0.1, and the record of 1.0.0 would be gone."""
+    raise_version(repo, log=LOG.replace("## 1.0.0", "## 1.0.1"))
+    assert missing(repo) == ["ex-demo: components/ex-demo/CHANGELOG.md lost its section `## 1.0.0`: a release adds "
+                             "a section for the new version and keeps the older ones as they are"]
+
+
+def test_unreleased_heading_turned_into_the_version_passes(repo):
+    raise_version(repo, log=LOG.replace("## Unreleased", "## 1.0.1"))
+    assert missing(repo) == []
+
+
 def test_section_that_was_there_before_fails(repo):
     """Folder back from own app versions to one version: the lower app is released as a version that already has a
     section, written for the other app."""

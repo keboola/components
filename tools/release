@@ -26,7 +26,11 @@
                                                             live, audit score not lower
     tools/release description-check --base SHA --body-file F [--level warn|error]
                                                             the `After release` section of the PR description
-                                                            (ADR-0010); F holds the description
+                                                            and, for a release, the answers of the release
+                                                            summary (ADR-0010); F holds the description
+    tools/release summary [--base REF]                      the `Release summary` section for the description of
+                                                            a release PR: one item per change the release ships
+                                                            and the fixed items, with the facts for the author
     tools/release portal-copy [--write] [folder ...]        description files that differ from the live portal
                                                             (TSV, exit 1 on drift, 2 when a portal request
                                                             failed); --write copies the portal text in and adds
@@ -54,6 +58,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pr_description
+import release_summary
 
 PORTAL = os.environ.get("KBC_DEVELOPERPORTAL_URL", "https://apps-api.keboola.com").rstrip("/")
 SEMVER = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
@@ -595,20 +600,200 @@ def statement_needed(base, head):
 
 
 def cmd_description_check(args):
-    """The `After release` section of a PR description (ADR-0010). The caller hands the description over as a
-    file; this tool calls no API. `--level warn` only shows a missing section, `--level error` fails."""
+    """What a PR description must say (ADR-0010): the `After release` section of a change, and the answers of
+    the release summary of a release. The caller hands the description over as a file; this tool calls no API.
+    `--level warn` only shows what is missing, `--level error` fails."""
+    with open(args.body_file, encoding="utf-8", errors="replace") as handle:
+        body = handle.read()
+    mark = "error" if args.level == "error" else "warning"
+    failed = False
     folders = statement_needed(args.base, args.head)
     if not folders:
         print("after release: no component change that needs the section")
-        return 0
-    with open(args.body_file, encoding="utf-8", errors="replace") as handle:
-        ok, message = pr_description.check(handle.read())
-    if ok:
-        print(f"after release: {message}")
-        return 0
-    shown = ", ".join(folders[:5]) + (" ..." if len(folders) > 5 else "")
-    print(f"::{'error' if args.level == 'error' else 'warning'}::This PR changes {shown}. {message}")
-    return 1 if args.level == "error" else 0
+    else:
+        ok, message = pr_description.check(body)
+        if ok:
+            print(f"after release: {message}")
+        else:
+            shown = ", ".join(folders[:5]) + (" ..." if len(folders) > 5 else "")
+            print(f"::{mark}::This PR changes {shown}. {message}")
+            failed = True
+    try:
+        problems = release_summary.check(body, summary_keys(args.base, args.head))
+    except (Exception, SystemExit) as err:  # noqa: BLE001
+        # this runs in the merge queue of every PR: at `warn` a fault of the check itself must not stop a merge
+        if args.level == "error":
+            raise
+        print(f"::warning::the release summary check did not finish ({type(err).__name__}: {err}); nothing was "
+              "checked")
+        problems = []
+    if problems:
+        print(f"::{mark}::This PR releases a version and its description does not answer every item of the "
+              f"release summary: {'; '.join(problems)}. Print the items with `tools/release summary`, put them "
+              "into the description and write an answer after each (\"Not run, because ...\" is an answer). "
+              "docs/release.md, \"Release summary\"")
+        failed = True
+    return 1 if failed and args.level == "error" else 0
+
+
+# ---------------------------------------------------------------- release summary (ADR-0010, rule 3)
+
+PR_NUMBER = re.compile(r"\(#(\d+)\)\s*$")
+
+
+def last_release(base, folder, app_id):
+    """The commit on `base` that set the app's version to what it is there: its last release from this repository,
+    or the commit that brought the folder in. None when the history does not show it. The oldest such commit: a
+    version that was raised and lowered again (a failed publish, set back) does not hide what came before it."""
+    path = f"components/{folder}/component.yml"
+    current = app_versions(git_show(base, path)).get(app_id)
+    log = subprocess.run(["git", "-C", str(ROOT), "log", "--first-parent", "--format=%H", base, "--", path],
+                         capture_output=True, text=True)
+    found = None
+    for commit in log.stdout.split():
+        here = app_versions(git_show(commit, path)).get(app_id)
+        before = app_versions(git_show(f"{commit}^", path)).get(app_id)
+        if here == current and before != current:
+            found = commit
+    return found
+
+
+def shipped_changes(base, folder, app_id):
+    """[(key, commit, title)] of what was merged into the folder after the app's last release, oldest first. The
+    key is the pull request number from the commit title (`#583`), or the short hash of a commit without one."""
+    since = last_release(base, folder, app_id)
+    log = subprocess.run(["git", "-C", str(ROOT), "log", "--first-parent", "--reverse", "--format=%H%x09%s",
+                          f"{since}..{base}" if since else base, "--", f"components/{folder}/"],
+                         capture_output=True, text=True)
+    if log.returncode:
+        die(log.stderr.strip())
+    changes, seen = [], set()
+    for line in log.stdout.splitlines():
+        commit, _, title = line.partition("\t")
+        number = PR_NUMBER.search(title)
+        key = f"#{number.group(1)}" if number else commit[:8]
+        if key not in seen:
+            seen.add(key)
+            changes.append((key, commit, title))
+    return changes
+
+
+def summary_apps(base, head):
+    """The apps whose release needs a summary: every app that gets a build because its version rose, with the
+    changes it ships. A folder that is new in this change raises no version; an `imageFrom` app is named with the
+    app whose image it runs. Returns (merge base, [{"folder", "app", "vendor", "version", "also", "changes"}])."""
+    res = subprocess.run(["git", "-C", str(ROOT), "merge-base", base, head], capture_output=True, text=True)
+    if res.returncode:
+        die(res.stderr.strip() or f"no common commit of {base} and {head}")
+    start = res.stdout.strip()
+    matrix, follow, _ = publish_plan(start, head)
+    apps = []
+    for row in matrix:
+        if git_show(start, f"components/{row['folder']}/component.yml") is None:
+            continue
+        apps.append({"folder": row["folder"], "app": row["app"], "vendor": row["vendor"], "version": row["version"],
+                     "dockerfile": row["dockerfile"],
+                     "also": [f["app"] for f in follow if f["imageApp"] == row["app"]],
+                     "changes": shipped_changes(start, row["folder"], row["app"])})
+    return start, apps
+
+
+def summary_keys(base, head):
+    """What `release_summary.check` compares a description with. From git only."""
+    return [{"app": app["app"], "version": app["version"],
+             "keys": [key for key, _, _ in app["changes"]] + list(release_summary.FIXED)}
+            for app in summary_apps(base, head)[1]]
+
+
+def change_facts(folder, key, commit, title):
+    """Quoted lines for one shipped change: its title, its `After release` statement (read with `gh`), its files."""
+    facts = [title]
+    statement = None
+    if key.startswith("#"):
+        res = subprocess.run(["gh", "pr", "view", key[1:], "--json", "body", "--jq", ".body"], cwd=ROOT,
+                             capture_output=True, text=True)
+        if res.returncode:
+            statement = "After release: cannot read the pull request (`gh` failed); read it yourself"
+        else:
+            sections = pr_description.find_sections(res.stdout)
+            said = " ".join(line.strip() for _, _, lines in sections for line in lines if line.strip())
+            statement = f"After release: {said}" if said else None
+    facts.append(statement or "No `After release` statement (merged before the rule): this release owns it")
+    files = subprocess.run(["git", "-C", str(ROOT), "show", "--format=", "--name-only", commit, "--",
+                            f"components/{folder}/"], capture_output=True, text=True).stdout.split()
+    names = [name.split("/", 2)[2] for name in files]
+    facts.append("Changed: " + ", ".join(names[:4]) + (f" and {len(names) - 4} more" if len(names) > 4 else ""))
+    return facts
+
+
+def summary_facts(start, app):
+    """[(key, [quoted lines])] of one released app: what the author answers, with what the tool knows."""
+    folder = app["folder"]
+    items = [(key, change_facts(folder, key, commit, title)) for key, commit, title in app["changes"]]
+    was = app_versions(git_show(start, f"components/{folder}/component.yml")).get(app["app"], "")
+    since = last_release(start, folder, app["app"])
+    when = subprocess.run(["git", "-C", str(ROOT), "log", "-1", "--format=%cs", since], capture_output=True,
+                          text=True).stdout.strip() if since else ""
+    # live state: public apps without credentials, the vendor's apps with them
+    try:
+        live = Portal().lookup(app["vendor"], app["app"])
+        tag = ((live or {}).get("repository") or {}).get("tag") or ""
+        seen = "" if live is not None else "cannot read the app in the Developer Portal (not public; set credentials)"
+    except (PortalError, SystemExit) as err:
+        live, tag, seen = None, "", f"cannot read the Developer Portal ({err})"
+
+    dockerfile = COMPONENTS / folder / app["dockerfile"]
+    built = release_summary.dockerfile_facts(dockerfile.read_text(errors="replace") if dockerfile.is_file() else "")
+    locks = sorted({path.name for name in release_summary.LOCK_FILES for path in (COMPONENTS / folder).rglob(name)
+                    if "node_modules" not in path.parts and "vendor" not in path.parts})
+    # docs/release.md, "Cutover from the old repos": until 2026-11-12 a version here only followed the old repo
+    if when and when > "2026-11-12":
+        rebuild = [f"Last released from this repository: {was} on {when}"]
+    else:
+        rebuild = [f"First build of the app in this repository: version {was} was set here on "
+                   f"{when or 'an unknown date'}, when releases still came from the old repository"]
+    if tag and tag.lstrip("v") != was:
+        rebuild.append(f"The live tag is {tag}, `main` says {was}: a publish failed or the tag was set by hand, so "
+                       "the list of changes above can be too short")
+    rebuild.append("Base image: " + ("; ".join(built["images"]) or f"no FROM line found in {app['dockerfile']}"))
+    rebuild.append("Installs OS packages while building: " + ("yes" if built["os_packages"] else "no"))
+    rebuild.append("Lock files in the folder: " + (", ".join(locks) or "none"))
+    items.append(("Rebuild", rebuild))
+
+    if live is None:
+        properties = [seen or "cannot read the app in the Developer Portal"]
+    else:
+        comp = component(folder)
+        entry = next((a for a in comp["apps"] if a["id"] == app["app"]), {})
+        differ = [path.name for prop, path in property_files(folder, entry)
+                  if property_value(path, prop) != (live.get(prop) if prop in JSON_PROPERTIES
+                                                    else (live.get(prop) or "").strip())]
+        properties = ["A publish writes these files over the live values; setting the tag back does not bring "
+                      "the old values back",
+                      "Differ from the live values: " + (", ".join(differ) or "none")]
+    items.append(("Portal properties", properties))
+
+    info = subprocess.run([str(Path(__file__).resolve().parent / "component"), "info", folder], cwd=ROOT,
+                          capture_output=True, text=True).stdout
+    tests = [line.strip() for line in info.splitlines() if line.strip().startswith(("verify:", "tests:"))]
+    items.append(("Tests", tests + ["ci-ok runs `verify` on this PR; say what it covers, or that there are no tests"]))
+    items.append(("Platform run", ["The `test-image` run of this branch builds a test image and runs the folder's "
+                                   "test configurations when it has them; give the job, or \"Not run, because ...\""]))
+    items.append(("Way back", [f"The version before this release: {was}" + (f"; live tag: {tag}" if tag else ""),
+                               "Say whether the old version still reads the state and the output of the new one"]))
+    return items
+
+
+def cmd_summary(args):
+    """The skeleton of the `Release summary` section for the description of a release PR, with the facts the tool
+    knows as quoted lines. Reads pull requests with `gh` and the Developer Portal; the check does not."""
+    start, apps = summary_apps(args.base, args.head)
+    if not apps:
+        print(f"this branch releases nothing against {args.base}: no app whose version rose", file=sys.stderr)
+        return 1
+    print(release_summary.render([{"app": app["app"], "version": app["version"], "also": app["also"],
+                                   "items": summary_facts(start, app)} for app in apps]))
+    return 0
 
 
 def own_workflow(folder):
@@ -700,9 +885,10 @@ def cmd_image_plan(args):
 
 
 def version_sections(text):
-    """Level-2 headings of a CHANGELOG.md -> whether a line stands under each (a list item, a sentence)."""
+    """Level-2 headings of a CHANGELOG.md -> whether a line a reader sees stands under each (a list item, a
+    sentence; not an HTML comment)."""
     sections, current = {}, None
-    for line in (text or "").splitlines():
+    for line in re.sub(r"<!--.*?-->", "", text or "", flags=re.S).splitlines():
         if line.startswith("## "):
             current = line[3:].strip()
             sections.setdefault(current, False)
@@ -715,8 +901,18 @@ def release_without_section(base, head, rows):
     """Errors for released apps whose version has no new section in the folder's CHANGELOG.md: a release with no
     record of what it ships. The section is a level-2 heading that holds the version (`## 1.2.3`, `## 1.2.3 -
     2026-12-08`), is not in the file on the base and has at least one line under it. A folder that is new in this
-    change is not asked: it raises no version (a new component starts at 0.0.0 with its lines under Unreleased)."""
+    change is not asked: it raises no version (a new component starts at 0.0.0 with its lines under Unreleased).
+    A release adds a section: a version heading of the base that is gone (renamed to the new version) is an error
+    too, or the lines of an older release would pass as the record of this one."""
     errors = []
+    for folder in sorted({row["folder"] for row in rows}):
+        path = f"components/{folder}/CHANGELOG.md"
+        now = version_sections(git_show(head, path))
+        gone = [heading for heading in version_sections(git_show(base, path))
+                if re.search(r"\d+\.\d+\.\d+", heading) and heading not in now]
+        if gone:
+            errors.append(f"{folder}: {path} lost its section `## {gone[0]}`: a release adds a section for the new "
+                          "version and keeps the older ones as they are")
     for folder, version in sorted({(row["folder"], row["version"]) for row in rows}):
         if git_show(base, f"components/{folder}/component.yml") is None:
             continue
@@ -1132,11 +1328,14 @@ def main():
     p.add_argument("--head", default="HEAD")
     p.add_argument("--body-file", required=True, help="the PR description, as text")
     p.add_argument("--level", choices=("warn", "error"), default="warn")
+    p = sub.add_parser("summary")
+    p.add_argument("--base", default="origin/main")
+    p.add_argument("--head", default="HEAD")
     args = parser.parse_args()
     handler = {"publish-plan": cmd_publish_plan, "publish-check": cmd_publish_check, "properties": cmd_properties,
                "live-tag": cmd_live_tag, "ci-plan": cmd_ci_plan, "image-plan": cmd_image_plan,
                "ci-check": cmd_ci_check, "build": cmd_build, "drift": cmd_drift,
-               "description-check": cmd_description_check,
+               "description-check": cmd_description_check, "summary": cmd_summary,
                "secret-names": cmd_secret_names, "portal-copy": cmd_portal_copy}[args.cmd]
     sys.exit(handler(args))
 

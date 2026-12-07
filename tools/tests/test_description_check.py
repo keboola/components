@@ -104,18 +104,15 @@ def test_folder_build_block_needs_it(repo):
     assert run(repo, WITHOUT)[0] == 1
 
 
-def test_version_only_does_not_need_it(repo, capsys):
-    # a release PR: its summary is a later rule, not this section
-    change(repo, "component.yml", YML.replace("1.0.0", "1.0.1"))
-    code, out = run(repo, WITHOUT, capsys=capsys)
-    assert code == 0 and "no component change" in out
-
-
-def test_release_pr_does_not_need_it(repo):
-    # a release raises the version and moves the Unreleased lines under it (docs/release.md)
+def test_release_pr_does_not_need_the_section_but_its_summary(repo, capsys):
+    # a release raises the version and moves the Unreleased lines under it (docs/release.md); its rule is the
+    # release summary (test_release_summary.py), not this section
     change(repo, "component.yml", YML.replace("1.0.0", "1.0.1"))
     change(repo, "CHANGELOG.md", "# Changelog\n\n## 1.0.1\n\n- Fix.\n\n## 1.0.0\n\n- First release.\n")
-    assert run(repo, WITHOUT)[0] == 0
+    code, out = run(repo, WITHOUT, capsys=capsys)
+    assert code == 1
+    assert "no component change that needs the section" in out
+    assert "::error::This PR releases a version" in out and "no section `## Release summary`" in out
 
 
 def test_changelog_with_a_code_change_needs_it(repo):
