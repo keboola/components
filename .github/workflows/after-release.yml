@@ -1,0 +1,23 @@
+# After release (docs/release.md): a PR that changes a component says in its description what the change does in
+# production once it is released. This check reads the description, so it also runs when the description is edited;
+# `ci` does not. Not a required check: `ci-ok` reads the description again in the merge queue. The steps live once in
+# keboola/component-ci (monorepo-after-release.yml); this file only says when it runs. The level is the repository
+# variable AFTER_RELEASE_LEVEL: `error` fails, anything else only warns.
+# The `After release` section of a pull request's description (docs/release.md, "After release"): a pull request that
+# changes a component says there what happens in production once the change is released. The steps live in
+# keboola/component-ci (monorepo-after-release.yml); this file only says when it runs. It is its own workflow, not
+# part of `ci`, so that an edit of the description runs it again without starting the whole CI.
+name: after-release
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: after-release-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  after-release:
+    uses: keboola/component-ci/.github/workflows/monorepo-after-release.yml@master
+    secrets: inherit
