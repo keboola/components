@@ -6,6 +6,9 @@
 
 version: "1.0.0"
 release: image
+# The tests of the old CI, in the built image.
+commands:
+  verify: "img=$(docker build -q .) && docker run --rm $img vendor/bin/phpunit"
 apps:
   - id: keboola.ssh-keygen-v2
     vendor: keboola

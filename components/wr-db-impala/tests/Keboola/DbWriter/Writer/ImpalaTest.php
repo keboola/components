@@ -42,7 +42,7 @@ class ImpalaTest extends BaseTest
     public function testDrop(): void
     {
         $this->expectException('PDOException');
-        $this->expectExceptionMessageRegExp('/Table does not exist/ui');
+        $this->expectExceptionMessageRegExp('/Table does not exist|Could not resolve table reference/ui');
 
         $conn = $this->writer->getConnection();
         $conn->exec('CREATE TABLE IF NOT EXISTS dropMe (

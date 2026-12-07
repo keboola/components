@@ -1,0 +1,23 @@
+# Versions of the released image kds-team.ex-chartbeat1:0.1.6 (pip freeze --all), for the libraries this component installs.
+# Every pip install in the Dockerfile uses this file, so a rebuild installs exactly these.
+certifi==2018.11.29
+chardet==3.0.4
+dateparser==0.7.1
+entrypoints==0.3
+flake8==3.7.5
+idna==2.8
+# kbc==0.1.7 comes from a URL (pip cannot constrain a URL install).
+# Keboola==2.1.0 comes from a URL (pip cannot constrain a URL install).
+mccabe==0.6.1
+pip==19.0.1
+pycodestyle==2.5.0
+pyflakes==2.1.0
+python-dateutil==2.8.0
+pytz==2018.9
+regex==2019.2.21
+requests==2.21.0
+setuptools==40.8.0
+six==1.12.0
+tzlocal==1.5.1
+urllib3==1.24.1
+wheel==0.32.3

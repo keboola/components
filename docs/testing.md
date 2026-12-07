@@ -9,14 +9,49 @@ them. Verify a change by running the real thing; add a test when the logic is ha
 |---|---|---|
 | A component's own lint + tests | `tools/component verify <folder>` (or `--changed`) | every change to a component |
 | Autofix (ruff on uv components) | `tools/component format --changed` | before every commit; the gate runs it |
-| The commands a folder will run | `tools/component info <folder>` | before you change anything in it |
+| The commands a folder will run, and its test access | `tools/component info <folder>` | before you change anything in it ([test access](#test-access)) |
 | Image builds | `tools/component build <folder>` | changes to `Dockerfile`, dependencies |
 | Gate before a PR | `scripts/ship-gate.sh <worktree> '<verify>'` | every PR (rebase, format, AGENTS.md check, verify) |
 | No internal markers in public content | `tools/public-check` (`--all` for the whole tree) | every change; the gate runs it |
 | No secrets or personal data in recordings | `tools/component cassettes <folder>` (`--changed`, `--all`) | every change to cassettes, expected outputs or functional test input configs; the gate runs it |
+| No home path with an OS user name in new recordings | `tools/component cassettes --changed` | every new or changed recording (record with `tools/component record`); files already on the base stay as they are |
 | No secret in the added lines | `tools/component secrets --changed` | every change; the gate runs it ([below](#secret-scan-of-added-lines)) |
+| Record VCR cases | `tools/component record <folder> [scaffolder args]` | new or changed recordings: runs the scaffolder in the folder's test image, so logs hold container paths; folders without a test stage are refused |
 | Standards score | `tools/component audit <folder>` | upgrades ([standards](component-standards.md)) |
 | In the platform | push the branch, then run a test configuration with `runtime.tag` = `tools/component test-tag` | behavior that depends on Keboola (state, storage, sync actions); the `test-image` workflow pushes the image |
+
+## Test access
+
+Before you change a component, answer: **how will this change be validated, and what access is missing?** Start
+with the `tests:` line of `tools/component info <folder>`. It shows facts, not a verdict: whether `ci-<folder>`
+exists (`unknown` when GitHub did not answer: find out, do not assume), how many of its secrets have a source in
+1Password, and in how many test cases VCR cassettes are.
+
+| What the folder has | What it validates |
+|---|---|
+| `ci-<folder>` with secrets | a signal that CI tests log in: check that the folder's `verify` (and the platform test of `test-image`) really exercises what you change. Secrets without a source in 1Password: remind the human (housekeeping, done when the component is released: `agents/playbooks/move-ci-secrets.md`); it does not block the change |
+| VCR cassettes | the recorded calls. By default replay matches the URL, not the body or headers: a changed URL fails it, a changed body or header passes unchecked, unless the component's tests add matchers (check them; [VCR or a platform run](#vcr-or-a-platform-run)). A new or changed request needs a new recording, so credentials |
+| No external system, or tests against a local emulator or container | `verify` is the test |
+| An external system and none of the above | nothing live: see below |
+
+When CI covers the change, the PR's own CI run is the validation, also in an autonomous session: nothing else to
+do, the PR goes the normal way. The rest of this section is only for a change that nothing covers.
+
+- **Autonomous session** (no 1Password): stop and report which access is missing and how a human can provide it
+  (a credential in the vault, a `ci-<folder>` environment). Humans make sure the agent has what it needs; then the
+  agent delivers the change end to end (`ship-task` stops on a missing credential). A change that needs a new
+  recording continues in an interactive session: the recorder runs the changed component, so the agent builds it
+  and the human records (`agents/playbooks/vcr-tests.md`).
+- **Interactive session:** with the human. The agent runs `tools/component secret-sources list <folder>` after the
+  human unlocks 1Password, and reads what the items say: a guide, a linked shared account, a credential that may
+  have expired. The human does what needs 1Password or the vendor: opens a linked item in another vault, gets or
+  renews the credential, saves it and the notes the agent drafts in the [standard
+  format](#where-ci-secrets-come-from-cisecret_sources); recording uses it as `agents/playbooks/vcr-tests.md` says.
+  Only the human may decide that it cannot be obtained; the agent drafts `Status: unobtainable (who, date, why)`
+  for the folder's item, so the next agent reads it first (a human may revisit it). The change goes on only if the
+  human wants it untested: the PR says "not tested" and how to test it (record cassettes with credentials, or run
+  the image of the branch, `tools/component test-tag`, in a test project or in the customer's project with the
+  customer's consent), and the human decides the merge.
 
 ## Public-content check
 
@@ -26,6 +61,13 @@ The marker list is secret and lives outside this repo; point `PUBLIC_CHECK_PATTE
 skips with a notice (so outside contributors are not blocked); CI sets `PUBLIC_CHECK_REQUIRED=true` to make a
 missing list an error. Accepted exceptions go in `tools/public-check.allow` (`<path-glob> <category>`, no pattern text).
 Exit codes: 0 clean or no patterns, 1 hits, 2 error (bad pattern file, git failure, `REQUIRED` without patterns).
+PR titles, bodies and comments go to GitHub without passing through a file, so `tools/public-check --text -` scans
+text from stdin: `scripts/ship-pr.sh` runs it on the title and body (repositories in `SHIP_PUBLIC_REPOS`), and the
+Claude Code hook `.claude/hooks/public-text-check.py` runs it before a gh command sends text to a repository in
+`SHIP_PUBLIC_REPOS` (`gh pr|issue create|edit|comment|review|merge|close`, `gh release create|edit`). The hook scans
+the text flags, heredoc bodies and body files, not paths, and blocks when it cannot read the text (`--body-file -`
+from a pipe, a missing file, a shell variable in the text, a gh call it cannot parse). It does not cover `gh api`;
+the hook's docstring lists the other accepted gaps.
 
 ## Secret scan of added lines
 
@@ -55,7 +97,7 @@ allowlist: a finding that is not a secret is a scanner bug, fixed in a kit PR. T
 
 | Profile | Detected by | verify |
 |---|---|---|
-| `python-uv` | `uv.lock` | `uv sync --frozen`, then `uv run --frozen`: `ruff check`, `ty check` (only if its own CI runs it), pytest or unittest; `format` runs ruff on the changed files only |
+| `python-uv` | `uv.lock` | in the component's image, as its old CI did, first match: the compose service `test` starts other services (a mock server, FTP; read by `docker compose config`) → `docker compose run --rm test` in its own compose project (`<folder>-verify`, so the cleanup never touches services a developer runs), then `docker compose down`; the Dockerfile has a `test` stage → build it, run the kit's `ruff check`, then run it without a command (its own `CMD`); `scripts/build_n_test.sh` → the kit's `ruff check`, then `docker run` the script in the built image; else the kit's `ruff check`, then `ty check` (only if its own CI runs it), pytest or unittest (`-t .` when `tests/__init__.py` exists) in the image through `uv run --no-sync`. The kit's `ruff check` runs when ruff is configured and locked in `uv.lock`: the image's ruff on the whole folder, mounted read-only, as the runner did before (a script or stage may lint only with flake8 or only `src/`; deleting its lint line cannot switch the lint off). verify fails unless the output shows at least one test that ran and was not skipped (pytest `N passed`, unittest `Ran N tests` + `OK`), also with `commands.verify`. Without a Dockerfile: the same steps with `uv run --frozen` on the runner. `format` runs ruff on the changed files only, on the runner |
 | `python-docker` | compose service `test` | `docker compose build` then `docker compose run --rm test` (its `build_n_test.sh`) |
 | `php-docker` | `composer.json` with a `ci` or `tests` script | `docker compose run --rm <app or dev> composer ci` |
 | `generic-extractor-template` | `release: template` | every JSON file parses |
@@ -78,11 +120,17 @@ ci:
 ```
 
 - `verify` exports `env` before it runs the tests, and copies each `secrets` source to the name the test reads.
+  In the image (`python-uv`), `docker run -e <name>` passes each of these names into the container.
   A value already set (the `ci-<folder>` environment in CI, your shell locally) wins.
+- **CI passes only the secrets the file names:** each one `secrets` points at and each key of `secret_sources`,
+  under its own name. A secret the tests need under its own name gets an entry `NAME: NAME`. A new secret in
+  `ci-<folder>` reaches no test until it is named here. The workflows look each name up on its own (at most 16 per
+  folder, `tools/release secret-names <folder>` lists them): GitHub holds every run of a public repository that
+  takes all secrets at once. The variables of `ci-<folder>` still all reach the tests.
 - Secret values stay in the GitHub environment `ci-<folder>`; never put one in `component.yml`
   ([where they come from](#where-ci-secrets-come-from-cisecret_sources)). A folder with only
   public settings needs no environment.
-- A change to `ci:` makes CI verify the folder again, although `component.yml` is otherwise metadata.
+- A change to `ci:` or `commands:` makes CI verify the folder again, although `component.yml` is otherwise metadata.
 
 ### Where CI secrets come from (`ci.secret_sources`)
 
@@ -100,15 +148,27 @@ ci:
   Reference", then replace the names of the vault and the item with their IDs). Titles change, IDs do not. Add a
   short comment that says what it is, without internal names. Two folders may point at the same field, each under
   its own secret name.
-- **Tag `component:<folder>`** on every item the folder uses, also on an item no secret points at (an admin login
-  that only renews other credentials). Such a renewal-only item gets the tag `ci:never` too, and lives apart from
-  the folder's CI item: `set` copies no field of it. `op item list --vault aunaey3g5isrfynnjn77khwpa4 --tags component:<folder>` lists
-  all of a folder's items. A folder is the key, not an app ID: secrets belong to `ci-<folder>`.
-- **Item notes** start with `Used by:` (the folders; it must be obvious when an item is shared), then `How to renew`,
-  `Whom to ask` (a team or a group, never one person), `Account / project`.
-- **Credentials outside GitHub belong there too:** what a test configuration in a Keboola test project holds, or
-  what a developer needs in a local `.env` to test by hand. No `secret_sources` line points at them (no GitHub
-  secret exists); the folder's tag finds them. A folder without `ci-<folder>` can still have such an item.
+- **The items** (the standard format; what an agent looks for in [test access](#test-access)):
+  - **Tag `component:<folder>`** on every item a folder uses or may use, also when no secret points at it. A folder
+    is the key, not an app ID. `tools/component secret-sources list <folder>` shows all of a folder's items.
+  - **One item per folder** for its CI secrets, a field per credential. Secrets go into concealed fields, never
+    into notes.
+  - **`ci:never`** on an item CI must never copy: an admin login that only renews other credentials, a token
+    used only to record cassettes, a guide without a stored credential. It still belongs in this vault: without
+    it nobody can record or renew again. `set` copies no field of it.
+  - **Notes, in plain words:** `Used by:` (the folders; `Potentially used by:` while nobody has checked; whoever
+    needs it checks), `How to get / renew` (also when nothing can be stored: "each developer uses their own
+    account, created like this"; every copy outside GitHub; the access a person needs first), `Whom to ask` (a team
+    or a group; a person may be named next to it, but people leave), `Account / project`, and
+    `Status: unobtainable (who, date, why)` once a human decided that.
+  - **One account for several folders:** the account as one item tagged for each folder. If it must stay in a
+    vault that other teams use, tag it there and link it from an item in this vault: `list` and the tools look
+    only here. Name a linked item by its title and its item ID (titles change), and by its vault when it is not
+    this one.
+  - **Credentials outside GitHub belong there too:** what a test configuration in a Keboola test project holds,
+    what a developer needs in a local `.env` to test by hand, what recording needs. No `secret_sources` line
+    points at them; the folder's tag finds them.
+  - `op item edit --tags` replaces the whole tag list: read the tags first and pass all of them.
 - **Renew a secret:** change the value in 1Password, then `tools/component secret-sources set <folder> [<SECRET>...]`.
   It copies the value from 1Password into `ci-<folder>` of the repository it runs in, and prints only names. It
   writes nothing when the read fails or the value is empty. It refuses a reference into any other vault, an item
@@ -119,10 +179,11 @@ ci:
 - **A Keboola Storage token belongs to one folder:** named `CI <folder>`, with the least rights its test needs
   (the folder's components, the buckets it reads or writes; no bucket management). Never share a token between
   folders: a leaked one is then renewed in one place. Keep it as a field of the folder's item.
-- **`backup`, `set` and `restore` run only with the tool as it is on `main`.** They compare
-  `tools/secret_sources.py` and `tools/component` with `main` (fetched just now) and stop on any difference: the
-  checks above live in those files, and a branch that adds a folder's sources could change them too. From a clean
-  checkout of `main`, `--from <branch>` reads the folder's `component.yml` from its branch.
+- **`backup`, `set`, `restore` and `list` run only with the tool as it is on `main`.** They compare
+  `tools/secret_sources.py`, `tools/component` and `tools/cassette_check.py` with `main` (fetched just now) and
+  stop on any difference: the checks above live in those files, and a branch that adds a folder's sources could
+  change them too. From a clean checkout of `main`, `--from <branch>` reads the folder's `component.yml` from its
+  branch.
 - **Back up before `set`:** `tools/component secret-sources backup <folder>` saves the current secrets of
   `ci-<folder>`: a one-off job on a temporary branch encrypts them, the file lands in `.dev/secret-backups/`
   (git-ignored), and only the key in the vault opens it (the certificate it is encrypted for sits in the same item,
@@ -137,7 +198,10 @@ ci:
   first that it is the credential the tests really use (for a token: run one job of the test configuration with
   it), and set one secret at a time.
 - **Agents never read a value.** They run `tools/component secret-sources`, never `op` itself (denied in
-  `.claude/settings.json`). This is a guardrail, not a guarantee: the human who unlocks 1Password stays responsible.
+  `.claude/settings.json`). `list` prints titles, IDs, tags, field labels and notes, never a field value; it
+  withholds an item whose notes or labels look like a secret (best effort: the rule is still that notes hold none;
+  a key followed by prose, "Token: see the item X", is a guide and is shown). This is a guardrail, not a
+  guarantee: the human who unlocks 1Password stays responsible.
 - **Is the move complete?** `tools/component secret-sources check <folder>` compares the secrets of `ci-<folder>`
   with the sources and names what is missing (`--vault` also checks the items in 1Password). The release warning
   only tells started from not started.
@@ -182,7 +246,8 @@ Unit tests and mocks:
 - Build a mocked response from the vendor's published examples (all fields, nested objects and arrays), not from a
   few hand-picked fields. A thin mock hides the bugs of nested data until the first real run.
 - A test that reads `component_config/` must skip when the file is absent: the test image copies only `src/`,
-  `tests/` and `scripts/`.
+  `tests/` and `scripts/`. `verify` mounts the folder's `component_config/` and `README.md` read-only into the
+  container (not in the compose branch), so these tests run in CI.
 - Run the suite as `python -m pytest`: `unittest discover` cannot find parametrized pytest tests and reports
   "Ran 0 tests".
 
@@ -194,13 +259,18 @@ Unit tests and mocks:
 | Does a request change reach the API correctly? | re-record that one case against the live API |
 | Does it work with the platform (state, storage, UI sync actions, OAuth)? | platform run with `runtime.tag` |
 
-A cassette matches a request on method, scheme, host, port, path and query, not on body or headers. After a change
-to what the component sends (a body field, a header), the old cassette still replays green. Re-record the failing
+By default a cassette matches a request on method, scheme, host, port, path and query, not on body or headers
+(a component's tests may add matchers, for example the body of a GraphQL call). After a change to what the component
+sends (a body field, a header), the old cassette then still replays green. Re-record the failing
 case and check for a `2xx` with real rows before you call the fix done.
 
 Recording needs live credentials that a human holds in the component's `secrets.json` or `.env`, never committed.
 **Only the scaffolder records** (`python -m keboola.datadirtest scaffold`); a hand-written or hand-edited cassette
 drifts from the real API and gives a green test that proves nothing. Fix a stale recording by re-recording.
+A failed case stores its Python traceback in `cassettes/logs.json`, with the paths of the machine that records it:
+record with `tools/component record <folder>` (the scaffolder runs in the component's test image), so they are
+container paths and not your home directory (`/home/<user>/`). A folder without a test stage records locally
+with `uv run`.
 The procedure, from no recordings to checked cassettes, is `agents/playbooks/vcr-tests.md`. Published reference:
 https://github.com/keboola/datadirtest.
 

@@ -9,6 +9,10 @@ SHIP_AUTOMERGE=0                                 # the org ruleset requires one 
                                                  # ship-pr.sh stops at the open PR
 SHIP_DEVIN_REPOS="keboola/components"            # repositories where Devin Review runs on drafts: ready-pr.sh
                                                  # waits for it (docs/adr/0008-devin-review-finds-bugs-bot-approves.md)
+SHIP_PUBLIC_REPOS="keboola/components"           # public repositories: ship-pr.sh runs tools/public-check --text
+                                                 # on the PR title and body
+SHIP_AFTER_RELEASE_LEVEL=error                   # ship-pr.sh: a component PR without the `After release` section
+                                                 # stops (error) or only shows (warn); CI has its own level variable
 SHIP_MERGE_WAIT_MIN=60                           # minutes merge-pr.sh waits for the merge queue to land a PR
 
 SHIP_SETUP=""                                    # nothing to install: each component builds in its own container
