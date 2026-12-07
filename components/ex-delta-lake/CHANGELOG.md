@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.0
+
 - Catch-up: the folder now holds the code of the live tag 0.1.1 (dependencies pinned to the majors the image ships with). Version set to the live tag; nothing new is released.
 - Sample configuration: the example OAuth block now holds masked placeholder values. No change to the component.
 
