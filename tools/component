@@ -83,11 +83,34 @@ def read_component_yml(folder):
             key, _, value = line.partition(":")
             section = key.strip()
             if value.strip():
-                data[section] = value.strip().strip('"')
+                data[section] = _unquote(value)
         elif section == "commands":
             key, _, value = line.strip().partition(":")
-            data["commands"][key.strip()] = value.strip().strip('"').strip("'")
+            data["commands"][key.strip()] = _unquote(value)
     return data
+
+
+def _unquote(value):
+    """The text of a value that is one YAML quoted string, with an escaped quote or backslash inside it decoded;
+    any other value as it is written, with the quotes that belong to it."""
+    value = value.strip()
+    quote = value[:1]
+    if quote not in ("\"", "'"):
+        return value
+    text, i = [], 1
+    while i < len(value):
+        if quote == "'" and value[i : i + 2] == "''":
+            text.append("'")
+            i += 2
+        elif quote == "\"" and value[i] == "\\" and value[i + 1 : i + 2] in ("\"", "\\"):
+            text.append(value[i + 1])
+            i += 2
+        elif value[i] == quote:
+            return "".join(text) if i == len(value) - 1 else value
+        else:
+            text.append(value[i])
+            i += 1
+    return value
 
 
 def _yml_scalar(value):
