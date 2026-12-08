@@ -1,0 +1,1 @@
+{"destination": "in.c-test.test", "incremental": false, "write_always": false, "delimiter": ",", "enclosure": "\"", "columns": ["id", "email"]}
