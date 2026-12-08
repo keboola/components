@@ -4,13 +4,12 @@
 # apps     Dev Portal apps served by this folder. publish: false means a release never changes that app's tag
 #          (the app runs another app's image, for example flow and orchestrator on the end-of-life image).
 
-version: "1.2.3"
+version: "1.2.4"
 release: image
 apps:
   - id: kds-team.ex-airtable
     vendor: kds-team
-    publish: false
-    liveTag: "1.2.0"  # held: the folder is ahead of this live tag (code that never ran in production); review, then publish: true
+    publish: true
 ci:
   secret_sources:
     # Storage token of the test project: starts the test configuration in the platform
