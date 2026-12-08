@@ -48,7 +48,8 @@ Full rules: [workflow](docs/workflow.md). The essentials:
 - Work comes from Linear or Jira tickets, or a human in chat; no GitHub issues. **Triage a task before you build
   it** (`agents/playbooks/triage.md`) and build only on the verdict Build; follow-ups go into your report.
 - One worktree per task from fresh `origin/main` (`scripts/ship-start.sh <branch>`); never work in the main checkout.
-- **One component per PR**, with a line under `## Unreleased` in its `CHANGELOG.md`.
+- **One component per PR**, with a line under `## Unreleased` in its `CHANGELOG.md` and, in the PR description, a
+  section `After release`: what the change does in production once released ([why](docs/release.md#after-release)).
 - Procedures (any agent): [agents/](agents/README.md). Judge a task: `agents/playbooks/triage.md`; ship it:
   `ship-task.md`; clean drift: `upkeep.md`; answer PR feedback: `review-loop.md`; health review of
   one component: `review-component.md`; new component: `new-component.md`. Roles: architect, worker, reviewer.
@@ -67,19 +68,21 @@ Full rules: [workflow](docs/workflow.md). The essentials:
 ## 4. Run and check
 
 ```bash
-tools/component info <folder>       # stack profile and the exact commands for this folder
+tools/component info <folder>       # stack profile, the exact commands and the test access of this folder
 tools/component verify <folder>     # the component's own lint + tests, in its own container (or --changed)
 tools/component format --changed    # autofix where the stack has one (ruff on uv components)
 tools/component audit <folder>      # score against the target standard
 tools/component cassettes <folder>  # check VCR recordings for secrets and personal data (the gate runs it)
 tools/component record <folder> [scaffolder args]   # record VCR cases in the component's test image
-tools/component secret-sources check|backup|set|restore <folder>   # CI secrets: sources in 1Password
+tools/component secret-sources check|backup|set|restore|list <folder>   # CI secrets: sources in 1Password
 tools/component test-tag            # image tag to test this branch in the platform (runtime.tag)
 scripts/ship-gate.sh <worktree> '<verify command>'   # gate before a PR
 ```
 
 Docker is required (most components test in their container). Secrets only in `.env` or `data/config.json` of a
 component, never committed. What to run after which change: [testing](docs/testing.md).
+Before you change a component, know how the change is validated: the `tests:` line of `tools/component info`
+and [test access](docs/testing.md#test-access) (how to read it, reminders, missing access, autonomous work).
 Root CI (`ci`, `test-image`, `publish`): the steps live once in `keboola/component-ci` (`monorepo-*.yml`) for this
 repo and the private one. Change them there; a tool they need lands here first
 ([release](docs/release.md#where-the-workflows-live)).

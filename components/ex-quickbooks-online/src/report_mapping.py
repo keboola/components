@@ -16,7 +16,7 @@ class ReportMapping:
     Parser dedicated for Report endpoint
     """
 
-    def __init__(self, endpoint, data, query="", accounting_type=""):
+    def __init__(self, endpoint, data, query="", accounting_type="", incremental=True):
         # Parameters
         self.endpoint = endpoint
         self.data = data
@@ -25,6 +25,7 @@ class ReportMapping:
         self.primary_key = ["ReportName", "StartPeriod", "EndPeriod"]
         self.query = query
         self.accounting_type = accounting_type
+        self.incremental = incremental
         # Output
         self.data_out = []
 
@@ -168,14 +169,14 @@ class ReportMapping:
             logging.warning(f"Parsing error - {type(e).__name__} occurred. Details: {e}")
 
     @staticmethod
-    def produce_manifest(file_name, primary_key):
+    def produce_manifest(file_name, primary_key, incremental=True):
         """
         Dummy function to return header per file type.
         """
 
         file = DEFAULT_FILE_DESTINATION + str(file_name) + ".manifest"
 
-        manifest_template = {"incremental": bool(True)}
+        manifest_template = {"incremental": bool(incremental)}
 
         manifest = manifest_template
         manifest["primary_key"] = primary_key
@@ -203,7 +204,7 @@ class ReportMapping:
         file_out_path = DEFAULT_FILE_DESTINATION + filename
         print(f"Saving file to: {file_out_path}")
         temp_df.to_csv(file_out_path, index=False, columns=self.columns)
-        self.produce_manifest(filename, pk)
+        self.produce_manifest(filename, pk, self.incremental)
 
     def output_1cell(self, endpoint, columns, data, pk):
         """
@@ -227,4 +228,4 @@ class ReportMapping:
             writer.writerows(data_out)
         f.close()
         logging.info("Outputting {0}... ".format(filename))
-        self.produce_manifest(filename, pk)
+        self.produce_manifest(filename, pk, self.incremental)

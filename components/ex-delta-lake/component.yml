@@ -4,8 +4,11 @@
 # apps     Dev Portal apps served by this folder. publish: false means a release never changes that app's tag
 #          (the app runs another app's image, for example flow and orchestrator on the end-of-life image).
 
-version: "0.1.1"
+version: "0.2.0"
 release: image
+commands:
+  # unit tests, then a real delta_scan against Azurite on a non-default port (the old repo's CI ran both)
+  verify: "docker compose build --quiet && docker compose run --rm test && docker build --quiet -t ex-delta-lake:azurite-test . && sh scripts/azurite_test.sh ex-delta-lake:azurite-test"
 apps:
   - id: keboola.ex-delta-lake
     vendor: keboola
