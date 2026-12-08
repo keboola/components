@@ -50,6 +50,8 @@ Full rules: [workflow](docs/workflow.md). The essentials:
 - One worktree per task from fresh `origin/main` (`scripts/ship-start.sh <branch>`); never work in the main checkout.
 - **One component per PR**, with a line under `## Unreleased` in its `CHANGELOG.md` and, in the PR description, a
   section `After release`: what the change does in production once released ([why](docs/release.md#after-release)).
+- A folder without `monorepo_migration: checked` in its `component.yml`: check how it survived the move here
+  before your first change to it ([migration check](docs/migration.md#the-migration-check)).
 - Procedures (any agent): [agents/](agents/README.md). Judge a task: `agents/playbooks/triage.md`; ship it:
   `ship-task.md`; clean drift: `upkeep.md`; answer PR feedback: `review-loop.md`; health review of
   one component: `review-component.md`; new component: `new-component.md`. Roles: architect, worker, reviewer.
