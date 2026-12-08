@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.0
+
 - A statement record with a wrong number of fields now fails the job and names the file, line and TRACE_ID.
   Before, the job succeeded and loaded the record padded on the right, so every value after the missing field
   landed one column to the left.
