@@ -218,6 +218,112 @@ def test_not_redacted(case):
     assert not cc.is_redacted(case)
 
 
+# The GitHub Actions permission `id-token: write|none` is a setting, not a secret: only that exact line, and only in
+# a workflow file.
+WORKFLOW = ".github/workflows/drift.yml"
+
+
+@pytest.mark.parametrize("line", ["  id-token: write", "  id-token: none", "      id-token: write",
+                                  "  id-token:  write", "  id-token: write  ",
+                                  "  id-token: write\r", "  id-token: none \r"])   # a CRLF file keeps the `\r`
+def test_id_token_permission_in_a_workflow_is_not_a_secret(line, tmp_path):
+    assert scan(WORKFLOW, f"permissions:\n  contents: read\n{line}", tmp_path) == []
+    assert scan(".github/workflows/publish.yaml", line, tmp_path) == []
+
+
+@pytest.mark.parametrize("line", [
+    "  id-token: read",            # not a value GitHub allows for this permission
+    "  id-token: write-all",
+    "  id-token: writes",
+    "  id-token: Write",
+    "  ID-TOKEN: write",
+    '  id-token: "write"',
+    "  id-token: 'write'",
+    '  "id-token": write',
+    "  id-token: write # why",     # a comment could hold a value: the whole line must be the permission
+    "  id-token: write, x: y",
+    "id-token: write",             # a permission is always nested under `permissions:`
+    "\tid-token: write",
+    "  - id-token: write",
+    "  id-token : write",
+    "  id_token: write",
+    "  my-id-token: write",
+    "  access-token: write",
+    "  x-api-token: write",
+    "  id-token: write\rx",        # `\r` is left out only as the end of the line
+    "  id-token: write\r\r",
+    "  id-token: write\r ",
+])
+def test_anything_else_with_id_token_stays_a_finding(line, tmp_path):
+    assert scan(WORKFLOW, line, tmp_path), line
+
+
+@pytest.mark.parametrize("path", [
+    "components/ex-foo/.github/workflows/drift.yml",   # not a workflow of this repository
+    ".github/workflows/nested/drift.yml",
+    ".github/actions/checkout/action.yml",
+    ".github/workflows/drift.json",
+    ".github/dependabot.yml",
+    "docs/workflows/drift.yml",
+    CONFIG_JSON,
+    "components/ex-foo/src/settings.yaml",
+])
+def test_id_token_permission_outside_a_workflow_stays_a_finding(path, tmp_path):
+    assert scan(path, "  id-token: write", tmp_path), path
+
+
+def test_the_permission_line_hides_no_other_line(tmp_path):
+    """A real value next to the permission line is still found, with its own line number."""
+    text = f"permissions:\n  id-token: write\nenv:\n  access_token: {REAL_TOKEN}\n  id-token: {REAL_TOKEN}"
+    found = [(line, c) for _, line, c in ds.scan_blocks(tmp_path, [(WORKFLOW, 10, text.split("\n"))])]
+    assert (13, "secret-key") in found
+    assert 14 in [line for line, _ in found]   # the same key with a real value is a finding
+    assert 11 not in [line for line, _ in found]
+
+
+def test_run_passes_a_workflow_that_asks_for_an_oidc_token(tmp_path, capsys):
+    git(tmp_path, "init", "-q", "-b", "main")
+    (tmp_path / "README.md").write_text("x\n")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-qm", "base")
+    git(tmp_path, "checkout", "-qb", "feature")
+    workflow = tmp_path / WORKFLOW
+    workflow.parent.mkdir(parents=True)
+    workflow.write_text("name: drift\npermissions:\n  contents: read\n  id-token: write\njobs: {}\n")
+    assert ds.run(tmp_path, "main") == 0
+    capsys.readouterr()
+    workflow.write_text(workflow.read_text() + f"env:\n  id-token: {REAL_TOKEN}\n")
+    assert ds.run(tmp_path, "main") == 1
+    out, err = capsys.readouterr()
+    assert f"{WORKFLOW}:7: " in out
+    assert REAL_TOKEN not in out + err
+
+
+def test_run_passes_the_permission_in_a_workflow_with_crlf_line_ends(tmp_path, capsys):
+    """Both ways a line reaches the scan keep the `\r`: an untracked file, and the diff of a tracked one."""
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "config", "core.autocrlf", "false")
+    (tmp_path / "README.md").write_text("x\n")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-qm", "base")
+    git(tmp_path, "checkout", "-qb", "feature")
+    workflow = tmp_path / WORKFLOW
+    workflow.parent.mkdir(parents=True)
+    text = "name: drift\r\npermissions:\r\n  contents: read\r\n  id-token: write\r\njobs: {}\r\n"
+    workflow.write_bytes(text.encode())
+    assert ds.run(tmp_path, "main") == 0   # untracked
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-qm", "workflow")
+    assert b"\r\n" in workflow.read_bytes()
+    assert ds.run(tmp_path, "main") == 0   # in the diff against main
+    capsys.readouterr()
+    workflow.write_bytes((text + f"env:\r\n  id-token: {REAL_TOKEN}\r\n").encode())
+    assert ds.run(tmp_path, "main") == 1
+    out, err = capsys.readouterr()
+    assert f"{WORKFLOW}:7: " in out
+    assert REAL_TOKEN not in out + err
+
+
 def git(root, *args):
     subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", *args],
                    cwd=root, check=True, capture_output=True)

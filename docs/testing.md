@@ -85,6 +85,9 @@ the value. How strict it is depends on the file:
   `'api_key' => '...'`).
 - **Everywhere:** a PEM or PGP private key with a body, a JWT and the literal `#` values of the folder's
   `data/config.json`.
+- **Not a secret:** the GitHub Actions permission `id-token: write` (or `none`) in a workflow file
+  (`.github/workflows/*.yml`). It lets a job ask GitHub for an OIDC token; it is a permission level, not a token.
+  Only that exact line is left out: another value, quotes, a comment after it or another file is still a finding.
 
 A real-looking value is a finding even in a test: generate test keys at run time instead of committing them. The
 cassette check keeps the strict rule for cassettes, expected outputs and functional test input configs. There is no
