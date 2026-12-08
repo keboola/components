@@ -1,8 +1,9 @@
 FROM php:8.2-cli-trixie
 
 ENV DEBIAN_FRONTEND noninteractive
-ARG SNOWFLAKE_ODBC_VERSION=3.18.0
-# Full 40-char fingerprint of the Snowflake signing key for 3.18.0 (key id
+ARG SNOWFLAKE_ODBC_VERSION=4.4.0
+ARG SNOWFLAKE_ODBC_SHA256=0e72714c9e0c15f3c77c968a141b1bb6176340e737f239dcd04e184263310e7d
+# Full 40-char fingerprint of the Snowflake signing key (key id
 # 3C98F63C9292CE02); trixie's debsig-verify resolves the policy dir by full fingerprint
 ARG SNOWFLAKE_GPG_KEY=6C983AB7AFE2E5951C6C47B13C98F63C9292CE02
 ARG COMPOSER_FLAGS="--prefer-dist --no-interaction"
@@ -18,8 +19,9 @@ COPY ./docker/php/php.ini /usr/local/etc/php/php.ini
 
 # download snowflake odbc driver
 ADD ./docker/snowflake/snowflake-policy.pol /etc/debsig/policies/$SNOWFLAKE_GPG_KEY/generic.pol
-ADD ./docker/snowflake/simba.snowflake.ini /usr/lib/snowflake/odbc/lib/simba.snowflake.ini
-ADD https://sfc-repo.azure.snowflakecomputing.com/odbc/linux/$SNOWFLAKE_ODBC_VERSION/snowflake-odbc-$SNOWFLAKE_ODBC_VERSION.x86_64.deb /tmp/snowflake-odbc.deb
+ADD ./docker/snowflake/sf.odbc.ini /etc/snowflake/sf.odbc.ini
+ENV SF_ODBC_INI=/etc/snowflake/sf.odbc.ini
+ADD https://github.com/snowflakedb/drivers/releases/download/snowflake-odbc/$SNOWFLAKE_ODBC_VERSION/snowflake-odbc-$SNOWFLAKE_ODBC_VERSION.x86_64.deb /tmp/snowflake-odbc.deb
 
 # Install Dependencies
 RUN  apt-get update && apt-get install -y --no-install-recommends \
@@ -55,10 +57,13 @@ RUN mkdir -p /etc/gnupg \
         gpg --keyserver hkp://keyserver.ubuntu.com --recv-keys $SNOWFLAKE_GPG_KEY;  \
     fi \
     && gpg --export $SNOWFLAKE_GPG_KEY > /usr/share/debsig/keyrings/$SNOWFLAKE_GPG_KEY/debsig.gpg \
+    && echo "$SNOWFLAKE_ODBC_SHA256  /tmp/snowflake-odbc.deb" | sha256sum -c - \
     && debsig-verify /tmp/snowflake-odbc.deb \
     && gpg --batch --delete-key --yes $SNOWFLAKE_GPG_KEY \
     && dpkg -i /tmp/snowflake-odbc.deb \
-    && rm /tmp/snowflake-odbc.deb
+    && rm /tmp/snowflake-odbc.deb \
+    && test -f /usr/lib64/snowflake/odbc/lib/libsfodbc.so \
+    && ! ldd /usr/lib64/snowflake/odbc/lib/libsfodbc.so | grep -q 'not found'
 
 # Copy ODBC driver configuration
 COPY driver/odbcinst.ini /etc/odbcinst.ini
