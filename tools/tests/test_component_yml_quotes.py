@@ -39,6 +39,14 @@ def read(component, root, yml):
         ("composer ci", "composer ci"),
         ('"docker compose build --quiet app"   # a note for the reader', "docker compose build --quiet app"),
         ('""', ""),
+        (
+            "'docker compose run --rm test pytest -k ''smoke'' tests'",
+            "docker compose run --rm test pytest -k 'smoke' tests",
+        ),
+        ('"docker compose run --rm test sh -c \\"composer ci\\""', 'docker compose run --rm test sh -c "composer ci"'),
+        ('"grep -c \\"a\\\\\\\\b\\" file"', 'grep -c "a\\\\b" file'),
+        ("\"echo 'a''b' \\$HOME\"", "echo 'a''b' \\$HOME"),
+        ("''", ""),
     ],
 )
 def test_verify_command_keeps_its_own_quotes(component, tmp_path, written, expected):
@@ -47,7 +55,10 @@ def test_verify_command_keeps_its_own_quotes(component, tmp_path, written, expec
     assert data["commands"]["verify"] == expected
 
 
-@pytest.mark.parametrize("written", ['"$COMPOSE" run --rm tests sh -c "composer ci"', "'a' && echo 'b'", '"', "'"])
+@pytest.mark.parametrize(
+    "written",
+    ['"$COMPOSE" run --rm tests sh -c "composer ci"', "'a' && echo 'b'", '"', "'", "'''", '"unclosed', '"a\\"'],
+)
 def test_quotes_that_are_not_one_outer_pair_stay(component, tmp_path, written):
     data = read(component, tmp_path, f"type: php\ncommands:\n  verify: {written}\n")
 
