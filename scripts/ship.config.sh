@@ -51,6 +51,29 @@ ship_wt_root() {
 # owner/name of the origin of the repository in $1, for GH_REPO: gh must not guess it from the caller's folder.
 ship_repo() { git -C "${1:-.}" remote get-url origin | sed -E 's#^(https://github\.com/|git@github\.com:)##; s#\.git$##'; }
 
+# Says why and what to do when CI never started on the head commit of PR $1: the base branch requires status checks
+# (a ruleset), none of them has reported and no check is still running. Prints nothing otherwise. GitHub lists only
+# the checks that reported, so a check that never started is not a failing check (2026-12-07: no workflow started
+# when a PR was opened). While CI runs the required check has not reported either (`ci-ok` starts after `ci`), hence
+# the look at running checks. gh says "no required checks reported" only when all of them are missing: one of
+# several required checks without a run is not seen. Needs GH_REPO or the repository's folder.
+ship_ci_not_started() {
+  local pr=$1 base required out running
+  base=$(gh pr view "$pr" --json baseRefName --jq .baseRefName) || { echo "could not read PR $pr"; return 0; }
+  required=$(gh api "repos/{owner}/{repo}/rules/branches/$base" \
+    --jq 'any(.[]; .type == "required_status_checks")') || { echo "could not read the rules of $base"; return 0; }
+  [[ $required == true ]] || return 0
+  out=$(gh pr checks "$pr" --required 2>&1) || true
+  [[ $out == *"no required checks reported"* ]] || return 0
+  running=$(gh pr view "$pr" --json statusCheckRollup --jq '[.statusCheckRollup[] | select(
+    if .__typename == "StatusContext" then .state == "PENDING" or .state == "EXPECTED"
+    else .status != "COMPLETED" end)] | length') || { echo "could not read the checks of PR $pr"; return 0; }
+  [[ $running == 0 ]] || return 0
+  echo "no required check has a run on the head commit of PR $pr and nothing is running: CI did not start."
+  echo "Pushed a moment ago? Run this again in a minute. Otherwise start CI: gh pr close $pr && gh pr reopen $pr,"
+  echo "or push an empty commit (git commit --allow-empty), then run this again."
+}
+
 # A repository that includes this kit as a submodule (kit in public/) overrides any of
 # the settings above in ship.local.sh at its root, e.g. SHIP_SETUP to init the submodule in a fresh worktree.
 _ship_local="$(git rev-parse --show-toplevel 2>/dev/null)/ship.local.sh"

@@ -52,7 +52,9 @@ queue: GitHub issues are not used for component work, and agents never open them
   then resolve the thread yourself.
 - **Ready for review starts the bot.** When those reviews are done: `scripts/ready-pr.sh <n> <worktree>`. It refuses
   while a check fails, a thread is unresolved, a requested review is pending or Devin Review has not finished the
-  head commit, then runs `gh pr ready`. `keboola-pr-reviewer-bot` starts on ready for review: never request it by
+  head commit, then runs `gh pr ready`. It also refuses, and so does `scripts/merge-pr.sh`, when CI never started
+  on the head commit (no required check has a run and nothing is running): close and reopen the PR or push an
+  empty commit, as the script says. `keboola-pr-reviewer-bot` starts on ready for review: never request it by
   hand. Exception: fix commits on a ready PR that the bot has not reviewed; run `scripts/ready-pr.sh` again and it
   re-requests the bot once Devin has finished them and no thread is open.
   Limit: on a PR authored by a GitHub App (`<name>[bot]`, `app/<name>` in `gh`) the bot does not start on ready
