@@ -1,0 +1,29 @@
+# Versions of the released image kds-team.ex-mysql-multi-schema:0.11.0 (pip freeze --all).
+# Every pip install in the Dockerfile uses this file, so a rebuild installs exactly these.
+certifi==2020.12.5
+chardet==4.0.0
+dateparser==1.0.0
+flake8==3.9.2
+freezegun==1.1.0
+idna==2.10
+importlib-metadata==4.0.1
+# kbc==0.2.5 comes from a URL (pip cannot constrain a URL install).
+# Keboola==2.1.0 comes from a URL (pip cannot constrain a URL install).
+mccabe==0.6.1
+mock==4.0.3
+pip==19.0.3
+pycodestyle==2.7.0
+pyflakes==2.3.1
+pygelf==0.4.0
+PyMySQL==1.0.2
+python-dateutil==2.8.1
+pytz==2021.1
+regex==2021.4.4
+requests==2.25.1
+setuptools==40.8.0
+six==1.16.0
+typing-extensions==3.10.0.0
+tzlocal==2.1
+urllib3==1.26.4
+wheel==0.33.1
+zipp==3.4.1

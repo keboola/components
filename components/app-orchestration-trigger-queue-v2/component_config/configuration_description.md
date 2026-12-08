@@ -1,2 +1,2 @@
 ### Note
-Make sure the orchestration you wish to run is an Orchestration V2. If the link to your of your orchestration contains **orchestrations-v2** it is V2, if it contains **orchestrations** use the the [keboola.app-orchestrator-trigger application](https://github.com/keboola/app-orchestrator-trigger)
+This app supports flows on Queue V2, including Conditional Flows. Select the target from the Flow ID list. Legacy Queue V1 orchestrations are not supported.

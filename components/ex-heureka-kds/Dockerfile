@@ -1,10 +1,10 @@
-FROM python:3.12-slim
+FROM python:3.12.13-slim-trixie
 ENV PYTHONIOENCODING=utf-8
 
 COPY /src /code/src/
 COPY /tests /code/tests/
 COPY /scripts /code/scripts/
-COPY pyproject.toml /code/pyproject.toml
+COPY pyproject.toml constraints.txt /code/
 COPY deploy.sh /code/deploy.sh
 
 # install gcc to be able to build packages - e.g. required by regex, dateparser, also required for pandas
@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y build-essential \
     xvfb \
     xauth
 
-RUN pip install uv && cd /code && uv pip install --system .[dev]
+RUN pip install -c /code/constraints.txt uv && cd /code && uv pip install --system -c constraints.txt .[dev]
 
 RUN playwright install --with-deps chromium
 

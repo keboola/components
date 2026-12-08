@@ -1,11 +1,15 @@
 import unittest
 import mock
 import os
+import tempfile
 from types import SimpleNamespace as NS
 
 from freezegun import freeze_time
 
+import databricks.sdk.errors as dbx_errors
+import duckdb
 import pyarrow as pa
+import pyarrow.parquet as pq
 from databricks.sdk.service.sql import StatementState
 from keboola.component.dao import SupportedDataTypes
 from keboola.component.exceptions import UserException
@@ -123,6 +127,53 @@ class TestComponent(unittest.TestCase):
             client_secret="client-secret",
         )
 
+    @mock.patch("component.WorkspaceClient")
+    def test_get_workspace_client_service_principal_with_port_uses_host_token_endpoint(self, wc):
+        comp = make_component(
+            auth_type="service_principal",
+            unity_catalog_url="https://workspace.example.com:12345",
+            unity_catalog_client_id="client-id",
+            **{"#unity_catalog_client_secret": "client-secret"},
+        )
+        comp._get_workspace_client()
+
+        strategy = wc.call_args.kwargs["credentials_strategy"]
+        self.assertEqual(strategy.auth_type(), "oauth-m2m")
+        cfg = NS(host="https://workspace.example.com:12345", client_id="client-id", client_secret="client-secret",
+                 group_id=None, get_scopes_as_string=lambda: "all-apis")
+        with mock.patch("component.oauth.ClientCredentials") as cc:
+            strategy(cfg)
+        # The workspace metadata names the host without the port, so the token URL must come from the config.
+        self.assertEqual(cc.call_args.kwargs["token_url"], "https://workspace.example.com:12345/oidc/v1/token")
+        self.assertEqual(cc.call_args.kwargs["client_id"], "client-id")
+
+    @mock.patch("component.WorkspaceClient")
+    def test_get_workspace_client_service_principal_port_without_scheme(self, wc):
+        # The SDK accepts a host without https://, so the port must be found there too.
+        comp = make_component(
+            auth_type="service_principal",
+            unity_catalog_url="workspace.example.com:12345",
+            unity_catalog_client_id="client-id",
+            **{"#unity_catalog_client_secret": "client-secret"},
+        )
+        comp._get_workspace_client()
+
+        strategy = wc.call_args.kwargs["credentials_strategy"]
+        cfg = NS(host="https://workspace.example.com:12345", client_id="client-id", client_secret="client-secret",
+                 group_id=None, get_scopes_as_string=lambda: "all-apis")
+        with mock.patch("component.oauth.ClientCredentials") as cc:
+            strategy(cfg)
+        self.assertEqual(cc.call_args.kwargs["token_url"], "https://workspace.example.com:12345/oidc/v1/token")
+
+    @mock.patch("component.WorkspaceClient")
+    def test_get_workspace_client_invalid_port_is_user_error(self, wc):
+        for auth in ({"auth_type": "service_principal", "unity_catalog_client_id": "id"}, {"auth_type": "pat"}):
+            comp = make_component(unity_catalog_url="https://workspace.example.com:84a3", **auth)
+            with self.assertRaises(UserException, msg=auth["auth_type"]) as ctx:
+                comp._get_workspace_client()
+            self.assertIn("Invalid port in the Unity Catalog URL", str(ctx.exception))
+        wc.assert_not_called()
+
     # --- query building & naming ------------------------------------------------------
 
     def test_get_query_workspace_query(self):
@@ -137,6 +188,265 @@ class TestComponent(unittest.TestCase):
         comp = make_component(data_selection={"mode": "all_data"})
         comp.source_uri = "az://container/blob"
         self.assertEqual(comp.get_query(), "SELECT * FROM delta_scan('az://container/blob')")
+
+    def test_get_query_custom_query_resolves_in_table_at_end_of_query(self):
+        comp = make_component(data_selection={"mode": "custom_query", "query": "SELECT * FROM in_table"})
+        comp.source_uri = "az://container/blob"
+        self.assertEqual(comp.get_query(), "select * FROM delta_scan('az://container/blob')")
+
+    def test_get_query_custom_query_resolves_in_table_before_where(self):
+        comp = make_component(
+            data_selection={"mode": "custom_query", "query": "SELECT id FROM\nin_table WHERE id > 1"}
+        )
+        comp.source_uri = "az://container/blob"
+        self.assertEqual(comp.get_query(), "select id FROM delta_scan('az://container/blob') where id > 1")
+
+    def test_get_query_custom_query_keeps_backslash_in_source_uri(self):
+        comp = make_component(data_selection={"mode": "custom_query", "query": "SELECT * FROM in_table"})
+        comp.source_uri = "az://container/data\\1x"
+        self.assertEqual(comp.get_query(), "select * FROM delta_scan('az://container/data\\1x')")
+
+    def test_get_query_custom_query_keeps_in_table_inside_quotes_and_comments(self):
+        query = (
+            "SELECT 'from in_table' AS label, \"from in_table\" AS c, id -- from in_table\n"
+            "/* from in_table */ FROM in_table WHERE id > 0"
+        )
+        comp = make_component(data_selection={"mode": "custom_query", "query": query})
+        comp.source_uri = "az://container/table"
+        self.assertEqual(
+            comp.get_query(),
+            "select 'from in_table' as label, \"from in_table\" as c, id -- from in_table\n"
+            "/* from in_table */ FROM delta_scan('az://container/table') where id > 0",
+        )
+
+    def test_get_query_custom_query_unknown_quoting_still_resolves_in_table(self):
+        # Dollar quoting is not parsed; the odd apostrophe must not hide the placeholder (it resolved in 0.1.1).
+        comp = make_component(
+            data_selection={"mode": "custom_query", "query": "SELECT $$it's$$ AS l FROM in_table WHERE n = 'x'"}
+        )
+        comp.source_uri = "az://container/table"
+        self.assertEqual(
+            comp.get_query(), "select $$it's$$ as l FROM delta_scan('az://container/table') where n = 'x'"
+        )
+
+    def test_get_query_custom_query_dollar_quoted_string_between_two_placeholders(self):
+        for literal in ("$$it's$$", "$t$it's$t$", "E'it\\'s'"):
+            query = f"SELECT id FROM in_table WHERE a = {literal} AND id IN (SELECT id FROM in_table WHERE b = 'x')"
+            comp = make_component(data_selection={"mode": "custom_query", "query": query})
+            comp.source_uri = "az://container/table"
+            self.assertEqual(
+                comp.get_query(),
+                f"select id FROM delta_scan('az://container/table') where a = {literal.lower()} and id in"
+                " (select id FROM delta_scan('az://container/table') where b = 'x')",
+                msg=literal,
+            )
+
+    def test_get_query_custom_query_dollar_signs_in_identifiers_are_not_quotes(self):
+        query = "SELECT net$usd$ FROM in_table WHERE net$usd$ > 0 UNION ALL SELECT net$usd$ FROM in_table WHERE id > 1"
+        comp = make_component(data_selection={"mode": "custom_query", "query": query})
+        comp.source_uri = "az://container/table"
+        self.assertEqual(comp.get_query().count("FROM delta_scan('az://container/table')"), 2)
+
+    def test_get_query_custom_query_own_cte_called_in_table_resolves_as_in_0_1_1(self):
+        # 0.1.1 replaced only "from in_table " (with the space); the last reference is the query's own CTE.
+        query = "WITH in_table AS (SELECT * FROM in_table WHERE x > 1) SELECT * FROM in_table"
+        comp = make_component(data_selection={"mode": "custom_query", "query": query})
+        comp.source_uri = "az://container/table"
+        self.assertEqual(
+            comp.get_query(),
+            "with in_table as (select * FROM delta_scan('az://container/table') where x > 1) select * from in_table",
+        )
+
+    def test_get_query_custom_query_own_cte_quoted_or_with_comment_resolves_as_in_0_1_1(self):
+        cte = "select * FROM delta_scan('az://container/table') where x > 1"
+        for query, expected in (
+            (
+                'WITH "in_table" AS (SELECT * FROM in_table WHERE x > 1) SELECT * FROM in_table',
+                f'with "in_table" as ({cte}) select * from in_table',
+            ),
+            (
+                "WITH in_table -- filtered\nAS (SELECT * FROM in_table WHERE x > 1) SELECT * FROM in_table",
+                f"with in_table -- filtered\nas ({cte}) select * from in_table",
+            ),
+        ):
+            comp = make_component(data_selection={"mode": "custom_query", "query": query})
+            comp.source_uri = "az://container/table"
+            self.assertEqual(comp.get_query(), expected)
+
+    def test_get_query_custom_query_cte_only_mentioned_in_comment_or_string_still_resolves(self):
+        for query in (
+            "-- WITH in_table AS (filtered rows)\nSELECT * FROM in_table",
+            "SELECT 'with in_table as (' AS t FROM in_table",
+        ):
+            comp = make_component(data_selection={"mode": "custom_query", "query": query})
+            comp.source_uri = "az://container/table"
+            self.assertTrue(comp.get_query().endswith("FROM delta_scan('az://container/table')"), msg=query)
+
+    def test_get_query_custom_query_without_placeholder_keeps_literal(self):
+        comp = make_component(data_selection={"mode": "custom_query", "query": "SELECT 'from in_table' AS x"})
+        comp.source_uri = "az://container/table"
+        self.assertEqual(comp.get_query(), "select 'from in_table' as x")
+
+    def test_get_query_custom_query_keeps_qualified_in_table_column(self):
+        query = "SELECT t.id FROM in_table t WHERE t.a IS DISTINCT FROM in_table.b"
+        comp = make_component(data_selection={"mode": "custom_query", "query": query})
+        comp.source_uri = "az://container/table"
+        self.assertEqual(
+            comp.get_query(),
+            "select t.id FROM delta_scan('az://container/table') t where t.a is distinct from in_table.b",
+        )
+
+    def test_custom_query_with_in_table_in_a_literal_runs(self):
+        comp = make_component(
+            data_selection={"mode": "custom_query", "query": "SELECT 'from in_table' AS label, id FROM in_table"}
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "t.parquet")
+            pq.write_table(pa.table({"id": [1]}), path)
+            comp.source_uri = path
+            sql = comp.get_query().replace("delta_scan(", "read_parquet(")
+            self.assertEqual(duckdb.connect().execute(sql).fetchall(), [("from in_table", 1)])
+
+    # --- custom query errors ----------------------------------------------------------
+
+    def _run_custom_query(self, comp, sql):
+        conn = duckdb.connect()
+        with comp._custom_query_errors():
+            conn.execute(sql)
+
+    def test_custom_query_without_in_table_gets_hint(self):
+        query = "SELECT * FROM my_catalog.default.test"
+        comp = make_component(data_selection={"mode": "custom_query", "query": query})
+
+        with self.assertRaises(UserException) as ctx:
+            self._run_custom_query(comp, query)
+
+        self.assertIn('Catalog "my_catalog" does not exist', str(ctx.exception))
+        self.assertIn("SELECT * FROM in_table", str(ctx.exception))
+        self.assertIn("'Databricks SQL Query' load type", str(ctx.exception))
+
+    def test_custom_query_with_in_table_gets_no_hint(self):
+        comp = make_component(data_selection={"mode": "custom_query", "query": "SELECT nope FROM in_table"})
+
+        with self.assertRaises(UserException) as ctx:
+            self._run_custom_query(comp, "SELECT nope FROM range(1)")
+
+        self.assertIn("The custom query failed", str(ctx.exception))
+        self.assertNotIn("Databricks SQL Query", str(ctx.exception))
+
+    def test_query_errors_in_other_modes_are_not_changed(self):
+        comp = make_component(data_selection={"mode": "all_data"})
+
+        with self.assertRaises(duckdb.CatalogException):
+            self._run_custom_query(comp, "SELECT * FROM missing_table")
+
+    # --- connection setup -------------------------------------------------------------
+
+    @mock.patch("component.os.makedirs")
+    @mock.patch("component.duckdb.connect")
+    def test_workspace_query_connection_skips_source_credentials(self, _connect, _md):
+        comp = make_component(data_selection={"mode": "workspace_query", "query": "SELECT 1"})
+        comp.build_connection_query = mock.MagicMock()
+
+        comp.init_connection()
+
+        comp.build_connection_query.assert_not_called()
+
+    @mock.patch("component.os.makedirs")
+    @mock.patch("component.duckdb.connect")
+    def test_table_preview_connection_loads_source_credentials_in_workspace_query_mode(self, connect, _md):
+        # The Table preview button reads the selected table even when the row runs a Databricks SQL query.
+        comp = make_component(data_selection={"mode": "workspace_query", "query": "SELECT 1"})
+        comp.build_connection_query = mock.MagicMock(return_value="CREATE SECRET ...")
+
+        comp.init_connection(needs_source=True)
+
+        comp.build_connection_query.assert_called_once()
+        connect.return_value.execute.assert_any_call("CREATE SECRET ...")
+
+    # --- Databricks errors ------------------------------------------------------------
+
+    @staticmethod
+    def _workspace_with_credentials_error(error):
+        w = mock.MagicMock()
+        w.tables.get.return_value = NS(table_id="t1")
+        w.temporary_table_credentials.generate_temporary_table_credentials.side_effect = error
+        return w
+
+    def test_temp_credentials_refused_gets_table_type_hint(self):
+        comp = make_component(source={"catalog": "cat", "schema_name": "sch", "table": "tbl"})
+        w = self._workspace_with_credentials_error(
+            dbx_errors.platform.InvalidParameterValue("Credential vending is not supported for this table.")
+        )
+
+        with self.assertRaises(UserException) as ctx:
+            comp._get_temp_credentials(w)
+
+        message = str(ctx.exception)
+        self.assertIn("cat.sch.tbl", message)
+        self.assertIn("Credential vending is not supported for this table.", message)
+        self.assertIn("Delta Sharing", message)
+
+    def test_temp_credentials_temporary_error_has_no_table_type_hint(self):
+        comp = make_component(source={"catalog": "cat", "schema_name": "sch", "table": "tbl"})
+        w = self._workspace_with_credentials_error(dbx_errors.platform.TemporarilyUnavailable("try again later"))
+
+        with self.assertRaises(dbx_errors.platform.TemporarilyUnavailable):
+            comp._get_temp_credentials(w)
+
+    def test_temp_credentials_permission_denied_names_privilege(self):
+        comp = make_component(source={"catalog": "cat", "schema_name": "sch", "table": "tbl"})
+        w = self._workspace_with_credentials_error(dbx_errors.platform.PermissionDenied("no access"))
+
+        with self.assertRaises(UserException) as ctx:
+            comp._get_temp_credentials(w)
+
+        self.assertIn("Permission denied: no access", str(ctx.exception))
+        self.assertIn("EXTERNAL USE SCHEMA", str(ctx.exception))
+
+    def test_table_lookup_error_has_no_credentials_hint(self):
+        comp = make_component(source={"catalog": "cat", "schema_name": "sch", "table": "tbl"})
+        w = mock.MagicMock()
+        w.tables.get.side_effect = dbx_errors.platform.NotFound("Table 'cat.sch.tbl' does not exist.")
+
+        with self.assertRaises(dbx_errors.platform.NotFound):
+            comp._get_temp_credentials(w)
+
+    def test_run_reports_databricks_error_as_user_error(self):
+        comp = make_component(data_selection={"mode": "all_data"})
+        comp.init_connection = mock.MagicMock(
+            side_effect=dbx_errors.platform.NotFound("Table 'cat.sch.tbl' does not exist.")
+        )
+
+        with self.assertRaises(UserException) as ctx:
+            comp.run()
+
+        self.assertEqual("Databricks request failed: Table 'cat.sch.tbl' does not exist.", str(ctx.exception))
+
+    @mock.patch("databricks.sdk.oauth.requests.post")
+    def test_databricks_authentication_failure_is_user_error(self, post):
+        post.return_value = NS(
+            ok=False,
+            headers={"Content-Type": "application/json"},
+            json=lambda: {"error": "invalid_client", "error_description": "Client authentication failed"},
+        )
+        strategy = Component._oauth_m2m_on_host("https://workspace.example.com:44314")
+        cfg = mock.MagicMock(client_id="id", client_secret="secret", group_id=None)
+        cfg.get_scopes_as_string.return_value = "all-apis"
+        provider = strategy(cfg)
+
+        with self.assertRaises(UserException) as ctx:
+            with Component._databricks_errors():
+                provider()
+
+        self.assertEqual(
+            "Databricks authentication failed: invalid_client: Client authentication failed", str(ctx.exception)
+        )
+
+    def test_value_error_outside_databricks_sdk_is_not_changed(self):
+        with self.assertRaises(ValueError):
+            with Component._databricks_errors():
+                raise ValueError("bug in the component")
 
     def test_get_table_name_fallback_for_workspace_query(self):
         comp = make_component(data_selection={"mode": "workspace_query", "query": "SELECT 1"})
@@ -231,6 +541,20 @@ class TestComponent(unittest.TestCase):
         self.assertNotIn("sig=", msg)
         self.assertIn("HTTP 403", msg)
 
+    def test_execute_workspace_query_first_wait_fits_the_poll_timeout(self):
+        for poll_timeout, expected in ((25, "25s"), (1200, "30s"), (0, "5s")):
+            comp = make_component(
+                data_selection={"mode": "workspace_query", "query": "SELECT 1", "warehouse_id": "wh1"}
+            )
+            w = mock.MagicMock()
+            comp._get_workspace_client = lambda w=w: w
+            w.statement_execution.execute_statement.side_effect = UserException("stop after the submission")
+            with self.assertRaises(UserException):
+                comp._execute_workspace_query("SELECT 1", poll_timeout=poll_timeout)
+            self.assertEqual(
+                w.statement_execution.execute_statement.call_args.kwargs["wait_timeout"], expected, msg=poll_timeout
+            )
+
     @mock.patch("component.time.sleep")
     def test_execute_workspace_query_poll_timeout_cancels(self, _sleep):
         comp = make_component(
@@ -306,6 +630,22 @@ class TestComponent(unittest.TestCase):
         req.get.assert_not_called()
         self.assertEqual(pq.write_table.call_count, 1)
 
+    @mock.patch("component.requests")
+    def test_execute_workspace_query_empty_result_keeps_duplicate_column_names(self, req):
+        comp = make_component(data_selection={"mode": "workspace_query", "query": "SELECT 1", "warehouse_id": "wh1"})
+        w = mock.MagicMock()
+        comp._get_workspace_client = lambda: w
+        w.statement_execution.execute_statement.return_value = fake_response(
+            StatementState.SUCCEEDED,
+            external_links=[],
+            next_chunk_index=None,
+            columns=[fake_column("id", "LONG"), fake_column("id", "LONG"), fake_column("n", "STRING")],
+        )
+        with tempfile.TemporaryDirectory() as tmp, mock.patch("component.DUCK_DB_DIR", tmp):
+            result_glob = comp._execute_workspace_query("SELECT 1")
+            names = [c[0] for c in duckdb.sql(f"DESCRIBE SELECT * FROM read_parquet('{result_glob}')").fetchall()]
+        self.assertEqual(names, ["id", "id_1", "n"])
+
     def test_arrow_type_from_column(self):
         cases = {
             ("STRING", None, None): pa.string(),
@@ -323,6 +663,182 @@ class TestComponent(unittest.TestCase):
             col = fake_column("c", type_name, precision, scale)
             self.assertEqual(Component._arrow_type_from_column(col), expected, msg=type_name)
 
+    # --- azure storage port -----------------------------------------------------------
+
+    def test_abs_connection_query_without_port_has_no_endpoint(self):
+        comp = make_component(
+            access_method="direct_storage",
+            provider="abs",
+            abs_account_name="acct",
+            **{"#abs_sas_token": "sv=2024"},
+        )
+        query = comp.build_connection_query()
+        self.assertIn("AccountName=acct;SharedAccessSignature=sv=2024", query)
+        self.assertNotIn("BlobEndpoint", query)
+
+    def test_abs_connection_query_with_port_sets_blob_endpoint(self):
+        comp = make_component(
+            access_method="direct_storage",
+            provider="abs",
+            abs_account_name="acct",
+            abs_port=10000,
+            **{"#abs_sas_token": "sv=2024"},
+        )
+        query = comp.build_connection_query()
+        self.assertIn("BlobEndpoint=https://acct.blob.core.windows.net:10000", query)
+
+    def test_abfss_to_blob_keeps_port(self):
+        self.assertEqual(
+            Component._abfss_to_blob("abfss://cont@acct.dfs.core.windows.net:10000/schema/table"),
+            ("acct", "https://acct.blob.core.windows.net:10000", "az://cont/schema/table"),
+        )
+
+    def test_abfss_to_blob_without_port_keeps_url(self):
+        url = "abfss://cont@acct.dfs.core.windows.net/schema/table"
+        self.assertEqual(Component._abfss_to_blob(url), ("acct", None, url))
+
+    def test_abfss_to_blob_rejects_unexpected_url(self):
+        for url in ("abfss://acct.dfs.core.windows.net/table", "https://acct/table"):
+            with self.assertRaises(UserException, msg=url):
+                Component._abfss_to_blob(url)
+
+    def test_abfss_to_blob_rejects_invalid_port(self):
+        with self.assertRaises(UserException):
+            Component._abfss_to_blob("abfss://cont@acct.dfs.core.windows.net:nope/table")
+
+    def test_abfss_to_blob_falls_back_to_configured_port(self):
+        # A private-endpoint workspace can return a portless URL even when storage is not on 443.
+        self.assertEqual(
+            Component._abfss_to_blob("abfss://cont@acct.dfs.core.windows.net/schema/table", 12345),
+            ("acct", "https://acct.blob.core.windows.net:12345", "az://cont/schema/table"),
+        )
+
+    def test_abfss_to_blob_url_port_wins_over_fallback(self):
+        self.assertEqual(
+            Component._abfss_to_blob("abfss://cont@acct.dfs.core.windows.net:8443/schema/table", 12345)[1],
+            "https://acct.blob.core.windows.net:8443",
+        )
+
+    def test_unity_catalog_uses_blob_endpoint_with_port_from_url(self):
+        comp = make_component()
+        comp._get_workspace_client = lambda: mock.MagicMock()
+        comp._get_temp_credentials = lambda w: NS(
+            url="abfss://cont@acct.dfs.core.windows.net:10000/schema/table",
+            aws_temp_credentials=None,
+            azure_user_delegation_sas=NS(sas_token="sv=2024"),
+        )
+
+        query = comp.build_connection_query()
+
+        # The abfss/DFS route cannot honour the port, so the data is addressed over blob instead.
+        self.assertEqual(comp.source_uri, "az://cont/schema/table")
+        self.assertIn("AccountName=acct;", query)
+        self.assertIn("BlobEndpoint=https://acct.blob.core.windows.net:10000", query)
+
+    def test_unity_catalog_without_port_is_unchanged(self):
+        comp = make_component()
+        comp._get_workspace_client = lambda: mock.MagicMock()
+        comp._get_temp_credentials = lambda w: NS(
+            url="abfss://cont@acct.dfs.core.windows.net/schema/table",
+            aws_temp_credentials=None,
+            azure_user_delegation_sas=NS(sas_token="sv=2024"),
+        )
+
+        query = comp.build_connection_query()
+
+        # No port anywhere: the abfss URL and the plain connection string stay exactly as before.
+        self.assertEqual(comp.source_uri, "abfss://cont@acct.dfs.core.windows.net/schema/table")
+        self.assertIn("CONNECTION_STRING 'AccountName=acct;SharedAccessSignature=sv=2024'", query)
+        self.assertNotIn("BlobEndpoint", query)
+
+    def test_unity_catalog_portless_url_uses_configured_port(self):
+        # A private-endpoint workspace can return a portless URL, so abs_port is the only source of the port.
+        comp = make_component(abs_port=12345)
+        comp._get_workspace_client = lambda: mock.MagicMock()
+        comp._get_temp_credentials = lambda w: NS(
+            url="abfss://cont@acct.dfs.core.windows.net/schema/table",
+            aws_temp_credentials=None,
+            azure_user_delegation_sas=NS(sas_token="sv=2024"),
+        )
+
+        query = comp.build_connection_query()
+
+        self.assertEqual(comp.source_uri, "az://cont/schema/table")
+        self.assertIn("BlobEndpoint=https://acct.blob.core.windows.net:12345", query)
+
+    def test_unity_catalog_prefers_url_port_over_configured_port(self):
+        comp = make_component(abs_port=10000)
+        comp._get_workspace_client = lambda: mock.MagicMock()
+        comp._get_temp_credentials = lambda w: NS(
+            url="abfss://cont@acct.dfs.core.windows.net:8443/schema/table",
+            aws_temp_credentials=None,
+            azure_user_delegation_sas=NS(sas_token="sv=2024"),
+        )
+
+        query = comp.build_connection_query()
+
+        self.assertIn("BlobEndpoint=https://acct.blob.core.windows.net:8443", query)
+        self.assertNotIn("10000", query)
+
+    def test_direct_storage_abs_source_uri_ignores_port(self):
+        comp = make_component(
+            access_method="direct_storage",
+            provider="abs",
+            abs_account_name="acct",
+            abs_port=10000,
+            source={"container_name": "cont", "blob_name": "tbl"},
+        )
+        self.assertEqual(comp.build_source_uri(), "az://cont/tbl")
+
+    def test_abs_port_empty_string_is_none(self):
+        comp = make_component(abs_port="")
+        self.assertIsNone(comp.params.abs_port)
+
+    def test_abs_port_out_of_range_raises_user_exception(self):
+        with self.assertRaises(UserException):
+            make_component(abs_port=99999)
+
+    # --- debug logging ----------------------------------------------------------------
+
+    def test_unity_catalog_debug_log_reports_url_and_target(self):
+        comp = make_component()
+        comp._get_workspace_client = lambda: mock.MagicMock()
+        comp._get_temp_credentials = lambda w: NS(
+            url="abfss://cont@acct.dfs.core.windows.net:10000/schema/table",
+            aws_temp_credentials=None,
+            azure_user_delegation_sas=NS(sas_token="sv=2024&sig=SECRETSAS"),
+            expiration_time=1700000000,
+        )
+
+        with self.assertLogs(level="DEBUG") as logs:
+            comp.build_connection_query()
+        output = "\n".join(logs.output)
+
+        # what Unity Catalog returned
+        self.assertIn("abfss://cont@acct.dfs.core.windows.net:10000/schema/table", output)
+        self.assertIn("azure_user_delegation_sas", output)
+        self.assertIn("acct", output)
+        # where the read is actually addressed
+        self.assertIn("az://cont/schema/table", output)
+        self.assertIn("BlobEndpoint 'https://acct.blob.core.windows.net:10000'", output)
+        # the SAS token itself must never be logged
+        self.assertNotIn("SECRETSAS", output)
+        self.assertNotIn("sig=", output)
+
+    def test_unity_catalog_debug_log_notes_overridden_port(self):
+        comp = make_component(abs_port=10000)
+        comp._get_workspace_client = lambda: mock.MagicMock()
+        comp._get_temp_credentials = lambda w: NS(
+            url="abfss://cont@acct.dfs.core.windows.net:8443/schema/table",
+            aws_temp_credentials=None,
+            azure_user_delegation_sas=NS(sas_token="sv=2024"),
+        )
+
+        with self.assertLogs(level="DEBUG") as logs:
+            comp.build_connection_query()
+
+        self.assertIn("overridden", "\n".join(logs.output).lower())
+
     # --- sync action ------------------------------------------------------------------
 
     def test_list_warehouses(self):
@@ -333,6 +849,54 @@ class TestComponent(unittest.TestCase):
         # call the undecorated method (the @sync_action wrapper needs ComponentBase internals)
         result = Component.list_warehouses.__wrapped__(comp)
         self.assertEqual([(e.value, e.label) for e in result], [("wh1", "Small"), ("wh2", "Large")])
+
+    def test_list_columns_in_workspace_query_mode_lists_query_result_columns(self):
+        # The primary key options must be the columns of the query result, not of the source table.
+        comp = make_component(
+            source={"catalog": "cat", "schema_name": "sch", "table": "tbl"},
+            data_selection={
+                "mode": "workspace_query",
+                "query": "SELECT 1 AS customer_id, 2 AS n ;\n",
+                "warehouse_id": "w",
+            },
+        )
+        described = pa.table({"col_name": ["customer_id", "n"], "data_type": ["int", "int"], "comment": [None, None]})
+        with tempfile.TemporaryDirectory() as tmp:
+            pq.write_table(described, os.path.join(tmp, "chunk_0.parquet"))
+            comp._execute_workspace_query = mock.MagicMock(return_value=os.path.join(tmp, "*.parquet"))
+            comp.init_connection = mock.MagicMock(side_effect=lambda **kwargs: duckdb.connect())
+
+            result = Component.list_columns.__wrapped__(comp)
+
+        self.assertEqual([(e.value, e.label) for e in result], [("customer_id", "customer_id (int)"), ("n", "n (int)")])
+        comp.init_connection.assert_called_once_with()
+        # The warehouse describes the query; it does not run it.
+        comp._execute_workspace_query.assert_called_once_with(
+            "DESCRIBE QUERY SELECT 1 AS customer_id, 2 AS n", poll_timeout=25
+        )
+
+    def test_list_columns_in_workspace_query_mode_offers_the_exported_names_of_duplicate_columns(self):
+        # A join without aliases returns "id" twice; the export reads the staged parquet and renames the copies.
+        names = ["id", "id", "ID", "id_1", "n"]
+        comp = make_component(data_selection={"mode": "workspace_query", "query": "SELECT ...", "warehouse_id": "w"})
+        described = pa.table({"col_name": names, "data_type": ["int"] * len(names)})
+        with tempfile.TemporaryDirectory() as tmp:
+            pq.write_table(described, os.path.join(tmp, "chunk_0.parquet"))
+            comp._execute_workspace_query = mock.MagicMock(return_value=os.path.join(tmp, "chunk_*.parquet"))
+            comp.init_connection = mock.MagicMock(side_effect=lambda **kwargs: duckdb.connect())
+
+            result = Component.list_columns.__wrapped__(comp)
+
+        # The names DuckDB gives these columns when the job reads the staged result.
+        self.assertEqual([e.value for e in result], ["id", "id_1", "ID_2", "id_1_1", "n"])
+        self.assertEqual(result[1].label, "id_1 (int)")
+
+    def test_list_columns_in_workspace_query_mode_needs_a_query(self):
+        comp = make_component(data_selection={"mode": "workspace_query", "query": " ; ", "warehouse_id": "w"})
+        comp._execute_workspace_query = mock.MagicMock()
+        with self.assertRaises(UserException):
+            Component.list_columns.__wrapped__(comp)
+        comp._execute_workspace_query.assert_not_called()
 
 
 if __name__ == "__main__":

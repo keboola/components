@@ -108,6 +108,11 @@ apps:
 - Only the names a folder declares reach its build; other secrets of the repository never do. A declared name that
   is not set fails the build with its name, before Docker runs.
 - Without `target` Docker builds the Dockerfile's last stage.
+- After the build the image starts once with an empty configuration. A missing library, class or command fails the build,
+  so `publish` never pushes an image that cannot start. A missing configuration does not fail it, nor does a program that
+  still runs after a minute. A failed publish leaves the live tag as it was; the fixed release needs a new `version`.
+- False alarm, or a release that cannot wait: `build.skip_start_check: <reason>` in `component.yml`, in the same PR as the
+  `version`. The log of the build shows a warning with the reason. Remove the line when the check is fixed.
 - A changed `build:` (or an app's `dockerfile`) builds new test images, although `component.yml` is otherwise
   metadata.
 - Driver downloads: database components that fetch drivers from `s3://keboola-drivers` while building declare
@@ -138,10 +143,42 @@ have no item there yet.
 |---|---|
 | `publish-plan`, `publish-check`, `properties`, `live-tag` | The steps the publish job runs (`publish-plan --follow`: the `imageFrom` apps, whose tag only moves) |
 | `ci-plan`, `ci-check` | The steps of the root CI: folders to verify, and the release rules of `ci-ok` |
+| `drift --vendor <vendor>` | Published image apps of one vendor whose live tag differs from `version` on `main` (markdown table); exit 1 on a difference or an app it cannot read, exit 2 when the check cannot run |
+| `description-check` | A component PR has the [`After release`](#after-release) section in its description |
 
 Without `KBC_DEVELOPERPORTAL_USERNAME` and `KBC_DEVELOPERPORTAL_PASSWORD` it reads only public apps.
 It works on the `components/` of the repo you run it from, also when that repo holds this kit as a git submodule;
 it calls the `tools/component` next to it, not one at that repo's root.
+
+**Drift.** A live tag can move away from `main`: a tag changed by hand in the portal, or a publish that failed. Fix
+each row of `drift`:
+
+- **Live tag lower than `main`:** publish the version on `main`, or lower `version` to the live tag when the portal
+  is right (a lowered version never publishes).
+- **Live tag higher than `main`** (a tag raised by hand): `version` cannot follow it, because a raised `version` must
+  be higher than the live tag (`ci-ok`). Release a version above the live tag, or set the tag back in the portal
+  when it was raised by mistake.
+
+Templates, `publish: false` apps and `waveTags` are not compared. An app the reader cannot see (HTTP 403 or 404, for
+example a non-public app without credentials) is listed as not read (exit 1). Exit 2 means nothing reliable was
+compared: the login failed, the credentials are for another vendor than `--vendor`, the portal did not answer or
+answered with another error, or no app of that vendor is in `components/`.
+
+## After release
+
+A code change PR releases nothing, so what the change does in production once it *is* released has to be said where
+the change is made; the release PR later only raises a version
+([ADR-0010](adr/0010-production-effect-change-states-release-owns.md), with an example). Every PR that must add a
+CHANGELOG line, or changes what `component.yml` builds or publishes, has a section `## After release` in its
+description: what changes for existing configurations, what can go wrong and how somebody would notice, what was
+verified and what was not, whether a rollback works. "This PR releases nothing" is never the reason for "nothing
+changes"; a change with no effect gives its real reason. A release PR does not need the section.
+
+`scripts/ship-pr.sh` stops without it (`tools/release description-check`: a heading `After release` with at least
+three words under it; `SHIP_AFTER_RELEASE_LEVEL` in `scripts/ship.config.sh`). In CI the check `after-release`
+runs the same on every PR, again after each edit of the description, and `ci-ok` reads the description once more in
+the merge queue. Both only warn until the repository variable `AFTER_RELEASE_LEVEL` is `error`. Whether the statement
+is true is the reviewer's job ([REVIEW.md](../REVIEW.md)).
 
 ## Root CI and publish job
 
@@ -157,8 +194,9 @@ it calls the `tools/component` next to it, not one at that repo's root.
 
 ### Where the workflows live
 
-`.github/workflows/ci.yml`, `test-image.yml` and `publish.yml` only say when they run. Their steps are the reusable
-workflows `monorepo-ci.yml`, `monorepo-test-image.yml` and `monorepo-publish.yml` in
+`.github/workflows/ci.yml`, `test-image.yml`, `publish.yml` and `after-release.yml` only say when they run. Their
+steps are the reusable workflows `monorepo-ci.yml`, `monorepo-test-image.yml`, `monorepo-publish.yml` and
+`monorepo-after-release.yml` in
 [keboola/component-ci](https://github.com/keboola/component-ci) (next to the old repos' `component-pipeline.yml`,
 which is a separate thing); the steps they share are composite actions in its `actions/monorepo/`. The private
 monorepo calls the same files with `kit-path: public`, so a CI change is one PR there and reaches both repos on merge
@@ -171,6 +209,8 @@ monorepo calls the same files with `kit-path: public`, so a CI change is one PR 
   close it. A publish dry run needs `main` (the release environments).
 - **Order, when a CI change needs a tool change:** first the PR here (the tool, still working with the workflows on
   `master`), merged; then the PR in component-ci. Removing a tool is the other way round.
+- **A `ci` run that does not start, with an error about permissions:** it is a full re-run of a run made before
+  `ci.yml` got a permission the shared workflow now asks for. Update the PR's branch; the new run starts.
 
 ## Cutover from the old repos
 
@@ -186,6 +226,7 @@ folder still checks the credentials and the build from `main` at any time.
 | Two PRs land conflicting changes or the same version | Merge queue: checks run again on the merged result |
 | An agent releases without a human | **Open:** only the org rule of one approval, which the PR reviewer bot can also give |
 | Code changed without a CHANGELOG line | Check `ci-ok` (`tools/release ci-check`); make it required in the ruleset |
+| A change reaches production and nobody said what it does there | `scripts/ship-pr.sh` refuses a component PR without the [`After release`](#after-release) section; for every other PR the check `after-release` and `ci-ok` in the merge queue. **Open:** CI only warns until `AFTER_RELEASE_LEVEL` is `error`; whether the statement is true (the reviewer) |
 | Version not semver, or not higher than the live Dev Portal tag of every app | `ci-ok` compares against the live tag of public apps; the publish job checks every app again with credentials |
 | A version is published twice | Publish job re-checks ECR and the live tag right before it pushes; one publish per app at a time. ECR tags are mutable, so this check is the only block |
 | A CI change reaches the release jobs | The workflows live in `keboola/component-ci`: one approval there (org ruleset), like here. Release credentials still come only from this repo's environments limited to `main` |

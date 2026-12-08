@@ -32,6 +32,8 @@ queue: GitHub issues are not used for component work, and agents never open them
 - Branch `<ticket key or slug>-<what>` in lower case; the PR names the ticket (key or URL) when there is one.
 - **One component per PR.** A PR changes one folder under `components/` (plus its docs); shared tooling goes in its
   own PR. A component change adds a line under `## Unreleased` in that folder's `CHANGELOG.md`.
+- **Say what happens after release.** The description of a PR that changes a component has a section
+  `## After release` ([what it says](release.md#after-release)); `scripts/ship-pr.sh` refuses the PR without it.
 - **Gate:** `scripts/ship-gate.sh <worktree> '<verify command>'` (rebase, `tools/component format` and `verify` for
   the changed folders, AGENTS.md check).
 - **Review:** a reviewer agent locally (`agents/roles/reviewer.md`), then the reviews on GitHub. Answer each

@@ -96,11 +96,11 @@ wheels = [
 [[package]]
 name = "datadirtest"
 version = "1.8.7"
-source = { url = "https://bitbucket.org/kds_consulting_team/datadirtest/get/1.8.7.zip" }
+source = { url = "https://github.com/keboola/datadirtest/archive/a1f98b41eb13ef33e5f62d9fd1476a09cebed6f3.zip" }
 dependencies = [
     { name = "pathlib" },
 ]
-sdist = { hash = "sha256:dc7415952647e6af06da664c6a111aeff65510fb37fc250d8e24278bd5737987" }
+sdist = { hash = "sha256:bbf98c541a71c75b701a81eda4fe734c47770f3d6586239e4162051d07d63d90" }
 
 [package.metadata]
 requires-dist = [{ name = "pathlib" }]
@@ -244,7 +244,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "datadirtest", url = "https://bitbucket.org/kds_consulting_team/datadirtest/get/1.8.7.zip" },
+    { name = "datadirtest", url = "https://github.com/keboola/datadirtest/archive/a1f98b41eb13ef33e5f62d9fd1476a09cebed6f3.zip" },
     { name = "freezegun", specifier = ">=1.5.2" },
     { name = "keboola-component", specifier = ">=1.11.0" },
     { name = "mock", specifier = ">=5.2.0" },
