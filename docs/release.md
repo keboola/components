@@ -83,7 +83,10 @@ These files were generated during the migration; from now on they change only th
   this is also the path for build, pipeline and test changes that must not reach production yet.
 - **Release:** a PR that raises `version` in `component.yml` and moves the `## Unreleased` lines under the new
   version. It needs the same one approval as every PR; no code-owner rule applies (removed by decision, 2026-10-12).
-  Agents open a release PR only when a human asks for it.
+  Agents open a release PR only when a human asks for it. It is checked like a code change
+  ([ADR-0010](adr/0010-production-effect-change-states-release-owns.md)): `ci-ok` runs the folder's lint and tests,
+  so a folder whose tests fail cannot be released, and the branch gets a test image. `ci-ok` also fails a release
+  whose `CHANGELOG.md` has no new section `## <version>` with at least one line.
 - **Before a release, tidy the folder's test credentials:** if the folder has a `ci-<folder>` environment and its
   `component.yml` has no `ci.secret_sources` yet, or its tests need credentials kept only outside GitHub (a test
   configuration in a Keboola test project), move them to 1Password first, in a PR of its own
@@ -91,7 +94,7 @@ These files were generated during the migration; from now on they change only th
   ([why](adr/0006-ci-secrets-sources-in-1password.md)). The release rules warn when the move has not started (never fail: an urgent
   release must not wait; whether it is complete: `tools/component secret-sources check <folder>`); they learn the repository's environments from `CI_ENVIRONMENTS`, which the root CI passes.
 - **Test images (`test-image` workflow):** every push to a branch other than `main` builds the folders whose code
-  changed and pushes `<last branch segment>-<run number>` (never semver, never `latest`) to each app's ECR repo,
+  changed or that the branch releases, and pushes `<last branch segment>-<run number>` (never semver, never `latest`) to each app's ECR repo,
   as component-ci did in the old repos. When the folder's `ci-<folder>` environment has `KBC_TEST_PROJECT_CONFIGS` and `KBC_STORAGE_TOKEN`, those
   configurations then run in the platform with that tag (`KBC_HOST` picks another stack). To test by hand, set
   `runtime.tag` on a test configuration to what `tools/component test-tag` prints.
@@ -195,10 +198,10 @@ is true is the reviewer's job ([REVIEW.md](../REVIEW.md)).
 
 - **`ci`** (every PR and the merge queue): runs `tools/component verify` for each changed folder, except folders whose
   change is metadata only and folders with their own workflow in `.github/workflows/<folder>.yml`. A changed `ci:`
-  block in `component.yml` counts as a code change. A folder with a `ci-<folder>` environment gets its variables and
+  block in `component.yml` and a raised `version` count as a code change. A folder with a `ci-<folder>` environment gets its variables and
   the secrets its `ci:` block names as environment variables; public test settings come from `ci:` ([testing](testing.md)). `ci-ok` also enforces the
-  release rules (`tools/release ci-check`): a CHANGELOG line, a version higher than live, an audit score that does
-  not drop, no release of only some apps of a folder
+  release rules (`tools/release ci-check`): a CHANGELOG line, a CHANGELOG section for a released version, a version
+  higher than live, an audit score that does not drop, no release of only some apps of a folder
   ([several apps, own versions](#several-apps-own-versions)); it warns when a PR changes more than one component.
 - **`publish`** (push to `main`, only with `PUBLISH_ENABLED=true`): per app, checks the live tag and ECR, builds,
   pushes, sets the tag, checks it is live, syncs `component_config/`. Started by hand from `main` with a folder, it is
@@ -238,6 +241,7 @@ folder still checks the credentials and the build from `main` at any time.
 | Two PRs land conflicting changes or the same version | Merge queue: checks run again on the merged result |
 | An agent releases without a human | **Open:** only the org rule of one approval, which the PR reviewer bot can also give |
 | Code changed without a CHANGELOG line | Check `ci-ok` (`tools/release ci-check`); make it required in the ruleset |
+| A release ships a folder whose tests fail, or with no record of what it ships | `ci-ok` verifies a release PR like a code change and asks for the `## <version>` section. **Open:** folders with their own workflow (it runs on a release PR, outside `ci-ok`); a failed test image or platform run does not block |
 | Only some apps of a folder released | Check `ci-ok` (`tools/release ci-check`); `notReleasedWith` in `component.yml` allows one release on purpose, visible in the PR |
 | A change reaches production and nobody said what it does there | `scripts/ship-pr.sh` refuses a component PR without the [`After release`](#after-release) section; for every other PR the check `after-release` and `ci-ok` in the merge queue. **Open:** CI only warns until `AFTER_RELEASE_LEVEL` is `error`; whether the statement is true (the reviewer) |
 | Version not semver, or not higher than the live Dev Portal tag of every app | `ci-ok` compares against the live tag of public apps; the publish job checks every app again with credentials |
