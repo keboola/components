@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Keboola\TelemetryData;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception\DriverException;
 use Keboola\Component\UserException;
-use Keboola\TableBackendUtils\Connection\Snowflake\SnowflakeConnectionFactory;
 use Keboola\TableBackendUtils\Escaping\Snowflake\SnowflakeQuote;
 use Keboola\TelemetryData\ValueObject\Column;
 use Keboola\TelemetryData\ValueObject\Table;
@@ -30,31 +30,23 @@ class DbConnector
     private function createConnection(): Connection
     {
         try {
+            $params = [
+                'driverClass' => SnowflakeUnderscoreDriver::class,
+                'host' => $this->config->getDbHost(),
+                'user' => $this->config->getDbUser(),
+                'port' => $this->config->getDbPort(),
+                'warehouse' => $this->config->getDbWarehouse(),
+                'database' => $this->config->getDbDatabase(),
+            ];
             if ($this->config->getPrivateKey()) {
-                $connection = SnowflakeConnectionFactory::getConnectionWithCert(
-                    $this->config->getDbHost(),
-                    $this->config->getDbUser(),
-                    $this->config->getPrivateKey(),
-                    [
-                        'port' => $this->config->getDbPort(),
-                        'warehouse' => $this->config->getDbWarehouse(),
-                        'database' => $this->config->getDbDatabase(),
-                    ],
-                );
+                $params['privateKey'] = $this->config->getPrivateKey();
             } elseif ($this->config->getDbPassword()) {
-                $connection = SnowflakeConnectionFactory::getConnection(
-                    $this->config->getDbHost(),
-                    $this->config->getDbUser(),
-                    $this->config->getDbPassword(),
-                    [
-                        'port' => $this->config->getDbPort(),
-                        'warehouse' => $this->config->getDbWarehouse(),
-                        'database' => $this->config->getDbDatabase(),
-                    ],
-                );
+                $params['password'] = $this->config->getDbPassword();
             } else {
                 throw new UserException('Either "dbPassword" or "privateKeyPath" must be set.');
             }
+            /** @phpstan-ignore argument.type (custom driver params are not in Doctrine's shape) */
+            $connection = DriverManager::getConnection($params);
 
             $connection->executeStatement(
                 sprintf(
