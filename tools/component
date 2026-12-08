@@ -83,11 +83,19 @@ def read_component_yml(folder):
             key, _, value = line.partition(":")
             section = key.strip()
             if value.strip():
-                data[section] = value.strip().strip('"')
+                data[section] = _unquote(value)
         elif section == "commands":
             key, _, value = line.strip().partition(":")
-            data["commands"][key.strip()] = value.strip().strip('"').strip("'")
+            data["commands"][key.strip()] = _unquote(value)
     return data
+
+
+def _unquote(value):
+    """The value without the one pair of quotes around it; a quote that belongs to the value itself stays."""
+    value = value.strip()
+    if len(value) >= 2 and value[0] in "\"'" and value[-1] == value[0]:
+        return value[1:-1]
+    return value
 
 
 def _yml_scalar(value):
