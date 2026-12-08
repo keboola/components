@@ -1,0 +1,16 @@
+{
+  "storage": {
+    "input": {},
+    "output": {}
+  },
+  "parameters": {
+    "#api_token": "",
+    "period_from": "-1 day"
+  },
+  "output": {
+      "files": [],
+      "tables": []
+    },
+  "image_parameters": {},
+  "authorization": {}
+}
