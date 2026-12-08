@@ -1,8 +1,10 @@
 FROM php:8.3-cli-trixie
 
-ARG SNOWFLAKE_ODBC_VERSION=3.18.0
+ARG SNOWFLAKE_ODBC_VERSION=4.4.0
+ARG SNOWFLAKE_ODBC_SHA256=0e72714c9e0c15f3c77c968a141b1bb6176340e737f239dcd04e184263310e7d
+ARG SNOWFLAKE_ODBC_DRIVER_LIB=/usr/lib64/snowflake/odbc/lib/libsfodbc.so
 ARG SNOWFLAKE_SNOWSQL_VERSION=1.4.0
-# ODBC 3.18.0 is signed by a new key (id 3C98F63C9292CE02); SnowSQL 1.4.0 is still
+# ODBC 4.x (GitHub release) is signed by key id 3C98F63C9292CE02; SnowSQL 1.4.0 is still
 # signed by the previous key, hence the two separate ARGs. The ODBC one must stay the
 # full 40-char fingerprint: trixie's debsig-verify resolves the policy and keyring
 # dirs below by full issuer fingerprint, so a 16-char key id there breaks verification.
@@ -58,8 +60,10 @@ RUN set -ex; \
 
 #snowflake download + verify package
 COPY docker/driver/snowflake-policy.pol /etc/debsig/policies/$SNOWFLAKE_ODBC_GPG_FINGERPRINT/generic.pol
-COPY docker/driver/simba.snowflake.ini /usr/lib/snowflake/odbc/lib/simba.snowflake.ini
-ADD https://sfc-repo.snowflakecomputing.com/odbc/linux/$SNOWFLAKE_ODBC_VERSION/snowflake-odbc-$SNOWFLAKE_ODBC_VERSION.x86_64.deb /tmp/snowflake-odbc.deb
+# ODBC 4.x reads its settings from the file named by $SF_ODBC_INI
+COPY docker/driver/sf.odbc.ini /etc/snowflake/sf.odbc.ini
+ENV SF_ODBC_INI=/etc/snowflake/sf.odbc.ini
+ADD https://github.com/snowflakedb/drivers/releases/download/snowflake-odbc/$SNOWFLAKE_ODBC_VERSION/snowflake-odbc-$SNOWFLAKE_ODBC_VERSION.x86_64.deb /tmp/snowflake-odbc.deb
 ADD https://sfc-repo.snowflakecomputing.com/snowsql/bootstrap/1.4/linux_x86_64/snowsql-$SNOWFLAKE_SNOWSQL_VERSION-linux_x86_64.bash /usr/bin/snowsql-linux_x86_64.bash
 ADD https://sfc-repo.snowflakecomputing.com/snowsql/bootstrap/1.4/linux_x86_64/snowsql-$SNOWFLAKE_SNOWSQL_VERSION-linux_x86_64.bash.sig /tmp/snowsql-linux_x86_64.bash.sig
 
@@ -81,11 +85,14 @@ RUN mkdir -p ~/.gnupg \
     && { gpg --import /tmp/snowflake-gpg-2A3149C82551A34A.asc \
         || gpg --keyserver hkp://keyserver.ubuntu.com --keyserver-options timeout=30 --recv-keys $SNOWFLAKE_SNOWSQL_GPG_KEY_ID; } \
     && gpg --export $SNOWFLAKE_ODBC_GPG_FINGERPRINT > /usr/share/debsig/keyrings/$SNOWFLAKE_ODBC_GPG_FINGERPRINT/debsig.gpg \
+    && echo "$SNOWFLAKE_ODBC_SHA256  /tmp/snowflake-odbc.deb" | sha256sum -c - \
     && debsig-verify /tmp/snowflake-odbc.deb \
     && gpg --verify /tmp/snowsql-linux_x86_64.bash.sig /usr/bin/snowsql-linux_x86_64.bash \
     && gpg --batch --delete-key --yes $SNOWFLAKE_ODBC_GPG_FINGERPRINT \
     && gpg --batch --delete-key --yes $SNOWFLAKE_SNOWSQL_GPG_KEY_ID \
     && dpkg -i /tmp/snowflake-odbc.deb \
+    && test -f "$SNOWFLAKE_ODBC_DRIVER_LIB" \
+    && { ! ldd "$SNOWFLAKE_ODBC_DRIVER_LIB" | grep 'not found'; } \
     && SNOWSQL_DEST=/usr/bin SNOWSQL_LOGIN_SHELL=~/.profile bash /usr/bin/snowsql-linux_x86_64.bash \
     && rm /tmp/snowflake-odbc.deb
 
@@ -97,8 +104,8 @@ SnowflakeDSIIDriver=Installed
 APILevel=1
 ConnectFunctions=YYY
 Description=Snowflake DSII
-Driver=/usr/lib/snowflake/odbc/lib/libSnowflake.so
-DriverODBCVer=${SNOWFLAKE_ODBC_VERSION}
+Driver=${SNOWFLAKE_ODBC_DRIVER_LIB}
+DriverODBCVer=03.80
 SQLLevel=1
 EOF
 
