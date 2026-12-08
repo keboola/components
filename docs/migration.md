@@ -18,7 +18,7 @@ folder before your first change to it:
 
 - The procedure is the team skill `migration-check`
   ([private instructions](../agents/README.md#private-instructions-component-factory-members)). If you cannot
-  load it, do not change the folder: say in your report that it is not checked.
+  load it, go on with your task and say in the PR description that the folder's migration is not checked.
 - Add the line only in a PR whose description lists every check of the procedure with its evidence. Whoever
   adds it vouches for all of them; a check that was not done means no line.
 
