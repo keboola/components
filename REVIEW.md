@@ -52,6 +52,9 @@ broken backward compatibility (configuration, output tables, state, sync actions
   ([ADR-0010](docs/adr/0010-production-effect-change-states-release-owns.md)). Report it when it says nothing changes
   while the diff changes what a job does or what the image holds, when "this PR releases nothing" is its reason, or
   when it is a general sentence that would fit any pull request.
+- **A release summary that does not fit the release:** a PR that raises `version` answers every item of its
+  `Release summary` ([release](docs/release.md#release-summary)). Report "verified" with nothing that shows it, the
+  same sentence under every item, and "nothing changes" for a listed change that alters what the image holds.
 
 - **Recordings that are not anonymized:** a pull request that adds or changes recordings (cassettes, recorded
   logs, expected outputs) must not bring real data of the recorded account into the repository. Clearly made-up
@@ -70,4 +73,5 @@ broken backward compatibility (configuration, output tables, state, sync actions
 - Lock files and recorded cassettes, except for secrets, personal data or values that are not anonymized in them.
 - Vendored API specifications (`api-spec.json` and similar).
 - Release mechanics: the root CI publishes on a raised `version`; a human asks for every release. What a change
-  does after its release is not release mechanics: see *Report as a bug*.
+  does after its release, and what a release PR answers in its `Release summary`, is not release mechanics: see
+  *Report as a bug*.

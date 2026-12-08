@@ -83,8 +83,8 @@ Docker is required (most components test in their container). Secrets only in `.
 component, never committed. What to run after which change: [testing](docs/testing.md).
 Before you change a component, know how the change is validated: the `tests:` line of `tools/component info`
 and [test access](docs/testing.md#test-access) (how to read it, reminders, missing access, autonomous work).
-Root CI (`ci`, `test-image`, `publish`): the steps live once in `keboola/component-ci` (`monorepo-*.yml`) for this
-repo and the private one. Change them there; a tool they need lands here first
+Root CI (`ci`, `test-image`, `publish`, `drift`): the steps live once in `keboola/component-ci` (`monorepo-*.yml`)
+for this repo and the private one. Change them there; a tool they need lands here first
 ([release](docs/release.md#where-the-workflows-live)).
 
 ## 5. Repository map
