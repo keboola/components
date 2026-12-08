@@ -73,6 +73,7 @@ apps:
     tested; `ci-ok` then shows a warning. Decision: [ADR-0009](adr/0009-apps-of-a-folder-release-together.md).
 - Lowering a version (to match the live tag) is not a release: publish skips it, `ci-ok` shows a warning.
 | `commands` | Optional `verify`, `format`, `build` overrides for `tools/component` when detection picks the wrong command. |
+| `monorepo_migration` | Optional. `checked`: somebody checked how the folder survived its move from the old repo ([what the mark means](migration.md#the-migration-check)). Without the line the folder is not checked yet. |
 
 These files were generated during the migration; from now on they change only through PRs.
 
