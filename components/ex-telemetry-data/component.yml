@@ -4,7 +4,7 @@
 # apps     Dev Portal apps served by this folder. publish: false means a release never changes that app's tag
 #          (the app runs another app's image, for example flow and orchestrator on the end-of-life image).
 
-version: "2.18.0"
+version: "2.18.1"
 release: image
 apps:
   - id: keboola.ex-telemetry-data
