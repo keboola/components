@@ -34,7 +34,7 @@ RUN set -x \
 
 # Snowflake download + verify package
 COPY driver/snowflake-policy.pol /etc/debsig/policies/$SNOWFLAKE_ODBC_GPG_KEY/generic.pol
-COPY driver/sf.odbc.ini /etc/snowflake/sf.odbc.ini
+COPY --chmod=0644 driver/sf.odbc.ini /etc/snowflake/sf.odbc.ini
 ENV SF_ODBC_INI=/etc/snowflake/sf.odbc.ini
 ADD https://github.com/snowflakedb/drivers/releases/download/snowflake-odbc/$SNOWFLAKE_ODBC_VERSION/snowflake-odbc-$SNOWFLAKE_ODBC_VERSION.x86_64.deb /tmp/snowflake-odbc.deb
 ADD https://sfc-repo.azure.snowflakecomputing.com/snowsql/bootstrap/1.3/linux_x86_64/snowsql-$SNOWFLAKE_SNOWSQL_VERSION-linux_x86_64.bash /usr/bin/snowsql-linux_x86_64.bash
