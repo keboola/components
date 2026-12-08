@@ -1,8 +1,9 @@
 FROM php:8.2-cli-trixie
 
-ARG SNOWFLAKE_ODBC_VERSION=3.18.0
+ARG SNOWFLAKE_ODBC_VERSION=4.4.0
+ARG SNOWFLAKE_ODBC_SHA256=0e72714c9e0c15f3c77c968a141b1bb6176340e737f239dcd04e184263310e7d
 ARG SNOWFLAKE_SNOWSQL_VERSION=1.4.0
-# Full 40-char fingerprint of the Snowflake signing key for ODBC 3.18.0 (key id
+# Full 40-char fingerprint of the Snowflake signing key for ODBC 4.4.0 (key id
 # 3C98F63C9292CE02); trixie's debsig-verify resolves the policy dir by full fingerprint.
 # SnowSQL is still signed by the previous key, hence the separate ARG.
 ARG SNOWFLAKE_ODBC_GPG_KEY=6C983AB7AFE2E5951C6C47B13C98F63C9292CE02
@@ -33,8 +34,9 @@ RUN set -x \
 
 # Snowflake download + verify package
 COPY driver/snowflake-policy.pol /etc/debsig/policies/$SNOWFLAKE_ODBC_GPG_KEY/generic.pol
-COPY driver/simba.snowflake.ini /usr/lib/snowflake/odbc/lib/simba.snowflake.ini
-ADD https://sfc-repo.azure.snowflakecomputing.com/odbc/linux/$SNOWFLAKE_ODBC_VERSION/snowflake-odbc-$SNOWFLAKE_ODBC_VERSION.x86_64.deb /tmp/snowflake-odbc.deb
+COPY driver/sf.odbc.ini /etc/snowflake/sf.odbc.ini
+ENV SF_ODBC_INI=/etc/snowflake/sf.odbc.ini
+ADD https://github.com/snowflakedb/drivers/releases/download/snowflake-odbc/$SNOWFLAKE_ODBC_VERSION/snowflake-odbc-$SNOWFLAKE_ODBC_VERSION.x86_64.deb /tmp/snowflake-odbc.deb
 ADD https://sfc-repo.azure.snowflakecomputing.com/snowsql/bootstrap/1.3/linux_x86_64/snowsql-$SNOWFLAKE_SNOWSQL_VERSION-linux_x86_64.bash /usr/bin/snowsql-linux_x86_64.bash
 ADD https://sfc-repo.azure.snowflakecomputing.com/snowsql/bootstrap/1.3/linux_x86_64/snowsql-$SNOWFLAKE_SNOWSQL_VERSION-linux_x86_64.bash.sig /tmp/snowsql-linux_x86_64.bash.sig
 
@@ -58,11 +60,14 @@ RUN mkdir -p ~/.gnupg \
         gpg --keyserver hkp://keyserver.ubuntu.com --recv-keys $SNOWFLAKE_SNOWSQL_GPG_KEY;  \
     fi \
     && gpg --export $SNOWFLAKE_ODBC_GPG_KEY > /usr/share/debsig/keyrings/$SNOWFLAKE_ODBC_GPG_KEY/debsig.gpg \
+    && echo "$SNOWFLAKE_ODBC_SHA256  /tmp/snowflake-odbc.deb" | sha256sum -c - \
     && debsig-verify /tmp/snowflake-odbc.deb \
     && gpg --verify /tmp/snowsql-linux_x86_64.bash.sig /usr/bin/snowsql-linux_x86_64.bash \
     && gpg --batch --delete-key --yes $SNOWFLAKE_ODBC_GPG_KEY \
     && gpg --batch --delete-key --yes $SNOWFLAKE_SNOWSQL_GPG_KEY \
     && dpkg -i /tmp/snowflake-odbc.deb \
+    && test -f /usr/lib64/snowflake/odbc/lib/libsfodbc.so \
+    && ! ldd /usr/lib64/snowflake/odbc/lib/libsfodbc.so | grep 'not found' \
     && SNOWSQL_DEST=/usr/bin SNOWSQL_LOGIN_SHELL=~/.profile bash /usr/bin/snowsql-linux_x86_64.bash \
     && rm /tmp/snowflake-odbc.deb
 
@@ -74,8 +79,8 @@ SnowflakeDSIIDriver=Installed
 APILevel=1
 ConnectFunctions=YYY
 Description=Snowflake DSII
-Driver=/usr/lib/snowflake/odbc/lib/libSnowflake.so
-DriverODBCVer=${SNOWFLAKE_ODBC_VERSION}
+Driver=/usr/lib64/snowflake/odbc/lib/libsfodbc.so
+DriverODBCVer=03.80
 SQLLevel=1
 EOF
 
