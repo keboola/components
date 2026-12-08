@@ -30,6 +30,15 @@ class DbConnector
     private function createConnection(): Connection
     {
         try {
+            // The credential is checked first, as before: without the image settings the job ends with this
+            // user error, not with an application error while reading the host.
+            if ($this->config->getPrivateKey()) {
+                $credential = ['privateKey' => $this->config->getPrivateKey()];
+            } elseif ($this->config->getDbPassword()) {
+                $credential = ['password' => $this->config->getDbPassword()];
+            } else {
+                throw new UserException('Either "dbPassword" or "privateKeyPath" must be set.');
+            }
             $params = [
                 'driverClass' => SnowflakeUnderscoreDriver::class,
                 'host' => $this->config->getDbHost(),
@@ -37,14 +46,7 @@ class DbConnector
                 'port' => $this->config->getDbPort(),
                 'warehouse' => $this->config->getDbWarehouse(),
                 'database' => $this->config->getDbDatabase(),
-            ];
-            if ($this->config->getPrivateKey()) {
-                $params['privateKey'] = $this->config->getPrivateKey();
-            } elseif ($this->config->getDbPassword()) {
-                $params['password'] = $this->config->getDbPassword();
-            } else {
-                throw new UserException('Either "dbPassword" or "privateKeyPath" must be set.');
-            }
+            ] + $credential;
             /** @phpstan-ignore argument.type (custom driver params are not in Doctrine's shape) */
             $connection = DriverManager::getConnection($params);
 
