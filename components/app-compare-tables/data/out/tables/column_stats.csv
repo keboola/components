@@ -1,4 +1,0 @@
-column,match_column,match_cnt,unequal_cnt,dtype1,dtype2,all_match,max_diff,null_diff,original_table_name,new_table_name
-value,value_match,0,2,int64,int64,False,10.0,0,original.csv,new.csv
-name,name_match,2,0,object,object,True,0.0,0,original.csv,new.csv
-id,,2,0,int64,int64,True,0.0,0,original.csv,new.csv

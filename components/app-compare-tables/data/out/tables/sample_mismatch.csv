@@ -1,3 +1,0 @@
-join_column,intersect_column,original_table_value,new_table_value,original_table_name,new_table_name
-id,value,1.0,11.0,original.csv,new.csv
-id,value,0.0,10.0,original.csv,new.csv

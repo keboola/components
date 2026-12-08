@@ -4,7 +4,7 @@
 # apps     Dev Portal apps served by this folder. publish: false means a release never changes that app's tag
 #          (the app runs another app's image, for example flow and orchestrator on the end-of-life image).
 
-version: "3.5.11"
+version: "3.5.12"
 release: image
 apps:
   - id: keboola.wr-google-bigquery-v2
@@ -20,3 +20,10 @@ ci:
     BIGQUERY_PROJECT: "syrup-components"
     BIGQUERY_TABLE: "testing_3"
     OAUTH_CLIENT_ID: "1025566943657-07hrvgkrfv1i2f2acrv68cl0pjttri3b.apps.googleusercontent.com"
+  secrets:
+    KBC_STORAGE_TOKEN: KBC_STORAGE_TOKEN
+    OAUTH_ACCESS_TOKEN: OAUTH_ACCESS_TOKEN
+    OAUTH_CLIENT_SECRET: OAUTH_CLIENT_SECRET
+    OAUTH_REFRESH_TOKEN: OAUTH_REFRESH_TOKEN
+    SERVICE_ACCOUNT_MANAGE: SERVICE_ACCOUNT_MANAGE
+    SERVICE_ACCOUNT_USER: SERVICE_ACCOUNT_USER

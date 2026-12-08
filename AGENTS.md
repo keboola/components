@@ -35,12 +35,12 @@ Live state: the Developer Portal ([how to read it](docs/developer-portal.md)). I
 
 ## 2. Direction and architecture
 
-Current direction: finish the move into this repo ([migration](docs/migration.md)) and cut over from the old repos;
-the root CI runs, publishing stays off until the cutover ([release](docs/release.md)).
+Current direction: finish the move into this repo ([migration](docs/migration.md)). Since 2026-11-12 the root CI
+publishes from `main` and the old repos are archived ([release](docs/release.md)).
 Parts and boundaries: [architecture](docs/architecture.md).
 Decisions: [ADRs](docs/adr/README.md); only Accepted ones bind.
 
-Until a component's CI moves here, its old repo still deploys it: a change merged here does not reach the platform.
+A raised `version` merged here reaches the platform for every customer; nothing else deploys these components.
 
 ## 3. Working in the team
 
@@ -48,12 +48,14 @@ Full rules: [workflow](docs/workflow.md). The essentials:
 - Work comes from Linear or Jira tickets, or a human in chat; no GitHub issues. **Triage a task before you build
   it** (`agents/playbooks/triage.md`) and build only on the verdict Build; follow-ups go into your report.
 - One worktree per task from fresh `origin/main` (`scripts/ship-start.sh <branch>`); never work in the main checkout.
-- **One component per PR**, with a line under `## Unreleased` in its `CHANGELOG.md`.
+- **One component per PR**, with a line under `## Unreleased` in its `CHANGELOG.md` and, in the PR description, a
+  section `After release`: what the change does in production once released ([why](docs/release.md#after-release)).
 - Procedures (any agent): [agents/](agents/README.md). Judge a task: `agents/playbooks/triage.md`; ship it:
   `ship-task.md`; clean drift: `upkeep.md`; answer PR feedback: `review-loop.md`; health review of
   one component: `review-component.md`; new component: `new-component.md`. Roles: architect, worker, reviewer.
-- **Draft first.** After the gate (`scripts/ship-gate.sh`) `scripts/ship-pr.sh` opens the PR as a draft. While it is
-  a draft, answer Copilot and your own review (`review-loop.md`) and wait for any requested human review.
+- **Draft first, finished work only.** After the gate (`scripts/ship-gate.sh`) `scripts/ship-pr.sh` opens the PR as a
+  draft. While it is a draft, answer Devin Review (rules: `REVIEW.md`) and your own review (`review-loop.md`) and
+  wait for any requested human review.
 - Then `scripts/ready-pr.sh <n> <worktree>`: ready for review starts `keboola-pr-reviewer-bot`; never request it by
   hand (after fix commits it has not seen, run the script again: it re-requests the bot). Every PR needs one
   approval (org rule), the bot's or a human's; then `scripts/merge-pr.sh <n> <worktree>` enqueues, waits and cleans
@@ -66,17 +68,24 @@ Full rules: [workflow](docs/workflow.md). The essentials:
 ## 4. Run and check
 
 ```bash
-tools/component info <folder>       # stack profile and the exact commands for this folder
+tools/component info <folder>       # stack profile, the exact commands and the test access of this folder
 tools/component verify <folder>     # the component's own lint + tests, in its own container (or --changed)
 tools/component format --changed    # autofix where the stack has one (ruff on uv components)
 tools/component audit <folder>      # score against the target standard
 tools/component cassettes <folder>  # check VCR recordings for secrets and personal data (the gate runs it)
+tools/component record <folder> [scaffolder args]   # record VCR cases in the component's test image
+tools/component secret-sources check|backup|set|restore|list <folder>   # CI secrets: sources in 1Password
 tools/component test-tag            # image tag to test this branch in the platform (runtime.tag)
 scripts/ship-gate.sh <worktree> '<verify command>'   # gate before a PR
 ```
 
 Docker is required (most components test in their container). Secrets only in `.env` or `data/config.json` of a
 component, never committed. What to run after which change: [testing](docs/testing.md).
+Before you change a component, know how the change is validated: the `tests:` line of `tools/component info`
+and [test access](docs/testing.md#test-access) (how to read it, reminders, missing access, autonomous work).
+Root CI (`ci`, `test-image`, `publish`): the steps live once in `keboola/component-ci` (`monorepo-*.yml`) for this
+repo and the private one. Change them there; a tool they need lands here first
+([release](docs/release.md#where-the-workflows-live)).
 
 ## 5. Repository map
 
@@ -105,4 +114,5 @@ Find a component by its app ID: `grep -l "<app-id>" components/*/component.yml`;
 - **Upgrade a component** (uv, ruff, Python 3.14, tests): `tools/component upgrade <folder>` (`--dry-run` first);
   one PR per component, audit score must rise.
 - **Tests with recorded HTTP:** `agents/playbooks/vcr-tests.md`.
+- **CI secrets of a folder into 1Password, or renewing one:** `agents/playbooks/move-ci-secrets.md`.
 - **Wrong verify command detected:** set `commands.verify` in that folder's `component.yml`.

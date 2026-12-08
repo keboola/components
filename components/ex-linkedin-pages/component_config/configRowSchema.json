@@ -70,6 +70,20 @@
         }
       }
     },
+    "post_statistics": {
+      "type": "boolean",
+      "format": "checkbox",
+      "title": "Download Post Statistics",
+      "default": false,
+      "description": "Adds the table post_statistics with a daily snapshot of the statistics of each post",
+      "options": {
+        "tooltip": "Downloads impressions, unique impressions, clicks, likes, comments, shares and the engagement rate of each post. Each run saves a snapshot dated by the run day (`post_urn` and `snapshot_date` are the primary key); with incremental load, the daily change is the difference between two consecutive snapshots.\n\nLikes, comments and shares are lifetime totals. Impressions, unique impressions and clicks cover only roughly the last 12 months, so for older posts they can decrease between snapshots. Organic activity only; posts without activity are not returned.",
+        "dependencies": {
+          "endpoints": "posts"
+        }
+      },
+      "propertyOrder": 30
+    },
     "destination": {
       "title": "Destination",
       "type": "object",

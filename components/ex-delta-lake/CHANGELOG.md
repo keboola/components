@@ -2,7 +2,73 @@
 
 ## Unreleased
 
+## 0.2.0
+
 - Catch-up: the folder now holds the code of the live tag 0.1.1 (dependencies pinned to the majors the image ships with). Version set to the live tag; nothing new is released.
+- Sample configuration: the example OAuth block now holds masked placeholder values. No change to the component.
+
+**[CFTL-872] Azure storage endpoint on a non-default port**
+
+### Added
+- **Azure Storage Port** (`abs_port`, optional): the port of an Azure storage endpoint that is not
+  reachable on 443 (for example a private endpoint or gateway). It applies to Azure Blob Storage in
+  both access methods and is ignored for AWS S3 and Google Cloud Storage. With Unity Catalog, a port
+  in the storage URL returned by Databricks takes precedence over this field.
+- `unity_catalog_url` now documents that it accepts a port (`https://<workspace-host>:<port>`). This
+  already worked before; only the description is new.
+- **Debug logging** for the Azure storage path (`debug` parameter): the URL and credential type that
+  Unity Catalog returned, the extracted account name, the `delta_scan` source URI and the explicit
+  `BlobEndpoint`. The SAS token is never logged, only its length.
+- **Azurite integration test** (`scripts/azurite_test.sh`, run in CI): a real `delta_scan` against
+  Azurite over HTTPS on port 10010. It fails if a DuckDB or extension upgrade stops honouring the port.
+
+### Fixed
+- **Unity Catalog tables on an Azure storage endpoint with a non-default port.** The delta log was
+  read, but the parquet files failed with `AzureBlobStorageFileSystem could not open file ... Could not
+  connect to server`, because the `abfss://` (DFS) route drops the port and dials 443
+  (duckdb/duckdb-azure#77). When a port is in effect, the component now reads the same data as
+  `az://<container>/<path>` and pins `BlobEndpoint` (with the port) in the DuckDB Azure secret. Both
+  readers of a `delta_scan` honour it: the azure extension reads `BlobEndpoint` directly, and
+  duckdb-delta forwards it as the `azure_endpoint` of its Rust object_store.
+- **Service principal (OAuth M2M) on a workspace URL with a port.** Every call timed out after
+  5 minutes. The Databricks SDK takes the OIDC endpoints from the workspace metadata, which names the
+  host without the port, so it requested the token on port 443. When `unity_catalog_url` has a port,
+  the component now requests the token from `<unity_catalog_url>/oidc/v1/token`, also when the URL
+  is entered without `https://`. Without a port, the SDK default is unchanged.
+- **Databricks errors in a job are now user errors with the Databricks message.** Before, an API
+  error (for example a missing table) or a rejected login (`invalid_client`) ended the job as an
+  internal error. When Unity Catalog rejects the request for temporary credentials of a table, the
+  message now names the table types it does not support (Delta Sharing / Marketplace tables, views, tables
+  with row filters or column masks) and points to the 'Databricks SQL Query' load type. A denied
+  credential request names the `EXTERNAL USE SCHEMA` privilege. Sync actions already showed the
+  Databricks message and are unchanged.
+- **Table preview and column list in "Databricks SQL Query" mode.** Both failed with
+  `Path does not exist: "None/"`, because that mode skipped the storage credentials. Table preview
+  now loads the credentials of the selected table. The column list (Primary key, "Re-load columns")
+  now lists the columns of the query result: it asks the warehouse for them (`DESCRIBE QUERY`) without
+  running the query. Duplicate column names (a join without aliases) are listed under the names they get in the
+  output (`id`, `id_1`). A query result with no rows now keeps such duplicate columns too, as a result with rows
+  does (before, only the first `id` was kept). Previews and the column list count their time limit from the submission of the
+  statement, so they stay inside the 30-second limit of a sync action. The time limit of a job is unchanged.
+- **Custom Query errors.** An invalid query (for example a full `catalog.schema.table` name, which
+  DuckDB reports as `Catalog ... does not exist`) failed the job with an internal error. It is now a
+  user error. When the query does not use `in_table`, the message explains to use `in_table` or the
+  "Databricks SQL Query" load type.
+- **Custom Query ending in `FROM in_table`.** A job replaced `in_table` only when a space followed it,
+  so `SELECT * FROM in_table` worked in Query preview but failed in the job. The job and the preview
+  now resolve `in_table` the same way, also when a line break follows `FROM`. The text `from in_table`
+  inside a string literal (also `$$...$$` and `E'...'`), a quoted identifier or a comment is left as it is
+  when the query has the placeholder outside them. A query that defines its own CTE called `in_table` is
+  resolved exactly as in 0.1.1 (also `"in_table"` in quotes or with a comment before `AS`); a CTE only mentioned
+  in a comment or a string does not count.
+
+### ⚠️ Backward compatibility
+- Opt-in only. Without a port (field empty and no port in the Unity Catalog URL), the connection
+  string and source URI are identical to 0.1.1, so existing configurations read exactly as before.
+- A malformed Unity Catalog storage URL now fails with a user error instead of an internal error.
+- An invalid port in the Unity Catalog URL now fails with a user error instead of an internal error.
+- Custom queries that already worked resolve `in_table` exactly as before. Only queries that failed
+  before now run or fail with a user error.
 
 ## [CFTL-719] Service principal auth + Databricks SQL query mode
 

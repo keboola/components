@@ -4,8 +4,10 @@
 # apps     Dev Portal apps served by this folder. publish: false means a release never changes that app's tag
 #          (the app runs another app's image, for example flow and orchestrator on the end-of-life image).
 
-version: "0.3.16"
+version: "0.3.17"
 release: image
+commands:
+  verify: uv sync --frozen --quiet && uv run --frozen flake8 --config=flake8.cfg && PYTHONPATH=src uv run --frozen python -m unittest discover -s tests
 apps:
   - id: kds-team.app-custom-python
     vendor: kds-team

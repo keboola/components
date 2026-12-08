@@ -1,4 +1,9 @@
 {
+  "permissions": {
+    "deny": [
+      "Bash(op:*)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {
@@ -7,6 +12,18 @@
           {
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/private-instructions.py\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/public-text-check.py\"; if [ -f \"$f\" ]; then python3 \"$f\"; else echo '{\"systemMessage\": \"public-text-check is missing: text sent to GitHub is not checked for internal names\"}'; fi",
             "timeout": 30
           }
         ]

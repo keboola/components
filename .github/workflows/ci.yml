@@ -1,8 +1,6 @@
-# Root CI: verifies every component a PR changes and enforces the release rules (docs/release.md).
-# `ci-ok` is the one check to require. A folder with its own root workflow (.github/workflows/<folder>.yml) is tested
-# there, not here. Folders whose change is metadata only (component.yml, CHANGELOG, *.md, component_config/) are not
-# verified. When a ci-<folder> environment exists, its variables and secrets reach that folder's tests as
-# environment variables, the way the old repo's CI passed them.
+# Root CI: verifies every component a PR changes and enforces the release rules (docs/release.md). The steps live once
+# in keboola/component-ci (monorepo-ci.yml) for every monorepo that uses the kit; this file only says when it runs.
+# `ci-ok` is the one check to require; it stays a job here so the required check keeps its name.
 name: ci
 on:
   pull_request:
@@ -10,100 +8,26 @@ on:
 permissions:
   contents: read
   actions: read
+  pull-requests: read   # for the shared workflow: its release rules will read the PR description in the merge queue
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.event.merge_group.head_sha }}
   cancel-in-progress: true
 jobs:
-  plan:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs:
-      folders: ${{ steps.plan.outputs.folders }}
-      envs: ${{ steps.plan.outputs.envs }}
-      base: ${{ steps.plan.outputs.base }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - id: plan
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EVENT: ${{ github.event_name }}
-          GROUP_BASE: ${{ github.event.merge_group.base_sha }}
-        run: |
-          # A PR runs on GitHub's merge of the PR into the current main; that merge's first parent is main. The event's
-          # pull_request.base.sha can be an older main, and then everything main got since would count as this PR's
-          # change: its folders get tested and release-checked as well.
-          if [ "$EVENT" = "merge_group" ]; then BASE=$GROUP_BASE; else BASE=$(git rev-parse HEAD^1); fi
-          folders=$(tools/release ci-plan --base "$BASE")
-          count=$(jq length <<<"$folders")
-          if [ "$count" -gt 200 ]; then
-            echo "::error::$count folders to verify; split the PR (a job matrix holds at most 256)"
-            exit 1
-          fi
-          envs=$(gh api "repos/${{ github.repository }}/environments" --paginate --jq '[.environments[].name]' | jq -sc add)
-          echo "base=$BASE" >> "$GITHUB_OUTPUT"
-          echo "folders=$folders" >> "$GITHUB_OUTPUT"
-          echo "envs=$envs" >> "$GITHUB_OUTPUT"
-          echo "verify: $folders"
-
-  verify:
-    needs: plan
-    if: needs.plan.outputs.folders != '[]'
-    strategy:
-      fail-fast: false
-      matrix:
-        folder: ${{ fromJSON(needs.plan.outputs.folders) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    # only an environment that exists: naming a missing one would create it
-    environment: ${{ contains(fromJSON(needs.plan.outputs.envs), format('ci-{0}', matrix.folder)) && format('ci-{0}', matrix.folder) || '' }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Environment variables and secrets for the tests
-        env:
-          VARS: ${{ toJSON(vars) }}
-          SECRETS: ${{ toJSON(secrets) }}
-        run: |
-          # values are written to GITHUB_ENV only; GitHub masks the secrets in the log. Org-wide keys that no
-          # component test needs stay out.
-          for json in "$VARS" "$SECRETS"; do
-            jq -r 'to_entries[]
-              | select(.key | test("^(github_token|GITHUB_TOKEN|AI_CR_.*|GITOPS_.*|KBC_DEVELOPERPORTAL_.*)$") | not)
-              | "\(.key)<<EOF_CI_VALUE\n\(.value)\nEOF_CI_VALUE"' <<<"$json" >> "$GITHUB_ENV"
-          done
-      - uses: astral-sh/setup-uv@v6
-      - name: Verify ${{ matrix.folder }}
-        run: tools/component verify "${{ matrix.folder }}"
-
-  rules:
-    needs: plan
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Release rules
-        run: tools/release ci-check --base "${{ needs.plan.outputs.base }}"
-      - uses: astral-sh/setup-uv@v6
-      - name: Tests of the kit's tools
-        run: uvx pytest@9.0.2 tools/tests -q -p no:cacheprovider
+  ci:
+    uses: keboola/component-ci/.github/workflows/monorepo-ci.yml@master
+    secrets: inherit
 
   ci-ok:
-    needs: [plan, verify, rules]
+    needs: ci
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: All jobs passed
         env:
-          NEEDS: ${{ toJSON(needs) }}
+          RESULT: ${{ needs.ci.result }}
         run: |
-          failed=$(jq -r 'to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key' <<<"$NEEDS")
-          if [ -n "$failed" ]; then
-            echo "::error::failed: $failed"
+          if [ "$RESULT" != "success" ]; then
+            echo "::error::ci: $RESULT"
             exit 1
           fi
           echo "ci-ok"
