@@ -26,9 +26,10 @@ def _oauth_credentials(app_key: str) -> OauthCredentials:
                             oauthVersion="2.0", appKey=app_key, appSecret="dummy-app-secret")
 
 
-def _authorization(oauth_credentials=None, google_auth=None) -> Authorization:
+def _authorization(oauth_credentials=None, google_auth=None, refresh_token_from_state=None) -> Authorization:
     return Authorization(config_dict={"#developer_token": "dummy-token"}, oauth_credentials=oauth_credentials,
-                         save_refresh_token_function=lambda token: None, refresh_token_from_state=None,
+                         save_refresh_token_function=lambda token: None,
+                         refresh_token_from_state=refresh_token_from_state,
                          account_id=1, customer_id=2, google_auth=google_auth)
 
 
@@ -59,6 +60,18 @@ class TestAuthorizationProvider(unittest.TestCase):
         authentication, refresh_token = refresh_mock.call_args.args
         self.assertNotIsInstance(authentication, GoogleOAuthAuthentication)
         self.assertEqual("dummy-oauth-refresh-token", refresh_token)
+
+    def test_google_sign_in_keeps_the_microsoft_token_in_state(self, refresh_mock):
+        authorization = _authorization(oauth_credentials=_oauth_credentials("microsoft-app"),
+                                       google_auth=GOOGLE_AUTH, refresh_token_from_state="dummy-state-token")
+
+        self.assertEqual("dummy-state-token", authorization.state_refresh_token)
+
+    def test_google_auth_without_client_id_fails(self, refresh_mock):
+        with self.assertRaisesRegex(ValueError, "client ID"):
+            _authorization(oauth_credentials=_oauth_credentials("microsoft-app"),
+                           google_auth={**GOOGLE_AUTH, "client_id": ""})
+        refresh_mock.assert_not_called()
 
     def test_google_auth_without_refresh_token_fails(self, refresh_mock):
         with self.assertRaisesRegex(ValueError, "refresh token"):

@@ -70,6 +70,7 @@ class Authorization:
     environment: Literal["sandbox", "production"] = field(init=False)
     refresh_token: str = field(init=False)
     uses_google: bool = field(init=False)
+    state_refresh_token: Optional[str] = field(init=False)
 
     def __post_init__(self):
         self.environment: str = self.config_dict.get(KEY_ENVIRONMENT, "production")
@@ -77,7 +78,8 @@ class Authorization:
         if not self.developer_token:
             raise ValueError("Developer token is not available.")
 
-        if self.google_auth and self.google_auth.get(KEY_GOOGLE_CLIENT_ID):
+        if self.google_auth and any(self.google_auth.get(key) for key in
+                                    (KEY_GOOGLE_CLIENT_ID, KEY_GOOGLE_CLIENT_SECRET, KEY_GOOGLE_REFRESH_TOKEN)):
             self._authorize_with_google_auth_parameters()
         elif self.oauth_credentials:
             self.client_id = self.oauth_credentials.appKey
@@ -94,26 +96,30 @@ class Authorization:
 
     def _authorize_with_google_auth_parameters(self) -> None:
         self.uses_google = True
-        self.client_id = self.google_auth[KEY_GOOGLE_CLIENT_ID]
+        self.client_id = self.google_auth.get(KEY_GOOGLE_CLIENT_ID)
         self.client_secret = self.google_auth.get(KEY_GOOGLE_CLIENT_SECRET)
         self.refresh_token = self.google_auth.get(KEY_GOOGLE_REFRESH_TOKEN)
+        if not self.client_id:
+            raise ValueError("Google sign-in: the client ID is missing.")
         if not self.client_secret:
             raise ValueError("Google sign-in: the client secret is missing.")
         if not self.refresh_token:
             raise ValueError("Google sign-in: the refresh token is missing.")
 
     def _authorize_google(self) -> None:
-        # Google does not rotate refresh tokens, so the configured token stays valid and the state is not needed.
+        # Google does not rotate refresh tokens, so the configured token stays valid. The state keeps the Microsoft
+        # refresh token, so that the configuration still works with Microsoft once the Google sign-in is removed.
         logging.info("Authorizing with a Google account")
+        self.state_refresh_token = self.refresh_token_from_state
         authentication = GoogleOAuthAuthentication(client_id=self.client_id, client_secret=self.client_secret,
                                                    redirect_url="", env=self.environment)
-        authentication.token_refreshed_callback = self.save_refresh_token
         authentication.request_oauth_tokens_by_refresh_token(self.refresh_token)
         logging.info("Refresh token authentication successful")
         self._set_authorization_data(authentication)
 
     def _authorize_microsoft(self) -> None:
         self.refresh_token = self.refresh_token or self.refresh_token_from_state
+        self.state_refresh_token = self.refresh_token
 
         if self.tenant_id != "common":
             logging.info(f"The component will attempt to use custom tenant_id for authority_url: {self.tenant_id}")
@@ -153,5 +159,6 @@ class Authorization:
         Save the refresh token in the state file.
         """
         self.refresh_token = oauth_tokens.refresh_token
+        self.state_refresh_token = self.refresh_token
         self.save_refresh_token_function(self.refresh_token)
         logging.info("Refresh token saved successfully")

@@ -279,7 +279,7 @@ class BingAdsExtractor(ComponentBase):
 
         # Extraction done, updating sync timestamp in state
         self.sync_time_in_utc_str = self.new_sync_time_in_utc_str
-        self.save_state(self.authorization.refresh_token)  # type: ignore
+        self.save_state(self.authorization.state_refresh_token)  # type: ignore
 
     def _validate_configuration(self, from_sync_action: bool = False):
         params: dict = self.configuration.parameters
@@ -380,7 +380,7 @@ class BingAdsExtractor(ComponentBase):
 
     def _has_credentials(self) -> bool:
         google_auth = self.configuration.parameters.get(KEY_GOOGLE_AUTH) or {}
-        return bool(self.get_oauth_credentials() or google_auth.get("client_id"))
+        return bool(self.get_oauth_credentials() or any(google_auth.values()))
 
 
 """
