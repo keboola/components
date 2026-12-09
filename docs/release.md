@@ -213,7 +213,7 @@ because ..." is an answer; an empty item is not. A release PR that also changes 
 The items are read from git: when the live tag differs from `main` (a failed publish, a tag set by hand), `summary`
 says so and the list can be too short. Templates and new folders have no summary. A release PR into another PR's
 branch (not on the history of `main`) is not checked: a merge there releases nothing, and the check runs again once the
-PR targets `main`.
+PR targets `main`. The merge queue always checks it.
 
 ## Root CI and publish job
 

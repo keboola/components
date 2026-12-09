@@ -57,6 +57,12 @@ def code(root, folder, text, message):
     commit(root, message)
 
 
+@pytest.fixture(autouse=True)
+def not_in_the_merge_queue(monkeypatch):
+    """These tests also run in the merge queue of the kit, where Actions sets GITHUB_EVENT_NAME=merge_group."""
+    monkeypatch.delenv("GITHUB_EVENT_NAME", raising=False)
+
+
 @pytest.fixture
 def repo(tmp_path):
     git(tmp_path, "init", "-q", "-b", "main")
@@ -399,6 +405,45 @@ def test_release_into_another_prs_branch_is_not_checked_until_it_targets_main(re
     assert "release summary: not checked, the base is not on the history of origin/main" in capsys.readouterr().out
     assert run(repo, "Releases 1.0.1.\n", base="main") == 1
     assert "::error::This PR releases a version" in capsys.readouterr().out
+
+
+def test_stacked_pr_that_releases_nothing_says_nothing_about_the_summary(repo, capsys):
+    git(repo, "checkout", "-q", "-b", "feature")
+    code(repo, "ex-demo", "print('b')\n", "unmerged work")
+    git(repo, "checkout", "-q", "-b", "more")
+    code(repo, "ex-demo", "print('c')\n", "more work")
+    git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    assert run(repo, "## After release\n\nJobs print c now.\n", base="feature") == 0
+    assert "release summary" not in capsys.readouterr().out
+
+
+def test_merge_queue_entry_behind_another_is_checked(repo, capsys, monkeypatch):
+    """In the merge queue a PR queued behind another has that entry's head as its base, which is not on main yet;
+    the queue merges only into main, so the summary is checked there."""
+    git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    git(repo, "checkout", "-q", "-b", "queue-entry")
+    code(repo, "ex-pair", "print('b')\n", "the PR ahead in the queue (#700)")
+    release_branch(repo)
+    assert run(repo, "Releases 1.0.1.\n", base="queue-entry") == 0  # as a pull request: a stacked base
+    capsys.readouterr()
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "merge_group")
+    assert run(repo, "Releases 1.0.1.\n", base="queue-entry") == 1
+    assert "::error::This PR releases a version" in capsys.readouterr().out
+
+
+def test_shallow_clone_is_not_taken_for_a_stacked_base(repo, capsys, monkeypatch):
+    """A shallow history cannot tell whether the base is on main; the summary then refuses, as before."""
+    git(repo, "checkout", "-q", "-b", "feature")
+    code(repo, "ex-demo", "print('b')\n", "unmerged work")
+    release_branch(repo)
+    git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    path = repo / "description.md"
+    path.write_text("Releases 1.0.1.\n")
+    module = tool(repo)
+    monkeypatch.setattr(module, "shallow_repo", lambda: True)
+    args = types.SimpleNamespace(base="feature", head="HEAD", body_file=str(path), level="warn")
+    assert module.cmd_description_check(args) == 0
+    assert "::warning::the release summary check did not finish" in capsys.readouterr().out
 
 
 def test_fault_of_the_summary_check_warns_at_warn_and_fails_at_error(repo, capsys, monkeypatch):
