@@ -71,6 +71,20 @@ class SnowflakeItemConfigTest extends TestCase
         self::assertFalse($itemConfig->hasSize());
     }
 
+    public function testMissingSizeMeansNoSize(): void
+    {
+        $config = [
+            'name' => 'col',
+            'dbName' => 'col',
+            'type' => 'int',
+            'nullable' => false,
+        ];
+
+        $itemConfig = SnowflakeItemConfig::fromArray($config);
+
+        self::assertFalse($itemConfig->hasSize());
+    }
+
     public function testDefaultZeroIsPreserved(): void
     {
         $config = [
