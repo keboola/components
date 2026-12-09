@@ -356,10 +356,10 @@ def test_shallow_clone_is_refused(repo, monkeypatch):
 # ------------------------------------------------------------------ description-check
 
 
-def run(root, body, level="error"):
+def run(root, body, level="error", base="main"):
     path = root / "description.md"
     path.write_text(body)
-    args = types.SimpleNamespace(base="main", head="HEAD", body_file=str(path), level=level)
+    args = types.SimpleNamespace(base=base, head="HEAD", body_file=str(path), level=level)
     return tool(root).cmd_description_check(args)
 
 
@@ -384,6 +384,21 @@ def test_release_that_also_changes_code_needs_both_sections(repo, capsys):
     assert run(repo, "## Release summary\n\n" + ANSWERS) == 1
     assert "After release" in capsys.readouterr().out
     assert run(repo, "## After release\n\nJobs read every page now.\n\n## Release summary\n\n" + ANSWERS) == 0
+
+
+def test_release_into_another_prs_branch_is_not_checked_until_it_targets_main(repo, capsys):
+    """A stacked release PR: its base is a branch with unmerged commits. A merge there releases nothing, and the
+    items read from that branch would be its single commits; the check runs when the PR points to main."""
+    git(repo, "checkout", "-q", "-b", "feature")
+    code(repo, "ex-demo", "print('b')\n", "unmerged work")
+    release_branch(repo)
+    assert run(repo, "Releases 1.0.1.\n", base="feature") == 1  # no default branch known: checked as before
+    capsys.readouterr()
+    git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    assert run(repo, "Releases 1.0.1.\n", base="feature") == 0
+    assert "release summary: not checked, the base is not on the history of origin/main" in capsys.readouterr().out
+    assert run(repo, "Releases 1.0.1.\n", base="main") == 1
+    assert "::error::This PR releases a version" in capsys.readouterr().out
 
 
 def test_fault_of_the_summary_check_warns_at_warn_and_fails_at_error(repo, capsys, monkeypatch):
