@@ -56,6 +56,34 @@
           }
         }
       }
+    },
+    "google_auth": {
+      "type": "object",
+      "title": "Google sign-in (optional)",
+      "description": "Only for a Microsoft Advertising user who signs in with a Google account. Fill in all three fields of your own Google OAuth client; they take precedence over the Authorize Account button.",
+      "propertyOrder": 6000,
+      "options": {
+        "collapsed": true
+      },
+      "properties": {
+        "client_id": {
+          "type": "string",
+          "title": "Google OAuth client ID",
+          "propertyOrder": 1
+        },
+        "#client_secret": {
+          "type": "string",
+          "title": "Google OAuth client secret",
+          "format": "password",
+          "propertyOrder": 2
+        },
+        "#refresh_token": {
+          "type": "string",
+          "title": "Google refresh token",
+          "format": "password",
+          "propertyOrder": 3
+        }
+      }
     }
   }
 }
