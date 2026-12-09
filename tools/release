@@ -620,8 +620,14 @@ def cmd_description_check(args):
             print(f"::{mark}::This PR changes {shown}. {message}")
             failed = True
     try:
-        apps = summary_keys(args.base, args.head)
-        problems = release_summary.check(body, apps, all_app_ids() if apps else ())
+        if stacked_base(args.base):
+            if released_rows(args.base, args.head)[1]:
+                print(f"release summary: not checked, the base is not on the history of {DEFAULT_BRANCH} (a PR "
+                      "into another PR's branch releases nothing); it is checked once the PR targets main")
+            problems = []
+        else:
+            apps = summary_keys(args.base, args.head)
+            problems = release_summary.check(body, apps, all_app_ids() if apps else ())
     except (Exception, SystemExit) as err:  # noqa: BLE001
         # this runs in the merge queue of every PR: at `warn` a fault of the check itself must not stop a merge
         if args.level == "error":
@@ -642,6 +648,24 @@ def cmd_description_check(args):
 # ---------------------------------------------------------------- release summary (ADR-0010, rule 3)
 
 PR_NUMBER = re.compile(r"\(#(\d+)\)\s*$")
+DEFAULT_BRANCH = "origin/main"
+
+
+def stacked_base(base):
+    """True when `base` is not on the history of the default branch: a PR into another PR's branch. A merge there
+    releases nothing (publish runs only from `main`), and the first-parent history of such a branch is its single
+    commits, not merged PRs. False, so the check runs as before, in the merge queue (it merges only into `main`, and
+    a PR queued behind another has that entry's head as its base, not yet on `main`), in a shallow clone (its
+    history cannot tell; the summary refuses it) and in a clone with no default branch to compare with."""
+    if os.environ.get("GITHUB_EVENT_NAME") == "merge_group" or shallow_repo():
+        return False
+    known = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", "--quiet", f"{DEFAULT_BRANCH}^{{commit}}"],
+                           capture_output=True, check=False)
+    if known.returncode != 0:
+        return False
+    res = subprocess.run(["git", "-C", str(ROOT), "merge-base", "--is-ancestor", base, DEFAULT_BRANCH],
+                         capture_output=True, check=False)
+    return res.returncode == 1
 
 
 def last_release(base, folder, app_id):
@@ -686,6 +710,18 @@ def shipped_changes(base, folder, app_id):
     return changes
 
 
+def released_rows(base, head):
+    """(start, rows, follow): where the branch left `base`, the publish_plan rows of the apps whose version rose
+    since then (a folder new in this change raises no version), and the `imageFrom` apps that follow them."""
+    res = subprocess.run(["git", "-C", str(ROOT), "merge-base", base, head], capture_output=True, text=True)
+    if res.returncode:
+        die(res.stderr.strip() or f"no common commit of {base} and {head}")
+    start = res.stdout.strip()
+    matrix, follow, _ = publish_plan(start, head)
+    rows = [row for row in matrix if git_show(start, f"components/{row['folder']}/component.yml") is not None]
+    return start, rows, follow
+
+
 def summary_apps(base, head):
     """The apps whose release needs a summary: every app that gets a build because its version rose, with the
     changes it ships. A folder that is new in this change raises no version; an `imageFrom` app is named with the
@@ -693,15 +729,9 @@ def summary_apps(base, head):
     to `base` itself, so the list is the one CI computes on the merge with the newest base. Each app:
     {"folder", "app", "vendor", "version", "dockerfile", "also", "was", "since", "changes", "late"}; `late` holds
     the keys of the changes that landed on `base` after the branch left it."""
-    res = subprocess.run(["git", "-C", str(ROOT), "merge-base", base, head], capture_output=True, text=True)
-    if res.returncode:
-        die(res.stderr.strip() or f"no common commit of {base} and {head}")
-    start = res.stdout.strip()
-    matrix, follow, _ = publish_plan(start, head)
+    start, rows, follow = released_rows(base, head)
     apps = []
-    for row in matrix:
-        if git_show(start, f"components/{row['folder']}/component.yml") is None:
-            continue
+    for row in rows:
         apps.append({"folder": row["folder"], "app": row["app"], "vendor": row["vendor"], "version": row["version"],
                      "dockerfile": row["dockerfile"],
                      "also": [f for f in follow if f["imageApp"] == row["app"]],
