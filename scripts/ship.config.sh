@@ -51,20 +51,29 @@ ship_wt_root() {
 # owner/name of the origin of the repository in $1, for GH_REPO: gh must not guess it from the caller's folder.
 ship_repo() { git -C "${1:-.}" remote get-url origin | sed -E 's#^(https://github\.com/|git@github\.com:)##; s#\.git$##'; }
 
-# Says why and what to do when CI never started on the head commit of PR $1: the base branch requires status checks
-# (a ruleset), none of them has reported and no check is still running. Prints nothing otherwise. GitHub lists only
-# the checks that reported, so a check that never started is not a failing check (2026-12-07: no workflow started
-# when a PR was opened). While CI runs the required check has not reported either (`ci-ok` starts after `ci`), hence
-# the look at running checks. gh has two messages: "no checks reported" when nothing at all reported on the commit
-# and "no required checks reported" when only other checks did (Devin Review); both mean the same here. It gives
-# them only when all required checks are missing: one of several required checks without a run is not seen.
+# Says why and what to do when CI never started on the head commit of PR $1: the base branch requires a status check
+# (a ruleset), it has not reported and no check is still running. Prints nothing otherwise. GitHub lists only the
+# checks that reported, so a check that never started is not a failing check (2026-12-07: no workflow started when a
+# PR was opened). While CI runs the required check has not reported either (`ci-ok` starts after `ci`), hence the
+# look at running checks. gh has two messages: "no checks reported" when nothing at all reported on the commit and
+# "no required checks reported" when only other checks did (Devin Review); both mean the same here.
+# gh gives them only when every required check is missing, so with two required checks one could be missing unseen.
+# That is why the ruleset may require one check only, `ci-ok`, and a new required control becomes a job `ci-ok`
+# needs (docs/release.md#one-required-check): this function says so when it finds more than one.
 # Needs GH_REPO or the repository's folder.
 ship_ci_not_started() {
   local pr=$1 base required out running
   base=$(gh pr view "$pr" --json baseRefName --jq .baseRefName) || { echo "could not read PR $pr"; return 0; }
-  required=$(gh api "repos/{owner}/{repo}/rules/branches/$base" \
-    --jq 'any(.[]; .type == "required_status_checks")') || { echo "could not read the rules of $base"; return 0; }
-  [[ $required == true ]] || return 0
+  required=$(gh api "repos/{owner}/{repo}/rules/branches/$base" --jq '[.[] | select(.type == "required_status_checks")
+    | .parameters.required_status_checks[].context] | unique | join(", ")') \
+    || { echo "could not read the rules of $base"; return 0; }
+  [[ -n $required ]] || return 0
+  if [[ $required == *", "* ]]; then
+    echo "$base requires more than one status check ($required). The kit can tell that CI did not start only when"
+    echo "one check is required: require \`ci-ok\` alone and make the other control a job that \`ci-ok\` needs"
+    echo "(docs/release.md#one-required-check). A human changes the ruleset."
+    return 0
+  fi
   out=$(gh pr checks "$pr" --required 2>&1) || true
   [[ $out == *"no required checks reported"* || $out == *"no checks reported"* ]] || return 0
   running=$(gh pr view "$pr" --json statusCheckRollup --jq '[(.statusCheckRollup // [])[] | select(

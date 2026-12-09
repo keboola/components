@@ -245,6 +245,7 @@ monorepo calls the same files with `kit-path: public`, so a CI change is one PR 
 
 - `ci-ok` stays a job in the caller (`needs: ci`); a job of a called workflow reports as `ci / <job>`, so the
   required check of the merge-queue ruleset keeps its name.
+- **One required check**: see [below](#one-required-check) before you make anything else required.
 - Test a change: point a branch's callers at your component-ci branch (`@<branch>`; the component-ci README says
   how to point its actions there too), open it as a draft PR here, show `ci-ok` green and the test image built, then
   close it. A publish dry run needs `main` (the release environments).
@@ -252,6 +253,22 @@ monorepo calls the same files with `kit-path: public`, so a CI change is one PR 
   `master`), merged; then the PR in component-ci. Removing a tool is the other way round.
 - **A `ci` run that does not start, with an error about permissions:** it is a full re-run of a run made before
   `ci.yml` got a permission the shared workflow now asks for. Update the PR's branch; the new run starts.
+
+### One required check
+
+The ruleset of `main` requires one status check, `ci-ok`, here and in the private monorepo. Keep it that way:
+
+- **A new control that must pass before a merge becomes a job that `ci-ok` needs**, not a second required check
+  and not a second required workflow. Add the job to `monorepo-ci.yml` in component-ci (or to `ci.yml` here when it
+  belongs to this repo only) and list it in `needs:` of `ci-ok` with its result checked there.
+- A control that must not block a merge stays its own workflow and is not required (`after-release` is one: its
+  rule is read again by `ci-ok` in the merge queue).
+- **Why:** GitHub lists only the checks that reported. With one required check, "none reported" means CI did not
+  start, and `scripts/ready-pr.sh` and `scripts/merge-pr.sh` stop on it (`ship_ci_not_started` in
+  `scripts/ship.config.sh`). With two, one of them could be missing while the other reports, and nothing would see
+  it. One check also keeps one name in the ruleset and one place that says what a merge needs.
+- **The mechanism:** both scripts stop on every PR when the ruleset of the base branch requires more than one
+  status check, and name the checks. A human then changes the ruleset back.
 
 ## Cutover from the old repos
 

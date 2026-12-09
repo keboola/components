@@ -54,8 +54,9 @@ if args[:2] == ["pr", "checks"]:
 if args[0] == "api":
     if "rules/branches/" in line:
         rules = [{"type": "merge_queue"}]
-        if scenario["checks_required"]:
-            rules.append({"type": "required_status_checks"})
+        if scenario["required"]:
+            contexts = [{"context": name} for name in scenario["required"]]
+            rules.append({"type": "required_status_checks", "parameters": {"required_status_checks": contexts}})
         answer(rules)
     if "requested_reviewers" in line:
         answer({"users": [], "teams": []})
@@ -77,7 +78,7 @@ FINISHED_REQUIRED = {"__typename": "CheckRun", "name": "ci-ok", "status": "COMPL
 
 def run(tmp_path, script, **scenario):
     """Runs the script on PR 5 in a throwaway repository; returns (exit code, stderr, the gh calls)."""
-    scenario = {"state": "OPEN", "draft": True, "checks": [], "required_reported": False, "checks_required": True,
+    scenario = {"state": "OPEN", "draft": True, "checks": [], "required_reported": False, "required": ["ci-ok"],
                 "enqueue_fails": False, **scenario}
     bin_dir, repo, log = tmp_path / "bin", tmp_path / "repo", tmp_path / "gh.log"
     bin_dir.mkdir()
@@ -115,12 +116,21 @@ def test_ready_pr_keeps_the_draft_when_ci_never_started(tmp_path, checks):
 @pytest.mark.parametrize("scenario", [
     {"checks": [FINISHED_REQUIRED], "required_reported": True},
     {"checks": [FINISHED_OTHER_CHECK, RUNNING_CI_JOB]},
-    {"checks": [FINISHED_OTHER_CHECK], "checks_required": False},
+    {"checks": [FINISHED_OTHER_CHECK], "required": []},
 ], ids=["required check reported", "CI still running", "branch requires no check"])
 def test_ready_pr_marks_the_pr_ready(tmp_path, scenario):
     code, err, calls = run(tmp_path, "ready-pr.sh", **scenario)
     assert code == 0, err
     assert "pr ready 5" in calls
+
+
+@pytest.mark.parametrize("script", ["ready-pr.sh", "merge-pr.sh"])
+def test_a_second_required_check_stops_both_scripts(tmp_path, script):
+    code, err, calls = run(tmp_path, script, draft=script == "ready-pr.sh", checks=[FINISHED_REQUIRED],
+                           required_reported=True, required=["ci-ok", "lint"])
+    assert code == 1
+    assert "more than one status check (ci-ok, lint)" in err and "one-required-check" in err
+    assert not [c for c in calls if c.startswith(("pr ready", "pr merge")) or "enqueuePullRequest" in c]
 
 
 @NO_CI
