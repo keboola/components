@@ -1,7 +1,8 @@
 """Tests of scripts/ready-pr.sh and scripts/merge-pr.sh on a PR whose head commit CI never started on
 (ship_ci_not_started in scripts/ship.config.sh). The scripts run for real; `gh` is a stand-in on PATH that answers
-from a scenario and logs every call. What the stand-in says for `gh pr checks --required` with no required check
-reported (the message and exit 1) was read from gh 2.100.0 on a real PR on 2026-12-08.
+from a scenario and logs every call. The stand-in gives the two messages of `gh pr checks` (exit 1) as gh does:
+"no checks reported" when nothing reported on the commit (gh source, pkg/cmd/pr/checks/checks.go) and "no required
+checks reported" when only other checks did (read from gh 2.100.0 on a real PR on 2026-12-08).
 Run: uvx pytest tools/tests
 """
 
@@ -42,6 +43,9 @@ if args[:2] == ["pr", "view"]:
         "autoMergeRequest": None, "id": "PR_1",
     })
 if args[:2] == ["pr", "checks"]:
+    if not scenario["checks"]:
+        print("no checks reported on the 'feature' branch", file=sys.stderr)
+        sys.exit(1)
     if "--required" in args and not scenario["required_reported"]:
         print("no required checks reported on the 'feature' branch", file=sys.stderr)
         sys.exit(1)
@@ -96,8 +100,13 @@ def run(tmp_path, script, **scenario):
     return done.returncode, done.stderr, log.read_text().splitlines()
 
 
-def test_ready_pr_keeps_the_draft_when_ci_never_started(tmp_path):
-    code, err, calls = run(tmp_path, "ready-pr.sh", checks=[FINISHED_OTHER_CHECK])
+NO_CI = pytest.mark.parametrize("checks", [[FINISHED_OTHER_CHECK], []],
+                                ids=["only another check reported", "no check at all"])
+
+
+@NO_CI
+def test_ready_pr_keeps_the_draft_when_ci_never_started(tmp_path, checks):
+    code, err, calls = run(tmp_path, "ready-pr.sh", checks=checks)
     assert code == 1
     assert "CI did not start" in err and "gh pr close 5 && gh pr reopen 5" in err
     assert "pr ready 5" not in calls
@@ -114,8 +123,9 @@ def test_ready_pr_marks_the_pr_ready(tmp_path, scenario):
     assert "pr ready 5" in calls
 
 
-def test_merge_pr_stops_without_auto_merge_when_ci_never_started(tmp_path):
-    code, err, calls = run(tmp_path, "merge-pr.sh", draft=False, checks=[FINISHED_OTHER_CHECK], enqueue_fails=True)
+@NO_CI
+def test_merge_pr_stops_without_auto_merge_when_ci_never_started(tmp_path, checks):
+    code, err, calls = run(tmp_path, "merge-pr.sh", draft=False, checks=checks, enqueue_fails=True)
     assert code == 1
     assert "CI did not start" in err and "auto-merge not turned on" in err
     assert not [c for c in calls if "enqueuePullRequest" in c or c.startswith("pr merge")]

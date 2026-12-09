@@ -55,8 +55,10 @@ ship_repo() { git -C "${1:-.}" remote get-url origin | sed -E 's#^(https://githu
 # (a ruleset), none of them has reported and no check is still running. Prints nothing otherwise. GitHub lists only
 # the checks that reported, so a check that never started is not a failing check (2026-12-07: no workflow started
 # when a PR was opened). While CI runs the required check has not reported either (`ci-ok` starts after `ci`), hence
-# the look at running checks. gh says "no required checks reported" only when all of them are missing: one of
-# several required checks without a run is not seen. Needs GH_REPO or the repository's folder.
+# the look at running checks. gh has two messages: "no checks reported" when nothing at all reported on the commit
+# and "no required checks reported" when only other checks did (Devin Review); both mean the same here. It gives
+# them only when all required checks are missing: one of several required checks without a run is not seen.
+# Needs GH_REPO or the repository's folder.
 ship_ci_not_started() {
   local pr=$1 base required out running
   base=$(gh pr view "$pr" --json baseRefName --jq .baseRefName) || { echo "could not read PR $pr"; return 0; }
@@ -64,8 +66,8 @@ ship_ci_not_started() {
     --jq 'any(.[]; .type == "required_status_checks")') || { echo "could not read the rules of $base"; return 0; }
   [[ $required == true ]] || return 0
   out=$(gh pr checks "$pr" --required 2>&1) || true
-  [[ $out == *"no required checks reported"* ]] || return 0
-  running=$(gh pr view "$pr" --json statusCheckRollup --jq '[.statusCheckRollup[] | select(
+  [[ $out == *"no required checks reported"* || $out == *"no checks reported"* ]] || return 0
+  running=$(gh pr view "$pr" --json statusCheckRollup --jq '[(.statusCheckRollup // [])[] | select(
     if .__typename == "StatusContext" then .state == "PENDING" or .state == "EXPECTED"
     else .status != "COMPLETED" end)] | length') || { echo "could not read the checks of PR $pr"; return 0; }
   [[ $running == 0 ]] || return 0
