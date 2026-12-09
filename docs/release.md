@@ -259,8 +259,9 @@ monorepo calls the same files with `kit-path: public`, so a CI change is one PR 
 The ruleset of `main` requires one status check, `ci-ok`, here and in the private monorepo. Keep it that way:
 
 - **A new control that must pass before a merge becomes a job that `ci-ok` needs**, not a second required check
-  and not a second required workflow. Add the job to `monorepo-ci.yml` in component-ci (or to `ci.yml` here when it
-  belongs to this repo only) and list it in `needs:` of `ci-ok` with its result checked there.
+  and not a second required workflow. A job added to `monorepo-ci.yml` in component-ci needs nothing more: `ci-ok`
+  already needs `ci`, the whole called workflow. A job that belongs to this repo only goes into `ci.yml` here and
+  into `needs:` of `ci-ok`, with its result checked in the `ci-ok` step.
 - A control that must not block a merge stays its own workflow and is not required (`after-release` is one: its
   rule is read again by `ci-ok` in the merge queue).
 - **Why:** GitHub lists only the checks that reported. With one required check, "none reported" means CI did not
