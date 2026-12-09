@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Keboola\OneDriveExtractor;
 
 use ArrayObject;
+use GuzzleHttp\Exception\RequestException;
+use Keboola\OneDriveExtractor\Api\Helpers;
 use Keboola\OneDriveExtractor\Auth\TokenProviderFactory;
 use UnexpectedValueException;
 use Psr\Log\LoggerInterface;
@@ -46,6 +48,9 @@ class Component extends BaseComponent
     {
         try {
             parent::execute();
+        } catch (RequestException $e) {
+            // A retryable error (eg. 429, 503) that survived all retries
+            throw Helpers::processRetryFailedException($e);
         } finally {
             $this->writeOutputStateToFile($this->stateObject->getArrayCopy());
         }
