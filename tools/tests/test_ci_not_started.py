@@ -117,7 +117,9 @@ def test_ready_pr_keeps_the_draft_when_ci_never_started(tmp_path, checks):
     {"checks": [FINISHED_REQUIRED], "required_reported": True},
     {"checks": [FINISHED_OTHER_CHECK, RUNNING_CI_JOB]},
     {"checks": [FINISHED_OTHER_CHECK], "required": []},
-], ids=["required check reported", "CI still running", "branch requires no check"])
+    {"checks": [FINISHED_REQUIRED], "required_reported": True, "required": ["Lint, format"]},
+], ids=["required check reported", "CI still running", "branch requires no check",
+        "one check with a comma in its name"])
 def test_ready_pr_marks_the_pr_ready(tmp_path, scenario):
     code, err, calls = run(tmp_path, "ready-pr.sh", **scenario)
     assert code == 0, err

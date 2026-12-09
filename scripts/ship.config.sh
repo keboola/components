@@ -62,14 +62,18 @@ ship_repo() { git -C "${1:-.}" remote get-url origin | sed -E 's#^(https://githu
 # needs (docs/release.md#one-required-check): this function says so when it finds more than one.
 # Needs GH_REPO or the repository's folder.
 ship_ci_not_started() {
-  local pr=$1 base required out running
+  local pr=$1 base required count names out running
   base=$(gh pr view "$pr" --json baseRefName --jq .baseRefName) || { echo "could not read PR $pr"; return 0; }
+  # first line the number of required checks, second their names: a name may hold a comma, so it is not counted
   required=$(gh api "repos/{owner}/{repo}/rules/branches/$base" --jq '[.[] | select(.type == "required_status_checks")
-    | .parameters.required_status_checks[].context] | unique | join(", ")') \
+    | .parameters.required_status_checks[].context] | unique | length, join(", ")') \
     || { echo "could not read the rules of $base"; return 0; }
-  [[ -n $required ]] || return 0
-  if [[ $required == *", "* ]]; then
-    echo "$base requires more than one status check ($required). The kit can tell that CI did not start only when"
+  count=${required%%$'\n'*}
+  names=${required#*$'\n'}
+  [[ $count =~ ^[0-9]+$ ]] || { echo "could not read the rules of $base"; return 0; }
+  [[ $count != 0 ]] || return 0
+  if [[ $count != 1 ]]; then
+    echo "$base requires more than one status check ($names). The kit can tell that CI did not start only when"
     echo "one check is required: require \`ci-ok\` alone and make the other control a job that \`ci-ok\` needs"
     echo "(docs/release.md#one-required-check). A human changes the ruleset."
     return 0
