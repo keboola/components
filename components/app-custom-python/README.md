@@ -73,7 +73,7 @@ configured and executed directly in Keboola. This eliminates the need to build a
 - `git`: Object containing configuration of the git repository, which shall be cloned and run (`"source": "git"` only).
 - `code`: JSON encoded Python code to run (`"source": "code"` only).
 - `packages`: Array of extra packages to be installed (`"source": "code"` only). *If you're not sure whether you need to install certain package or not, you can run the command `uv pip list` via subprocess (see the example below).*
-- `pip_repositories` (optional): Array of package indexes to install packages from instead of public PyPI, the same as in Python Transformation. Each item has `url`, optional `add_trusted_host` (`true` skips the TLS certificate check for that host) and optional `#credentials` (`user:password`). The first index replaces PyPI; the others are extra indexes. A stack can also set it in the image parameters.
+- `pip_repositories` (optional): Array of package indexes to install packages from instead of public PyPI, the same as in Python Transformation. Each item has `url`, optional `add_trusted_host` (`true` skips the TLS certificate check for that host) and optional `#credentials` (`user:password`, may contain any character; percent-encoded values are decoded as in pip). The component never puts the credentials into a URL that uv logs or writes to `uv.lock`. `add_trusted_host` does not work with an IPv6 address. The first index replaces PyPI; the others are extra indexes. A stack can also set it in the image parameters.
 
 
 ### Git configuration
