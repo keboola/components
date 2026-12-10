@@ -1,0 +1,20 @@
+{
+  "action": "run",
+  "parameters": {
+    "organizations_array": [
+      "999990001"
+    ],
+    "endpoints": "share_statistics_time_bound",
+    "destination": {
+      "load_type": "incremental_load"
+    }
+  },
+  "authorization": {
+    "oauth_api": {
+      "credentials": {
+        "#data": "{\"access_token\": \"DUMMY_TOKEN\"}",
+        "oauthVersion": "2.0"
+      }
+    }
+  }
+}

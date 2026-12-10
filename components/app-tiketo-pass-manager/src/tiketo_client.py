@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Optional
 
 import requests
 
@@ -312,7 +311,7 @@ class TiketoClient:
                 all_results.append(data[f"d{idx}"])
         return all_results
 
-    def move_organization(self, org_id: str, new_parent_id: Optional[str]) -> dict:
+    def move_organization(self, org_id: str, new_parent_id: str | None) -> dict:
         """Move organization to a new parent."""
         parent_part = f', newParentId: "{new_parent_id}"' if new_parent_id else ""
         mutation = f"""
@@ -325,7 +324,7 @@ class TiketoClient:
         data = self._execute(mutation)
         return data["moveOrganization"]
 
-    def add_organization_member(self, org_id: str, user_id: str, role: Optional[str] = None) -> dict:
+    def add_organization_member(self, org_id: str, user_id: str, role: str | None = None) -> dict:
         """Add a user to an organization."""
         role_part = f', role: {role}' if role else ""
         mutation = f"""
@@ -392,9 +391,9 @@ class TiketoClient:
         self,
         pass_ids: list[str],
         message_body: str,
-        message_header: Optional[str] = None,
-        date_from: Optional[str] = None,
-        date_to: Optional[str] = None,
+        message_header: str | None = None,
+        date_from: str | None = None,
+        date_to: str | None = None,
     ) -> dict:
         """Create a campaign targeting specific passes."""
         ids_str = ", ".join(f'"{pid}"' for pid in pass_ids)
@@ -423,9 +422,9 @@ class TiketoClient:
         self,
         template_ids: list[str],
         message_body: str,
-        message_header: Optional[str] = None,
-        date_from: Optional[str] = None,
-        date_to: Optional[str] = None,
+        message_header: str | None = None,
+        date_from: str | None = None,
+        date_to: str | None = None,
     ) -> dict:
         """Create a campaign targeting all passes from templates."""
         ids_str = ", ".join(f'"{tid}"' for tid in template_ids)

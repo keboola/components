@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Marks a draft PR ready for review once its draft-stage reviews are done; that starts the PR reviewer bot, which
 # runs on ready-for-review. Refuses while a check fails, a review thread is unresolved, a requested review is
-# pending or, in a repository listed in SHIP_DEVIN_REPOS, Devin Review is not done with the head commit
-# (scripts/devin-status.sh says why and what to do). On a PR that is already ready it re-requests the bot
-# when the bot has not reviewed the head commit (fix commits pushed after its review), with the same Devin and
-# thread checks first.
+# pending, CI never started on the head commit (ship_ci_not_started in ship.config.sh) or, in a repository listed
+# in SHIP_DEVIN_REPOS, Devin Review is not done with the head commit (scripts/devin-status.sh says why and what to
+# do). On a PR that is already ready it re-requests the bot when the bot has not reviewed the head commit (fix
+# commits pushed after its review), with the same Devin, thread and CI-started checks first.
 # A PR authored by a GitHub App (login ending in [bot]): the reviewer bot checks the author's write permission on
 # ready for review, and an App has none, so it does not start; a human with write access must request it.
 #
@@ -57,9 +57,11 @@ if [[ $draft != true ]]; then
   else
     devin=$(devin_problem)
     open=$(open_threads)
+    no_ci=$(ship_ci_not_started "$pr")
     if [[ -n $devin ]]; then echo "$devin" >&2; fi
     if [[ -n $open ]]; then echo "unresolved review threads (answer them with review-loop): $open" >&2; fi
-    if [[ -n $devin || -n $open ]]; then
+    if [[ -n $no_ci ]]; then echo "$no_ci" >&2; fi
+    if [[ -n $devin || -n $open || -n $no_ci ]]; then
       echo "PR $pr: not re-requesting $bot yet; finish the above, then run this again" >&2
       exit 1
     fi
@@ -75,6 +77,8 @@ failed=$(gh pr view "$pr" --json statusCheckRollup --jq '[.statusCheckRollup[]
   | select((.conclusion // .state) as $c | ["FAILURE","ERROR","TIMED_OUT","STARTUP_FAILURE","ACTION_REQUIRED"] | index($c))
   | (.name // .context)] | join(", ")')
 if [[ -n $failed ]]; then echo "failing checks: $failed" >&2; blocked=1; fi
+no_ci=$(ship_ci_not_started "$pr")
+if [[ -n $no_ci ]]; then echo "$no_ci" >&2; blocked=1; fi
 
 open=$(open_threads)
 if [[ -n $open ]]; then echo "unresolved review threads (answer them with review-loop): $open" >&2; blocked=1; fi

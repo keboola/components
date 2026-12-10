@@ -9,6 +9,10 @@ SHIP_AUTOMERGE=0                                 # the org ruleset requires one 
                                                  # ship-pr.sh stops at the open PR
 SHIP_DEVIN_REPOS="keboola/components"            # repositories where Devin Review runs on drafts: ready-pr.sh
                                                  # waits for it (docs/adr/0008-devin-review-finds-bugs-bot-approves.md)
+SHIP_PUBLIC_REPOS="keboola/components"           # public repositories: ship-pr.sh runs tools/public-check --text
+                                                 # on the PR title and body
+SHIP_AFTER_RELEASE_LEVEL=error                   # ship-pr.sh: a component PR without the `After release` section
+                                                 # stops (error) or only shows (warn); CI has its own level variable
 SHIP_MERGE_WAIT_MIN=60                           # minutes merge-pr.sh waits for the merge queue to land a PR
 
 SHIP_SETUP=""                                    # nothing to install: each component builds in its own container
@@ -46,6 +50,44 @@ ship_wt_root() {
 
 # owner/name of the origin of the repository in $1, for GH_REPO: gh must not guess it from the caller's folder.
 ship_repo() { git -C "${1:-.}" remote get-url origin | sed -E 's#^(https://github\.com/|git@github\.com:)##; s#\.git$##'; }
+
+# Says why and what to do when CI never started on the head commit of PR $1: the base branch requires a status check
+# (a ruleset), it has not reported and no check is still running. Prints nothing otherwise. GitHub lists only the
+# checks that reported, so a check that never started is not a failing check (2026-12-07: no workflow started when a
+# PR was opened). While CI runs the required check has not reported either (`ci-ok` starts after `ci`), hence the
+# look at running checks. gh has two messages: "no checks reported" when nothing at all reported on the commit and
+# "no required checks reported" when only other checks did (Devin Review); both mean the same here.
+# gh gives them only when every required check is missing, so with two required checks one could be missing unseen.
+# That is why the ruleset may require one check only, `ci-ok`, and a new required control becomes a job `ci-ok`
+# needs (docs/release.md#one-required-check): this function says so when it finds more than one.
+# Needs GH_REPO or the repository's folder.
+ship_ci_not_started() {
+  local pr=$1 base required count names out running
+  base=$(gh pr view "$pr" --json baseRefName --jq .baseRefName) || { echo "could not read PR $pr"; return 0; }
+  # first line the number of required checks, second their names: a name may hold a comma, so it is not counted
+  required=$(gh api "repos/{owner}/{repo}/rules/branches/$base" --jq '[.[] | select(.type == "required_status_checks")
+    | .parameters.required_status_checks[].context] | unique | length, join(", ")') \
+    || { echo "could not read the rules of $base"; return 0; }
+  count=${required%%$'\n'*}
+  names=${required#*$'\n'}
+  [[ $count =~ ^[0-9]+$ ]] || { echo "could not read the rules of $base"; return 0; }
+  [[ $count != 0 ]] || return 0
+  if [[ $count != 1 ]]; then
+    echo "$base requires more than one status check ($names). The kit can tell that CI did not start only when"
+    echo "one check is required: require \`ci-ok\` alone and make the other control a job that \`ci-ok\` needs"
+    echo "(docs/release.md#one-required-check). A human changes the ruleset."
+    return 0
+  fi
+  out=$(gh pr checks "$pr" --required 2>&1) || true
+  [[ $out == *"no required checks reported"* || $out == *"no checks reported"* ]] || return 0
+  running=$(gh pr view "$pr" --json statusCheckRollup --jq '[(.statusCheckRollup // [])[] | select(
+    if .__typename == "StatusContext" then .state == "PENDING" or .state == "EXPECTED"
+    else .status != "COMPLETED" end)] | length') || { echo "could not read the checks of PR $pr"; return 0; }
+  [[ $running == 0 ]] || return 0
+  echo "no required check has a run on the head commit of PR $pr and nothing is running: CI did not start."
+  echo "Pushed a moment ago? Run this again in a minute. Otherwise start CI: gh pr close $pr && gh pr reopen $pr,"
+  echo "or push an empty commit (git commit --allow-empty), then run this again."
+}
 
 # A repository that includes this kit as a submodule (kit in public/) overrides any of
 # the settings above in ship.local.sh at its root, e.g. SHIP_SETUP to init the submodule in a fresh worktree.

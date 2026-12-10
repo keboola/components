@@ -1,5 +1,5 @@
 keboola.component==1.4.3
-git+https://github.com/SgtMarmite/python-http-client.git@async-http-client
+git+https://github.com/SgtMarmite/python-http-client.git@90edc2a2feb8ee22f62f57d8120b83c9fd1eaaf3
 keboola.utils
 keboola.json-to-csv==0.0.12
 mock

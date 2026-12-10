@@ -1,0 +1,17 @@
+{
+  "action": "run",
+  "parameters": {
+    "#api_key": "DUMMY_KEY",
+    "base_id": "appw7nkQsRwtZSkC8",
+    "table_name": "tblJRVjFDs2FNqVqe",
+    "use_view": true,
+    "view_name": "Grid view",
+    "fields": [
+      "Name",
+      "Quantity"
+    ],
+    "destination": {
+      "incremental_loading": false
+    }
+  }
+}

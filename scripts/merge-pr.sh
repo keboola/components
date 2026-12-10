@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Squash-merges one PR once GitHub knows it is mergeable and its checks pass, confirms it is MERGED and only then
-# removes its worktree and local branch. Run it from any checkout of this repo; the rebase and local gates come first.
+# removes its worktree and local branch. Stops when CI never started on the head commit (ship_ci_not_started in
+# ship.config.sh). Run it from any checkout of this repo; the rebase and local gates come first.
 #
 # Usage: scripts/merge-pr.sh <pr> [worktree-path]
 set -euo pipefail
@@ -46,6 +47,14 @@ if [[ $checks == *"no checks reported"* ]]; then
   echo "PR $pr has no CI checks; the local gates are the gate"
 else
   gh pr checks "$pr" --watch --fail-fast
+fi
+# Without this, enqueueing fails on the missing required check and the `gh pr merge` fallback below turns
+# auto-merge on instead.
+no_ci=$(ship_ci_not_started "$pr")
+if [[ -n $no_ci ]]; then
+  echo "$no_ci" >&2
+  echo "PR $pr: nothing enqueued or merged, auto-merge not turned on" >&2
+  exit 1
 fi
 
 branch=$(gh pr view "$pr" --json headRefName --jq .headRefName)

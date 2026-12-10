@@ -1,0 +1,31 @@
+# Versions of the released image kds-team.wr-graphql:0.0.4 (pip freeze --all).
+# Every pip install in the Dockerfile uses this file, so a rebuild installs exactly these.
+certifi==2020.6.20
+chardet==3.0.4
+dateparser==0.7.6
+flake8==3.8.3
+freezegun==1.0.0
+idna==2.10
+importlib-metadata==2.0.0
+# kbc comes from a URL (pip cannot constrain a URL install).
+# Keboola comes from a URL (pip cannot constrain a URL install).
+logging-gelf==0.0.18
+marshmallow==3.0.0b7
+mccabe==0.6.1
+mock==4.0.2
+nested-lookup==0.2.21
+numpy==1.19.2
+pandas==1.1.2
+pip==20.2.3
+pycodestyle==2.6.0
+pyflakes==2.2.0
+python-dateutil==2.8.1
+pytz==2020.1
+regex==2020.7.14
+requests==2.24.0
+setuptools==40.8.0
+six==1.15.0
+tzlocal==2.1
+urllib3==1.25.10
+wheel==0.33.1
+zipp==3.2.0
