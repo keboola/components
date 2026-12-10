@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.0.6
+
 - Sample configuration: the example OAuth block now holds masked placeholder values. No change to the component.
 - Help text: the "Custom fields" form field and the README explain `<field>_showAs` (readable label of a relation or
   enum field) and `<field>_ref`. Text only; extraction does not change.
