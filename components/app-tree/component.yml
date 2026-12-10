@@ -6,6 +6,9 @@
 
 version: "3.1.0"
 release: image
+# Lint and tests of the old CI, in the built image.
+commands:
+  verify: "img=$(docker build -q .) && docker run --rm $img flake8 && docker run --rm -e PYTHONPATH=. $img python -m pytest"
 apps:
   - id: keboola.app-tree
     vendor: keboola

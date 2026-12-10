@@ -1,0 +1,12 @@
+{
+    "parameters": {
+        "method": "MD5",
+        "#salt": "test-salt",
+        "tables_to_encrypt": {
+            "test.csv.gz": [
+                "email"
+            ]
+        }
+    },
+  "action": "run"
+}

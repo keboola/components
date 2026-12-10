@@ -1,0 +1,26 @@
+# Versions of the released image kds-team.ex-itunes-reviews:0.1.0 (pip freeze --all), for the libraries this component installs.
+# Every pip install in the Dockerfile uses this file, so a rebuild installs exactly these.
+certifi==2019.3.9
+chardet==3.0.4
+dateparser==0.7.1
+entrypoints==0.3
+flake8==3.7.7
+idna==2.8
+# kbc==0.2.0 comes from a URL (pip cannot constrain a URL install).
+# Keboola==2.1.0 comes from a URL (pip cannot constrain a URL install).
+logging-gelf==0.0.14
+lxml==4.3.3
+marshmallow==3.0.0b7
+mccabe==0.6.1
+pip==19.0.3
+pycodestyle==2.5.0
+pyflakes==2.1.1
+python-dateutil==2.8.0
+pytz==2019.1
+regex==2019.4.14
+requests==2.21.0
+setuptools==41.0.0
+six==1.12.0
+tzlocal==1.5.1
+urllib3==1.24.3
+wheel==0.33.1

@@ -4,7 +4,7 @@
 # apps     Dev Portal apps served by this folder. publish: false means a release never changes that app's tag
 #          (the app runs another app's image, for example flow and orchestrator on the end-of-life image).
 
-version: "8.13.0"
+version: "8.14.0"
 release: image
 apps:
   - id: keboola.ex-db-mssql
@@ -17,3 +17,5 @@ apps:
 ci:
   env:
     MSSQL_VERSION: "2022"
+  secrets:
+    KBC_STORAGE_TOKEN: KBC_STORAGE_TOKEN

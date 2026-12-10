@@ -32,6 +32,8 @@ queue: GitHub issues are not used for component work, and agents never open them
 - Branch `<ticket key or slug>-<what>` in lower case; the PR names the ticket (key or URL) when there is one.
 - **One component per PR.** A PR changes one folder under `components/` (plus its docs); shared tooling goes in its
   own PR. A component change adds a line under `## Unreleased` in that folder's `CHANGELOG.md`.
+- **Say what happens after release.** The description of a PR that changes a component has a section
+  `## After release` ([what it says](release.md#after-release)); `scripts/ship-pr.sh` refuses the PR without it.
 - **Gate:** `scripts/ship-gate.sh <worktree> '<verify command>'` (rebase, `tools/component format` and `verify` for
   the changed folders, AGENTS.md check).
 - **Review:** a reviewer agent locally (`agents/roles/reviewer.md`), then the reviews on GitHub. Answer each
@@ -50,7 +52,9 @@ queue: GitHub issues are not used for component work, and agents never open them
   then resolve the thread yourself.
 - **Ready for review starts the bot.** When those reviews are done: `scripts/ready-pr.sh <n> <worktree>`. It refuses
   while a check fails, a thread is unresolved, a requested review is pending or Devin Review has not finished the
-  head commit, then runs `gh pr ready`. `keboola-pr-reviewer-bot` starts on ready for review: never request it by
+  head commit, then runs `gh pr ready`. It also refuses, and so does `scripts/merge-pr.sh`, when CI never started
+  on the head commit (no required check has a run and nothing is running): close and reopen the PR or push an
+  empty commit, as the script says. `keboola-pr-reviewer-bot` starts on ready for review: never request it by
   hand. Exception: fix commits on a ready PR that the bot has not reviewed; run `scripts/ready-pr.sh` again and it
   re-requests the bot once Devin has finished them and no thread is open.
   Limit: on a PR authored by a GitHub App (`<name>[bot]`, `app/<name>` in `gh`) the bot does not start on ready
