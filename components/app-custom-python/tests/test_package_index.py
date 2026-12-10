@@ -24,7 +24,7 @@ class TestUvIndexEnvironment(unittest.TestCase):
         self.assertEqual(
             env,
             {
-                "UV_DEFAULT_INDEX": f"pip-repository-1={MIRROR}",
+                "UV_DEFAULT_INDEX": f"keboola-pip-repository-1={MIRROR}",
                 "UV_INSECURE_HOST": "mirror.example.com:10008",
                 "UV_PYTHON_DOWNLOADS": "never",
             },
@@ -36,30 +36,30 @@ class TestUvIndexEnvironment(unittest.TestCase):
 
     def test_parameters_come_before_image_parameters(self):
         env = self._env({"pip_repositories": [{"url": MIRROR}]}, {"pip_repositories": [{"url": EXTRA}]})
-        self.assertEqual(env["UV_DEFAULT_INDEX"], f"pip-repository-1={EXTRA}")
-        self.assertEqual(env["UV_INDEX"], f"pip-repository-2={MIRROR}")
+        self.assertEqual(env["UV_DEFAULT_INDEX"], f"keboola-pip-repository-1={EXTRA}")
+        self.assertEqual(env["UV_INDEX"], f"keboola-pip-repository-2={MIRROR}")
 
     def test_credentials_go_into_index_credentials_not_the_url(self):
         password = "dummy/pa#ss:x@y"
         env = self._env({"pip_repositories": [{"url": MIRROR, "#credentials": f"user:{password}"}]})
-        self.assertEqual(env["UV_DEFAULT_INDEX"], f"pip-repository-1={MIRROR}")
-        self.assertEqual(env["UV_INDEX_PIP_REPOSITORY_1_USERNAME"], "user")
-        self.assertEqual(env["UV_INDEX_PIP_REPOSITORY_1_PASSWORD"], password)
+        self.assertEqual(env["UV_DEFAULT_INDEX"], f"keboola-pip-repository-1={MIRROR}")
+        self.assertEqual(env["UV_INDEX_KEBOOLA_PIP_REPOSITORY_1_USERNAME"], "user")
+        self.assertEqual(env["UV_INDEX_KEBOOLA_PIP_REPOSITORY_1_PASSWORD"], password)
 
     def test_percent_encoded_credentials_are_decoded_like_pip(self):
         env = self._env({"pip_repositories": [{"url": MIRROR, "#credentials": "us%40er:p%2Fw"}]})
-        self.assertEqual(env["UV_INDEX_PIP_REPOSITORY_1_USERNAME"], "us@er")
-        self.assertEqual(env["UV_INDEX_PIP_REPOSITORY_1_PASSWORD"], "p/w")
+        self.assertEqual(env["UV_INDEX_KEBOOLA_PIP_REPOSITORY_1_USERNAME"], "us@er")
+        self.assertEqual(env["UV_INDEX_KEBOOLA_PIP_REPOSITORY_1_PASSWORD"], "p/w")
 
     def test_token_without_password(self):
         env = self._env({"pip_repositories": [{"url": MIRROR, "#credentials": "token"}]})
-        self.assertEqual(env["UV_INDEX_PIP_REPOSITORY_1_USERNAME"], "token")
-        self.assertNotIn("UV_INDEX_PIP_REPOSITORY_1_PASSWORD", env)
+        self.assertEqual(env["UV_INDEX_KEBOOLA_PIP_REPOSITORY_1_USERNAME"], "token")
+        self.assertNotIn("UV_INDEX_KEBOOLA_PIP_REPOSITORY_1_PASSWORD", env)
 
     def test_credentials_in_the_url_move_out_of_it(self):
         env = self._env({"pip_repositories": [{"url": "https://user:secret@mirror.example.com/simple"}]})
-        self.assertEqual(env["UV_DEFAULT_INDEX"], "pip-repository-1=https://mirror.example.com/simple")
-        self.assertEqual(env["UV_INDEX_PIP_REPOSITORY_1_PASSWORD"], "secret")
+        self.assertEqual(env["UV_DEFAULT_INDEX"], "keboola-pip-repository-1=https://mirror.example.com/simple")
+        self.assertEqual(env["UV_INDEX_KEBOOLA_PIP_REPOSITORY_1_PASSWORD"], "secret")
         self.assertNotIn("secret", env["UV_DEFAULT_INDEX"])
 
     def test_trusted_host_is_normalized_like_uv(self):
@@ -89,7 +89,7 @@ class TestUvIndexEnvironment(unittest.TestCase):
 
     def test_ipv6_without_trusted_host_is_accepted(self):
         env = self._env({"pip_repositories": [{"url": "http://[::1]:8080/simple"}]})
-        self.assertEqual(env["UV_DEFAULT_INDEX"], "pip-repository-1=http://[::1]:8080/simple")
+        self.assertEqual(env["UV_DEFAULT_INDEX"], "keboola-pip-repository-1=http://[::1]:8080/simple")
 
 
 class TestConfigurePackageIndex(unittest.TestCase):

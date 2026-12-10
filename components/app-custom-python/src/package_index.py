@@ -115,7 +115,7 @@ def uv_index_environment(repositories: list[PipRepository]) -> dict[str, str]:
     """
     if not repositories:
         return {}
-    named = [(f"pip-repository-{number}", repository) for number, repository in enumerate(repositories, start=1)]
+    named = [(f"keboola-pip-repository-{number}", repository) for number, repository in enumerate(repositories, 1)]
     env = {
         "UV_DEFAULT_INDEX": f"{named[0][0]}={named[0][1].url}",
         # Python 3.12-3.14 are installed in the image; with a mirror the job may have no internet access
