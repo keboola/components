@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Copy only: shortDescription added, longDescription added from the live Developer Portal value, so the next release keeps the portal text instead of overwriting it. No code or behaviour change.
+- Snowflake ODBC driver updated from 3.18.0 to 4.4.0 (downloaded from the Snowflake GitHub release, sha256 checked); hostnames with underscores keep working (`preserve_underscores_in_hostname`). Snowflake error messages now carry the `[Snowflake][Snowflake ODBC Driver][Snowflake]` prefix.
 
 ## 1.6.0
 
