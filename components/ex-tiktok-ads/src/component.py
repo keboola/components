@@ -144,10 +144,13 @@ class Component(ComponentBase):
                     f"the date range to {GMV_MAX_CHUNK_DAYS_DEFAULT} days or fewer to avoid overwriting "
                     "per-chunk totals."
                 )
+            multiple_advertisers = len(advertiser_ids) > 1
             for advertiser_id in advertiser_ids:
                 adv_id_str = str(advertiser_id)
                 logging.info(f"Fetching GMV Max Data for Advertiser : {adv_id_str}")
-                store_ids = self._get_store_ids_for_advertiser(tiktok_client, adv_id_str, configured_store_ids)
+                store_ids = self._get_store_ids_for_advertiser(
+                    tiktok_client, adv_id_str, configured_store_ids, filter_by_advertiser=multiple_advertisers
+                )
                 if not store_ids:
                     logging.warning(f"No GMV Max available stores found for advertiser {adv_id_str}, skipping.")
                     continue
@@ -297,18 +300,23 @@ class Component(ComponentBase):
 
     @staticmethod
     def _get_store_ids_for_advertiser(tiktok_client: TikTokClient, advertiser_id: str,
-                                      configured_store_ids: List[str]) -> List[str]:
-        if configured_store_ids:
+                                      configured_store_ids: List[str],
+                                      filter_by_advertiser: bool = False) -> List[str]:
+        if configured_store_ids and not filter_by_advertiser:
             return configured_store_ids
         try:
             stores = tiktok_client.get_gmv_max_stores(advertiser_id)
         except TikTokClientException as tiktok_exc:
             raise UserException(tiktok_exc) from tiktok_exc
-        return [
+        available_store_ids = [
             str(store["store_id"])
             for store in stores
             if store.get("store_id") and store.get("is_gmv_max_available", True)
         ]
+        if configured_store_ids:
+            available_set = set(available_store_ids)
+            return [store_id for store_id in configured_store_ids if store_id in available_set]
+        return available_store_ids
 
     def _get_access_token(self) -> str:
         try:

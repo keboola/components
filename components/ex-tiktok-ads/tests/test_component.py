@@ -478,6 +478,56 @@ class TestComponent(unittest.TestCase):
                 self.assertIn("without a time dimension", str(ctx.exception))
                 mock_get.assert_not_called()
 
+    def test_gmv_max_multiple_advertisers_scopes_manual_store_ids(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            _write_config(tmpdir, {
+                "#access_token": "test-token",
+                "advertiser_id": ["adv_1", "adv_2"],
+                "report_settings": {
+                    "report_type": "GMV_MAX",
+                    "store_ids": ["store_1", "store_2"],
+                    "dimensions": "campaign_id, stat_time_day",
+                    "metrics": "cost",
+                    "date_from": "2026-01-01",
+                    "date_to": "2026-01-01",
+                },
+                "destination": {
+                    "output_table_name": "gmv_max_multi_adv",
+                    "incremental": False,
+                },
+            })
+
+            def fake_get(self_client, endpoint_path, params=None):
+                if endpoint_path == GMV_MAX_STORE_LIST_ENDPOINT:
+                    if params["advertiser_id"] == "adv_1":
+                        return {
+                            "code": 0,
+                            "message": "OK",
+                            "data": {"store_list": [{"store_id": "store_1", "is_gmv_max_available": True}]},
+                        }
+                    return {
+                        "code": 0,
+                        "message": "OK",
+                        "data": {"store_list": [{"store_id": "store_2", "is_gmv_max_available": True}]},
+                    }
+                return {
+                    "code": 0,
+                    "message": "OK",
+                    "data": {"page_info": {"page": 1, "total_page": 1}, "list": []},
+                }
+
+            with mock.patch.dict(os.environ, {"KBC_DATADIR": tmpdir}), \
+                 mock.patch.object(TikTokClient, "get", autospec=True, side_effect=fake_get) as mock_get:
+                comp = Component()
+                comp.run()
+
+            report_pairs = [
+                (call.kwargs["params"]["advertiser_id"], json.loads(call.kwargs["params"]["store_ids"])[0])
+                for call in mock_get.call_args_list
+                if call.kwargs["endpoint_path"] == GMV_MAX_REPORT_ENDPOINT
+            ]
+            self.assertEqual(report_pairs, [("adv_1", "store_1"), ("adv_2", "store_2")])
+
 
 if __name__ == "__main__":
     # import sys;sys.argv = ['', 'Test.testName']
