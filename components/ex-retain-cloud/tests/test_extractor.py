@@ -57,10 +57,12 @@ class _FakeClient(RetainCloudClient):
         self._key = key
         self.reported_row_count = len(rows) if reported_row_count is None else reported_row_count
         self.create_args: tuple[str, list[str]] | None = None
+        self.create_calls = 0
         self.window_calls: list[tuple[int, int]] = []
 
     def create_page_result(self, table: str, fields: list[str]) -> tuple[str, int]:
         self.create_args = (table, list(fields))
+        self.create_calls += 1
         return self._key, self.reported_row_count
 
     def fetch_page_window(self, table: str, key: str, start: int, count: int) -> list[dict]:
@@ -448,8 +450,8 @@ class TestFetchTableWindowed(unittest.TestCase):
         self.assertEqual(client.window_calls, [])  # no windows fetched for a zero-row table
 
     def test_persistently_short_window_raises_user_exception(self):
-        # A window that never returns the rows it should (after retries) must fail the table loud,
-        # not ship a gap. Here create claims 5 rows but only 3 exist, so the single window stays short.
+        # A window that never returns the rows it should (after window and table retries) must fail
+        # the table loud, not ship a gap. Here create always claims 5 rows while only 3 exist.
         client = _FakeClient([_booking_row(g) for g in ("a", "b", "c")], reported_row_count=5)
         # patch sleep so the retry backoff does not actually wait during the test
         with mock.patch.object(extractor.time, "sleep"), self.assertRaises(UserException) as ctx:
@@ -457,6 +459,41 @@ class TestFetchTableWindowed(unittest.TestCase):
         message = str(ctx.exception)
         self.assertIn("booking", message)
         self.assertIn("too few rows", message)
+        self.assertEqual(client.create_calls, extractor._TABLE_FETCH_RETRIES)
+
+    def test_short_tail_window_recreates_paged_result_and_succeeds(self):
+        # When rows are deleted from the source table mid-fetch, the final window comes up short
+        # against the initial rowCount. Re-creating the paged result picks up the new rowCount and
+        # writes a clean CSV with no leftover rows from the aborted attempt.
+        rows = [_booking_row("a"), _booking_row("b"), _booking_row("c")]
+
+        class _ShrinkingClient(RetainCloudClient):
+            def __init__(self):
+                self.create_calls = 0
+
+            def create_page_result(self, table: str, fields: list[str]) -> tuple[str, int]:
+                self.create_calls += 1
+                if self.create_calls == 1:
+                    return "KEY1", 5  # stale count before 2 rows were deleted
+                return "KEY2", len(rows)
+
+            def fetch_page_window(self, table: str, key: str, start: int, count: int) -> list[dict]:
+                return rows[start : start + count]
+
+        client = _ShrinkingClient()
+        with (
+            mock.patch.object(extractor, "_WINDOW_CHUNK", 2),
+            mock.patch.object(extractor.time, "sleep"),
+            self.assertLogs(extractor.logger, level="WARNING") as logs,
+        ):
+            result = fetch_table(client, "booking", self.schema, scratch_dir=self.scratch_dir)
+
+        self.assertEqual(client.create_calls, 2)
+        self.assertEqual(result.row_count, 3)
+        self.assertTrue(result.pk_unique)
+        written_keys = [r[0] for r in csv.reader(io.StringIO(result.scratch_path.read_text()))]
+        self.assertEqual(written_keys, ["a", "b", "c"])
+        self.assertIn("Re-creating the paged result", "\n".join(logs.output))
 
     def test_row_count_mismatch_fails_loud(self):
         # Defensive completeness guard: if the consumed row total does not match the reported
