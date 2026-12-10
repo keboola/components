@@ -6,6 +6,7 @@ could not answer (for example `gh` is missing); the other keys still count. A ne
 simply do not have it. How each number is measured: docs/metrics.md.
 """
 
+import ast
 import datetime
 import json
 import re
@@ -21,7 +22,8 @@ OLD_PYTHON = (3, 9)
 OLD_PHP = (8, 1)
 SEVERITIES = ("critical", "high", "medium", "low")
 GITHUB_KEYS = ("dependabot_prs_open", "dependabot_prs_merged", *(f"dependabot_alerts_open_{s}" for s in SEVERITIES))
-TEST_FUNCTION = re.compile(r"^\s*(?:async\s+)?def\s+test_\w*\s*\(|^\s*(?:public\s+)?function\s+test\w*\s*\(", re.M)
+PY_TEST = re.compile(r"^\s*(?:async\s+)?def\s+test_\w*\s*\(", re.M)  # only for files Python 3 cannot parse
+PHP_TEST = re.compile(r"^\s*(?:public\s+)?function\s+test\w*\s*\(", re.M)
 
 
 def audit_metrics(rows):
@@ -47,11 +49,24 @@ def test_count(folder_path):
     count = 0
     for root in test_roots(folder_path):
         for path in root.rglob("*"):
-            if path.suffix in (".py", ".php") and path.is_file() and "cassettes" not in path.parts:
-                count += len(TEST_FUNCTION.findall(path.read_text(errors="ignore")))
+            if path.suffix == ".py" and path.is_file() and "cassettes" not in path.parts:
+                count += python_tests(path.read_text(errors="ignore"))
+            elif path.suffix == ".php" and path.is_file():
+                count += len(PHP_TEST.findall(path.read_text(errors="ignore")))
             elif path.name == "expected" and path.is_dir():
                 count += 1
     return count
+
+
+def python_tests(source):
+    """`test_*` functions Python would define; text inside a string is not a test. Legacy Python 2 source that Python 3
+    cannot parse falls back to matching the lines."""
+    try:
+        tree = ast.parse(source)
+    except (SyntaxError, ValueError):
+        return len(PY_TEST.findall(source))
+    kinds = (ast.FunctionDef, ast.AsyncFunctionDef)
+    return sum(1 for node in ast.walk(tree) if isinstance(node, kinds) and node.name.startswith("test_"))
 
 
 def has_cassettes(folder_path):

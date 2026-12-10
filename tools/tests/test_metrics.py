@@ -72,6 +72,11 @@ def test_test_count_adds_test_functions_and_datadir_cases(tmp_path):
     assert metrics.test_count(tmp_path) == 7
 
 
+def test_a_test_inside_a_string_is_no_test_and_python_2_still_counts():
+    assert metrics.python_tests('"""\ndef test_off():\n    pass\n"""\nclass T:\n    def test_on(self):\n        pass\n') == 1
+    assert metrics.python_tests("print 'py2'\ndef test_old():\n    pass\n") == 1
+
+
 def test_apps_of_a_multi_app_folder_count_their_tests_and_cassettes(tmp_path):
     with_tests(tmp_path / "components" / "ex-app", 2)
     write(tmp_path / "components" / "wr-app" / "tests" / "case" / "cassettes" / "requests.json", "{}")

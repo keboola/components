@@ -51,7 +51,8 @@ A folder gets the highest level it reaches.
 | D3 | a platform test: `ci-<folder>` has the variable `KBC_TEST_PROJECT_CONFIGS` and the secret `KBC_STORAGE_TOKEN` (what the `test-image` workflow needs to run it) | the component runs as a real job |
 
 The census is static. Test roots are `tests/` and, in a multi-app folder, `components/<app>/tests/`. A test is a
-`def test_*` / `function test*` there, plus each datadir case: a directory with an `expected/` child. It does not
+Python `test_*` function (read with Python's parser, so a test inside a string does not count) or a PHP
+`function test*` there, plus each datadir case: a directory with an `expected/` child. It does not
 prove that `verify` runs them (running `verify` on every folder takes hours of Docker); it is a coarse measure of a
 folder, not proof that its tests cover a given change. Only secret names are read, never a value.
 
