@@ -1,0 +1,25 @@
+{
+  "files": {},
+  "hash_algorithm": "sha256",
+  "tables": {
+    "categories_custom.csv": {
+      "columns": [
+        "record_id",
+        "record_created_time",
+        "Items",
+        "Name",
+        "Code"
+      ],
+      "hash": "sha256:7028f6fbcaf18ca2eb702b2e414e79be8156a340e6076e27fb0190504692b631",
+      "row_count": 4,
+      "size_bytes": 3197
+    },
+    "categories_custom.csv.manifest": {
+      "columns": null,
+      "hash": "sha256:4345d672e7ffd933905dfedf2f2ad37e4a30ac8439944e7cf7e5f901fb804f64",
+      "row_count": null,
+      "size_bytes": 900
+    }
+  },
+  "version": "1.0"
+}

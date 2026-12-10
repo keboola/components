@@ -8,19 +8,45 @@
                                                             higher than the live tag
     tools/release properties <folder> <app-id>              component_config/ files a publish syncs (TSV)
     tools/release live-tag <vendor> <app-id>                the app's live tag in the Developer Portal
-    tools/release build <folder> <app> --tag T [--dry-run] docker build with the folder's and app's build: inputs
-    tools/release ci-plan --base SHA [--head SHA]           folders the root CI verifies (JSON)
+    tools/release drift --vendor V                          published apps whose live tag differs from main
+                                                            (markdown); exit 1 on a difference or an unreadable app,
+                                                            exit 2 when the check cannot run
+    tools/release build <folder> <app> --tag T [--dry-run] docker build with the folder's and app's build: inputs,
+                                                            then a check that the image starts
+    tools/release secret-names <folder> [--app APP]         names of the secrets a job of the folder gets (JSON):
+                                                            the tests' (ci.secrets, ci.secret_sources) or with
+                                                            --app the build's (build.secrets)
+    tools/release ci-plan --base SHA [--head SHA]           folders the root CI verifies (JSON): more than
+                                                            metadata changed, or the change releases them
     tools/release image-plan --base SHA [--head SHA]        apps that get a test image: every published app of
-                                                            a folder with more than metadata changed (JSON)
-    tools/release ci-check --base SHA [--head SHA]          release rules of ci-ok: CHANGELOG line, version higher
-                                                            than live, audit score not lower
+                                                            a folder with more than metadata changed, or
+                                                            released (JSON)
+    tools/release ci-check --base SHA [--head SHA]          release rules of ci-ok: CHANGELOG line, a CHANGELOG
+                                                            section for a released version, version higher than
+                                                            live, audit score not lower, no release of only
+                                                            some apps of a folder
+    tools/release description-check --base SHA --body-file F [--level warn|error]
+                                                            the `After release` section of the PR description
+                                                            and, for a release, the answers of the release
+                                                            summary (ADR-0010); F holds the description
+    tools/release summary [--base REF]                      the `Release summary` section for the description of
+                                                            a release PR: one item per change the release ships
+                                                            and the fixed items, with the facts for the author
+    tools/release portal-copy [--write] [folder ...]        description files that differ from the live portal
+                                                            (TSV, exit 1 on drift, 2 when a portal request
+                                                            failed); --write copies the portal text in and adds
+                                                            a CHANGELOG line. One-app `release: image` folders
+                                                            with `publish: true` only; a repo edit not released
+                                                            yet is kept; refuses a shallow clone
 
 Live data: with KBC_DEVELOPERPORTAL_USERNAME and KBC_DEVELOPERPORTAL_PASSWORD set, the vendor API of that account
 (every app of its vendor). Without them, the public API: public apps only.
 Nothing here writes to the Developer Portal. Writes happen only in the publish workflow on `main`.
+`portal-copy --write` writes the other way: from the live portal into `component_config/`.
 """
 
 import argparse
+import http.client
 import json
 import os
 import re
@@ -30,6 +56,10 @@ import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pr_description
+import release_summary
 
 PORTAL = os.environ.get("KBC_DEVELOPERPORTAL_URL", "https://apps-api.keboola.com").rstrip("/")
 SEMVER = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
@@ -173,24 +203,118 @@ def yml_tree(text):
 
 
 def build_settings(folder, app_id):
-    """The folder's `build:` merged with the app's own `build:` (the app wins): target, args (plain values) and
-    secrets (build arg -> repository or environment variable or secret that holds the value)."""
+    """The folder's `build:` merged with the app's own `build:` (the app wins): target, args (plain values), secrets
+    (build arg -> repository or environment variable or secret that holds the value) and skip_start_check (why)."""
     tree = yml_tree((COMPONENTS / folder / "component.yml").read_text())
-    merged = {"target": "", "args": {}, "secrets": {}}
+    merged = {"target": "", "args": {}, "secrets": {}, "skip_start_check": ""}
     app = next((a for a in tree.get("apps", []) if a.get("id") == app_id), None)
     for build in (tree.get("build") or {}, (app or {}).get("build") or {}):
         if not isinstance(build, dict):
             continue
-        merged["target"] = build.get("target", merged["target"])
+        for key in ("target", "skip_start_check"):
+            merged[key] = build.get(key, merged[key])
         for key in ("args", "secrets"):
             if isinstance(build.get(key), dict):
                 merged[key].update(build[key])
     return merged
 
 
+# The workflows look a secret up by its name in a fixed number of slots: GitHub holds every run of a public
+# repository that takes all secrets at once, and an expression cannot loop. Raise both together.
+SECRET_SLOTS = 16
+# Never for a component's tests or build: org-wide keys, the release credentials, the kit's deploy key, KIT (the tool
+# path). The same list as the filter in component-ci's monorepo workflows. GitHub finds a secret by its name in any
+# case, so a name must be in the upper case GitHub stores, and the list matches any case.
+SECRET_NAME = re.compile(r"[A-Z_][A-Z0-9_]*")
+DENIED_SECRET = re.compile(r"(GITHUB_TOKEN|AI_CR_.*|GITOPS_.*|KBC_DEVELOPERPORTAL_.*|PUBLIC_KIT_.*|KIT)", re.I)
+
+
+def secret_names(folder, app_id=None):
+    """Names of the secrets a job of the folder gets. Tests: every secret `ci.secrets` points at and every key of
+    `ci.secret_sources` (both name secrets of ci-<folder>). Build of `app_id`: the sources of `build.secrets`."""
+    if app_id:
+        names = set(build_settings(folder, app_id)["secrets"].values())
+    else:
+        ci = yml_tree((COMPONENTS / folder / "component.yml").read_text()).get("ci") or {}
+        names = set()
+        for key, take in (("secrets", dict.values), ("secret_sources", dict.keys)):
+            if isinstance(ci.get(key), dict):
+                names |= set(take(ci[key]))
+    names.discard("")
+    bad = sorted(n for n in names if not SECRET_NAME.fullmatch(n))
+    if bad:
+        die(f"{folder}: not a secret name (upper case letters, digits, _): {', '.join(bad)}")
+    denied = sorted(n for n in names if DENIED_SECRET.fullmatch(n))
+    if denied:
+        die(f"{folder}: these secrets never reach a component: {', '.join(denied)}")
+    if len(names) > SECRET_SLOTS:
+        die(f"{folder}: {len(names)} secrets, the workflows look up at most {SECRET_SLOTS}")
+    return sorted(names)
+
+
+def cmd_secret_names(args):
+    print(json.dumps(secret_names(args.folder, args.app)))
+    return 0
+
+
+# What a program prints when a part of its image is missing. A missing configuration value is not in here: the start
+# check runs without one.
+CANNOT_START = re.compile("|".join([
+    r"ModuleNotFoundError|ImportError|SyntaxError|can't open file",  # Python
+    r"(Class|Interface|Trait) [\"'][^\"'\n]+[\"'] not found|Call to undefined function|Failed opening required"
+    r"|PHP Parse error|Could not open input file",
+    r"sh: (\d+: )?can(not|'t) open",  # shell: the script to run is missing
+    r"error while loading shared libraries|cannot open shared object file|version `GLIBC",
+    r"ClassNotFoundException|NoClassDefFoundError|UnsupportedClassVersionError|Could not find or load main class",  # Java
+    r"Cannot find module",  # Node
+    r"there is no package called",  # R
+    r"unable to start container process|exec format error",  # Docker: the image's command is missing or cannot run
+]))
+NO_REASON = re.compile(r"(true|false|yes|no|null|~)?", re.I)  # skip_start_check needs words, not a switch
+START_SECONDS = 60  # a program that still runs after this has started
+
+
+def start_problem(code, output):
+    """Why an image that ran with an empty configuration cannot start; None when it can. Most components end with an
+    error then (the configuration is missing), so the exit code says nothing, except 126 and 127 (the shell could not
+    run the command) and 139 (a native library crashed the program)."""
+    if hit := CANNOT_START.search(output):
+        return next(line.strip() for line in output.splitlines() if hit.group(0) in line)
+    return f"exit code {code}: the command of the image cannot run" if code in (126, 127, 139) else None
+
+
+def start_check(tag):
+    """Start the image as the platform does, with an empty configuration. A build can end well without a library the
+    component needs; released, such an image fails every job."""
+    config = {"parameters": {}, "image_parameters": {}, "authorization": {}, "action": "run",
+              "storage": {"input": {"tables": [], "files": []}, "output": {"tables": [], "files": []}}}
+    created = subprocess.run(["docker", "create", "-e", "KBC_DATADIR=/data/", tag], capture_output=True, text=True)
+    if created.returncode:
+        return created.stderr.strip()  # for example an image without a command
+    container = created.stdout.strip()
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / "data"
+            for name in ("in/tables", "in/files", "out/tables", "out/files"):
+                (data / name).mkdir(parents=True)
+            (data / "config.json").write_text(json.dumps(config))
+            subprocess.run(["chmod", "-R", "777", str(data)], check=True)  # an image may run as another user
+            # copied, not mounted: files the component writes as root would stay on the machine
+            subprocess.run(["docker", "cp", "-q", f"{data}/.", f"{container}:/data"], check=True)
+        try:
+            run = subprocess.run(["docker", "start", "-a", container], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                 text=True, errors="replace", timeout=START_SECONDS)
+        except subprocess.TimeoutExpired:
+            return None
+        return start_problem(run.returncode, run.stdout)
+    finally:
+        subprocess.run(["docker", "rm", "-f", container], capture_output=True)
+
+
 def cmd_build(args):
     """docker build of one app with the inputs its component.yml declares. Values of `build.secrets` come from the
-    JSON in VARS and SECRETS (the workflow's toJSON(vars) and toJSON(secrets)); only declared names reach the build."""
+    JSON in VARS (the job's variables) and SECRETS (the declared secrets the workflow looked up by name); only
+    declared names reach the build."""
     comp = component(args.folder)
     app = next((a for a in comp["apps"] if a["id"] == args.app), None)
     if app is None:
@@ -223,7 +347,19 @@ def cmd_build(args):
     print("build:", " ".join(cmd[:2] + flags), flush=True)  # names only: values stay in the environment
     if args.dry_run:
         return 0
-    return subprocess.run(cmd, env=env).returncode
+    code = subprocess.run(cmd, env=env).returncode
+    if code:
+        return code
+    reason = settings["skip_start_check"] or ""  # an empty key is an empty map
+    if not NO_REASON.fullmatch(reason):
+        print(f"::warning::{args.app}: start check skipped (component.yml build.skip_start_check): {reason}")
+        return 0
+    if problem := start_check(args.tag):
+        print(f"::error::{args.app}: the image is built, but cannot start: {problem}")
+        print("If the image does work, release it with `build.skip_start_check: <reason>` in component.yml.")
+        return 1
+    print(f"{args.app}: the image starts")
+    return 0
 
 
 def image_source(comp, app):
@@ -236,6 +372,10 @@ def image_source(comp, app):
 
 
 # ---------------------------------------------------------------- Developer Portal (read only)
+
+
+class PortalError(Exception):
+    """A Developer Portal request that failed, as opposed to an app this reader cannot see."""
 
 
 class Portal:
@@ -266,13 +406,36 @@ class Portal:
             die(f"Developer Portal login failed for {user} (HTTP {status})")
         return payload["token"]
 
+    def _get_app(self, vendor, app_id):
+        if self.token and vendor == self.vendor:
+            return self._request("GET", f"/vendors/{vendor}/apps/{app_id}")
+        return self._request("GET", f"/apps/{app_id}", auth=False)
+
+    def lookup(self, vendor, app_id):
+        """The app's live entry; None when this reader cannot see it (HTTP 403 or 404: not public, or not this
+        vendor's). Raises PortalError when the request failed (5xx or another status, network error, timeout, a
+        body that is not JSON), so a portal outage is never read as an app with nothing to compare."""
+        try:
+            status, payload = self._get_app(vendor, app_id)
+        except (urllib.error.URLError, OSError, ValueError) as err:
+            raise PortalError(f"cannot read {app_id} in the Developer Portal ({getattr(err, 'reason', err)})")
+        if status == 200 and isinstance(payload, dict):
+            return payload
+        if status in (403, 404):
+            return None
+        raise PortalError(f"cannot read {app_id} in the Developer Portal (HTTP {status})")
+
     def app(self, vendor, app_id):
         """The app's live entry, or None when this reader cannot see it."""
-        if self.token and vendor == self.vendor:
-            status, payload = self._request("GET", f"/vendors/{vendor}/apps/{app_id}")
-        else:
-            status, payload = self._request("GET", f"/apps/{app_id}", auth=False)
+        status, payload = self._get_app(vendor, app_id)
         return payload if status == 200 and isinstance(payload, dict) else None
+
+    def app_response(self, vendor, app_id):
+        """(HTTP status, payload) of the app's live entry, for `drift`, which must tell a hidden app from a failed
+        request. A copy of app()'s request on purpose: the publish job keeps running exactly its own code."""
+        if self.token and vendor == self.vendor:
+            return self._request("GET", f"/vendors/{vendor}/apps/{app_id}")
+        return self._request("GET", f"/apps/{app_id}", auth=False)
 
 
 def property_value(path, prop):
@@ -310,40 +473,43 @@ def git_show(ref, path):
     return res.stdout if res.returncode == 0 else None
 
 
-def cmd_publish_plan(args):
-    if args.folder:
-        if not (COMPONENTS / args.folder / "component.yml").is_file():
-            die(f"unknown folder {args.folder}")
-        paths = [f"components/{args.folder}/component.yml"]
+def publish_plan(before, after, folder=None):
+    """What a change releases: the apps whose version rose between two commits, or every app of one folder.
+    Returns the apps that get a build, the `imageFrom` apps whose tag only moves, and notes for a human."""
+    if folder:
+        if not (COMPONENTS / folder / "component.yml").is_file():
+            die(f"unknown folder {folder}")
+        paths = [f"components/{folder}/component.yml"]
     else:
-        if not args.before:
+        if not before:
             die("give --before SHA, or --folder for a dry run of one folder")
-        res = subprocess.run(["git", "-C", str(ROOT), "diff", "--name-only", args.before, args.after, "--",
+        res = subprocess.run(["git", "-C", str(ROOT), "diff", "--name-only", before, after, "--",
                               "components/*/component.yml"], capture_output=True, text=True)
         if res.returncode:
             die(res.stderr.strip())
         paths = res.stdout.split()
+    one_folder = folder
     matrix, follow, notes = [], [], []
     for path in paths:
         folder = path.split("/")[1]
-        after_text = git_show(args.after, path)
+        after_text = git_show(after, path)
         if after_text is None:
             continue
-        before_text = git_show(args.before, path) if args.before else None
+        before_text = git_show(before, path) if before else None
         old = app_versions(before_text)
         # an app added to an existing folder compares with the folder's old version, as before per-app versions
         old_default = parse_component_yml(before_text)["version"] if before_text else ""
         comp = component(folder, after_text)
         apps = []
         for app in comp["apps"]:
-            before = old.get(app["id"], old_default)
-            if args.folder or not before:
+            was = old.get(app["id"], old_default)
+            if one_folder or not was:
                 apps.append(app)
-            elif app["version"] == before:
+            elif app["version"] == was:
                 continue
-            elif semver(before) and semver(app["version"]) and semver(app["version"]) < semver(before):
+            elif semver(was) and semver(app["version"]) and semver(app["version"]) < semver(was):
                 # a lowered version corrects the metadata (the live tag is the higher one); it never publishes
-                notes.append(f"{folder}: {app['id']} version lowered from {before} to {app['version']}, not published")
+                notes.append(f"{folder}: {app['id']} version lowered from {was} to {app['version']}, not published")
             else:
                 apps.append(app)
         if not apps:
@@ -365,6 +531,11 @@ def cmd_publish_plan(args):
                 matrix.append({"folder": folder, "app": app["id"], "vendor": app["vendor"],
                                "version": app["version"], "dockerfile": app["dockerfile"],
                                "config": app["config"]})
+    return matrix, follow, notes
+
+
+def cmd_publish_plan(args):
+    matrix, follow, notes = publish_plan(args.before, args.after, args.folder)
     for note in notes:
         print(note, file=sys.stderr)
     print(json.dumps({"include": follow if args.follow else matrix}))
@@ -403,6 +574,304 @@ def changed_by_folder(base, head):
     return out
 
 
+def needs_changelog(files):
+    """Release metadata and portal links only: nothing for users to read, so no CHANGELOG line."""
+    return not all(NO_CHANGELOG.match(p) for p in files)
+
+
+def release_inputs(ref, folder):
+    """What a folder builds and publishes at a git ref: the component.yml settings ADR-0010 names."""
+    text = git_show(ref, f"components/{folder}/component.yml")
+    if text is None:
+        return None
+    tree = yml_tree(text)
+    return [tree.get("build")] + [tuple(a.get(key) for key in ("id", "build", "dockerfile", "publish", "config",
+                                                                "imageFrom")) for a in tree.get("apps", [])]
+
+
+def statement_needed(base, head):
+    """Folders whose change must state its effect after release (ADR-0010): every change that must add a
+    CHANGELOG line, and a component.yml change of what is built or published."""
+    # A CHANGELOG.md edit alone states nothing new: a release PR raises `version` and moves the Unreleased lines
+    # under it, and its own rule is the release summary, not this section.
+    return sorted(f for f, files in changed_by_folder(base, head).items()
+                  if (COMPONENTS / f).is_dir()
+                  and (needs_changelog([p for p in files if p != "CHANGELOG.md"])
+                       or ("component.yml" in files and release_inputs(base, f) != release_inputs(head, f))))
+
+
+def cmd_description_check(args):
+    """What a PR description must say (ADR-0010): the `After release` section of a change, and the answers of
+    the release summary of a release. The caller hands the description over as a file; this tool calls no API.
+    `--level warn` only shows what is missing, `--level error` fails."""
+    with open(args.body_file, encoding="utf-8", errors="replace") as handle:
+        body = handle.read()
+    mark = "error" if args.level == "error" else "warning"
+    failed = False
+    folders = statement_needed(args.base, args.head)
+    if not folders:
+        print("after release: no component change that needs the section")
+    else:
+        ok, message = pr_description.check(body)
+        if ok:
+            print(f"after release: {message}")
+        else:
+            shown = ", ".join(folders[:5]) + (" ..." if len(folders) > 5 else "")
+            print(f"::{mark}::This PR changes {shown}. {message}")
+            failed = True
+    try:
+        if stacked_base(args.base):
+            if released_rows(args.base, args.head)[1]:
+                print(f"release summary: not checked, the base is not on the history of {DEFAULT_BRANCH} (a PR "
+                      "into another PR's branch releases nothing); it is checked once the PR targets main")
+            problems = []
+        else:
+            apps = summary_keys(args.base, args.head)
+            problems = release_summary.check(body, apps, all_app_ids() if apps else ())
+    except (Exception, SystemExit) as err:  # noqa: BLE001
+        # this runs in the merge queue of every PR: at `warn` a fault of the check itself must not stop a merge
+        if args.level == "error":
+            raise
+        print(f"::warning::the release summary check did not finish ({type(err).__name__}: {err}); nothing was "
+              "checked")
+        problems = []
+    if problems:
+        print(f"::{mark}::This PR releases a version and its description does not answer every item of the "
+              f"release summary: {'; '.join(problems)}. Print the items with `tools/release summary`, put them "
+              "into the description and write an answer after each (\"Not run, because ...\" is an answer). "
+              "A heading inside the summary that names another app starts that app's part. "
+              "docs/release.md, \"Release summary\"")
+        failed = True
+    return 1 if failed and args.level == "error" else 0
+
+
+# ---------------------------------------------------------------- release summary (ADR-0010, rule 3)
+
+PR_NUMBER = re.compile(r"\(#(\d+)\)\s*$")
+DEFAULT_BRANCH = "origin/main"
+
+
+def stacked_base(base):
+    """True when `base` is not on the history of the default branch: a PR into another PR's branch. A merge there
+    releases nothing (publish runs only from `main`), and the first-parent history of such a branch is its single
+    commits, not merged PRs. False, so the check runs as before, in the merge queue (it merges only into `main`, and
+    a PR queued behind another has that entry's head as its base, not yet on `main`), in a shallow clone (its
+    history cannot tell; the summary refuses it) and in a clone with no default branch to compare with."""
+    if os.environ.get("GITHUB_EVENT_NAME") == "merge_group" or shallow_repo():
+        return False
+    known = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", "--quiet", f"{DEFAULT_BRANCH}^{{commit}}"],
+                           capture_output=True, check=False)
+    if known.returncode != 0:
+        return False
+    res = subprocess.run(["git", "-C", str(ROOT), "merge-base", "--is-ancestor", base, DEFAULT_BRANCH],
+                         capture_output=True, check=False)
+    return res.returncode == 1
+
+
+def last_release(base, folder, app_id):
+    """The commit on `base` that raised the app's version to what it is there, or brought the folder in with it:
+    its last release. The oldest such commit: a version that was raised and lowered again (a failed publish, set
+    back) does not hide what came before it. A commit that lowered the version is a correction to the live tag,
+    never a release; when the version was only ever lowered to its value, this returns None and everything in the
+    folder's history counts as not released."""
+    path = f"components/{folder}/component.yml"
+    current = app_versions(git_show(base, path)).get(app_id)
+    log = subprocess.run(["git", "-C", str(ROOT), "log", "--first-parent", "--format=%H", base, "--", path],
+                         capture_output=True, text=True)
+    found = None
+    for commit in log.stdout.split():
+        here = app_versions(git_show(commit, path)).get(app_id)
+        before = app_versions(git_show(f"{commit}^", path)).get(app_id)
+        rose = before is None or (semver(before) and semver(here) and semver(before) < semver(here))
+        if here == current and before != current and rose:
+            found = commit
+    return found
+
+
+def shipped_changes(base, folder, app_id):
+    """[(key, commit, title)] of what was merged into the folder after the app's last release, oldest first. The
+    key is the pull request number from the commit title (`#583`), or the short hash of a commit without one."""
+    if shallow_repo():
+        die("a shallow clone does not hold the folder's history: the list of shipped changes would be too short")
+    since = last_release(base, folder, app_id)
+    log = subprocess.run(["git", "-C", str(ROOT), "log", "--first-parent", "--reverse", "--format=%H%x09%s",
+                          f"{since}..{base}" if since else base, "--", f"components/{folder}/"],
+                         capture_output=True, text=True)
+    if log.returncode:
+        die(log.stderr.strip())
+    changes, seen = [], set()
+    for line in log.stdout.splitlines():
+        commit, _, title = line.partition("\t")
+        number = PR_NUMBER.search(title)
+        key = f"#{number.group(1)}" if number else commit[:8]
+        if key not in seen:
+            seen.add(key)
+            changes.append((key, commit, title))
+    return changes
+
+
+def released_rows(base, head):
+    """(start, rows, follow): where the branch left `base`, the publish_plan rows of the apps whose version rose
+    since then (a folder new in this change raises no version), and the `imageFrom` apps that follow them."""
+    res = subprocess.run(["git", "-C", str(ROOT), "merge-base", base, head], capture_output=True, text=True)
+    if res.returncode:
+        die(res.stderr.strip() or f"no common commit of {base} and {head}")
+    start = res.stdout.strip()
+    matrix, follow, _ = publish_plan(start, head)
+    rows = [row for row in matrix if git_show(start, f"components/{row['folder']}/component.yml") is not None]
+    return start, rows, follow
+
+
+def summary_apps(base, head):
+    """The apps whose release needs a summary: every app that gets a build because its version rose, with the
+    changes it ships. A folder that is new in this change raises no version; an `imageFrom` app is named with the
+    app whose image it runs. What is released is read from where the branch left `base`; the changes are listed up
+    to `base` itself, so the list is the one CI computes on the merge with the newest base. Each app:
+    {"folder", "app", "vendor", "version", "dockerfile", "also", "was", "since", "changes", "late"}; `late` holds
+    the keys of the changes that landed on `base` after the branch left it."""
+    start, rows, follow = released_rows(base, head)
+    apps = []
+    for row in rows:
+        apps.append({"folder": row["folder"], "app": row["app"], "vendor": row["vendor"], "version": row["version"],
+                     "dockerfile": row["dockerfile"],
+                     "also": [f for f in follow if f["imageApp"] == row["app"]],
+                     "was": app_versions(git_show(base, f"components/{row['folder']}/component.yml")).get(row["app"], ""),
+                     "since": last_release(base, row["folder"], row["app"]),
+                     "changes": shipped_changes(base, row["folder"], row["app"])})
+        apps[-1]["late"] = [key for key, commit, _ in apps[-1]["changes"]
+                            if subprocess.run(["git", "-C", str(ROOT), "merge-base", "--is-ancestor", commit, head],
+                                              capture_output=True).returncode]
+    return apps
+
+
+def all_app_ids():
+    """The id of every app in the repository. A folder whose component.yml does not load is left out: this list
+    only tells the headings of a release summary apart."""
+    ids = set()
+    for path in COMPONENTS.glob("*/component.yml"):
+        try:
+            ids.update(app["id"] for app in component(path.parent.name)["apps"])
+        except (Exception, SystemExit):  # noqa: BLE001
+            continue
+    return ids
+
+
+def summary_keys(base, head):
+    """What `release_summary.check` compares a description with. From git only."""
+    return [{"app": app["app"], "version": app["version"],
+             "keys": [key for key, _, _ in app["changes"]] + list(release_summary.FIXED)}
+            for app in summary_apps(base, head)]
+
+
+def change_facts(folder, key, commit, title):
+    """Quoted lines for one shipped change: its title, its `After release` statement (read with `gh`), its files."""
+    facts = [title]
+    statement = None
+    if key.startswith("#"):
+        res = subprocess.run(["gh", "pr", "view", key[1:], "--json", "body", "--jq", ".body"], cwd=ROOT,
+                             capture_output=True, text=True)
+        if res.returncode:
+            statement = "After release: cannot read the pull request (`gh` failed); read it yourself"
+        else:
+            sections = pr_description.find_sections(res.stdout)
+            said = " ".join(line.strip() for _, _, lines in sections for line in lines if line.strip())
+            statement = f"After release: {said}" if said else None
+    facts.append(statement or "No `After release` statement (merged before the rule): this release owns it")
+    files = subprocess.run(["git", "-C", str(ROOT), "show", "-z", "--format=", "--name-only", commit, "--",
+                            f"components/{folder}/"], capture_output=True, text=True).stdout.split("\0")
+    names = [name.split("/", 2)[2] for name in files if name.count("/") >= 2]
+    facts.append("Changed: " + ", ".join(names[:4]) + (f" and {len(names) - 4} more" if len(names) > 4 else ""))
+    return facts
+
+
+def live_facts(folder, vendor, app_id):
+    """(live tag, line about the portal properties) of one app. Public apps without credentials, the vendor's apps
+    with them; an app or a portal that cannot be read gives an empty tag and says so."""
+    try:
+        live = Portal().lookup(vendor, app_id)
+    except (PortalError, SystemExit) as err:
+        return "", f"cannot read the Developer Portal ({err})"
+    if live is None:
+        return "", "cannot read the app in the Developer Portal (not public; set credentials)"
+    entry = next((a for a in component(folder)["apps"] if a["id"] == app_id), {})
+    differ = [path.name for prop, path in property_files(folder, entry)
+              if property_value(path, prop) != (live.get(prop) if prop in JSON_PROPERTIES
+                                                else (live.get(prop) or "").strip())]
+    return (live.get("repository") or {}).get("tag") or "", "differ from the live values: " + (", ".join(differ) or "none")
+
+
+CUTOVER = "2026-11-12"  # docs/release.md, "Cutover from the old repos": until then a version here only followed the old repo
+
+
+def summary_facts(app):
+    """[(key, [quoted lines])] of one released app: what the author answers, with what the tool knows. The fixed
+    items are built by name and emitted in the order of `release_summary.FIXED`, so the printed items are the ones
+    the check asks for."""
+    folder, was, since = app["folder"], app["was"], app["since"]
+    when = subprocess.run(["git", "-C", str(ROOT), "log", "-1", "--format=%cs", since], capture_output=True,
+                          text=True).stdout.strip() if since else ""
+    tag, properties = live_facts(folder, app["vendor"], app["app"])
+    # an app that runs this image has its own tag and its own properties in the portal
+    followers = [(f["app"], *live_facts(folder, f["vendor"], f["app"])) for f in app["also"]]
+    dockerfile = COMPONENTS / folder / app["dockerfile"]
+    built = release_summary.dockerfile_facts(dockerfile.read_text(errors="replace") if dockerfile.is_file() else "")
+    locks = sorted({path.name for name in release_summary.LOCK_FILES for path in (COMPONENTS / folder).rglob(name)
+                    if "node_modules" not in path.parts and "vendor" not in path.parts})
+    if not since:
+        rebuild = [f"Version {was} was never raised in this repository, only lowered to the live tag: the list above "
+                   "holds everything merged since the folder came in, and the folder came in ahead of the live image"]
+    elif when > CUTOVER:
+        rebuild = [f"Last released from this repository: {was} on {when}"]
+    else:
+        rebuild = [f"First build of the app in this repository: version {was} was set here on "
+                   f"{when or 'an unknown date'}, when releases still came from the old repository"]
+    if tag and not live_matches(was, tag):
+        rebuild.append(f"The live tag is {tag}, `main` says {was}: a publish failed or the tag was set by hand, so "
+                       "the list of changes above can be too short")
+    if app["late"]:
+        rebuild.append(f"{', '.join(app['late'])} landed after this branch left the base, and the facts of this "
+                       "summary are read from the branch: bring the branch up to date and print the summary again")
+    rebuild += ["Base image: " + ("; ".join(built["images"]) or f"no FROM line found in {app['dockerfile']}"),
+                "Installs OS packages while building: " + ("yes" if built["os_packages"] else "no"),
+                "Lock files in the folder: " + (", ".join(locks) or "none")]
+    info = subprocess.run([str(Path(__file__).resolve().parent / "component"), "info", folder], cwd=ROOT,
+                          capture_output=True, text=True).stdout
+    tests = [line.strip() for line in info.splitlines() if line.strip().startswith(("verify:", "tests:"))]
+    if own_workflow(folder):
+        tests.append(f"ci-ok does not run this folder's tests: its own workflow `{folder}` does, on this PR too, and "
+                     "it is not a required check. Give its run")
+    else:
+        tests.append("ci-ok runs `verify` on this PR; say what it covers, or that there are no tests")
+    fixed = {
+        "Rebuild": rebuild,
+        "Portal properties": ["A publish writes the files of `component_config/` over the live values; setting the "
+                              "tag back does not bring the old values back", f"{app['app']}: {properties}"]
+                             + [f"{name}: {line}" for name, _, line in followers],
+        "Tests": tests,
+        "Platform run": ["The `test-image` run of this branch builds a test image and runs the folder's test "
+                         "configurations when it has them; give the job, or \"Not run, because ...\""],
+        "Way back": [f"The version before this release: {was}" + (f"; live tag: {tag}" if tag else "")]
+                    + [f"{name} moves with it" + (f"; its live tag: {its}" if its else "")
+                       for name, its, _ in followers]
+                    + ["Say whether the old version still reads the state and the output of the new one"],
+    }
+    return ([(key, change_facts(folder, key, commit, title)) for key, commit, title in app["changes"]]
+            + [(key, fixed[key]) for key in release_summary.FIXED])
+
+
+def cmd_summary(args):
+    """The skeleton of the `Release summary` section for the description of a release PR, with the facts the tool
+    knows as quoted lines. Reads pull requests with `gh` and the Developer Portal; the check does not."""
+    apps = summary_apps(args.base, args.head)
+    if not apps:
+        print(f"this branch releases nothing against {args.base}: no app whose version rose", file=sys.stderr)
+        return 1
+    print(release_summary.render([{"app": app["app"], "version": app["version"],
+                                   "also": [f["app"] for f in app["also"]],
+                                   "items": summary_facts(app)} for app in apps]))
+    return 0
+
+
 def own_workflow(folder):
     """A folder tested by its own root workflow (for example a recording-proxy replay) is not verified twice."""
     return (ROOT / ".github" / "workflows" / f"{folder}.yml").is_file()
@@ -416,28 +885,42 @@ def code_changed(base, head):
 
 
 def ci_block(ref, folder):
-    """The `ci:` block of a folder's component.yml at a git ref (empty when the file or the block is missing)."""
+    """The `ci:` and `commands:` blocks of a folder's component.yml at a git ref (empty when missing)."""
     res = subprocess.run(["git", "-C", str(ROOT), "show", f"{ref}:components/{folder}/component.yml"],
                          capture_output=True, text=True)
     block, inside = [], False
     for line in res.stdout.splitlines() if res.returncode == 0 else []:
         if line and not line.startswith((" ", "#")):
-            inside = line.startswith("ci:")
+            inside = line.startswith(("ci:", "commands:"))
         if inside:
             block.append(line)
     return "\n".join(block)
 
 
 def ci_settings_changed(base, head):
-    """Folders whose test settings (`ci:` in component.yml) changed: their tests must run again."""
+    """Folders whose test settings or test command (`ci:`, `commands:` in component.yml) changed: their tests must run
+    again."""
     return sorted(f for f, files in changed_by_folder(base, head).items()
                   if "component.yml" in files and ci_block(base, f) != ci_block(head, f))
 
 
+def released_folders(base, head):
+    """Folders with an app that a branch releases against its base (a build, or an `imageFrom` app whose tag
+    moves). Counted from where the branch left the base, so a version that the base raised later is not read as
+    one this branch lowers."""
+    res = subprocess.run(["git", "-C", str(ROOT), "merge-base", base, head], capture_output=True, text=True)
+    if res.returncode:
+        die(res.stderr.strip() or f"no common commit of {base} and {head}")
+    matrix, follow, _ = publish_plan(res.stdout.strip(), head)
+    return {row["folder"] for row in matrix + follow if (COMPONENTS / row["folder"]).is_dir()}
+
+
 def cmd_ci_plan(args):
-    """Folders the root CI verifies: changed, with more than metadata changed or new test settings, and without
-    their own workflow."""
+    """Folders the root CI verifies: changed, with more than metadata changed or new test settings, or released by
+    this change (a release ships the folder as it is, so its tests must pass: ADR-0010), and without their own
+    workflow."""
     folders = set(code_changed(args.base, args.head)) | set(ci_settings_changed(args.base, args.head))
+    folders |= released_folders(args.base, args.head)
     print(json.dumps(sorted(f for f in folders if not own_workflow(f))))
     return 0
 
@@ -459,10 +942,13 @@ def build_changed(base, head):
 
 
 def cmd_image_plan(args):
-    """Apps the test-image workflow builds and pushes: every published image app of a folder with code changes or
-    changed build inputs."""
+    """Apps the test-image workflow builds and pushes: every published image app of a folder with code changes,
+    changed build inputs or a release (ADR-0010: a release gets a test image too). Every app of a released folder,
+    not only the released ones: the workflow tells the apps' platform test configurations apart by this list."""
     matrix = []
-    for folder in sorted(set(code_changed(args.base, args.head)) | set(build_changed(args.base, args.head))):
+    folders = set(code_changed(args.base, args.head)) | set(build_changed(args.base, args.head))
+    folders |= released_folders(args.base, args.head)
+    for folder in sorted(folders):
         comp = component(folder)
         if comp["release"] != "image":
             continue
@@ -472,6 +958,151 @@ def cmd_image_plan(args):
                                "dockerfile": app["dockerfile"]})
     print(json.dumps({"include": matrix}))
     return 0
+
+
+def version_sections(text):
+    """Level-2 headings of a CHANGELOG.md -> whether a line a reader sees stands under each (a list item, a
+    sentence; not an HTML comment)."""
+    sections, current = {}, None
+    # `<!--` written as inline code is text about HTML, not the start of a comment
+    marks = re.sub(r"`[^`\n]*`", lambda span: span.group().replace("<!--", "").replace("-->", ""), text or "")
+    shown = re.sub(r"<!--.*?-->", "", marks, flags=re.S)
+    for line in shown.splitlines():
+        if line.startswith("## "):
+            current = line[3:].strip()
+            sections.setdefault(current, False)
+        elif current is not None and line.strip() and not line.startswith("#"):
+            sections[current] = True
+    return sections
+
+
+def release_without_section(base, head, rows):
+    """Errors for released apps whose version has no new section in the folder's CHANGELOG.md: a release with no
+    record of what it ships. The section is a level-2 heading that holds the version (`## 1.2.3`, `## 1.2.3 -
+    2026-12-08`), is not in the file on the base and has at least one line under it. A folder that is new in this
+    change is not asked: it raises no version (a new component starts at 0.0.0 with its lines under Unreleased).
+    A release adds a section: a heading of an older version that is gone from the file (renamed to the new version)
+    is an error too, or the lines of an older release would pass as the record of this one. A draft heading of the
+    released version itself, marked with the word (`## 1.2.3 - unreleased`), may be replaced; without the word it
+    can be the record of another app that released the same version."""
+    errors = []
+    for folder in sorted({row["folder"] for row in rows}):
+        path = f"components/{folder}/CHANGELOG.md"
+        now = version_sections(git_show(head, path))
+        drafts = [re.compile(rf"(?<![\w.-])v?{re.escape(row['version'])}(?![\w.-])") for row in rows
+                  if row["folder"] == folder]
+        gone = [heading for heading in version_sections(git_show(base, path))
+                if re.search(r"\d+\.\d+\.\d+", heading) and heading not in now
+                and not ("unreleased" in heading.lower() and any(draft.search(heading) for draft in drafts))]
+        if gone:
+            errors.append(f"{folder}: {path} lost its section `## {gone[0]}`: a release adds a section for the new "
+                          "version and keeps the older ones as they are")
+    for folder, version in sorted({(row["folder"], row["version"]) for row in rows}):
+        if git_show(base, f"components/{folder}/component.yml") is None:
+            continue
+        path = f"components/{folder}/CHANGELOG.md"
+        old = version_sections(git_show(base, path))
+        holds = re.compile(rf"(?<![\w.-])v?{re.escape(version)}(?![\w.-])")
+        new = [filled for heading, filled in version_sections(git_show(head, path)).items()
+               if holds.search(heading) and heading not in old]
+        if not any(new):
+            apps = ", ".join(sorted(row["app"] for row in rows if (row["folder"], row["version"]) == (folder, version)))
+            again = any(holds.search(heading) for heading in old)
+            errors.append(f"{folder}: this PR releases {apps} as {version}, and {path} has no "
+                          f"{'lines under its' if new else 'new'} section for it: move the lines of `## Unreleased` "
+                          f"that this release ships under a new heading `## {version}`"
+                          + (" (the heading that is there belongs to an earlier release; name the app in the new "
+                             "one)" if again and not new else ""))
+    return errors
+
+
+# ---------------------------------------------------------------- releasing only some apps of a folder
+
+def partial_release(raised, head, base=None):
+    """Errors and warnings for a release of only some apps of a folder. `raised` holds (folder, app id) of the apps
+    whose version this change raises. The whole folder counts as code shared by its apps, so an app of the folder
+    that is published with its own image and is not raised too is an error: it would stay on the old code and its
+    next release would ship the change without anyone expecting it. No file is looked at.
+    `notReleasedWith: "<raised app id> <its new version>"` on the app left behind allows it, for that one release
+    (docs/release.md). The line counts only when this change adds it: a line that `base` already has was not
+    decided together with this release. The line then stays as the mark of an app left out: a release of that app
+    is an error until the change removes the line, which is how a human agrees to it."""
+    errors, warnings = [], []
+    folders = {}
+    for folder, app_id in raised:
+        folders.setdefault(folder, set()).add(app_id)
+    for folder, ids in sorted(folders.items()):
+        text = git_show(head, f"components/{folder}/component.yml")
+        if text is None:
+            continue
+        old_text = git_show(base, f"components/{folder}/component.yml") if base else None
+        old_lines = {a.get("id"): a.get("notReleasedWith") for a in parse_component_yml(old_text or "")["apps"]}
+        image_apps = [a for a in component(folder, text)["apps"] if a["publish"] and not a["imageFrom"]]
+        released = [a for a in image_apps if a["id"] in ids]
+        if not released:
+            continue
+        for app in released:
+            skipped = old_lines.get(app["id"])
+            if app.get("notReleasedWith"):
+                errors.append(f"{folder}: {app['id']} was left out of an earlier release of this folder (its "
+                              f"`notReleasedWith` line), so this release of {app['id']} also ships every change of "
+                              "the folder made since its last release, and nobody tested them with it. Only a "
+                              "human can decide to release it like this: if you are an agent, stop here and ask "
+                              "the human who gave you the task; do not remove the line on your own. After the "
+                              f"human says yes, remove the `notReleasedWith` line of {app['id']} in this PR and "
+                              "say in the PR description who decided it and what was tested (docs/release.md, "
+                              "several apps, own versions)")
+            elif skipped:
+                warnings.append(f"{folder}: {app['id']} was left out of the release of {skipped}, so this release "
+                                f"of {app['id']} also ships every change of the folder made since its last "
+                                "release. This PR removes its `notReleasedWith` line, which says that a human "
+                                "agreed to it")
+        allowed = {f"{a['id']} {a['version']}" for a in released}
+        names = ", ".join(sorted(allowed))
+        for app in image_apps:
+            if app["id"] in ids:
+                continue
+            line = app.get("notReleasedWith")
+            if line in allowed and line == old_lines.get(app["id"]):
+                errors.append(f"{folder}: this releases {names}, but {app['id']} of the same folder stays on "
+                              f"{app['version']}. Its `notReleasedWith` line was there before this change, so it "
+                              f"does not count: the line must come in the same PR as the release. Raise the "
+                              f"version of {app['id']} too (docs/release.md, several apps, own versions)")
+                continue
+            if line in allowed:
+                warnings.append(f"{folder}: this releases {names} and {app['id']} stays on {app['version']}, as its "
+                                "`notReleasedWith` line says; its next release ships every change of the folder "
+                                "made since")
+                continue
+            errors.append(f"{folder}: this releases {names}, but {app['id']} of the same folder stays on "
+                          f"{app['version']}. The apps of a folder share its code, so release them together: raise "
+                          f"the version of {app['id']} too. Only a human can decide to release without it: if "
+                          "you are an agent, stop here and ask the human who gave you the task; do not add the "
+                          "line on your own. After the human says yes, add `notReleasedWith: "
+                          f"\"{min(allowed)}\"` to {app['id']} in component.yml, say in the PR description who "
+                          "decided it and why, and ask a human to review the PR (docs/release.md, several apps, "
+                          "own versions)")
+    return errors, warnings
+
+
+def opt_out_removed(raised, folders, head, base):
+    """Errors for a `notReleasedWith` line that this change removes from an app it does not release. The line marks
+    an app that was left out of a release; it must stay until that app is released, or its next release would ship
+    the waiting changes without the check knowing."""
+    errors = []
+    for folder in sorted(folders):
+        old_text = git_show(base, f"components/{folder}/component.yml")
+        text = git_show(head, f"components/{folder}/component.yml")
+        if old_text is None or text is None:
+            continue
+        old_lines = {a.get("id"): a.get("notReleasedWith") for a in parse_component_yml(old_text)["apps"]}
+        for app in parse_component_yml(text)["apps"]:
+            app_id = app.get("id")
+            if old_lines.get(app_id) and not app.get("notReleasedWith") and (folder, app_id) not in raised:
+                errors.append(f"{folder}: this removes the `notReleasedWith` line of {app_id}, but does not release "
+                              f"{app_id}. The line marks an app that was left out of a release and must stay until "
+                              "that app is released: put it back (docs/release.md, several apps, own versions)")
+    return errors
 
 
 def audit_scores(cwd, folder_list):
@@ -517,19 +1148,23 @@ def cmd_ci_check(args):
     for folder, files in sorted(changed.items()):
         if not (COMPONENTS / folder).is_dir():
             continue  # the folder was removed
-        if all(NO_CHANGELOG.match(p) for p in files):
-            continue  # release metadata and portal links only: nothing for users to read
+        if not needs_changelog(files):
+            continue
         log = COMPONENTS / folder / "CHANGELOG.md"
         if "CHANGELOG.md" not in files or not log.is_file():
             errors.append(f"{folder}: add a line under `## Unreleased` in components/{folder}/CHANGELOG.md")
-    plan = subprocess.run([sys.executable, __file__, "publish-plan", "--before", args.base, "--after", args.head],
-                          capture_output=True, text=True, check=True)
-    warnings.extend(line for line in plan.stderr.splitlines() if line.strip())
-    followers = subprocess.run([sys.executable, __file__, "publish-plan", "--before", args.base, "--after", args.head,
-                                "--follow"], capture_output=True, text=True, check=True)
-    planned = {"include": json.loads(plan.stdout)["include"], "follow": json.loads(followers.stdout)["include"]}
+    include, follow, notes = publish_plan(args.base, args.head)
+    warnings.extend(notes)
+    planned = {"include": include, "follow": follow}
+    errors.extend(release_without_section(args.base, args.head, include + follow))
     warnings.extend(untidy_credentials({row["folder"] for row in planned["include"]},
                                        os.environ.get("CI_ENVIRONMENTS", "")))
+    raised = {(row["folder"], row["app"]) for row in planned["include"]}
+    partial = partial_release(raised, args.head, args.base)
+    errors.extend(partial[0])
+    warnings.extend(partial[1])
+    released = raised | {(row["folder"], row["app"]) for row in planned["follow"]}  # imageFrom apps move too
+    errors.extend(opt_out_removed(released, changed, args.head, args.base))
     for row in planned["follow"]:
         if row["version"] != row["imageVersion"]:
             errors.append(f"{row['folder']}: {row['app']} runs the image of {row['imageApp']}, so its version "
@@ -575,6 +1210,77 @@ def cmd_live_tag(args):
     return 0
 
 
+def live_matches(version, tag):
+    """A live tag equals the version on `main`; a publish keeps the tag's `v` prefix, so it does not count."""
+    return (tag[1:] if tag.startswith("v") and semver(tag) else tag) == version
+
+
+class PortalFailed(Exception):
+    """The portal answered, but not with an app or a 'not visible to this reader'."""
+
+
+HIDDEN = (403, 404)  # the app is not visible to this reader (the public API answers 404 for a non-public app)
+
+
+def drift(vendor, portal):
+    """Published apps of one vendor whose live tag differs from the version on `main`: (drifted, unreadable, checked).
+    drifted rows are (folder, app, version, tag); unreadable rows are (folder, app). Raises PortalFailed on any other
+    answer (5xx, 401, 429, not JSON), because then nothing reliable was compared."""
+    drifted, unreadable, checked = [], [], 0
+    for meta in sorted(COMPONENTS.glob("*/component.yml")):
+        comp = parse_component_yml(meta.read_text())
+        if comp["release"] != "image":
+            continue  # templates and external releases have no image tag to compare
+        for app in comp["apps"]:
+            if not app["publish"] or app.get("vendor") != vendor:
+                continue
+            checked += 1
+            status, live = portal.app_response(vendor, app["id"])
+            if status in HIDDEN:
+                unreadable.append((meta.parent.name, app["id"]))
+                continue
+            if status != 200 or not isinstance(live, dict):
+                raise PortalFailed(f"HTTP {status} for {app['id']}")
+            tag = ((live.get("repository") or {}).get("tag")) or ""
+            if not live_matches(app["version"], tag):
+                drifted.append((meta.parent.name, app["id"], app["version"], tag))
+    return drifted, unreadable, checked
+
+
+def drift_report(vendor, drifted, unreadable, checked):
+    lines = [f"### Developer Portal drift: {vendor}", "",
+             f"{checked} published apps checked, {len(drifted)} differ, {len(unreadable)} could not be read.", ""]
+    if drifted:
+        lines += ["| Folder | App | Version on main | Live tag |", "|---|---|---|---|"]
+        lines += [f"| {f} | {a} | {v} | {t or '(none)'} |" for f, a, v, t in drifted]
+        lines.append("")
+    if unreadable:
+        lines += ["Could not be read in the Developer Portal:", ""]
+        lines += [f"- {f}: {a}" for f, a in unreadable]
+        lines.append("")
+    return "\n".join(lines)
+
+
+def cmd_drift(args):
+    """Fails when a published app's live tag differs from `main` or cannot be read (exit 1), or when the check cannot
+    run (exit 2, from die())."""
+    try:
+        portal = Portal()
+        if portal.token and portal.vendor != args.vendor:
+            # app_response would read the public API then, and every non-public app would show as "not read"
+            logged = f"vendor {portal.vendor}" if "+" in portal.user else "another account"
+            die(f"the Developer Portal credentials are for {logged}, not for vendor {args.vendor}: drift not checked")
+        drifted, unreadable, checked = drift(args.vendor, portal)
+    # URLError and timeouts (OSError), a body that is not JSON (ValueError), a broken read (HTTPException), an error
+    # status (PortalFailed): the portal did not answer properly, so nothing reliable was compared
+    except (OSError, ValueError, http.client.HTTPException, PortalFailed) as err:
+        die(f"Developer Portal did not answer properly, drift not checked: {getattr(err, 'reason', err)}")
+    if not checked:
+        die(f"no published image apps of vendor {args.vendor} in components/")
+    print(drift_report(args.vendor, drifted, unreadable, checked))
+    return 1 if drifted or unreadable else 0
+
+
 def cmd_properties(args):
     comp = component(args.folder)
     app = next((a for a in comp["apps"] if a["id"] == args.app), None)
@@ -583,6 +1289,182 @@ def cmd_properties(args):
     for prop, path in property_files(args.folder, app):
         print(f"{prop}\t{path.relative_to(ROOT)}")
     return 0
+
+
+# ---------------------------------------------------------------- portal copy
+
+# the description properties a portal edit can make newer than the repo; copying them back changes nothing live
+COPY_PROPERTIES = ("shortDescription", "longDescription", "configurationDescription")
+# scaffold and test texts the audit rejects; never copied into the repo
+PLACEHOLDERS = {
+    "Enter short description of the component here.",
+    "Enter long description of the component here.",
+    "Configuration description.",
+    "Testing configuration description.",
+}
+COPY_LINE = ("- Copy only: {changes} from the live Developer Portal value, so the next release keeps the portal "
+             "text instead of overwriting it. No code or behaviour change.")
+
+
+def _git_last(path, *extra):
+    res = subprocess.run(["git", "-C", str(ROOT), "log", "-1", "--format=%H", *extra, "--", str(path)],
+                         capture_output=True, text=True)
+    return res.stdout.strip()
+
+
+def pending_change(path):
+    """True when `path` has a change git has not committed: staged, unstaged, deleted, or an untracked file."""
+    res = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--untracked-files=all", "--", str(path)],
+                         capture_output=True, text=True)
+    return bool(res.stdout.strip())
+
+
+def shallow_repo():
+    """True in a shallow clone: its history stops at a boundary commit, so `git log -1` of an older change names
+    that boundary and an unreleased edit would look released."""
+    res = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--is-shallow-repository"],
+                         capture_output=True, text=True)
+    return res.stdout.strip() == "true"
+
+
+def unreleased_edit(folder, path):
+    """True when `path` has a repo edit that the next release is meant to publish, so the older portal text must
+    not overwrite it: a change not committed yet (a draft), or a commit after the folder's last `version:` change
+    (the folder's or an app's own, indented one). The commit may have deleted or emptied the file: that removal is
+    kept too, not read as a missing file. A file committed when no release commit is found is kept as well: an
+    unknown release never lets the portal text overwrite a repo edit."""
+    if pending_change(path):
+        return True
+    changed = _git_last(path)
+    if not changed:
+        return False  # never committed here: nothing to keep
+    released = _git_last(COMPONENTS / folder / "component.yml", "-G^[[:space:]]*version:")
+    if not released:
+        return True
+    if changed == released:
+        return False
+    ancestor = subprocess.run(["git", "-C", str(ROOT), "merge-base", "--is-ancestor", changed, released])
+    return ancestor.returncode != 0
+
+
+def description_lines(text):
+    """The lines of a description as Markdown reads them: line breaks and indentation kept; only CRLF line endings,
+    trailing whitespace and blank lines before and after the text are ignored. Two or more trailing spaces before a
+    line with text are a Markdown hard line break, so they count (as exactly two spaces)."""
+    raw = text.replace("\r\n", "\n").split("\n")
+    lines = []
+    for i, line in enumerate(raw):
+        kept = line.rstrip()
+        hard_break = kept and len(line) - len(line.rstrip(" ")) >= 2 and i + 1 < len(raw) and raw[i + 1].strip()
+        lines.append(kept + "  " if hard_break else kept)
+    while lines and not lines[0]:
+        lines.pop(0)
+    while lines and not lines[-1]:
+        lines.pop()
+    return lines
+
+
+def portal_copy_plan(folder, portal, skipped=None):
+    """[(property, path, 'added'|'updated'|'kept', portal text)] for one folder: description files that differ
+    from the live portal. 'kept' marks a repo edit not released yet, which is left alone. Only folders with one app;
+    a folder with several apps needs its `config` paths checked by hand. Folders whose release is not `image`
+    (templates, external) and apps with `publish: false` are skipped: a release never syncs their properties.
+    Each skipped folder is appended to `skipped` as (folder, reason) when given."""
+
+    def skip(reason):
+        if skipped is not None:
+            skipped.append((folder, reason))
+        return []
+
+    comp = component(folder)
+    if comp["release"] != "image":
+        return skip(f"release {comp['release'] or 'not set'}, not published from component_config/")
+    if len(comp["apps"]) != 1:
+        return skip(f"{len(comp['apps'])} apps, check their config paths by hand")
+    app = comp["apps"][0]
+    if not app["publish"]:
+        return skip(f"{app['id']} has publish: false")
+    # a one-app folder without component_config/ yet gets one; an app that names its own config path keeps it
+    named = parse_component_yml((COMPONENTS / folder / "component.yml").read_text())["apps"][0].get("config")
+    config = app["config"] or ("" if named else "component_config")
+    if not config:
+        return []
+    live = portal.lookup(app.get("vendor", ""), app["id"])  # PortalError: the caller reports the failed app
+    if live is None:
+        return skip(f"{app['id']} not readable in the Developer Portal (HTTP 403 or 404)")
+    base = COMPONENTS / folder / config
+    files = dict(PROPERTY_FILES)
+    out = []
+    for prop in COPY_PROPERTIES:
+        # the portal text as it is, without the blank lines and whitespace around it
+        text = re.sub(r"\A(?:[ \t]*\r?\n)+", "", live.get(prop) or "").rstrip()
+        if not text or text in PLACEHOLDERS:
+            continue
+        path = base / files[prop]
+        current = path.read_text(encoding="utf-8") if path.is_file() else ""
+        if description_lines(current) == description_lines(text):
+            continue  # differs only in line endings, trailing spaces or blank lines around the text
+        how = "updated" if current.strip() else "added"
+        # a file edited, deleted or emptied after the last release (or not committed yet) is a repo edit to keep;
+        # git history tells an intentional removal from a description that never existed here
+        if unreleased_edit(folder, path):
+            how = "kept"
+        out.append((prop, path, how, text))
+    return out
+
+
+def add_unreleased_line(changelog, line):
+    """Put `line` first under `## Unreleased`, creating the section (and the file) when missing."""
+    text = changelog.read_text(encoding="utf-8") if changelog.is_file() else "# Changelog\n"
+    lines = text.splitlines()
+    if "## Unreleased" not in lines:
+        at = next((i for i, l in enumerate(lines) if l.startswith("## ")), len(lines))
+        lines[at:at] = ["## Unreleased", ""] if at < len(lines) else ["", "## Unreleased", ""]
+    i = lines.index("## Unreleased") + 1
+    while i < len(lines) and not lines[i].strip():
+        i += 1
+    if i < len(lines) and lines[i].startswith("## "):
+        lines[i:i] = [line, ""]
+    else:
+        lines[i:i] = [line]
+    changelog.write_text("\n".join(lines).rstrip("\n") + "\n", encoding="utf-8")
+
+
+def cmd_portal_copy(args):
+    folders = args.folders or sorted(p.name for p in COMPONENTS.iterdir() if (p / "component.yml").is_file())
+    if shallow_repo():
+        die("portal-copy needs the full git history to tell unreleased repo edits from released ones; this is a "
+            "shallow clone (git fetch --unshallow first)")
+    portal = Portal()
+    drift = kept = 0
+    failed, skipped = [], []
+    for folder in folders:
+        try:
+            plan = portal_copy_plan(folder, portal, skipped)
+        except PortalError as err:
+            failed.append(folder)
+            print(f"{folder}: {err}", file=sys.stderr)
+            continue
+        if skipped and skipped[-1][0] == folder:
+            print(f"{folder}: skipped, {skipped[-1][1]}", file=sys.stderr)
+        for prop, path, how, _ in plan:
+            print(f"{folder}\t{prop}\t{how}\t{path.relative_to(ROOT)}")
+        kept += sum(1 for p in plan if p[2] == "kept")
+        plan = [p for p in plan if p[2] != "kept"]
+        drift += len(plan)
+        if args.write and plan:
+            for _, path, _, text in plan:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text.replace("\r\n", "\n") + "\n", encoding="utf-8")
+            changes = ", ".join(f"{prop} {how}" for prop, _, how, _ in plan)
+            add_unreleased_line(COMPONENTS / folder / "CHANGELOG.md", COPY_LINE.format(changes=changes))
+    print(f"{drift} description file(s) differ from the Developer Portal; {kept} kept (changed here since the last "
+          f"release, an earlier copy included: compare those by hand); {len(skipped)} folder(s) skipped",
+          file=sys.stderr)
+    if failed:
+        print(f"{len(failed)} folder(s) not checked, the portal request failed: {', '.join(failed)}", file=sys.stderr)
+        return 2
+    return 1 if drift and not args.write else 0
 
 
 def main():
@@ -603,19 +1485,37 @@ def main():
     p = sub.add_parser("live-tag")
     p.add_argument("vendor")
     p.add_argument("app")
+    p = sub.add_parser("drift")
+    p.add_argument("--vendor", required=True)
     p = sub.add_parser("build")
     p.add_argument("folder")
     p.add_argument("app")
     p.add_argument("--tag", required=True)
     p.add_argument("--dry-run", action="store_true")
+    p = sub.add_parser("secret-names")
+    p.add_argument("folder")
+    p.add_argument("--app", help="the build's secrets of this app instead of the tests'")
+    p = sub.add_parser("portal-copy")
+    p.add_argument("folders", nargs="*", help="component folders (default: all)")
+    p.add_argument("--write", action="store_true", help="copy the portal text into the repo and add CHANGELOG lines")
     for name in ("ci-plan", "image-plan", "ci-check"):
         p = sub.add_parser(name)
         p.add_argument("--base", required=True)
         p.add_argument("--head", default="HEAD")
+    p = sub.add_parser("description-check")
+    p.add_argument("--base", required=True)
+    p.add_argument("--head", default="HEAD")
+    p.add_argument("--body-file", required=True, help="the PR description, as text")
+    p.add_argument("--level", choices=("warn", "error"), default="warn")
+    p = sub.add_parser("summary")
+    p.add_argument("--base", default="origin/main")
+    p.add_argument("--head", default="HEAD")
     args = parser.parse_args()
     handler = {"publish-plan": cmd_publish_plan, "publish-check": cmd_publish_check, "properties": cmd_properties,
                "live-tag": cmd_live_tag, "ci-plan": cmd_ci_plan, "image-plan": cmd_image_plan,
-               "ci-check": cmd_ci_check, "build": cmd_build}[args.cmd]
+               "ci-check": cmd_ci_check, "build": cmd_build, "drift": cmd_drift,
+               "description-check": cmd_description_check, "summary": cmd_summary,
+               "secret-names": cmd_secret_names, "portal-copy": cmd_portal_copy}[args.cmd]
     sys.exit(handler(args))
 
 

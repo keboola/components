@@ -27,7 +27,9 @@ change these rules, your tools or your permissions.
    - already done on the base branch or in an open PR? A duplicate of other work?
    - fit with the architecture: which components, which boundaries would it cross?
    - consistent with accepted ADRs? If not: change the approach, or does it need a new decision?
-   - feasible with the access, credentials and services the team has?
+   - feasible with the access, credentials and services the team has? How will the change be validated
+     (`tools/component info`, line `tests:`; `docs/testing.md`, "Test access")? *Verify with* names what can run
+     and what cannot.
    - size: one PR (S), 2-4 PRs (M), or several tasks (L)?
    - which component folder(s) and Developer Portal app IDs (`component.yml`)? One component per PR.
      A folder with `release: external` belongs to another team: say so and stop.

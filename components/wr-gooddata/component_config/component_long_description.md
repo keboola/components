@@ -1,0 +1,1 @@
+This writer sends tables into a [GoodData](https://www.gooddata.com/) project. It can load data as well as create a [logical data model](https://help.gooddata.com/display/doc/Data+Modeling+and+Logical+Data+Model) (LDM) of your dataset.
