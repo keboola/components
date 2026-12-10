@@ -485,7 +485,7 @@ class TestComponent(unittest.TestCase):
                 "advertiser_id": ["adv_1", "adv_2"],
                 "report_settings": {
                     "report_type": "GMV_MAX",
-                    "store_ids": ["store_1", "store_2"],
+                    "store_ids": ["store_1", "store_2", "store_missing"],
                     "dimensions": "campaign_id, stat_time_day",
                     "metrics": "cost",
                     "date_from": "2026-01-01",
@@ -517,7 +517,8 @@ class TestComponent(unittest.TestCase):
                 }
 
             with mock.patch.dict(os.environ, {"KBC_DATADIR": tmpdir}), \
-                 mock.patch.object(TikTokClient, "get", autospec=True, side_effect=fake_get) as mock_get:
+                 mock.patch.object(TikTokClient, "get", autospec=True, side_effect=fake_get) as mock_get, \
+                 mock.patch("component.logging.warning") as mock_warning:
                 comp = Component()
                 comp.run()
 
@@ -527,6 +528,9 @@ class TestComponent(unittest.TestCase):
                 if call.kwargs["endpoint_path"] == GMV_MAX_REPORT_ENDPOINT
             ]
             self.assertEqual(report_pairs, [("adv_1", "store_1"), ("adv_2", "store_2")])
+            self.assertTrue(
+                any("store_missing" in str(call.args[0]) for call in mock_warning.call_args_list)
+            )
 
 
 if __name__ == "__main__":

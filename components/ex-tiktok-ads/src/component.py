@@ -145,6 +145,7 @@ class Component(ComponentBase):
                     "per-chunk totals."
                 )
             multiple_advertisers = len(advertiser_ids) > 1
+            matched_store_ids = set()
             for advertiser_id in advertiser_ids:
                 adv_id_str = str(advertiser_id)
                 logging.info(f"Fetching GMV Max Data for Advertiser : {adv_id_str}")
@@ -154,9 +155,16 @@ class Component(ComponentBase):
                 if not store_ids:
                     logging.warning(f"No GMV Max available stores found for advertiser {adv_id_str}, skipping.")
                     continue
+                matched_store_ids.update(store_ids)
                 for store_id in store_ids:
                     self._fetch_and_save_gmv_max_report_data(
                         tiktok_client, table, adv_id_str, store_id, dimensions, metrics, date_chunks
+                    )
+            if configured_store_ids and multiple_advertisers:
+                unmatched = [s for s in configured_store_ids if s not in matched_store_ids]
+                if unmatched:
+                    logging.warning(
+                        f"Configured GMV Max store_ids not available for any selected advertiser: {unmatched}"
                     )
             return
 
