@@ -99,24 +99,25 @@ def test_each_folder_gets_its_highest_level_and_sufficient_tests_follow_the_rule
                    "folders_template": 1}
 
 
-def test_without_github_answer_d3_is_unknown_not_zero(tmp_path):
+def test_without_github_answer_every_level_is_unknown_not_shifted(tmp_path):
     folder = tmp_path / "ex-platform"
     with_tests(folder, 1)
     out = metrics.test_metrics([folder], None)
-    assert out["tests_d3"] is None
-    assert out["tests_d1"] == 1
+    assert all(out[key] is None for key in ("tests_d0", "tests_d1", "tests_d2", "tests_d3", "tests_sufficient"))
+    assert out["folders_template"] == 0
 
 
 def test_platform_test_needs_configs_and_the_storage_token():
     routes = {
         "environments?per_page": [{"environments": [{"name": "ci-ex-a"}, {"name": "ci-ex-b"}, {"name": "ci-ex-c"},
                                                     {"name": "production"}]}],
-        "ci-ex-a/variables": {"variables": [{"name": "KBC_TEST_PROJECT_CONFIGS", "value": "123 456"}]},
-        "ci-ex-a/secrets": {"secrets": [{"name": "KBC_STORAGE_TOKEN"}]},
-        "ci-ex-b/variables": {"variables": [{"name": "KBC_TEST_PROJECT_CONFIGS", "value": " "}]},
-        "ci-ex-b/secrets": {"secrets": [{"name": "KBC_STORAGE_TOKEN"}]},
-        "ci-ex-c/variables": {"variables": [{"name": "KBC_TEST_PROJECT_CONFIGS", "value": "789"}]},
-        "ci-ex-c/secrets": {"secrets": [{"name": "API_KEY"}]},
+        "ci-ex-a/variables": [{"variables": [{"name": "OTHER", "value": "x"}]},
+                              {"variables": [{"name": "KBC_TEST_PROJECT_CONFIGS", "value": "123 456"}]}],
+        "ci-ex-a/secrets": [{"secrets": [{"name": "API_KEY"}]}, {"secrets": [{"name": "KBC_STORAGE_TOKEN"}]}],
+        "ci-ex-b/variables": [{"variables": [{"name": "KBC_TEST_PROJECT_CONFIGS", "value": " "}]}],
+        "ci-ex-b/secrets": [{"secrets": [{"name": "KBC_STORAGE_TOKEN"}]}],
+        "ci-ex-c/variables": [{"variables": [{"name": "KBC_TEST_PROJECT_CONFIGS", "value": "789"}]}],
+        "ci-ex-c/secrets": [{"secrets": [{"name": "API_KEY"}]}],
     }
     assert metrics.platform_folders(Path("."), "acme/widgets", fake_gh(routes)) == {"ex-a"}
 
@@ -153,6 +154,7 @@ def test_unreleased_lines_are_the_entries_of_that_section_only():
     text = "# Changelog\n\n## Unreleased\n\n- fix one\n  continued\n* fix two\n\n## 1.0.0\n\n- released\n"
     assert metrics.unreleased_lines(text) == [5, 7]
     assert metrics.unreleased_lines("# Changelog\n\n## [Unreleased]\n- a\n") == [4]
+    assert metrics.unreleased_lines("## [Unreleased] - some branch\n- a\n## Unreleasedish\n- b\n") == [2]
     assert metrics.unreleased_lines("# Changelog\n\n## Unreleased\n\n## 1.0.0\n- a\n") == []
 
 
@@ -243,6 +245,7 @@ def test_without_gh_installed_the_point_still_comes_with_github_numbers_null(tmp
 
     point = metrics.measure(tmp_path, tmp_path / "components", [{"score": 1, "max": 2}], runner=no_gh, now=NOW)
     assert point["repo"] is None
-    assert point["tests_d1"] == 1
-    assert point["tests_d3"] is None
+    assert point["folders"] == 1
+    assert point["tests_d1"] is None  # no platform lookup: every level unknown
+    assert point["unreleased_lines"] == 0
     assert all(point[key] is None for key in metrics.GITHUB_KEYS)

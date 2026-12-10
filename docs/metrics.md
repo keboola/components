@@ -28,7 +28,7 @@ Charts outside this repo read the keys, and a chart compares points across month
 | `date`, `repo`, `commit`, `folders` | when (UTC), which repository and commit, how many component folders | git, `gh repo view` |
 | `audit_avg_pct`, `audit_max` | average `tools/component audit` score in % of the maximum | % because a new audit check raises the maximum; `audit_max` shows when it did |
 | `audit_pct_<band>` | folders per score band (`90-100`, `80-89`, `70-79`, `60-69`, `50-59`, `lt50`) | same audit |
-| `tests_d0` .. `tests_d3` | folders per test confidence level (below); template folders are not counted | static census of the test roots and the `ci-<folder>` environment |
+| `tests_d0` .. `tests_d3` | folders per test confidence level (below); template folders are not counted; all levels are `null` when the platform test lookup fails (a D3 folder would land in a lower level) | static census of the test roots and the `ci-<folder>` environment |
 | `tests_sufficient` | folders with sufficient tests: D2 or D3, or D1 with at least 10 tests | same |
 | `folders_template` | `release: template` folders (no code, so no test level) | `component.yml` |
 | `unreleased_folders`, `unreleased_lines` | folders with entries under `## Unreleased` in `CHANGELOG.md`, and how many entries | a line starting with `-` or `*` in that section |

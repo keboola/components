@@ -78,7 +78,7 @@ def test_level(tests, cassettes, platform):
 
 def test_metrics(paths, platform_folders):
     """Folders per test confidence level (template folders apart); platform_folders is None when GitHub did not
-    answer (D3 unknown then)."""
+    answer (every level unknown then)."""
     out = {f"tests_{level}": 0 for level in LEVELS}
     out["tests_sufficient"] = 0
     out["folders_template"] = 0
@@ -90,8 +90,8 @@ def test_metrics(paths, platform_folders):
         level = test_level(count, has_cassettes(path), platform_folders is not None and path.name in platform_folders)
         out[f"tests_{level}"] += 1
         out["tests_sufficient"] += level in ("d2", "d3") or count >= SUFFICIENT_TESTS
-    if platform_folders is None:
-        out["tests_d3"] = None
+    if platform_folders is None:  # a D3 folder would land in D0-D2, so every level is unknown, not only D3
+        out.update(dict.fromkeys([*(f"tests_{level}" for level in LEVELS), "tests_sufficient"]))
     return out
 
 
@@ -126,7 +126,7 @@ def unreleased_lines(changelog_text):
     lines, inside = [], False
     for number, line in enumerate(changelog_text.splitlines(), 1):
         if line.startswith("## "):
-            inside = line[3:].strip().lower().strip("[]") == "unreleased"
+            inside = re.match(r"\[?unreleased\]?(\s|$)", line[3:].strip().lower()) is not None
         elif inside and re.match(r"\s*[-*]\s+\S", line):
             lines.append(number)
     return lines
@@ -195,12 +195,12 @@ def platform_folders(root, repo, runner):
         return None
     found = set()
     for env in (e["name"] for e in environments if e["name"].startswith("ci-")):
-        variables = _gh_json(root, runner, f"repos/{repo}/environments/{env}/variables?per_page=100")
-        secrets = _gh_json(root, runner, f"repos/{repo}/environments/{env}/secrets?per_page=100")
+        variables = _paged(root, runner, f"repos/{repo}/environments/{env}/variables?per_page=30", "variables")
+        secrets = _paged(root, runner, f"repos/{repo}/environments/{env}/secrets?per_page=30", "secrets")
         if variables is None or secrets is None:
             return None
-        configs = {v["name"]: v["value"] for v in variables.get("variables", [])}.get("KBC_TEST_PROJECT_CONFIGS", "")
-        if configs.strip() and "KBC_STORAGE_TOKEN" in {s["name"] for s in secrets.get("secrets", [])}:
+        configs = {v["name"]: v["value"] for v in variables}.get("KBC_TEST_PROJECT_CONFIGS", "")
+        if configs.strip() and "KBC_STORAGE_TOKEN" in {s["name"] for s in secrets}:
             found.add(env[len("ci-") :])
     return found
 
