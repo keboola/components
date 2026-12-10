@@ -8,11 +8,12 @@ One line per directory: what it does. Updated in the same PR as the directory.
 | `components/<folder>/component.yml` | release metadata: version, release kind, apps ([release](release.md)) |
 | `REVIEW.md` | what automated PR reviewers (Devin Review) report as a bug or a suggestion ([ADR-0008](adr/0008-devin-review-finds-bugs-bot-approves.md)) |
 | `catalog.json` | migration record: folder -> source repo, commit, app IDs ([migration](migration.md)) |
-| `tools/component` | runs a component's own checks, audit (with schema checks), `secrets` check, test-image tag, `new`, `upgrade`, `cassettes`, `api-versions`, `secret-sources` ([testing](testing.md)) |
+| `tools/component` | runs a component's own checks, audit (with schema checks), `secrets` check, test-image tag, `new`, `upgrade`, `cassettes`, `api-versions`, `secret-sources`, `metrics` ([testing](testing.md), [metrics](metrics.md)) |
 | `tools/release` | steps of the root CI (`ci-plan`, `ci-check`), the test images (`image-plan`), the publish job ([release](release.md)) and the portal-to-repo description copy (`portal-copy`, [Developer Portal](developer-portal.md)) |
 | `tools/cassette_check.py` | the recordings check behind `tools/component cassettes` |
 | `tools/diff_secrets.py` | the secret scan of added lines behind `tools/component secrets` ([testing](testing.md#secret-scan-of-added-lines)) |
 | `tools/secret_sources.py` | copies CI secrets from 1Password into `ci-<folder>`, backs them up and restores them, behind `tools/component secret-sources` ([testing](testing.md#where-ci-secrets-come-from-cisecret_sources)) |
+| `tools/metrics.py` | one data point of the repo's health (counts only) behind `tools/component metrics` ([metrics](metrics.md)) |
 | `tools/tests/` | tests of the kit's tools (`uvx pytest tools/tests`; CI runs them) |
 | `tools/api-versions/` | vendor API versions each component watches ([api versions](api-versions.md)) |
 | `templates/python-component/` | the target-standard Python component; `tools/component new` copies it |
@@ -21,4 +22,4 @@ One line per directory: what it does. Updated in the same PR as the directory.
 | `.claude/`, `.codex/`, `.agents/` | generated tool adapters (`scripts/sync-agent-adapters.sh`); do not edit |
 | `.claude/settings.json`, `.claude/hooks/` | the session-start hook that loads the private instructions ([agents](../agents/README.md#private-instructions-component-factory-members)) |
 | `.github/` | temporary per-component test workflows until root CI exists |
-| `docs/` | architecture, ADRs, workflow, testing, release, standards, migration, platform basics, developing Python, config UI, Developer Portal |
+| `docs/` | architecture, ADRs, workflow, testing, release, standards, migration, platform basics, developing Python, config UI, Developer Portal, metrics |

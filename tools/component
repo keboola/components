@@ -12,6 +12,7 @@ each component's *own* checks the way its old CI did, inside its own container, 
     tools/component build <folder>... | --changed  docker build only
     tools/component test-tag                       test image of this branch: <branch>-<run number>
     tools/component audit <folder>... | --all [--reasons]  score against docs/component-standards.md
+    tools/component metrics                        one data point of the repo's health as JSON, counts only
     tools/component new <folder> --app <vendor>.<app-id> --type extractor|writer|application
                                                    scaffold a Python component from templates/python-component
     tools/component api-versions <folder>... [--json]  is the vendor API version we call still supported?
@@ -491,7 +492,7 @@ def facts(path):
     }
 
 
-def audit(folders, as_json, show_reasons=False):
+def audit_rows(folders):
     rows = []
     for folder in folders:
         path = COMPONENTS / folder
@@ -503,6 +504,11 @@ def audit(folders, as_json, show_reasons=False):
             if audit_checks.REASONS:
                 reasons[key] = "; ".join(audit_checks.REASONS)
         rows.append({"folder": folder, "score": sum(results.values()), "max": len(CHECKS), "checks": results, "reasons": reasons})
+    return rows
+
+
+def audit(folders, as_json, show_reasons=False):
+    rows = audit_rows(folders)
     if as_json:
         print(json.dumps(rows, indent=1))
         return 0
@@ -1279,6 +1285,7 @@ def main():
     p.add_argument("--base", default="origin/main")
     p.add_argument("--json", action="store_true")
     p.add_argument("--reasons", action="store_true", help="print why each failing schema/metadata check fails")
+    sub.add_parser("metrics", help="one data point of the repo's health as JSON, aggregates only (docs/metrics.md)")
     p = sub.add_parser("new")
     p.add_argument("folder")
     p.add_argument("--app", required=True, help="<vendor>.<app-id>, e.g. keboola.ex-name")
@@ -1313,6 +1320,13 @@ def main():
         return test_tag()
     if args.cmd == "audit":
         return audit(resolve(args), args.json, args.reasons)
+    if args.cmd == "metrics":
+        import metrics
+
+        folders = all_folders()
+        point = metrics.measure(ROOT, COMPONENTS, audit_rows(folders))
+        print(json.dumps(point, indent=1))
+        return 0
     if args.cmd == "new":
         return new_component(args.folder, args.app, args.kind)
     if args.cmd == "cassettes":
