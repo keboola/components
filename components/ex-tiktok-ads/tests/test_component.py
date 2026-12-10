@@ -419,6 +419,38 @@ class TestComponent(unittest.TestCase):
                 ["ex_advertiser_id", "campaign_id", "stat_time_day"],
             )
 
+    def test_gmv_max_store_id_path_traversal_sanitized(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            _write_config(tmpdir, {
+                "#access_token": "test-token",
+                "advertiser_id": ["adv_1"],
+                "report_settings": {
+                    "report_type": "GMV_MAX",
+                    "store_ids": ["../../outside"],
+                    "dimensions": "campaign_id, stat_time_day",
+                    "metrics": "cost",
+                    "date_from": "2026-01-01",
+                    "date_to": "2026-01-01",
+                },
+                "destination": {
+                    "output_table_name": "gmv_max_safe",
+                    "incremental": False,
+                },
+            })
+
+            with mock.patch.dict(os.environ, {"KBC_DATADIR": tmpdir}), \
+                 mock.patch.object(
+                     TikTokClient,
+                     "get",
+                     return_value={"code": 0, "message": "OK", "data": {"page_info": {"total_page": 1}, "list": []}},
+                 ):
+                comp = Component()
+                comp.run()
+
+            slice_dir = os.path.join(tmpdir, "out", "tables", "gmv_max_safe.csv")
+            self.assertEqual(os.listdir(slice_dir), ["adv_1_______outside.csv"])
+            self.assertFalse(os.path.exists(os.path.join(tmpdir, "out", "outside.csv")))
+
 
 if __name__ == "__main__":
     # import sys;sys.argv = ['', 'Test.testName']

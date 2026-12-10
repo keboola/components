@@ -155,11 +155,18 @@ class Component(ComponentBase):
                                              date_from, date_to, filters, service_type, data_level, metrics)
 
     @staticmethod
+    def _sanitize_filename_part(value: str) -> str:
+        return re.sub(r"[^A-Za-z0-9_-]", "_", value)
+
+    @staticmethod
     def _fetch_and_save_gmv_max_report_data(tiktok_client: TikTokClient, table: TableDefinition,
                                             advertiser_id: str, store_id: str, dimensions: List[str],
                                             metrics: List[str],
                                             date_chunks: List[Tuple[str, str]]) -> None:
-        with open(f"{table.full_path}/{advertiser_id}_{store_id}.csv", 'w') as f:
+        safe_adv = Component._sanitize_filename_part(advertiser_id)
+        safe_store = Component._sanitize_filename_part(store_id)
+        slice_path = os.path.join(table.full_path, f"{safe_adv}_{safe_store}.csv")
+        with open(slice_path, 'w') as f:
             dict_writer = csv.DictWriter(f, fieldnames=table.columns, extrasaction="ignore")
             try:
                 for chunk_start, chunk_end in date_chunks:
