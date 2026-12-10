@@ -136,6 +136,14 @@ class Component(ComponentBase):
             configured_store_ids = self._get_configured_store_ids()
             chunk_days = self._get_gmv_max_chunk_days(dimensions)
             date_chunks = self._split_date_range(date_from, date_to, chunk_days)
+            has_time_dimension = "stat_time_day" in dimensions or "stat_time_hour" in dimensions
+            if not has_time_dimension and len(date_chunks) > 1:
+                raise UserException(
+                    f"GMV Max date range ({date_from} to {date_to}) exceeds {GMV_MAX_CHUNK_DAYS_DEFAULT} days "
+                    "without a time dimension (stat_time_day or stat_time_hour). Add a time dimension or narrow "
+                    f"the date range to {GMV_MAX_CHUNK_DAYS_DEFAULT} days or fewer to avoid overwriting "
+                    "per-chunk totals."
+                )
             for advertiser_id in advertiser_ids:
                 adv_id_str = str(advertiser_id)
                 logging.info(f"Fetching GMV Max Data for Advertiser : {adv_id_str}")

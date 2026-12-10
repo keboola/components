@@ -451,6 +451,33 @@ class TestComponent(unittest.TestCase):
             self.assertEqual(os.listdir(slice_dir), ["adv_1_______outside.csv"])
             self.assertFalse(os.path.exists(os.path.join(tmpdir, "out", "outside.csv")))
 
+    def test_gmv_max_over_365_days_without_time_dimension_raises(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            _write_config(tmpdir, {
+                "#access_token": "test-token",
+                "advertiser_id": ["adv_1"],
+                "report_settings": {
+                    "report_type": "GMV_MAX",
+                    "store_ids": ["store_1"],
+                    "dimensions": "campaign_id",
+                    "metrics": "cost",
+                    "date_from": "2025-01-01",
+                    "date_to": "2026-01-05",
+                },
+                "destination": {
+                    "output_table_name": "gmv_max_long_no_time",
+                    "incremental": True,
+                },
+            })
+
+            with mock.patch.dict(os.environ, {"KBC_DATADIR": tmpdir}), \
+                 mock.patch.object(TikTokClient, "get") as mock_get:
+                comp = Component()
+                with self.assertRaises(UserException) as ctx:
+                    comp.run()
+                self.assertIn("without a time dimension", str(ctx.exception))
+                mock_get.assert_not_called()
+
 
 if __name__ == "__main__":
     # import sys;sys.argv = ['', 'Test.testName']
