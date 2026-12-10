@@ -31,7 +31,10 @@ class MySQLManifestGeneratorTest extends TestCase
         $this->connection = PdoTestConnection::createConnection();
         $version = $this->connection->getAttribute(PDO::ATTR_SERVER_VERSION);
         if (!is_string($version) || version_compare($version, '8.0.23', '<')) {
-            $this->markTestSkipped('MySQL older than 8.0.23 has no INVISIBLE columns.');
+            $this->fail(sprintf(
+                'INVISIBLE columns need MySQL 8.0.23+, the test database is %s.',
+                var_export($version, true),
+            ));
         }
         $this->removeAllTables();
         $this->createInvisibleColumnTable();

@@ -76,7 +76,7 @@ class MySQLMetadataProviderTest extends TestCase
 
     public function testInvisibleColumnsAreListedByDefault(): void
     {
-        $this->skipIfInvisibleColumnsAreNotSupported();
+        $this->requireInvisibleColumnSupport();
         $this->createInvisibleColumnTable();
 
         $table = $this->getTableMetadata('invisible_column');
@@ -86,7 +86,7 @@ class MySQLMetadataProviderTest extends TestCase
 
     public function testInvisibleColumnsCanBeSkipped(): void
     {
-        $this->skipIfInvisibleColumnsAreNotSupported();
+        $this->requireInvisibleColumnSupport();
         $this->createInvisibleColumnTable();
 
         $table = $this->getTableMetadata('invisible_column', skipInvisibleColumns: true);
@@ -94,11 +94,14 @@ class MySQLMetadataProviderTest extends TestCase
         $this->assertSame(['id', 'email'], $table->getColumns()->getNames());
     }
 
-    private function skipIfInvisibleColumnsAreNotSupported(): void
+    private function requireInvisibleColumnSupport(): void
     {
         $version = $this->connection->getAttribute(PDO::ATTR_SERVER_VERSION);
         if (!is_string($version) || version_compare($version, '8.0.23', '<')) {
-            $this->markTestSkipped('MySQL older than 8.0.23 has no INVISIBLE columns.');
+            $this->fail(sprintf(
+                'INVISIBLE columns need MySQL 8.0.23+, the test database is %s.',
+                var_export($version, true),
+            ));
         }
     }
 
