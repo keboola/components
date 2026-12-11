@@ -43,7 +43,7 @@ monorepo_migration:
   a human, offer to check a group when it is cheap; the human says yes or no (no for an urgent fix).
 - The team skill `migration-check`
   ([private instructions](../agents/README.md#private-instructions-component-factory-members)) is a helper that
-  checks all groups at once and fills the flags.
+  checks all groups at once and fills the flags. Decision: [ADR-0011](adr/0011-adoption-flags-in-component-yml.md).
 
 ## Folder naming
 
