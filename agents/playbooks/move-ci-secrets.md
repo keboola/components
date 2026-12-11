@@ -1,6 +1,6 @@
 ---
 name: move-ci-secrets
-description: Move the test credentials of one component folder to 1Password, CI secrets and those kept outside GitHub (a test configuration in a Keboola test project, a local .env) - find how each secret is really used, prove which credential it is against the system it logs in to, store it in the folder's item in the vault Component Factory CI, add ci.secret_sources, copy the values to GitHub with tools/component secret-sources set and prove each one live. Do it when a release of the component is prepared, not for folders nobody touches. Use for "move the CI secrets of X to 1Password", "add secret sources to X", "rotate the CI secret of X", and before "release X" when X has a ci-X environment without secret_sources.
+description: Move the test credentials of one component folder to 1Password, CI secrets and those kept outside GitHub (a test configuration in a Keboola test project, a local .env) - find how each secret is really used, prove which credential it is against the system it logs in to, store it in the folder's item in the vault Component Factory CI, add ci.secret_sources, copy the values to GitHub with tools/component secret-sources set and prove each one live. Do it when a release of the component is prepared, not for folders nobody touches. Use for "move the CI secrets of X to 1Password", "add secret sources to X", "rotate the CI secret of X", and before "release X" when X has a ci-X environment without secret_sources. Only with a human who unlocks 1Password; an autonomous session never runs it.
 argument-hint: <folder>
 ---
 
@@ -24,6 +24,7 @@ system it logs in to before `set`, and by a live test after.
 
 ## Authorization
 
+Only a human present in the session invokes it (it needs 1Password unlocked); an autonomous session never does.
 Invoking this playbook **is** the human's request to: read secret *names*, token and job metadata and login history;
 edit the folder's `component.yml` and `CHANGELOG.md`; back up the environment's secrets
 (`tools/component secret-sources backup`: an encrypted file, nothing changes); open a draft PR.

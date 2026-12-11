@@ -42,8 +42,8 @@ do, the PR goes the normal way. The rest of this section is only for a change th
   for a human. In the PR's section `After release` write what stays untested and why ("untested: no credentials
   for X"), and how a human tests it: record cassettes with credentials (`agents/playbooks/vcr-tests.md`), or run
   the branch image (`tools/component test-tag`) in a test project. In your report name the missing access and how
-  a human can provide it (a credential in the vault, a `ci-<folder>` environment). The merge releases nothing; the
-  release summary shows the note to the human who releases.
+  a human can provide it (a credential in the vault, a `ci-<folder>` environment). The merge releases nothing; only
+  a release a human asks for ships it, and its release summary shows the note to that human.
 - **Interactive session:** with the human. The agent runs `tools/component secret-sources list <folder>` after the
   human unlocks 1Password, and reads what the items say: a guide, a linked shared account, a credential that may
   have expired. The human does what needs 1Password or the vendor: opens a linked item in another vault, gets or
@@ -217,7 +217,8 @@ ci:
 - A backup is the baseline of one move or renewal: `restore` brings back what GitHub held before it began, not a
   value written in between, and only helps while the provider still accepts that value.
 - A folder without `secret_sources` is not migrated yet. It moves when it is released, not before: do it as part
-  of preparing the release ([release](release.md)). When you add sources, add one for every secret of
+  of preparing the release ([release](release.md)); an autonomous author (no 1Password) leaves it for a human
+  ([ADR-0006, addendum](adr/0006-ci-secrets-sources-in-1password.md)). When you add sources, add one for every secret of
   `ci-<folder>`. A secret counts as verified only after a test that really logs in with it passed; a replayed
   recording proves nothing about the credential.
 - **Delete the old credentials** (items in other vaults, tokens and keys the folder no longer uses) when every
