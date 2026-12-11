@@ -14,7 +14,7 @@ from enum import StrEnum
 from typing import Any, Self
 
 from keboola.component.exceptions import UserException
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, field_validator, model_validator
 
 _TABLE_NAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9_-]*[A-Za-z0-9])?$")
 
@@ -286,11 +286,21 @@ class Configuration(EntityConfiguration):
     advanced: AdvancedConfig = Field(default_factory=AdvancedConfig)
     advanced_options: bool = False
 
-    @model_validator(mode="after")
-    def _apply_advanced_gate(self) -> Self:
-        if not self.advanced_options:
-            self.advanced = AdvancedConfig()
-        return self
+    @model_validator(mode="before")
+    @classmethod
+    def _apply_advanced_gate(cls, data: Any) -> Any:
+        """While ``advanced_options`` is off the ``advanced`` section is dropped before it is validated,
+        so a stale out-of-range or malformed value cannot fail the run and the defaults apply. A value
+        that is not a boolean is left to the field validation to report."""
+        if not isinstance(data, dict) or "advanced" not in data:
+            return data
+        try:
+            enabled = TypeAdapter(bool).validate_python(data.get("advanced_options", False))
+        except ValidationError:
+            return data
+        if enabled:
+            return data
+        return {key: value for key, value in data.items() if key != "advanced"}
 
     @model_validator(mode="after")
     def _refuse_unsafe(self) -> Self:

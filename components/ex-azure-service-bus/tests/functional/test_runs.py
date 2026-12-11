@@ -69,6 +69,18 @@ def test_20_run_c1_queue(fake_broker, tmp_path, monkeypatch, capsys):
     assert result.state is not None and result.state["pending_commit"] == []
 
 
+def test_20_run_c1_queue_hidden_advanced_values_ignored(fake_broker, tmp_path, monkeypatch, capsys):
+    # Advanced Options off: an out-of-range value stored in `advanced` neither fails the run nor applies
+    q = fake_broker.add_queue("q")
+    q.send(b'{"order_id": 1}', message_id="m-1", content_type="application/json")
+    overrides = {"advanced": {"prefetch_count": 5000, "recovery_wait_seconds": 1000}}
+    result = run_case("20_run_c1_queue", tmp_path, monkeypatch, capsys, overrides=overrides)
+    assert result.exit_code == 0
+    assert (result.out_dir / "tables" / "q.csv").exists()
+    assert q.sequence_numbers() == []
+    assert "prefetch_count=1 (default) recovery_wait_seconds=0 (default)" in result.log
+
+
 def test_20_run_c1_queue_amqp_timestamp_out_of_range(fake_broker, tmp_path, monkeypatch, capsys):
     # P4-18: a producer-set AMQP timestamp past year 9999 no longer exits 2
     q = fake_broker.add_queue("q")
