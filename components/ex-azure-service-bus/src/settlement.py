@@ -59,9 +59,13 @@ class CompleteSettler:
         self._armed = False
 
     def settle(self, receiver: Any, message: Any, body_bytes: int) -> None:
+        if self._stats.terminate.is_set():
+            return  # terminating: no arm, no complete
         if not self._armed:
             self._arm()
             self._armed = True
+        if self._stats.terminate.is_set():  # the signal came while arming: still no complete
+            return
         receiver.complete_message(message)
         self._stats.completed += 1
 
@@ -76,6 +80,8 @@ class DeferSettler:
         self._stats = stats
 
     def settle(self, receiver: Any, message: Any, body_bytes: int) -> None:
+        if self._stats.terminate.is_set():  # after any lock renewal: terminating, no defer
+            return
         receiver.defer_message(message)
         self._pending.add(self._entity, message.sequence_number, message.session_id, body_bytes)
         self._stats.deferred += 1

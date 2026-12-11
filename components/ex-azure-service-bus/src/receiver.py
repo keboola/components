@@ -328,16 +328,15 @@ class ReceiveLoop:
         receiver = self._receiver
         stop = self._stop_check(catch_up_until)
         if stop is not None:
-            # Terminating in C3: a drain receive would pull messages the broker deletes on delivery and
-            # nothing imports; C1 / C2 only abandon what the drain pulls, so they keep it.
-            skip_drain = stop is StopReason.TERMINATED and self._mode is SettlementMode.RECEIVE_AND_DELETE
-            if receiver is not None and not skip_drain:
+            if receiver is not None:
                 self._stop_drain(receiver, failing=False)
             return stop
         if receiver is None:
             return self._open_next(catch_up_until)
         if self._sessions:
             renew_session_if_needed(receiver, self._clock())
+            if self._stats.terminate.is_set():  # the signal came during the renewal: no new receive
+                return StopReason.TERMINATED
         batch = self._receive(receiver, self._batch_count(), self._wait)
         if not batch:
             return self._on_empty(catch_up_until)
@@ -600,11 +599,16 @@ class ReceiveLoop:
         is about to raise the processor's ``UserException`` -- a further one from the drained batch is
         swallowed (its readable rows are written) and nothing here may mask the original. A receiver
         that never received (a session just handed out again) has nothing buffered: no drain."""
-        if not self._received_on_receiver:
+        if not self._received_on_receiver or self._stats.terminate.is_set():
+            # Terminating: a drain is a real receive -- it would delete messages on delivery in C3 (never
+            # imported) and spend a delivery attempt per abandoned message in C1 / C2. Buffered messages
+            # just wait for their lock to expire.
             return
         try:
             if self._sessions:
                 renew_session_if_needed(receiver, self._clock())
+            if self._stats.terminate.is_set():  # the signal came during the session renewal
+                return
             drained = self._receive(receiver, self._config.advanced.prefetch_count + 1, DRAIN_WAIT_SECONDS)
             if not drained:
                 return
