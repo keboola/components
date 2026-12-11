@@ -89,6 +89,50 @@ def test_advanced_ignored_unless_enabled():
     assert cfg(advanced_options=True, advanced={"batch_size": 7}).advanced.batch_size == 7
 
 
+ADVANCED_DEFAULTS = {"max_duration_seconds": 3000, "batch_size": 100, "prefetch_count": 1, "recovery_wait_seconds": 0}
+ADVANCED_LIMITS = {
+    "max_duration_seconds": (60, 43200),
+    "batch_size": (1, 5000),
+    "prefetch_count": (1, 1000),
+    "recovery_wait_seconds": (0, 330),
+}
+OUT_OF_RANGE = [(field, bound) for field, (low, high) in ADVANCED_LIMITS.items() for bound in (low - 1, high + 1)]
+
+
+def advanced_values(c: Configuration) -> dict:
+    return c.advanced.model_dump()
+
+
+@pytest.mark.parametrize(("field", "value"), OUT_OF_RANGE)
+@pytest.mark.parametrize("off", [{}, {"advanced_options": False}, {"advanced_options": "false"}])
+def test_advanced_out_of_range_ignored_while_off(field, value, off):
+    assert advanced_values(cfg(advanced={field: value}, **off)) == ADVANCED_DEFAULTS
+
+
+@pytest.mark.parametrize("advanced", [None, "abc", [1], {"batch_size": "abc"}, {"prefetch_count": None}])
+def test_advanced_malformed_ignored_while_off(advanced):
+    assert advanced_values(cfg(advanced=advanced)) == ADVANCED_DEFAULTS
+
+
+@pytest.mark.parametrize(("field", "value"), OUT_OF_RANGE)
+@pytest.mark.parametrize("on", [True, "true"])
+def test_advanced_out_of_range_fails_while_on(field, value, on):
+    with pytest.raises(UserException, match=f"Validation Error: advanced.{field}: "):
+        cfg(advanced_options=on, advanced={field: value})
+
+
+def test_advanced_in_range_applies_while_on():
+    values = {"max_duration_seconds": 61, "batch_size": 5000, "prefetch_count": 1000, "recovery_wait_seconds": 330}
+    assert advanced_values(cfg(advanced_options="true", advanced=values)) == values
+
+
+def test_receive_and_delete_ignores_hidden_prefetch():
+    source = {**SOURCE, "settlement_mode": "receive_and_delete"}
+    assert cfg(source=source, advanced={"prefetch_count": 5000}).advanced.prefetch_count == 1
+    with pytest.raises(UserException, match="prefetch_count 1"):
+        cfg(source=source, advanced_options=True, advanced={"prefetch_count": 5})
+
+
 def test_max_duration_is_an_advanced_option():
     # Phase 8: hidden advanced values reset to the defaults, Max Duration included; the old
     # `limits.max_duration_seconds` key is ignored.
