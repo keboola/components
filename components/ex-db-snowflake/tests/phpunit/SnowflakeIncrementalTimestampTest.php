@@ -5,21 +5,14 @@ declare(strict_types=1);
 namespace Keboola\DbExtractor\Tests;
 
 use Keboola\Component\JsonHelper;
-use Keboola\DbExtractor\Configuration\ValueObject\SnowflakeDatabaseConfig;
-use Keboola\DbExtractor\Extractor\SnowflakeConnectionFactory;
-use Keboola\DbExtractor\Extractor\SnowflakeMetadataProvider;
-use Keboola\DbExtractor\Extractor\SnowflakeQueryFactory;
-use Keboola\DbExtractor\Extractor\SnowsqlExportAdapter;
 use Keboola\DbExtractor\FunctionalTests\TestConnection;
 use Keboola\DbExtractor\SnowflakeApplication;
 use Keboola\DbExtractor\Tests\Traits\ConfigTrait;
 use Keboola\DbExtractor\TraitTests\RemoveAllTablesTrait;
-use Keboola\DbExtractorConfig\Configuration\ValueObject\ExportConfig;
 use Keboola\SnowflakeDbAdapter\Connection;
 use Keboola\SnowflakeDbAdapter\QueryBuilder;
 use Keboola\Temp\Temp;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 use Psr\Log\Test\TestLogger;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -47,119 +40,6 @@ class SnowflakeIncrementalTimestampTest extends TestCase
     {
         $this->restoreUserTimezone((string) getenv('SNOWFLAKE_DB_USER'), $this->originalUserTimezone);
         parent::tearDown();
-    }
-
-    /**
-     * Step 1 diagnostic: records raw odbc_fetch_array MAX(col), SnowSQL unload output,
-     * and raw WHERE col >= '<driver_value>' behavior across session timezones and column types.
-     */
-    public function testStep1DriverAndUnloadBehaviorDiagnostic(): void
-    {
-        $this->connection->query('CREATE OR REPLACE TABLE "step1_tz_diag" (
-            "id" INT,
-            "col_ltz" TIMESTAMP_LTZ(9),
-            "col_ntz" TIMESTAMP_NTZ(9),
-            "col_tz" TIMESTAMP_TZ(9)
-        )');
-
-        $this->connection->query(
-            'INSERT INTO "step1_tz_diag" VALUES ' .
-            "(1, TO_TIMESTAMP_LTZ('2026-12-10 09:30:00.123456789 +00:00', 'YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM'), " .
-            "'2026-12-10 09:30:00.123456789', " .
-            "TO_TIMESTAMP_TZ('2026-12-10 09:30:00.123456789 +00:00', 'YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM')), " .
-            "(2, TO_TIMESTAMP_LTZ('2026-12-10 10:15:00.500000000 +00:00', 'YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM'), " .
-            "'2026-12-10 10:15:00.500000000', " .
-            "TO_TIMESTAMP_TZ('2026-12-10 10:15:00.500000000 +00:00', 'YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM')), " .
-            "(3, TO_TIMESTAMP_LTZ('2026-12-10 11:00:59.134567890 +00:00', 'YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM'), " .
-            "'2026-12-10 11:00:59.134567890', " .
-            "TO_TIMESTAMP_TZ('2026-12-10 13:00:59.134567890 +02:00', 'YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM'))",
-        );
-
-        $dbArr = TestConnection::getDbConfigArray();
-        $dbArr['#privateKey'] = $dbArr['privateKey'];
-        unset($dbArr['privateKey'], $dbArr['password']);
-        $dbConfig = SnowflakeDatabaseConfig::fromArray($dbArr);
-
-        $factory = new SnowflakeConnectionFactory(new NullLogger(), 1);
-        $odbcConn = $factory->create($dbConfig);
-        $metadataProvider = new SnowflakeMetadataProvider($odbcConn, $dbConfig);
-        $queryFactory = new SnowflakeQueryFactory($metadataProvider, []);
-        $adapter = new SnowsqlExportAdapter(new NullLogger(), $odbcConn, $queryFactory, $metadataProvider, $dbConfig);
-
-        $timezones = ['Europe/Bratislava', 'America/Los_Angeles', 'UTC'];
-        $cols = ['col_ltz', 'col_ntz', 'col_tz'];
-        $maxVals = [];
-        $unloadVals = [];
-
-        foreach ($timezones as $tz) {
-            $odbcConn->query(sprintf("ALTER SESSION SET TIMEZONE = '%s'", $tz));
-            $outDir = $this->temp->getTmpFolder() . '/diag_' . preg_replace('/[^a-zA-Z0-9]/', '_', $tz);
-            @mkdir($outDir, 0777, true);
-            $exportConfig = ExportConfig::fromArray([
-                'outputTable' => 'diag_' . strtolower((string) preg_replace('/[^a-zA-Z0-9]/', '_', $tz)),
-                'table' => [
-                    'tableName' => 'step1_tz_diag',
-                    'schema' => (string) getenv('SNOWFLAKE_DB_SCHEMA'),
-                ],
-                'columns' => ['id', 'col_ltz', 'col_ntz', 'col_tz'],
-                'primaryKey' => [],
-                'retries' => 1,
-            ]);
-            $adapter->export($exportConfig, $outDir);
-            $csv = $this->readExportedCsv($outDir);
-            foreach (explode("\n", trim($csv)) as $line) {
-                $fields = str_getcsv($line);
-                if (($fields[0] ?? '') === '3') {
-                    $unloadVals[$tz] = [
-                        'col_ltz' => $fields[1] ?? '',
-                        'col_ntz' => $fields[2] ?? '',
-                        'col_tz' => $fields[3] ?? '',
-                    ];
-                }
-            }
-            foreach ($cols as $col) {
-                $res = $odbcConn->query(sprintf('SELECT MAX("%s") AS "%s" FROM "step1_tz_diag"', $col, $col))
-                    ->fetchAll();
-                $rawVal = $res[0][$col] ?? '';
-                $maxVals[$tz][$col] = is_scalar($rawVal) ? (string) $rawVal : '';
-            }
-        }
-
-        // Insert rows 4 (11:30 UTC) and 5 (19:30 UTC)
-        $this->connection->query(
-            'INSERT INTO "step1_tz_diag" VALUES ' .
-            "(4, TO_TIMESTAMP_LTZ('2026-12-10 11:30:00.000000000 +00:00', 'YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM'), " .
-            "'2026-12-10 11:30:00.000000000', " .
-            "TO_TIMESTAMP_TZ('2026-12-10 11:30:00.000000000 +00:00', 'YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM')), " .
-            "(5, TO_TIMESTAMP_LTZ('2026-12-10 19:30:00.000000000 +00:00', 'YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM'), " .
-            "'2026-12-10 19:30:00.000000000', " .
-            "TO_TIMESTAMP_TZ('2026-12-10 19:30:00.000000000 +00:00', 'YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM'))",
-        );
-
-        fwrite(STDERR, "\n=== STEP1_DIAG_START ===\n");
-        foreach ($timezones as $tz) {
-            $odbcConn->query(sprintf("ALTER SESSION SET TIMEZONE = '%s'", $tz));
-            foreach ($cols as $col) {
-                $state = $maxVals[$tz][$col];
-                $rows = $odbcConn->query(sprintf(
-                    'SELECT "id" FROM "step1_tz_diag" WHERE "%s" >= %s ORDER BY "id"',
-                    $col,
-                    $odbcConn->quote($state),
-                ))->fetchAll();
-                $ids = array_map(static fn (array $r): int => (int) $r['id'], $rows);
-                fwrite(STDERR, sprintf(
-                    "STEP1 | tz=%s | col=%s | driver=%s | unload=%s | raw_where_ids=%s\n",
-                    $tz,
-                    $col,
-                    $state,
-                    $unloadVals[$tz][$col] ?? 'N/A',
-                    json_encode($ids),
-                ));
-            }
-        }
-        fwrite(STDERR, "=== STEP1_DIAG_END ===\n");
-
-        $this->assertNotEmpty($maxVals);
     }
 
     /**

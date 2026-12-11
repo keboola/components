@@ -82,14 +82,14 @@ class Snowflake extends BaseExtractor
         $colType = $this->getQueryFactory()->getIncrementalFetchingColType();
         $isTzTimestamp = $colType === self::INCREMENT_TYPE_TIMESTAMP_TZ;
         $resultAlias = $isTzTimestamp
-            ? '__kbc_max_incremental_value'
+            ? '__KBC_MAX_INCREMENTAL_VALUE'
             : $exportConfig->getIncrementalFetchingColumn();
         $quotedAlias = $this->connection->quoteIdentifier($resultAlias);
 
         if ($exportConfig->hasIncrementalFetchingLimit()) {
             $selectExpr = $isTzTimestamp
                 ? sprintf(
-                    "TO_VARCHAR(CONVERT_TIMEZONE('UTC', %s), 'YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM') AS %s",
+                    "TO_VARCHAR(CONVERT_TIMEZONE('UTC', %s), 'YYYY-MM-DD HH24:MI:SS.FF9') || ' +00:00' AS %s",
                     $quotedCol,
                     $quotedAlias,
                 )
@@ -115,7 +115,7 @@ class Snowflake extends BaseExtractor
         } else {
             $selectExpr = $isTzTimestamp
                 ? sprintf(
-                    "TO_VARCHAR(CONVERT_TIMEZONE('UTC', MAX(%s)), 'YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM') AS %s",
+                    "TO_VARCHAR(CONVERT_TIMEZONE('UTC', MAX(%s)), 'YYYY-MM-DD HH24:MI:SS.FF9') || ' +00:00' AS %s",
                     $quotedCol,
                     $quotedAlias,
                 )
