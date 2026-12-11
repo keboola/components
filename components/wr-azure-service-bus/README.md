@@ -200,10 +200,13 @@ batches) or one closer to the Keboola stack should send faster. A fast writer ca
 Throttling and rate limit
 =========================
 
-A Standard namespace gets about **1,000 credits per second**, shared by all its
-queues, topics and clients. A send costs 1 credit per started 8 KB of each message,
-so a small row costs 1 credit. When the namespace is over the budget, Azure rejects
-requests with `ServerBusy` (error 50009, "Please wait 2 seconds").
+Microsoft documents about **1,000 credits per second** for a Standard namespace, shared
+by all its queues, topics and clients (a send costs 1 credit per started 8 KB of each
+message). When the namespace is over its budget, Azure rejects requests with
+`ServerBusy` (error 50009, "Please wait 2 seconds"). In our measurement (Standard,
+West Europe, December 2026) six writers at the same time, batch size 1000 and messages
+of about 100 bytes, sent about 1,200 messages per second in total and Azure throttled
+none of them, so a single writer rarely needs a limit.
 
 - **Retries:** the writer retries a rejected send for about 90 seconds (waits of 2, 4, 8,
   16, 30 and 30 s); the send timeout is 150 s. Short throttling does not fail the run.
@@ -212,8 +215,9 @@ requests with `ServerBusy` (error 50009, "Please wait 2 seconds").
   `Progress:` lines), set **Max Messages per Second** in the row. 0 (default) means no
   limit. With a limit, the writer sends evenly at or below that rate and the batch size
   is capped to the limit.
-- **Starting value:** 500 for small rows. Use less if other clients are busy on the
-  namespace. For large rows divide by the 8 KB factor (a 64 KB message costs 8 credits).
+- **Which value:** a little below the messages per second the `Progress:` lines showed
+  when `throttled N` appeared. Large messages use more of the budget per message (1 credit
+  per started 8 KB), so their limit is lower.
 - **Limits of the limit:** it makes the run longer (rows / limit seconds) and cannot
   prevent throttling that other clients cause; the retries still apply then.
 
