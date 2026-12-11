@@ -53,8 +53,8 @@ from peek import PeekPager
 from progress import ProgressTicker, install_sigterm
 from receiver import SESSION_ACCEPT_WAIT_SECONDS, ReceiveLoop, StopReason
 from settlement import BatchProcessor, UnreadableHandler, make_settler
-from state import ExtractorState, PeekCursor, PendingSetBuilder
-from stats import RunStats, log_effective_settings
+from state import ExtractorState, PeekCursor, PendingEntity, PendingSetBuilder
+from stats import RunStats, TerminateFlag, log_effective_settings
 
 logger = logging.getLogger(__name__)
 
@@ -98,6 +98,19 @@ SYNC_ACTION_TIMEOUT_MESSAGE = (
 
 # The modes that arm write_always (spec §6.9): the legacy job queue drops that safety net for them.
 _WRITE_ALWAYS_MODES = frozenset({SettlementMode.COMPLETE, SettlementMode.RECEIVE_AND_DELETE})
+
+
+def _owned_by(pending: list[PendingEntity], entity: EntityRef) -> Callable[[int], bool]:
+    """Whether a sequence number is in the stored pending set of ``entity``: a commit cut short by Max
+    Duration leaves those messages DEFERRED, owned by the next pending set, so they are not orphans."""
+    ranges = [
+        (start, end)
+        for pending_entity in pending
+        if pending_entity.entity_ref() == entity
+        for group in pending_entity.groups
+        for start, end in group.ranges
+    ]
+    return lambda seq: any(start <= seq <= end for start, end in ranges)
 
 
 def _within_deadline[**P, R](action: Callable[P, R]) -> Callable[P, R]:
@@ -169,7 +182,7 @@ class Component(ComponentBase):
         the run's terminate Event (installed here, never for a sync action); the progress ticker logs
         the phase set before each step."""
         config = self._load_run_config()
-        terminate = threading.Event()
+        terminate = TerminateFlag()
         restore_sigterm = install_sigterm(terminate)
         ticker: ProgressTicker | None = None
         try:
@@ -214,13 +227,18 @@ class Component(ComponentBase):
         _ = self._connector
         return Configuration(**self.configuration.parameters)
 
-    def _start_run(self, config: Configuration, terminate: threading.Event | None = None) -> RunContext:
+    def _start_run(self, config: Configuration, terminate: TerminateFlag | None = None) -> RunContext:
         """T0, the row state, the metadata pre-check with its counts line and the effective-settings
         line (spec §6.1 steps 2-3)."""
+        # First: Max Duration counts from here (the state load and the metadata call are part of the run).
+        stats = RunStats(
+            mode=config.source.settlement_mode.value,
+            terminate=terminate or TerminateFlag(),
+            max_duration_seconds=config.advanced.max_duration_seconds,
+        )
         t0 = utc_now()
         entity = EntityRef.from_source(config.source)
         state = ExtractorState.load(self.get_state_file())
-        stats = RunStats(mode=config.source.settlement_mode.value, terminate=terminate or threading.Event())
         info = load_entity_info(self._connector, entity)
         log_entity_counts(info, entity)
         self._check_sessions(config, entity, info)
@@ -310,6 +328,7 @@ class Component(ComponentBase):
                 processor=processor,
                 stats=run.stats,
                 clock=utc_now,
+                owned=_owned_by(run.state.pending_commit, run.entity),
             ).scan()
         else:
             ForeignDeferralProbe(

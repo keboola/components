@@ -2,8 +2,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from azure.servicebus import ServiceBusMessageState, ServiceBusReceiveMode
+from azure.servicebus.exceptions import ServiceBusConnectionError
 from keboola.component.exceptions import UserException
 
+import commit as commit_mod
 from client import ServiceBusConnector
 from commit import ForeignDeferralProbe, OrphanScanner, is_qualifying, k_stop
 from configuration import AuthConfiguration, BodyFormat, EntityType, SettlementMode, SubQueue, UnreadablePolicy
@@ -22,8 +24,8 @@ def connector() -> ServiceBusConnector:
     return ServiceBusConnector(AuthConfiguration(**{"#connection_string": SAS}), "kbc-test")
 
 
-def scanner(broker, *, entity=Q, info=None, session_enabled=False, batch_size=100):
-    stats = RunStats(mode="defer_commit")
+def scanner(broker, *, entity=Q, info=None, session_enabled=False, batch_size=100, stats=None, owned=None, clock=None):
+    stats = stats or RunStats(mode="defer_commit")
     pending = PendingSetBuilder()
     sink = RecordingSink()
     mode = SettlementMode.DEFER_COMMIT
@@ -49,8 +51,9 @@ def scanner(broker, *, entity=Q, info=None, session_enabled=False, batch_size=10
         prefetch_count=1,
         processor=proc,
         stats=stats,
-        clock=broker.clock.now,
+        clock=clock or broker.clock.now,
         sleep=lambda s: None,
+        owned=owned,
     )
     return scan, pending, sink, stats
 
@@ -431,3 +434,145 @@ def test_probe_errors_are_user_exceptions(broker):
     probe = ForeignDeferralProbe(connector(), entity=Q, info=EntityInfo(), session_enabled=False, stats=stats)
     with pytest.raises(UserException, match="Authentication to Azure Service Bus failed for 'q'"):
         probe.probe()
+
+
+# --- Max Duration and terminate during the scan (CFTL-1157 part 3) ---------------------------------
+
+
+class Clock:
+    """The run's own monotonic clock, apart from the broker's (which also expires locks)."""
+
+    def __init__(self):
+        self.now = 0.0
+
+    def __call__(self):
+        return self.now
+
+
+def clocked_stats(broker, limit=60.0, clock=None):
+    return RunStats(mode="defer_commit", monotonic=clock or Clock(), max_duration_seconds=limit)
+
+
+def after_each_deferred_receive(broker, monkeypatch, action):
+    """Run ``action(call number)`` after every orphan-recovery call (a chunk of the scan)."""
+    original = commit_mod.receive_deferred_bisect
+    calls = [0]
+
+    def wrapped(*args, **kwargs):
+        result = original(*args, **kwargs)
+        calls[0] += 1
+        action(calls[0])
+        return result
+
+    monkeypatch.setattr(commit_mod, "receive_deferred_bisect", wrapped)
+
+
+def orphans_on(broker, n):
+    q = broker.add_queue("q")
+    seqs = [q.send(b"o") for _ in range(n)]
+    for seq in seqs:
+        q.defer_existing(seq)
+    return q, seqs
+
+
+def test_deadline_in_the_scan_recovers_part_counts_the_rest_and_warns(broker, monkeypatch, caplog):
+    q, seqs = orphans_on(broker, 600)
+    clock = Clock()
+    stats = clocked_stats(broker, clock=clock)
+    scan, pending, sink, _ = scanner(broker, batch_size=10, stats=stats)
+    after_each_deferred_receive(broker, monkeypatch, lambda n: setattr(clock, "now", 61.0) if n == 2 else None)
+    scan.scan()
+    assert stats.orphans_recovered == 20 and len(sink.rows) == 20 and pending.count == 20
+    assert stats.orphans_left == 580  # 230 of the current page + the 350 after it, recovered ones not counted
+    (warning,) = [r.getMessage() for r in caplog.records if "orphan scan" in r.getMessage()]
+    assert "recovered 20" in warning and "about 580 still wait in 'q'" in warning
+    assert "Max Duration (60 s, counted from the start of the run)" in warning
+    assert "orphans_left=580" in stats.summary_line()
+    assert "orphan_scan_incomplete" not in stats.warnings
+    assert all(q.state_of(s) == "DEFERRED" for s in seqs)  # nothing settled by the count
+    receives = [op for op, _ in broker.calls if op == "receive_deferred_messages"]
+    assert len(receives) == 2  # the count peeked only
+
+
+def test_deadline_count_is_a_lower_bound_at_the_page_bound(broker, monkeypatch):
+    orphans_on(broker, 600)
+    monkeypatch.setattr(commit_mod, "ORPHAN_PAGE_CAP", 1)
+    clock = Clock()
+    stats = clocked_stats(broker, clock=clock)
+    scan, _, _, _ = scanner(broker, batch_size=10, stats=stats)
+    after_each_deferred_receive(broker, monkeypatch, lambda n: setattr(clock, "now", 61.0))
+    scan.scan()
+    assert stats.orphans_left == 240 + 250  # the current page's rest, then one counted page
+    assert "at least 490 still wait" in stats.warnings["orphan_scan_deadline"]
+    assert peeks(broker) == 2
+
+
+def test_deadline_count_skips_what_the_state_owns(broker, monkeypatch):
+    _, seqs = orphans_on(broker, 40)
+    clock = Clock()
+    stats = clocked_stats(broker, clock=clock)
+    clock.now = 61.0  # the commit used the whole time
+    carried = set(seqs[:30])
+    scan, _, _, _ = scanner(broker, stats=stats, owned=carried.__contains__)
+    scan.scan()
+    assert stats.orphans_recovered == 0 and stats.orphans_left == 10
+    assert not [op for op, _ in broker.calls if op == "receive_deferred_messages"]
+
+
+def test_terminate_in_the_scan_stops_before_the_next_call(broker, monkeypatch, caplog):
+    orphans_on(broker, 600)
+    stats = clocked_stats(broker)
+    scan, _, _, _ = scanner(broker, batch_size=10, stats=stats)
+    after_each_deferred_receive(broker, monkeypatch, lambda n: stats.terminate.set() if n == 1 else None)
+    scan.scan()
+    assert stats.orphans_recovered == 10 and peeks(broker) == 1
+    assert len([op for op, _ in broker.calls if op == "receive_deferred_messages"]) == 1
+    assert "orphan_scan_deadline" not in stats.warnings and stats.orphans_left == 0
+
+
+def test_terminate_before_the_scan_makes_no_call(broker):
+    orphans_on(broker, 5)
+    stats = clocked_stats(broker)
+    stats.terminate.set()
+    scan, _, _, _ = scanner(broker, stats=stats)
+    scan.scan()
+    assert peeks(broker) == 0 and stats.orphans_recovered == 0
+
+
+def test_a_failing_count_after_the_deadline_is_not_fatal(broker, monkeypatch):
+    orphans_on(broker, 600)
+    clock = Clock()
+    stats = clocked_stats(broker, clock=clock)
+    scan, _, _, _ = scanner(broker, batch_size=10, stats=stats)
+    after_each_deferred_receive(broker, monkeypatch, lambda n: setattr(clock, "now", 61.0))
+    broker.inject_peek_error(ServiceBusConnectionError(message="down"), on_call=2)  # the count's first peek
+    scan.scan()  # does not raise
+    assert stats.orphans_left == 240 and "at least 240 still wait" in stats.warnings["orphan_scan_deadline"]
+
+
+def test_a_slow_count_stops_at_its_time_budget(broker, monkeypatch):
+    orphans_on(broker, 600)
+    clock = Clock()
+    stats = clocked_stats(broker, clock=clock)
+
+    def slow_now():
+        clock.now += commit_mod.COUNT_BUDGET_SECONDS  # every counted page takes the whole budget
+        return broker.clock.now()
+
+    scan, _, _, _ = scanner(broker, batch_size=10, stats=stats, clock=slow_now)
+    monkeypatch.setattr(commit_mod, "COUNT_BUDGET_SECONDS", 15)
+    after_each_deferred_receive(broker, monkeypatch, lambda n: setattr(clock, "now", 61.0))
+    scan.scan()
+    assert peeks(broker) == 2  # the scan page and one counted page, then the budget ended it
+    assert "at least" in stats.warnings["orphan_scan_deadline"]
+
+
+def test_the_scan_never_recovers_what_a_state_owns(broker):
+    q, seqs = orphans_on(broker, 40)
+    owned = set(seqs[:30])
+    scan, pending, sink, stats = scanner(broker, owned=owned.__contains__)  # time left: no deadline
+    scan.scan()
+    assert stats.orphans_recovered == 10 and pending.count == 10
+    assert sorted(int(r["sequence_number"]) for r in sink.rows) == seqs[30:]
+    assert all(q.state_of(s) == "DEFERRED" for s in seqs)
+    assert q.delivery_count(seqs[0]) == 0  # the owned ones were never received

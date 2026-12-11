@@ -18,12 +18,12 @@ which writes their rows and re-defers them into the new pending set. ``ForeignDe
 """
 
 import logging
-import time
 from collections import defaultdict
 from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from enum import Enum
 from functools import partial
 from itertools import batched
 from typing import Any, NamedTuple
@@ -63,6 +63,7 @@ TRANSIENT_ERRORS = (
 DEFERRED_RECEIVE_TIMEOUT_SECONDS = 60
 ORPHAN_PAGE_SIZE = 250
 ORPHAN_PAGE_CAP = 20
+COUNT_BUDGET_SECONDS = 15  # the count-only continuation after Max Duration stops after this long
 ORPHAN_GUARD_LISTED = 20  # guarded sequence numbers named in the WARNING
 
 _SESSION_LOCKED: tuple[type[Exception], ...] = (SessionCannotBeLockedError,)
@@ -78,11 +79,20 @@ def commit_chunk_size(max_body_bytes: int) -> int:
     return max(1, min(COMMIT_MAX_COUNT, COMMIT_MAX_BYTES // max(1, max_body_bytes)))
 
 
+class RunStopped(Exception):
+    """The run was terminated while a retry waited: no further Service Bus call is made."""
+
+
 def with_transient_retry[T](
-    fn: Callable[[], T], *, sleep: Callable[[float], None], extra: tuple[type[Exception], ...] = ()
+    fn: Callable[[], T],
+    *,
+    sleep: Callable[[float], None],
+    extra: tuple[type[Exception], ...] = (),
+    terminated: Callable[[], bool] | None = None,
 ) -> T:
     """Call ``fn``; on one of ``TRANSIENT_ERRORS`` (or ``extra``) sleep 2 / 4 / 8 s and call it again
-    -- at most four calls -- then let the last error propagate."""
+    -- at most four calls -- then let the last error propagate. ``sleep`` wakes early on terminate;
+    when ``terminated`` then says so, ``RunStopped`` is raised instead of calling ``fn`` again."""
     retryable = TRANSIENT_ERRORS + extra
     for delay in TRANSIENT_BACKOFF_SECONDS:
         try:
@@ -90,6 +100,8 @@ def with_transient_retry[T](
         except retryable as error:
             logger.info("Service Bus reported %s; retrying in %s s.", type(error).__name__, delay)
             sleep(delay)
+            if terminated is not None and terminated():
+                raise RunStopped from error
     return fn()
 
 
@@ -107,6 +119,7 @@ def receive_deferred_bisect(
     *,
     sleep: Callable[[float], None],
     extra: tuple[type[Exception], ...] = (),
+    terminated: Callable[[], bool] | None = None,
 ) -> DeferredReceive:
     """One deferred receive of ``seqs`` (one partition, at most 250). A ``MessageNotFoundError``
     fails the whole call [live], so the call is split in halves until every missing sequence number
@@ -116,18 +129,28 @@ def receive_deferred_bisect(
         return DeferredReceive([], [])
     call = partial(receiver.receive_deferred_messages, seqs, timeout=DEFERRED_RECEIVE_TIMEOUT_SECONDS)
     try:
-        return DeferredReceive(list(with_transient_retry(call, sleep=sleep, extra=extra)), [])
+        return DeferredReceive(list(with_transient_retry(call, sleep=sleep, extra=extra, terminated=terminated)), [])
     except MessageNotFoundError:
         if len(seqs) == 1:
             return DeferredReceive([], list(seqs))
+    if terminated is not None and terminated():
+        raise RunStopped  # no further split request after a terminate
     middle = len(seqs) // 2
-    left = receive_deferred_bisect(receiver, seqs[:middle], sleep=sleep, extra=extra)
-    right = receive_deferred_bisect(receiver, seqs[middle:], sleep=sleep, extra=extra)
+    left = receive_deferred_bisect(receiver, seqs[:middle], sleep=sleep, extra=extra, terminated=terminated)
+    right = receive_deferred_bisect(receiver, seqs[middle:], sleep=sleep, extra=extra, terminated=terminated)
     return DeferredReceive(left.received + right.received, left.not_found + right.not_found)
 
 
 def _count(groups: list[PendingGroup]) -> int:
     return sum(group.count for group in groups)
+
+
+_TERMINATED = "terminated"
+_DEADLINE = "max_duration"
+
+
+class _Stopped(Exception):
+    """Internal: the commit stops between two Service Bus calls (terminate or Max Duration)."""
 
 
 @dataclass
@@ -164,9 +187,21 @@ class PendingCommitter:
         self._connector = connector
         self._configured = configured
         self._stats = stats
-        self._sleep = sleep or time.sleep
+        self._sleep = sleep or stats.pause
+        self._stopped: str | None = None  # why the commit stopped early, once it did
+        self._stopped_left = 0  # messages carried forward because Max Duration ran out
+
+    def _stop_reason(self) -> str | None:
+        """Why the commit must stop before its next call: terminate wins over Max Duration."""
+        if self._stats.terminate.is_set():
+            return _TERMINATED
+        if self._stats.deadline_reached():
+            return _DEADLINE
+        return None
 
     def commit(self, pending: list[PendingEntity]) -> list[PendingEntity]:
+        """Delete the stored pending set. Returns what the new pending set must carry: the groups whose
+        session another receiver holds and, when Max Duration ran out, everything not yet deleted."""
         work = [entity for entity in pending if any(group.ranges for group in entity.groups)]
         if not work:
             return []
@@ -175,7 +210,13 @@ class PendingCommitter:
         client = self._connector.commit_client()  # created only when there is something to delete
         try:
             for pending_entity in work:
-                groups = self._commit_entity(client, pending_entity)
+                if self._stopped is None:
+                    self._stopped = self._stop_reason()
+                if self._stopped is not None:
+                    left = [group for group in pending_entity.groups if group.ranges]
+                    groups = self._carry_stopped(left)
+                else:
+                    groups = self._commit_entity(client, pending_entity)
                 if groups:
                     carried.append(
                         PendingEntity(
@@ -189,17 +230,47 @@ class PendingCommitter:
             self._stats.committed - committed,
             self._stats.already_gone - already_gone,
         )
+        if self._stopped == _DEADLINE:
+            self._warn(
+                "commit_deadline",
+                f"Max Duration ({self._stats.max_duration_seconds:.0f} s, counted from the start of the run) was "
+                f"reached while deleting the messages deferred by the previous run: deleted "
+                f"{self._stats.committed - committed}, {self._stopped_left} still pending. They stay DEFERRED and "
+                "the next run deletes them first.",
+            )
         return carried
+
+    def _carry_stopped(self, groups: list[PendingGroup]) -> list[PendingGroup]:
+        """Groups left undeleted when the commit stopped: carried forward on Max Duration (the new
+        pending set owns them), dropped on terminate (a terminated run saves no state)."""
+        if self._stopped != _DEADLINE:
+            return []
+        count = _count(groups)
+        self._stats.carried_forward += count
+        self._stopped_left += count
+        return groups
 
     def _commit_entity(self, client: ServiceBusClient, pending_entity: PendingEntity) -> list[PendingGroup]:
         """Commit every group of one stored entity; returns its session-locked (carried) groups."""
         ref = pending_entity.entity_ref()
         groups = [group for group in pending_entity.groups if group.ranges]
         carried: list[PendingGroup] = []
+        undeleted: list[PendingGroup] = []  # carried because the commit stopped, not because of a session
         for index, group in enumerate(groups):
+            if self._stopped is None:
+                self._stopped = self._stop_reason()
+            if self._stopped is not None:
+                undeleted.extend(self._carry_stopped(groups[index:]))
+                break
             progress = _GroupProgress()
             try:
                 self._delete_group(client, ref, group, progress)
+            except _Stopped:
+                undeleted.extend(self._carry_stopped([group.tail(progress.next_seq), *groups[index + 1 :]]))
+                break
+            except RunStopped:
+                self._stopped = _TERMINATED
+                break
             except SessionCannotBeLockedError:
                 left = group.tail(progress.next_seq)
                 carried.append(left)
@@ -231,7 +302,7 @@ class PendingCommitter:
                 f"because another receiver holds their session ({sessions}); they stay DEFERRED and are carried "
                 "forward to the next run.",
             )
-        return carried
+        return carried + undeleted
 
     def _delete_group(
         self, client: ServiceBusClient, ref: EntityRef, group: PendingGroup, progress: _GroupProgress
@@ -241,13 +312,22 @@ class PendingCommitter:
         chunk only once its call returned, so when this raises ``group.tail(progress.next_seq)`` is
         exactly what is not yet deleted. Opening the receiver and its first call also retry a session
         held by another receiver (``SessionCannotBeLockedError``)."""
+        terminated = self._stats.terminate.is_set
         receiver = with_transient_retry(
-            partial(self._open_receiver, client, ref, group.session_id), sleep=self._sleep, extra=_SESSION_LOCKED
+            partial(self._open_receiver, client, ref, group.session_id),
+            sleep=self._sleep,
+            extra=_SESSION_LOCKED,
+            terminated=terminated,
         )
         with closing(receiver):
             extra = _SESSION_LOCKED
             for chunk in batched(group.iter_sequence_numbers(), commit_chunk_size(group.max_body_bytes)):
-                received, gone = receive_deferred_bisect(receiver, list(chunk), sleep=self._sleep, extra=extra)
+                self._stopped = self._stop_reason()
+                if self._stopped is not None:
+                    raise _Stopped
+                received, gone = receive_deferred_bisect(
+                    receiver, list(chunk), sleep=self._sleep, extra=extra, terminated=terminated
+                )
                 extra = ()
                 self._stats.committed += len(received)
                 self._stats.already_gone += len(gone)
@@ -325,6 +405,12 @@ def _peek_lock_receiver(connector: ServiceBusConnector, entity: EntityRef, clien
     )
 
 
+class _Scan(Enum):
+    DONE = "done"  # the K rule or the end of the entity stopped the scan
+    CAPPED = "capped"  # the page cap stopped it
+    CUT_SHORT = "cut short"  # terminate or Max Duration stopped it
+
+
 class OrphanScanner:
     """H3 (C2 only, after H5): recover the deferrals no state owns (spec §6.4). Session entities
     cannot be scanned on 7.14.3 (a WARNING instead); partitioned entities and sub-queues get a
@@ -344,6 +430,7 @@ class OrphanScanner:
         stats: RunStats,
         clock: Callable[[], datetime] | None = None,
         sleep: Callable[[float], None] | None = None,
+        owned: Callable[[int], bool] | None = None,
     ) -> None:
         self._connector = connector
         self._entity = entity
@@ -354,8 +441,17 @@ class OrphanScanner:
         self._processor = processor
         self._stats = stats
         self._clock = clock or (lambda: datetime.now(UTC))
-        self._sleep = sleep or time.sleep
+        self._sleep = sleep or stats.pause
         self._commit_client: ServiceBusClient | None = None  # created at the first orphan
+        # Deferred sequence numbers a state owns (the previous run's set the commit carried forward): the
+        # count-only continuation must not call them orphans.
+        self._owned = owned or (lambda seq: False)
+        self._recovered: set[int] = set()  # recovered by this scan: re-deferred, so still DEFERRED
+        self._next_seq = 1  # where the next page starts (plain entities)
+        self._consecutive = 0  # the K rule's run of qualifying messages
+        self._pages = 0
+        self._left = 0  # orphans seen and not recovered (set once the scan is cut short)
+        self._k_reached = False
 
     def scan(self) -> None:
         path = self._entity.path
@@ -371,7 +467,10 @@ class OrphanScanner:
                 self._connector.receive_client() as client,
                 _peek_lock_receiver(self._connector, self._entity, client) as peeker,
             ):
-                finished = self._scan_pages(peeker)
+                outcome = self._scan_pages(peeker)
+                bound_hit = False
+                if outcome is _Scan.CUT_SHORT and not self._stats.terminate.is_set() and not self._k_reached:
+                    bound_hit = self._count_remaining(peeker)
         except ServiceBusError as error:
             raise to_user_exception(error, path, self._connector.secrets) from error
         finally:
@@ -379,50 +478,104 @@ class OrphanScanner:
                 self._commit_client.close()
                 self._commit_client = None
         self._warn_guarded()
-        if not finished:
+        if outcome is _Scan.CAPPED:
             self._stats.warn(
                 "orphan_scan_incomplete",
                 f"Defer-commit orphan scan incomplete on '{path}': it stopped after {ORPHAN_PAGE_CAP} pages "
                 f"({ORPHAN_PAGE_CAP * ORPHAN_PAGE_SIZE} messages) before the end of the entity, so deferrals of a "
                 "failed run further back were not recovered in this run.",
             )
+        elif outcome is _Scan.CUT_SHORT and not self._stats.terminate.is_set():
+            self._stats.orphans_left = self._left
+            self._stats.warn(
+                "orphan_scan_deadline",
+                f"Max Duration ({self._stats.max_duration_seconds:.0f} s, counted from the start of the run) was "
+                f"reached during the orphan scan: recovered {self._stats.orphans_recovered} orphaned deferred "
+                f"message(s); {'at least' if bound_hit else 'about'} {self._left} still wait in '{path}'; the next "
+                "run continues before it reads new messages.",
+            )
 
-    def _scan_pages(self, peeker: Any) -> bool:
-        """Peek page by page, recovering each page's orphans; True once the scan stopped (K rule or
-        the end of the entity), False when it reached the page cap."""
+    def _scan_pages(self, peeker: Any) -> _Scan:
+        """Peek page by page, recovering each page's orphans. DONE once the scan stopped by itself (K rule
+        or the end of the entity), CAPPED at the page cap, CUT_SHORT when terminate or Max Duration came
+        first (``_left`` then holds the orphans of the current page that were not recovered)."""
         k = k_stop(self._batch_size, self._prefetch_count)
-        consecutive = 0
-        next_seq = 1
-        for _ in range(ORPHAN_PAGE_CAP):
+        while self._pages < ORPHAN_PAGE_CAP:
+            if self._stats.should_stop():
+                return _Scan.CUT_SHORT
+            self._pages += 1
             # Cursor mode (sequence_number=0) on partitioned entities: explicit paging missed
             # partitions, cursor mode visited all of them [live].
-            start = 0 if self._info.is_partitioned else next_seq
+            start = 0 if self._info.is_partitioned else self._next_seq
             self._best_effort()
             page = peeker.peek_messages(ORPHAN_PAGE_SIZE, sequence_number=start)
             if not page:
-                return True
+                return _Scan.DONE
             now = self._clock()
             orphans: list[int] = []
-            stopped = False
             for message in page:
                 seq = message.sequence_number
                 self._info.note_sequence_number(seq)  # a heuristic flip to partitioned: best-effort from here
                 if message.state == ServiceBusMessageState.DEFERRED:
-                    consecutive = 0
+                    self._consecutive = 0
+                    if seq in self._recovered or self._owned(seq):
+                        continue  # a state owns it (a commit cut short carried it): never an orphan
                     if (message.delivery_count or 0) >= self._info.orphan_guard_threshold:
                         self._stats.orphans_guarded.append(seq)
                     else:
                         orphans.append(seq)
                 elif not self._best_effort() and is_qualifying(message, now):
-                    consecutive += 1
-                    if consecutive >= k:
-                        stopped = True
+                    self._consecutive += 1
+                    if self._consecutive >= k:
+                        self._k_reached = True
                         break
-            self._recover(orphans)
-            if stopped:
+            self._next_seq = page[-1].sequence_number + 1
+            unrecovered = self._recover(orphans)
+            if unrecovered:
+                self._left += len(unrecovered)
+                return _Scan.CUT_SHORT
+            if self._k_reached:
+                return _Scan.DONE
+        return _Scan.CAPPED
+
+    def _count_remaining(self, peeker: Any) -> bool:
+        """After Max Duration: keep peeking (no receive, no settle) from where the scan stopped, by the same
+        K / end-of-entity rule and at most ``ORPHAN_PAGE_CAP`` pages, counting the DEFERRED messages no state
+        owns into ``_left``. True when the page bound ended the count (the number is then a lower bound)."""
+        k = k_stop(self._batch_size, self._prefetch_count)
+        began = self._stats.now()
+        for _ in range(ORPHAN_PAGE_CAP):
+            if self._stats.terminate.is_set():
+                return False
+            if self._stats.now() - began >= COUNT_BUDGET_SECONDS:
                 return True
-            next_seq = page[-1].sequence_number + 1
-        return False
+            start = 0 if self._info.is_partitioned else self._next_seq
+            try:
+                page = peeker.peek_messages(ORPHAN_PAGE_SIZE, sequence_number=start)
+            except (ServiceBusError, OSError) as error:
+                # The count is a courtesy: the run must still import and save its state.
+                logger.info(
+                    "The count of the orphans left stopped: %s.", redact_secrets(str(error), self._connector.secrets)
+                )
+                return True
+            if not page:
+                return False
+            now = self._clock()
+            for message in page:
+                seq = message.sequence_number
+                self._info.note_sequence_number(seq)
+                if message.state == ServiceBusMessageState.DEFERRED:
+                    self._consecutive = 0
+                    if (message.delivery_count or 0) < self._info.orphan_guard_threshold and not (
+                        seq in self._recovered or self._owned(seq)
+                    ):
+                        self._left += 1
+                elif not self._best_effort() and is_qualifying(message, now):
+                    self._consecutive += 1
+                    if self._consecutive >= k:
+                        return False
+            self._next_seq = page[-1].sequence_number + 1
+        return True
 
     def _best_effort(self) -> bool:
         """Partitioned entities (known, or detected mid-scan) and sub-queues get a full capped scan
@@ -442,42 +595,52 @@ class OrphanScanner:
         )
         return True
 
-    def _recover(self, orphans: list[int]) -> None:
+    def _recover(self, orphans: list[int]) -> list[int]:
         """Receive the page's orphans by sequence number (PEEK_LOCK on the commit client), one
         partition per call, and run them through the batch processor: their rows are written, then
-        the ``DeferSettler`` re-defers them into the new pending set."""
+        the ``DeferSettler`` re-defers them into the new pending set. Stops before a chunk when the run
+        is terminated or out of time; returns the orphans it did not get to."""
         if not orphans:
-            return
+            return []
         if self._commit_client is None:
             self._commit_client = self._connector.commit_client()
         by_partition: dict[int, list[int]] = defaultdict(list)
         for seq in sorted(orphans):
             by_partition[partition_of(seq)].append(seq)
         size = min(COMMIT_MAX_COUNT, self._batch_size)
+        chunks = [seqs[begin : begin + size] for seqs in by_partition.values() for begin in range(0, len(seqs), size)]
         # Recovery passes generation 0 and never recycles, so an unreadable-body retry would only
         # abandon the orphan (it stays DEFERRED, unrecovered): retries are off for its duration and an
         # unreadable orphan goes straight to its final disposition.
         unreadable = self._processor.unreadable
         retries_enabled, unreadable.retries_enabled = unreadable.retries_enabled, False
+        done = 0
         try:
             with _peek_lock_receiver(self._connector, self._entity, self._commit_client) as receiver:
-                for seqs in by_partition.values():
-                    for begin in range(0, len(seqs), size):
+                for chunk in chunks:
+                    if self._stats.should_stop():
+                        break
+                    try:
                         received, gone = receive_deferred_bisect(
-                            receiver, seqs[begin : begin + size], sleep=self._sleep
+                            receiver, chunk, sleep=self._sleep, terminated=self._stats.terminate.is_set
                         )
-                        if gone:
-                            logger.info(
-                                "%d orphaned deferred message(s) on '%s' could no longer be received by sequence "
-                                "number (settled, expired or locked meanwhile).",
-                                len(gone),
-                                self._entity.path,
-                            )
-                        if received:
-                            self._processor.process(receiver, received, generation=0)
-                            self._stats.orphans_recovered += len(received)
+                    except RunStopped:
+                        break
+                    done += 1
+                    if gone:
+                        logger.info(
+                            "%d orphaned deferred message(s) on '%s' could no longer be received by sequence "
+                            "number (settled, expired or locked meanwhile).",
+                            len(gone),
+                            self._entity.path,
+                        )
+                    if received:
+                        self._recovered.update(message.sequence_number for message in received)
+                        self._processor.process(receiver, received, generation=0)
+                        self._stats.orphans_recovered += len(received)
         finally:
             unreadable.retries_enabled = retries_enabled
+        return [seq for chunk in chunks[done:] for seq in chunk]
 
     def _warn_guarded(self) -> None:
         guarded = self._stats.orphans_guarded

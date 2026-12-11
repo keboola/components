@@ -9,8 +9,15 @@ from azure.servicebus.exceptions import (
 )
 from keboola.component.exceptions import UserException
 
+import commit as commit_mod
 from client import ServiceBusConnector
-from commit import PendingCommitter, commit_chunk_size, receive_deferred_bisect, with_transient_retry
+from commit import (
+    PendingCommitter,
+    RunStopped,
+    commit_chunk_size,
+    receive_deferred_bisect,
+    with_transient_retry,
+)
 from configuration import AuthConfiguration, EntityType, SubQueue
 from entity import EntityRef
 from state import PendingSetBuilder
@@ -367,3 +374,141 @@ def test_other_service_bus_error_is_mapped(broker):
     c, _ = committer(configured=Q)
     with pytest.raises(UserException, match="disable Sessions"):
         c.commit(pending_for(Q, deferred(q, 1), session_id="A"))
+
+
+# --- Max Duration and terminate during the commit (CFTL-1157 part 3) -------------------------------
+
+
+def clocked_stats(broker, limit=60.0):
+    return RunStats(mode="defer_commit", monotonic=lambda: broker.clock.now().timestamp(), max_duration_seconds=limit)
+
+
+def after_each_receive(monkeypatch, action):
+    original = commit_mod.receive_deferred_bisect
+    calls = [0]
+
+    def wrapped(*args, **kwargs):
+        result = original(*args, **kwargs)
+        calls[0] += 1
+        action(calls[0])
+        return result
+
+    monkeypatch.setattr(commit_mod, "receive_deferred_bisect", wrapped)
+
+
+def carried_seqs(carried):
+    return sorted(s for e in carried for g in e.groups for s in g.iter_sequence_numbers())
+
+
+def test_deadline_in_the_commit_carries_the_rest_and_the_next_run_deletes_it(broker, monkeypatch, caplog):
+    q = broker.add_queue("q")
+    seqs = deferred(q, 600)
+    stats = clocked_stats(broker)
+    c, _ = committer(stats=stats)
+    original = commit_mod.receive_deferred_bisect
+    after_each_receive(monkeypatch, lambda n: broker.clock.advance(61) if n == 1 else None)
+    carried = c.commit(pending_for(Q, seqs))
+    assert stats.committed == 250 and stats.carried_forward == 350
+    assert carried_seqs(carried) == seqs[250:]
+    (warning,) = [r.getMessage() for r in caplog.records if "Max Duration" in r.getMessage()]
+    assert "(60 s, counted from the start of the run)" in warning and "deleted 250, 350 still pending" in warning
+    assert q.sequence_numbers() == seqs[250:]  # the rest stays DEFERRED
+    # the next run: a new pending set built from the carry is deleted first
+    monkeypatch.setattr(commit_mod, "receive_deferred_bisect", original)
+    c2, stats2 = committer()
+    assert c2.commit(carried) == [] and stats2.committed == 350 and q.sequence_numbers() == []
+
+
+def test_deadline_before_the_commit_carries_everything_without_a_call(broker):
+    q = broker.add_queue("q")
+    seqs = deferred(q, 300)
+    stats = clocked_stats(broker)
+    broker.clock.advance(61)
+    c, _ = committer(stats=stats)
+    carried = c.commit(pending_for(Q, seqs))
+    assert carried_seqs(carried) == seqs and stats.carried_forward == 300 and stats.committed == 0
+    assert not [op for op, _ in broker.calls if op == "receive_deferred_messages"]
+
+
+def test_deadline_carries_the_remaining_groups_and_entities(broker):
+    q = broker.add_queue("q")
+    other = broker.add_queue("o")
+    seqs = deferred(q, 4)
+    seqs_o = deferred(other, 3)
+    ref_o = EntityRef(EntityType.QUEUE, "o", None, None, SubQueue.NONE)
+    stats = clocked_stats(broker)
+    broker.clock.advance(61)
+    c, _ = committer(stats=stats)
+    carried = c.commit([*pending_for(Q, seqs), *pending_for(ref_o, seqs_o)])
+    assert sum(g.count for e in carried for g in e.groups) == 7 and len(carried) == 2
+    assert stats.carried_forward == 7
+
+
+def test_terminate_in_the_commit_stops_before_the_next_call(broker, monkeypatch):
+    q = broker.add_queue("q")
+    seqs = deferred(q, 600)
+    stats = clocked_stats(broker)
+    c, _ = committer(stats=stats)
+    after_each_receive(monkeypatch, lambda n: stats.terminate.set() if n == 1 else None)
+    assert c.commit(pending_for(Q, seqs)) == []
+    assert stats.committed == 250 and stats.carried_forward == 0
+    assert len([op for op, _ in broker.calls if op == "receive_deferred_messages"]) == 1
+
+
+def test_a_retry_wait_that_ends_in_terminate_makes_no_further_call():
+    calls = []
+    terminated = [False]
+
+    def fn():
+        calls.append(1)
+        raise ServiceBusServerBusyError(message="busy")
+
+    def sleep(_):
+        terminated[0] = True  # SIGTERM woke the wait
+
+    with pytest.raises(RunStopped):
+        with_transient_retry(fn, sleep=sleep, terminated=lambda: terminated[0])
+    assert len(calls) == 1
+
+
+def test_the_commit_wakes_from_a_backoff_on_terminate(broker):
+    q = broker.add_queue("q")
+    seqs = deferred(q, 2)
+    broker.inject_commit_errors([ServiceBusServerBusyError(message="busy")])
+    stats = clocked_stats(broker)
+    c = PendingCommitter(connector(), configured=Q, stats=stats, sleep=lambda s: stats.terminate.set())
+    assert c.commit(pending_for(Q, seqs)) == []  # no "Could not delete" error: the run is terminating
+    assert stats.committed == 0 and len([op for op, _ in broker.calls if op == "receive_deferred_messages"]) == 1
+
+
+def test_pause_wakes_on_terminate():
+    import threading
+    import time
+
+    stats = RunStats(mode="complete")
+    threading.Timer(0.05, stats.terminate.set).start()
+    started = time.monotonic()
+    stats.pause(30)
+    assert time.monotonic() - started < 5
+
+
+def test_terminate_during_a_bisect_makes_no_further_request(broker):
+    q = broker.add_queue("q")
+    seqs = deferred(q, 4)
+    stats = RunStats(mode="complete")
+    client = connector().commit_client()
+    with client.get_queue_receiver(
+        "q", receive_mode=ServiceBusReceiveMode.RECEIVE_AND_DELETE, prefetch_count=1, keep_alive=0
+    ) as r:
+        calls = []
+        original = r.receive_deferred_messages
+
+        def first_call_fails_then_terminate(*args, **kwargs):
+            calls.append(1)
+            stats.terminate.set()  # SIGTERM arrives while the first request (with a missing number) runs
+            return original(*args, **kwargs)
+
+        r.receive_deferred_messages = first_call_fails_then_terminate
+        with pytest.raises(RunStopped):
+            receive_deferred_bisect(r, [seqs[0], 777, seqs[1]], sleep=lambda s: None, terminated=stats.terminate.is_set)
+    assert len(calls) == 1  # no split request after the terminate

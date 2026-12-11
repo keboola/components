@@ -31,6 +31,7 @@ from azure.servicebus import ServiceBusSubQueue
 
 import columns
 from client import RedactingFilter
+from stats import RunStats
 from tests.fakes.broker import FakeBroker, FakeServiceBusClient, install
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -90,6 +91,7 @@ def fake_broker(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeBroker]:
     monkeypatch.setattr(columns, "utc_now", clock.now)
     monkeypatch.setattr(time, "monotonic", lambda: (clock.now() - start).total_seconds())
     monkeypatch.setattr(time, "sleep", clock.advance)
+    monkeypatch.setattr(RunStats, "pause", lambda self, seconds: clock.advance(seconds))  # backoffs wait on terminate
     root, azure, servicebus = logging.getLogger(), logging.getLogger("azure"), logging.getLogger("azure.servicebus")
     levels = root.level, azure.level, servicebus.level, servicebus.propagate, list(servicebus.handlers)
     yield broker
