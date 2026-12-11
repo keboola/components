@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Faster defaults: a configuration with Advanced Options off now reads with batch size 100 and prefetch count 50 (it was prefetch 1), about 12 times faster on a distant namespace (20 to 248 messages per second measured). Up to 151 messages are locked at once instead of 102. `receive_and_delete` stays at prefetch 1; a prefetch above Max Messages is lowered to it, so a stop abandons no more messages than the run may read. The prefetch warning now appears only above 50, and a Delete On Receive row with an explicit prefetch above 1 is refused with the fix named.
+- Faster defaults: a configuration with Advanced Options off now reads with batch size 100 and prefetch count 50 (it was prefetch 1), about 12 times faster on a distant namespace (20 to 248 messages per second measured). Up to 151 messages are locked at once instead of 102. `receive_and_delete` stays at prefetch 1; a prefetch above Max Messages is lowered to it, so a stop abandons no more messages than the run may read. The prefetch warning now appears only above 50, and a Delete On Receive row reads with 1 whether Prefetch Count is unset or the form default 50; any other value above 1 is refused with the fix named.
 
 ## 0.2.0
 

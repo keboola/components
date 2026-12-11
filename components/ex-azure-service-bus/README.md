@@ -160,7 +160,7 @@ Gated behind an **Advanced options** checkbox (while it is off, every value belo
   job timeout (1 hour by default) to leave time for the import — a job killed by the timeout may
   import nothing of what it read.
 - **Batch size** (1–5,000, default 100), **prefetch count** (1–1,000, default 50; `receive_and_delete`
-  always uses 1 and refuses a higher value), and an optional post-recovery catch-up wait in seconds.
+  always reads with 1: the default 50 is read as 1, any other value above 1 is refused), and an optional post-recovery catch-up wait in seconds.
   Prefetch is the number of messages the client reads ahead while it works on the current batch; up
   to batch size + prefetch + 1 messages are locked at once, and a prefetch above Max Messages is
   lowered to Max Messages. Lower both for entities with large message bodies, to keep memory use and
