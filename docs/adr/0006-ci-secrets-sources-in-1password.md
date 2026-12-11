@@ -144,7 +144,8 @@ Details for daily use: [testing](../testing.md#where-ci-secrets-come-from-cisecr
 
 ## Addendum 2026-12-11: an autonomous author does not move secrets
 
-- **Status:** Proposed
+- **Status:** Accepted (by the repo owner, 2026-12-11: asked "do you accept this addendum as Accepted?", he
+  answered "Ano, Accepted")
 - **Ticket / PR:** CFTL-1166
 
 **Context.** An autonomous session (the Component Factory Bot or any agent without a human) has no 1Password: an
