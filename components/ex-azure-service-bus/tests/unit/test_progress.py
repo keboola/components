@@ -91,7 +91,7 @@ def test_terminate_line_per_mode():
     clock = Clock()
     cases = {
         "receive_and_delete": "30 message(s) were already deleted from the entity on receive",
-        "defer_commit": "20 message(s) were deferred and stay in the entity",
+        "defer_commit": "this run deferred 20 message(s); they stay in the entity",
         "peek": "no message was removed",
     }
     for mode, expected in cases.items():

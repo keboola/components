@@ -800,3 +800,50 @@ def test_terminate_before_start_receives_nothing(broker):
     stats.terminate.set()
     assert loop.run() is StopReason.TERMINATED
     assert sink.rows == [] and len(q.sequence_numbers()) == 1
+
+
+def test_terminate_in_c3_skips_the_stop_drain(broker):
+    q = broker.add_queue("q")
+    for _ in range(6):
+        q.send(b"a")
+    loop, sink, stats, _ = build(
+        broker,
+        source={"entity_type": "queue", "queue_name": "q", "settlement_mode": "receive_and_delete"},
+        advanced={"batch_size": 2},
+    )
+    original = sink.write_rows
+    receives_at_signal: list[int] = []
+
+    def write_then_terminate(rows):
+        original(rows)
+        receives_at_signal.append(sum(op == "receive_messages" for r in broker.receivers for op, _ in r.operations))
+        stats.terminate.set()
+
+    sink.write_rows = write_then_terminate
+    assert loop.run() is StopReason.TERMINATED
+    receives = sum(op == "receive_messages" for r in broker.receivers for op, _ in r.operations)
+    assert receives == receives_at_signal[0]  # no drain receive after the signal
+    assert len(q.sequence_numbers()) == 4  # only the first batch was deleted on receive
+    assert stats.deleted_on_receive == 2
+
+
+def test_terminate_mid_batch_c2_defers_nothing_more(broker):
+    q = broker.add_queue("q")
+    for _ in range(4):
+        q.send(b"a")
+    loop, sink, stats, pending = build(
+        broker,
+        source={"entity_type": "queue", "queue_name": "q", "settlement_mode": "defer_commit"},
+        advanced={"batch_size": 4},
+    )
+    original = sink.write_rows
+
+    def write_then_terminate(rows):
+        original(rows)
+        stats.terminate.set()
+
+    sink.write_rows = write_then_terminate
+    assert loop.run() is StopReason.TERMINATED
+    assert stats.deferred == 0
+    assert not any(op == "defer_message" for r in broker.receivers for op, _ in r.operations)
+    assert all(not group.ranges for entity in pending.build("2026-01-01T00:00:00Z") for group in entity.groups)

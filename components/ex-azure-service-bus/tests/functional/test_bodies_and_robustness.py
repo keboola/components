@@ -384,3 +384,22 @@ def test_sigterm_mid_batch_stops_settling_and_fails_without_state(fake_broker, t
     fields = summary(result)
     assert fields["stop"] == "terminated" and fields["completed"] == "1" and "msg_per_s" in fields
     assert signal.getsignal(signal.SIGTERM) == handler_before
+
+
+def test_sigterm_in_defer_commit_defers_nothing_more_and_writes_no_state(fake_broker, tmp_path, monkeypatch, capsys):
+    q = fake_broker.add_queue("q")
+    for i in range(5):
+        q.send(f"m{i}".encode())
+    original = FakeReceiver.defer_message
+
+    def defer_then_sigterm(self, message):
+        original(self, message)
+        os.kill(os.getpid(), signal.SIGTERM)
+
+    monkeypatch.setattr(FakeReceiver, "defer_message", defer_then_sigterm)
+    overrides = {"source": {"settlement_mode": "defer_commit"}, "advanced_options": True, "advanced": {"batch_size": 5}}
+    result = run_case("20_run_c1_queue", tmp_path, monkeypatch, capsys, overrides=overrides)
+    assert result.exit_code == 1 and result.state is None
+    assert sum(op == "defer_message" for r in fake_broker.receivers for op, _ in r.operations) == 1
+    assert "this run deferred 1 message(s); they stay in the entity" in result.stderr
+    assert summary(result)["stop"] == "terminated" and summary(result)["deferred"] == "1"

@@ -328,7 +328,10 @@ class ReceiveLoop:
         receiver = self._receiver
         stop = self._stop_check(catch_up_until)
         if stop is not None:
-            if receiver is not None:
+            # Terminating in C3: a drain receive would pull messages the broker deletes on delivery and
+            # nothing imports; C1 / C2 only abandon what the drain pulls, so they keep it.
+            skip_drain = stop is StopReason.TERMINATED and self._mode is SettlementMode.RECEIVE_AND_DELETE
+            if receiver is not None and not skip_drain:
                 self._stop_drain(receiver, failing=False)
             return stop
         if receiver is None:

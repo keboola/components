@@ -134,7 +134,9 @@ class ProgressTicker:
         elif stats.mode == "receive_and_delete":
             removed = f"{stats.deleted_on_receive} message(s) were already deleted from the entity on receive"
         elif stats.mode == "defer_commit":
-            removed = f"{stats.deferred} message(s) were deferred and stay in the entity (none was deleted)"
+            removed = f"this run deferred {stats.deferred} message(s); they stay in the entity" + (
+                f", and {stats.committed} message(s) of the previous run were deleted" if stats.committed else ""
+            )
         else:
             removed = "no message was removed from the entity"
         return (
