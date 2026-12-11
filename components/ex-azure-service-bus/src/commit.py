@@ -63,6 +63,7 @@ TRANSIENT_ERRORS = (
 DEFERRED_RECEIVE_TIMEOUT_SECONDS = 60
 ORPHAN_PAGE_SIZE = 250
 ORPHAN_PAGE_CAP = 20
+COUNT_BUDGET_SECONDS = 15  # the count-only continuation after Max Duration stops after this long
 ORPHAN_GUARD_LISTED = 20  # guarded sequence numbers named in the WARNING
 
 _SESSION_LOCKED: tuple[type[Exception], ...] = (SessionCannotBeLockedError,)
@@ -132,6 +133,8 @@ def receive_deferred_bisect(
     except MessageNotFoundError:
         if len(seqs) == 1:
             return DeferredReceive([], list(seqs))
+    if terminated is not None and terminated():
+        raise RunStopped  # no further split request after a terminate
     middle = len(seqs) // 2
     left = receive_deferred_bisect(receiver, seqs[:middle], sleep=sleep, extra=extra, terminated=terminated)
     right = receive_deferred_bisect(receiver, seqs[middle:], sleep=sleep, extra=extra, terminated=terminated)
@@ -538,11 +541,21 @@ class OrphanScanner:
         K / end-of-entity rule and at most ``ORPHAN_PAGE_CAP`` pages, counting the DEFERRED messages no state
         owns into ``_left``. True when the page bound ended the count (the number is then a lower bound)."""
         k = k_stop(self._batch_size, self._prefetch_count)
+        began = self._stats.now()
         for _ in range(ORPHAN_PAGE_CAP):
             if self._stats.terminate.is_set():
                 return False
+            if self._stats.now() - began >= COUNT_BUDGET_SECONDS:
+                return True
             start = 0 if self._info.is_partitioned else self._next_seq
-            page = peeker.peek_messages(ORPHAN_PAGE_SIZE, sequence_number=start)
+            try:
+                page = peeker.peek_messages(ORPHAN_PAGE_SIZE, sequence_number=start)
+            except (ServiceBusError, OSError) as error:
+                # The count is a courtesy: the run must still import and save its state.
+                logger.info(
+                    "The count of the orphans left stopped: %s.", redact_secrets(str(error), self._connector.secrets)
+                )
+                return True
             if not page:
                 return False
             now = self._clock()

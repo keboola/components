@@ -54,7 +54,7 @@ from progress import ProgressTicker, install_sigterm
 from receiver import SESSION_ACCEPT_WAIT_SECONDS, ReceiveLoop, StopReason
 from settlement import BatchProcessor, UnreadableHandler, make_settler
 from state import ExtractorState, PeekCursor, PendingEntity, PendingSetBuilder
-from stats import RunStats, log_effective_settings
+from stats import RunStats, TerminateFlag, log_effective_settings
 
 logger = logging.getLogger(__name__)
 
@@ -182,7 +182,7 @@ class Component(ComponentBase):
         the run's terminate Event (installed here, never for a sync action); the progress ticker logs
         the phase set before each step."""
         config = self._load_run_config()
-        terminate = threading.Event()
+        terminate = TerminateFlag()
         restore_sigterm = install_sigterm(terminate)
         ticker: ProgressTicker | None = None
         try:
@@ -227,13 +227,13 @@ class Component(ComponentBase):
         _ = self._connector
         return Configuration(**self.configuration.parameters)
 
-    def _start_run(self, config: Configuration, terminate: threading.Event | None = None) -> RunContext:
+    def _start_run(self, config: Configuration, terminate: TerminateFlag | None = None) -> RunContext:
         """T0, the row state, the metadata pre-check with its counts line and the effective-settings
         line (spec §6.1 steps 2-3)."""
         # First: Max Duration counts from here (the state load and the metadata call are part of the run).
         stats = RunStats(
             mode=config.source.settlement_mode.value,
-            terminate=terminate or threading.Event(),
+            terminate=terminate or TerminateFlag(),
             max_duration_seconds=config.advanced.max_duration_seconds,
         )
         t0 = utc_now()

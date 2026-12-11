@@ -5,7 +5,7 @@ import threading
 import time
 
 from progress import ProgressTicker, install_sigterm
-from stats import RunStats
+from stats import RunStats, TerminateFlag
 
 
 class Clock:
@@ -101,7 +101,7 @@ def test_terminate_line_per_mode():
 
 def test_sigterm_only_sets_the_event_and_restore_puts_the_handler_back():
     before = signal.getsignal(signal.SIGTERM)
-    event = threading.Event()
+    event = TerminateFlag()
     restore = install_sigterm(event)
     try:
         os.kill(os.getpid(), signal.SIGTERM)
@@ -116,3 +116,31 @@ def test_summary_line_has_msg_per_s():
     stats = RunStats(mode="complete", monotonic=clock, received=30, stop_reason="idle")
     clock.now = 10
     assert "stop=idle msg_per_s=3.0 duration_s=10.0" in stats.summary_line()
+
+
+def test_pause_returns_within_one_slice_after_the_flag_is_set():
+    stats = RunStats(mode="complete")
+    threading.Timer(0.05, stats.terminate.set).start()
+    started = time.monotonic()
+    stats.pause(30)
+    assert time.monotonic() - started < 1
+
+
+def test_the_handler_takes_no_lock_so_a_sigterm_during_pause_ends_it():
+    stats = RunStats(mode="complete")
+    restore = install_sigterm(stats.terminate)
+    try:
+        threading.Timer(0.05, os.kill, args=(os.getpid(), signal.SIGTERM)).start()
+        started = time.monotonic()
+        stats.pause(30)  # the real handler runs on this (main) thread while it waits
+        assert stats.terminate.is_set() and time.monotonic() - started < 1
+    finally:
+        restore()
+
+
+def test_the_flag_is_a_plain_attribute_without_a_lock():
+    flag = TerminateFlag()
+    assert not flag.is_set()
+    flag.set()
+    assert flag.is_set() and flag.wait(30)
+    assert not any(isinstance(v, threading.Condition | threading.Lock) for v in vars(flag).values())

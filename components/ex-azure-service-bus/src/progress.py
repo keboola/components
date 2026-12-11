@@ -2,11 +2,11 @@
 
 A run can take tens of minutes; between the start lines and the summary nothing else is logged. The
 ``ProgressTicker`` is a daemon thread that logs one INFO line every ``PROGRESS_INTERVAL_SECONDS`` with
-the phase and the run's counters, and, when the terminate ``Event`` is set, one WARNING with what the
+the phase and the run's counters, and, when the terminate flag is set, one WARNING with what the
 run already removed from the entity. It only reads the ``RunStats`` counters and logs: it never calls
 the SDK (design spec §3.3, every SDK call stays on the main thread).
 
-``install_sigterm`` makes SIGTERM only set that ``Event``; the loops stop at their next check and
+``install_sigterm`` makes SIGTERM only set that flag; the loops stop at their next check and
 ``BatchProcessor`` makes no further settle call. Installed by ``Component.run()`` only, never for a
 sync action.
 """
@@ -19,12 +19,12 @@ from collections.abc import Callable
 from types import FrameType
 
 from client import throttled_requests
-from stats import RunStats
+from stats import RunStats, TerminateFlag
 
 logger = logging.getLogger(__name__)
 
 PROGRESS_INTERVAL_SECONDS = 60.0
-# The ticker sleeps in slices this long so it notices the terminate Event and ``stop()`` quickly.
+# The ticker sleeps in slices this long so it notices the terminate flag and ``stop()`` quickly.
 _POLL_SECONDS = 0.2
 
 
@@ -146,8 +146,8 @@ class ProgressTicker:
         )
 
 
-def install_sigterm(event: threading.Event) -> Callable[[], None]:
-    """Make SIGTERM set ``event`` and nothing else; returns a function that restores the previous
+def install_sigterm(event: TerminateFlag) -> Callable[[], None]:
+    """Make SIGTERM set ``event`` (a lock-free flag) and nothing else; returns a function that restores the previous
     handler. Outside the main thread (no signal support) it installs nothing."""
 
     def handler(signum: int, frame: FrameType | None) -> None:

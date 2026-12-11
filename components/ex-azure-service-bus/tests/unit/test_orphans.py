@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from azure.servicebus import ServiceBusMessageState, ServiceBusReceiveMode
+from azure.servicebus.exceptions import ServiceBusConnectionError
 from keboola.component.exceptions import UserException
 
 import commit as commit_mod
@@ -23,7 +24,7 @@ def connector() -> ServiceBusConnector:
     return ServiceBusConnector(AuthConfiguration(**{"#connection_string": SAS}), "kbc-test")
 
 
-def scanner(broker, *, entity=Q, info=None, session_enabled=False, batch_size=100, stats=None, owned=None):
+def scanner(broker, *, entity=Q, info=None, session_enabled=False, batch_size=100, stats=None, owned=None, clock=None):
     stats = stats or RunStats(mode="defer_commit")
     pending = PendingSetBuilder()
     sink = RecordingSink()
@@ -50,7 +51,7 @@ def scanner(broker, *, entity=Q, info=None, session_enabled=False, batch_size=10
         prefetch_count=1,
         processor=proc,
         stats=stats,
-        clock=broker.clock.now,
+        clock=clock or broker.clock.now,
         sleep=lambda s: None,
         owned=owned,
     )
@@ -536,3 +537,31 @@ def test_terminate_before_the_scan_makes_no_call(broker):
     scan, _, _, _ = scanner(broker, stats=stats)
     scan.scan()
     assert peeks(broker) == 0 and stats.orphans_recovered == 0
+
+
+def test_a_failing_count_after_the_deadline_is_not_fatal(broker, monkeypatch):
+    orphans_on(broker, 600)
+    clock = Clock()
+    stats = clocked_stats(broker, clock=clock)
+    scan, _, _, _ = scanner(broker, batch_size=10, stats=stats)
+    after_each_deferred_receive(broker, monkeypatch, lambda n: setattr(clock, "now", 61.0))
+    broker.inject_peek_error(ServiceBusConnectionError(message="down"), on_call=2)  # the count's first peek
+    scan.scan()  # does not raise
+    assert stats.orphans_left == 240 and "at least 240 still wait" in stats.warnings["orphan_scan_deadline"]
+
+
+def test_a_slow_count_stops_at_its_time_budget(broker, monkeypatch):
+    orphans_on(broker, 600)
+    clock = Clock()
+    stats = clocked_stats(broker, clock=clock)
+
+    def slow_now():
+        clock.now += commit_mod.COUNT_BUDGET_SECONDS  # every counted page takes the whole budget
+        return broker.clock.now()
+
+    scan, _, _, _ = scanner(broker, batch_size=10, stats=stats, clock=slow_now)
+    monkeypatch.setattr(commit_mod, "COUNT_BUDGET_SECONDS", 15)
+    after_each_deferred_receive(broker, monkeypatch, lambda n: setattr(clock, "now", 61.0))
+    scan.scan()
+    assert peeks(broker) == 2  # the scan page and one counted page, then the budget ended it
+    assert "at least" in stats.warnings["orphan_scan_deadline"]

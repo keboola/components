@@ -10,7 +10,6 @@ with a `` (default)`` suffix on anything left at its model default.
 """
 
 import logging
-import threading
 import time
 from collections import Counter
 from collections.abc import Callable
@@ -44,6 +43,33 @@ def _mark_table_name(table_name: str, default_table_name: str) -> str:
     ``(default)`` just because the empty default also displays as ``"derived"``."""
     display = table_name or "derived"
     return f"{display} (default)" if table_name == default_table_name else display
+
+
+class TerminateFlag:
+    """The run's terminate signal: a plain flag, so the SIGTERM handler (which runs on the main thread,
+    possibly inside a wait) takes no lock -- a ``threading.Event`` would deadlock when the signal lands
+    while the same thread holds the Event's lock. ``wait`` polls it in short slices."""
+
+    POLL_SECONDS = 0.1
+
+    def __init__(self) -> None:
+        self._flag = False
+
+    def set(self) -> None:
+        self._flag = True
+
+    def is_set(self) -> bool:
+        return self._flag
+
+    def wait(self, timeout: float) -> bool:
+        """Wait up to ``timeout`` seconds, returning as soon as the flag is set (within one slice)."""
+        end = time.monotonic() + timeout
+        while not self._flag:
+            left = end - time.monotonic()
+            if left <= 0:
+                break
+            time.sleep(min(self.POLL_SECONDS, left))
+        return self._flag
 
 
 @dataclass
@@ -81,9 +107,9 @@ class RunStats:
     stop_reason: str = ""
     warnings: dict[str, str] = field(default_factory=dict)
     # What the run is doing (set by ``Component.run()``; the progress ticker logs it) and the terminate
-    # signal: SIGTERM only sets the Event, the loops and the batch processor poll it.
+    # signal: SIGTERM only sets the flag, the loops and the batch processor poll it.
     phase: str = "starting"
-    terminate: threading.Event = field(default_factory=threading.Event)
+    terminate: TerminateFlag = field(default_factory=TerminateFlag)
     # Max Duration counts from the creation of this object (the first statement of the run). ``None``: no deadline.
     max_duration_seconds: float | None = None
     monotonic: InitVar[Callable[[], float] | None] = None
