@@ -197,6 +197,12 @@ class TestGeneralLedgerColumns(unittest.TestCase):
         for columns in reports:
             self.assertEqual(EXPECTED_LEGACY_COLUMNS_DATED, columns)
 
+    def test_start_after_end_is_a_user_error(self):
+        with mock.patch.object(client_module, "requesting") as session:
+            with self.assertRaisesRegex(client_module.QuickBooksClientException, "after end date"):
+                make_client().report_request(endpoint="ProfitAndLoss", start_date="today", end_date="40 days ago")
+            session.get.assert_not_called()
+
     def test_other_reports_do_not_query_preferences(self):
         with mock.patch.object(client_module, "requesting") as session:
             session.get.return_value = ok_response(REPORT_PAYLOAD)
