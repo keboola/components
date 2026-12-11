@@ -11,7 +11,7 @@ from azure.servicebus.exceptions import (
 )
 from keboola.component.exceptions import UserException
 
-from sender import MessageSender, Terminated
+from sender import STOP_POLL_SECONDS, MessageSender, StopFlag, Terminated
 
 
 def _messages(*bodies: str) -> list[ServiceBusMessage]:
@@ -219,12 +219,13 @@ def test_broker_error_message_redacts_sas_key():
 
 
 class FakeClock:
-    """A clock the pacing wait advances instead of sleeping; also the stop event's wait()."""
+    """A clock that the pacing sleep advances; it never really sleeps."""
 
     def __init__(self):
         self.now = 0.0
         self.waited = 0.0
         self.stopped = False
+        self.on_sleep = None
 
     def __call__(self):
         return self.now
@@ -232,15 +233,21 @@ class FakeClock:
     def is_set(self):
         return self.stopped
 
-    def wait(self, delay):
+    def sleep(self, delay):
         self.waited += delay
         self.now += delay
-        return self.stopped
+        if self.on_sleep:
+            self.on_sleep()
 
 
 def _paced(fs, clock, batch_size, max_rate):
     return MessageSender(
-        _sender(fs), batch_size=batch_size, stop=cast(threading.Event, clock), max_rate=max_rate, clock=clock
+        _sender(fs),
+        batch_size=batch_size,
+        stop=cast(threading.Event, clock),
+        max_rate=max_rate,
+        clock=clock,
+        sleep=clock.sleep,
     )
 
 
@@ -273,15 +280,42 @@ def test_limit_zero_keeps_batching_and_never_waits():
 
 def test_terminate_during_the_pacing_wait_sends_nothing_more():
     fs, clock = FakeSender(cap=1000), FakeClock()
-
-    def wait_then_stop(delay):
-        clock.stopped = True
-        return True
-
-    clock.wait = wait_then_stop
+    clock.on_sleep = lambda: setattr(clock, "stopped", True)
     sender = _paced(fs, clock, batch_size=2, max_rate=2)
     with pytest.raises(Terminated) as err:
         sender.send(_messages(*"abcdef"))
+    assert err.value.sent_count == 2 == sender.sent_count
+    assert len(fs.sent_batches) == 1
+    assert clock.waited <= STOP_POLL_SECONDS  # woke within one slice
+
+
+def test_stop_flag_takes_no_lock():
+    flag = StopFlag()
+    assert not flag.is_set()
+    flag.set()
+    assert flag.is_set()
+    assert not [v for v in vars(flag).values() if hasattr(v, "acquire")]  # no Event/Condition/Lock inside
+
+
+def test_real_sigterm_during_a_paced_wait_raises_terminated():
+    import os
+    import signal
+
+    fs = FakeSender(cap=1000)
+    flag = StopFlag()
+    previous = signal.signal(signal.SIGTERM, lambda _s, _f: flag.set())
+    try:
+        sender = MessageSender(_sender(fs), batch_size=2, stop=flag, max_rate=2)  # 1 s between sends
+
+        def messages():
+            yield from _messages("a", "b")
+            threading.Timer(0.3, os.kill, (os.getpid(), signal.SIGTERM)).start()
+            yield from _messages("c", "d")
+
+        with pytest.raises(Terminated) as err:
+            sender.send(messages())
+    finally:
+        signal.signal(signal.SIGTERM, previous)
     assert err.value.sent_count == 2 == sender.sent_count
     assert len(fs.sent_batches) == 1
 
