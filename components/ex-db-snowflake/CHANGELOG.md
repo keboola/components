@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix incremental fetching on `TIMESTAMP_LTZ` and `TIMESTAMP_TZ` columns so state is stored in UTC with explicit offset and full nanosecond precision (`YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM`) and compared with `TO_TIMESTAMP_TZ`, eliminating session-timezone overlap/skipping while staying backward compatible with existing offset-less state (SUPPORT-18410).
+
 - Copy only: shortDescription added, longDescription added from the live Developer Portal value, so the next release keeps the portal text instead of overwriting it. No code or behaviour change.
 
 - CI: `component.yml` names the 1Password source of each test secret (`ci.secret_sources`).
