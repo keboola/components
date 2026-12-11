@@ -10,7 +10,6 @@ runs on the main thread; message bodies are never logged.
 """
 
 import logging
-import time
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from typing import Any, NamedTuple
@@ -72,7 +71,6 @@ class PeekPager:
         cursor: PeekCursor | None,
         t0: datetime,
         clock: Callable[[], datetime] | None = None,
-        monotonic: Callable[[], float] | None = None,
     ) -> None:
         self._connector = connector
         self._entity = entity
@@ -83,7 +81,6 @@ class PeekPager:
         self._cursor = cursor
         self._t0 = t0
         self._clock = clock or (lambda: datetime.now(UTC))
-        self._monotonic = monotonic or time.monotonic
         self._tracker = RecoveryTracker(entity_path=entity.path, secrets=connector.secrets)
         self._client: ServiceBusClient | None = None
         self._receiver: Any = None  # the plain (non-session) receiver
@@ -95,7 +92,6 @@ class PeekPager:
         self._high: int | None = None  # the highest processed sequence number
         self._outstanding: int | None = None  # the first unreadable body still waiting for its re-peek
         self._taken = 0
-        self._deadline = 0.0
 
     def run(self) -> PeekCursor | None:
         source = self.config.source
@@ -103,7 +99,6 @@ class PeekPager:
         if incremental and self._info.partitioned is True:
             raise UserException(_PARTITIONED_INCREMENTAL)
         start = self._start() if incremental else 1
-        self._deadline = self._monotonic() + self.config.advanced.max_duration_seconds
         expired, scheduled = self._stats.expired_skipped, self._stats.skipped_scheduled
         unreadable = self.processor.unreadable
         retries_enabled = unreadable.retries_enabled
@@ -276,7 +271,7 @@ class PeekPager:
         limit = self.config.limits.max_messages
         if limit > 0 and self._taken >= limit:
             return StopReason.MAX_MESSAGES
-        if self._monotonic() >= self._deadline:
+        if self._stats.deadline_reached():
             return StopReason.MAX_DURATION
         return None
 

@@ -47,7 +47,11 @@ def pager(
         params |= {"advanced_options": True, "advanced": advanced}
     config = Configuration(**params)
     entity = EntityRef.from_source(config.source)
-    stats = RunStats(mode="peek")
+    stats = RunStats(
+        mode="peek",
+        monotonic=lambda: broker.clock.now().timestamp(),
+        max_duration_seconds=config.advanced.max_duration_seconds,
+    )
     sink = RecordingSink()
     proc = BatchProcessor(
         entity=entity,
@@ -72,7 +76,6 @@ def pager(
         cursor=cursor,
         t0=t0 or broker.clock.now() + timedelta(hours=1),
         clock=broker.clock.now,
-        monotonic=lambda: broker.clock.now().timestamp(),
     )
     return p, sink, stats
 
@@ -520,3 +523,12 @@ def test_session_mismatch_in_peek_is_user_exception(broker):
     p, _, _ = pager(broker, fetch_mode="full_fetch", queue="s")
     with pytest.raises(UserException, match="Sessions"):
         p.run()
+
+
+def test_peek_max_duration_counts_from_the_start_of_the_run(broker):
+    q = broker.add_queue("q")
+    q.send(b"a")
+    p, sink, stats = pager(broker, advanced={"max_duration_seconds": 60})
+    broker.clock.advance(61)
+    p.run()
+    assert sink.rows == [] and stats.stop_reason == "max_duration"

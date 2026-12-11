@@ -68,9 +68,13 @@ and the body as text, base64 or flattened JSON columns.
   file. Per-mode × load-type behaviour: §6.9. (This corrects the Phase-2 research table, which
   listed C1 as at-least-once for container crashes — that only held for crashes *before* the first
   settle.)
-- **A terminated, cancelled or timed-out job uploads nothing** [inferred: output mapping does not
-  run for a terminated container]. `advanced.max_duration_seconds` (default 3000, Phase 8) keeps
-  runs well inside the job timeout, which the platform does not pass to the component; the residual loss window is listed per mode in §2.3.
+- **A terminated or cancelled job uploads nothing** [inferred: output mapping does not
+  run for a terminated container]. **A timed-out job imports only the `write_always` tables** (complete
+  and receive_and_delete; defer_commit and peek import nothing) and saves no state [live, 2026-12-10].
+  `advanced.max_duration_seconds` (default 3000) counts from the start of the run -- the commit of the
+  previous run and the orphan scan included -- and keeps runs inside the job timeout (the component's
+  `runtime.process_timeout` or 1 hour), which the platform does not pass to the component; at the limit
+  the run ends green, imports and saves its state (CFTL-1157 part 3); the residual loss window is listed per mode in §2.3.
 
 ### 2.2 Constructs
 

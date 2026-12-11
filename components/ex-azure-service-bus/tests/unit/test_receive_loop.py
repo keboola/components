@@ -31,7 +31,11 @@ def build(broker, *, source=None, limits=None, advanced=None, t0=None, state_siz
     config = Configuration(**params)
     entity = EntityRef.from_source(config.source)
     mode = config.source.settlement_mode
-    stats = RunStats(mode=mode.value)
+    stats = RunStats(
+        mode=mode.value,
+        monotonic=lambda: broker.clock.now().timestamp(),
+        max_duration_seconds=config.advanced.max_duration_seconds,
+    )
     pending = PendingSetBuilder()
     sink = RecordingSink()
     proc = BatchProcessor(
@@ -58,7 +62,6 @@ def build(broker, *, source=None, limits=None, advanced=None, t0=None, state_siz
         state_size=state_size,
         arm_write_always=lambda: None,
         clock=broker.clock.now,
-        monotonic=lambda: broker.clock.now().timestamp(),
         sleep=broker.clock.advance,
     )
     return loop, sink, stats, pending
@@ -729,7 +732,7 @@ def test_max_duration_bounds_the_empty_receive_retries(broker):
     for call in range(1, 10):
         broker.inject_empty_receive(on_call=call)
     loop, _, stats, _ = build(broker, advanced={"max_duration_seconds": 60})
-    loop._config.advanced.max_duration_seconds = 20  # below the model minimum: backoffs 2 + 4 + 8, then 6 of 16
+    stats.max_duration_seconds = 20  # below the model minimum: backoffs 2 + 4 + 8, then 6 of 16
     started = broker.clock.now()
     assert loop.run() is StopReason.MAX_DURATION
     assert stats.empty_receive_retries == 4 and "max_duration" in stats.warnings["messages_remaining"]
@@ -906,3 +909,22 @@ def test_terminate_during_lock_renewal_settles_nothing(broker, monkeypatch, mode
     loop.run()
     assert not any(name == op for r in broker.receivers for name, _ in r.operations)
     assert stats.completed == 0 and stats.deferred == 0 and len(q.sequence_numbers()) == 1
+
+
+def test_max_duration_counts_from_the_start_of_the_run(broker):
+    q = broker.add_queue("q")
+    q.send(b"a")
+    loop, sink, _, _ = build(broker, advanced={"max_duration_seconds": 60})
+    broker.clock.advance(61)  # the commit and the orphan scan used the time before the receive loop starts
+    assert loop.run() is StopReason.MAX_DURATION
+    assert sink.rows == [] and q.sequence_numbers() != []
+    assert not [op for op, _ in broker.calls if op == "receive_messages"]
+
+
+def test_the_empty_receive_backoff_wakes_on_terminate(broker):
+    q = broker.add_queue("q")
+    q.send(b"a")
+    broker.inject_empty_receive(on_call=1)
+    loop, _, stats, _ = build(broker)
+    loop._sleep = lambda seconds: stats.terminate.set()  # what ``RunStats.pause`` does on SIGTERM
+    assert loop.run() is StopReason.TERMINATED

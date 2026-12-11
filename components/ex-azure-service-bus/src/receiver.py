@@ -23,7 +23,6 @@ on the main thread; message bodies are never logged.
 """
 
 import logging
-import time
 from collections.abc import Callable, Iterable, Sequence
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -255,7 +254,6 @@ class ReceiveLoop:
         state_size: Callable[[], int],
         arm_write_always: Callable[[], None],
         clock: Callable[[], datetime] | None = None,
-        monotonic: Callable[[], float] | None = None,
         sleep: Callable[[float], None] | None = None,
     ) -> None:
         mode = config.source.settlement_mode
@@ -271,8 +269,7 @@ class ReceiveLoop:
         self._state_size = state_size
         self.arm_write_always = arm_write_always
         self._clock = clock or (lambda: datetime.now(UTC))
-        self._monotonic = monotonic or time.monotonic
-        self._sleep = sleep or time.sleep
+        self._sleep = sleep or stats.pause
         self._mode = mode
         self._sessions = config.source.session_enabled
         self._tracker = RecoveryTracker(entity_path=entity.path, secrets=connector.secrets)
@@ -285,13 +282,11 @@ class ReceiveLoop:
         self._seen_sessions: set[str] = set()
         self._taken = 0  # messages handled for max_messages; a retried body counts once it comes back
         self._armed = False
-        self._deadline = 0.0
         self._wait: float = config.source.idle_timeout_seconds  # 1 s while catching up
         self._highest_processed: int | None = None  # the drain check peeks past it on non-partitioned entities
         self._empty_retries = 0  # consecutive empty receives while receivable messages remained
 
     def run(self) -> StopReason:
-        self._deadline = self._monotonic() + self._config.advanced.max_duration_seconds
         try:
             reason = self._consume(catch_up_until=None)
             if self._catch_up_due(reason):
@@ -358,8 +353,8 @@ class ReceiveLoop:
         limit = self._config.limits.max_messages
         if limit > 0 and self._taken >= limit:
             return StopReason.MAX_MESSAGES
-        now = self._monotonic()
-        if now >= self._deadline:
+        now = self._stats.now()
+        if self._stats.deadline_reached():
             return StopReason.MAX_DURATION
         if self._mode is SettlementMode.DEFER_COMMIT and self._state_size() >= STATE_BUDGET_BYTES:
             self._stats.warn(
@@ -485,7 +480,7 @@ class ReceiveLoop:
         # keep-alive thread nothing arrives before the next call on this connection [source: pyamqp works
         # only inside calls] -- the drain check peeked on its own connection (``_receivable_messages``).
         self._close()
-        self._sleep(min(backoff, max(0.0, self._deadline - self._monotonic())))
+        self._sleep(min(backoff, self._stats.seconds_left()))
         return None
 
     def _receivable_messages(self) -> list[Any]:
@@ -652,7 +647,7 @@ class ReceiveLoop:
         ``recovery_wait_seconds``, bounded by ``max_duration_seconds``, to collect the messages of
         interrupted batches once their locks lapse."""
         wait = self._config.advanced.recovery_wait_seconds
-        until = min(self._monotonic() + wait, self._deadline)
+        until = self._stats.now() + min(wait, self._stats.seconds_left())
         logger.info(
             "Collecting messages redelivered after %d connection recovery(ies) for up to %d s.",
             self._tracker.count,
