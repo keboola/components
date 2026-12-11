@@ -196,6 +196,24 @@ batch fills at about 1,400 messages; a batch size above that does not speed up
 small rows. Larger rows fit fewer messages per batch. A Premium namespace (1 MB
 batches) or one closer to the Keboola stack should send faster.
 
+Logs, terminate and timeout
+===========================
+
+- **Progress:** a run longer than 60 seconds logs one `Progress:` line per minute with the confirmed
+  messages, batches, messages per second, SDK retries and throttled requests. Shorter runs print no
+  progress line.
+- **End of run:** every end logs how many messages Service Bus confirmed: `Sent N message(s)` on success,
+  a "Send failed after N message(s)" warning on an error, and a "Terminated" error on terminate.
+- **SDK noise:** the SDK's own INFO lines (retries, link state) are hidden and only counted. Platform
+  debug mode shows them again.
+- **Throttling:** if Service Bus throttled requests, one warning explains it (Standard tier limits).
+- **Terminate:** the writer stops before its next send, the send in flight finishes, and the job ends with
+  an error that names the confirmed count. A batch that is filled but not yet sent is not sent.
+- **Timeout:** the platform kills a job at the timeout at once and nothing more is logged. The last
+  `Progress:` line is then the latest known count (up to a minute old).
+- **Re-run:** a re-run sends all rows again. To avoid duplicates, map a Message ID column and enable
+  duplicate detection on the topic or queue.
+
 Development
 ===========
 

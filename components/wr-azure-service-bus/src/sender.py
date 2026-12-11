@@ -12,6 +12,8 @@ the send path cannot be recorded with vcrpy.
 """
 
 import logging
+import threading
+import time
 from collections.abc import Iterable
 
 from azure.servicebus import ServiceBusMessage, ServiceBusMessageBatch, ServiceBusSender
@@ -37,15 +39,29 @@ SEND_TIMEOUT_SECONDS = 60
 BATCH_SIZE_SAFETY_MARGIN_BYTES = 1024
 
 
+class Terminated(Exception):
+    """A terminate request (SIGTERM) stopped the run before the next send; ``sent_count`` messages were confirmed."""
+
+    def __init__(self, sent_count: int) -> None:
+        super().__init__(f"terminated after {sent_count} confirmed message(s)")
+        self.sent_count = sent_count
+
+
 class MessageSender:
     """Wrap one ServiceBusSender with size-and-count batching plus close-safety."""
 
-    def __init__(self, sender: ServiceBusSender, batch_size: int, entity_name: str = "") -> None:
+    def __init__(
+        self, sender: ServiceBusSender, batch_size: int, entity_name: str = "", stop: threading.Event | None = None
+    ) -> None:
         self._sender = sender
+        self._stop = stop or threading.Event()
         self._batch_size = batch_size
         self._entity_name = entity_name
         self._batch_max_size: int | None = None  # link max minus the safety margin; resolved on first batch
         self.sent_count = 0  # messages confirmed delivered so far (for partial-failure reporting)
+        self.batches = 0  # confirmed sends (a single unbatched message counts as one)
+        self.first_send_at: float | None = None  # monotonic time the first send started
+        self.last_sent_at: float | None = None  # monotonic time the last send was confirmed
 
     def _new_batch(self) -> ServiceBusMessageBatch:
         """Create a batch capped a safety margin below the link's max message size.
@@ -75,6 +91,7 @@ class MessageSender:
         batch_count = 0
 
         for message in messages:
+            self._check_stop()
             if batch is None:
                 batch = self._new_batch()
             if batch_count >= self._batch_size:
@@ -102,9 +119,30 @@ class MessageSender:
 
         return self.sent_count
 
+    def _check_stop(self) -> None:
+        if self._stop.is_set():
+            raise Terminated(self.sent_count)
+
+    def _send(self, payload: ServiceBusMessageBatch | ServiceBusMessage, count: int) -> None:
+        """The one place that sends: stop check, timeout, and the confirmed-send counters."""
+        self._check_stop()
+        if self.first_send_at is None:
+            self.first_send_at = time.monotonic()
+        try:
+            self._sender.send_messages(payload, timeout=SEND_TIMEOUT_SECONDS)
+        except MessageSizeExceededError as e:
+            if isinstance(payload, ServiceBusMessage):
+                raise UserException(
+                    "A message exceeds the target entity's single-message size limit and cannot be sent. "
+                    "Reduce the row size, or target a Premium-tier entity with a higher cap."
+                ) from e
+            raise
+        self.sent_count += count
+        self.batches += 1
+        self.last_sent_at = time.monotonic()
+
     def _flush(self, batch: ServiceBusMessageBatch, batch_count: int) -> None:
-        self._sender.send_messages(batch, timeout=SEND_TIMEOUT_SECONDS)
-        self.sent_count += batch_count
+        self._send(batch, batch_count)
 
     @staticmethod
     def _try_add(batch: ServiceBusMessageBatch, message: ServiceBusMessage) -> bool:
@@ -115,14 +153,7 @@ class MessageSender:
             return False
 
     def _send_single(self, message: ServiceBusMessage) -> None:
-        try:
-            self._sender.send_messages(message, timeout=SEND_TIMEOUT_SECONDS)
-        except MessageSizeExceededError as e:
-            raise UserException(
-                "A message exceeds the target entity's single-message size limit and cannot be sent. "
-                "Reduce the row size, or target a Premium-tier entity with a higher cap."
-            ) from e
-        self.sent_count += 1
+        self._send(message, 1)
 
     def close(self) -> None:
         """Close the sender, swallowing a post-delivery close error as a warning (G4)."""
