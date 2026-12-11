@@ -490,3 +490,25 @@ def test_pause_wakes_on_terminate():
     started = time.monotonic()
     stats.pause(30)
     assert time.monotonic() - started < 5
+
+
+def test_terminate_during_a_bisect_makes_no_further_request(broker):
+    q = broker.add_queue("q")
+    seqs = deferred(q, 4)
+    stats = RunStats(mode="complete")
+    client = connector().commit_client()
+    with client.get_queue_receiver(
+        "q", receive_mode=ServiceBusReceiveMode.RECEIVE_AND_DELETE, prefetch_count=1, keep_alive=0
+    ) as r:
+        calls = []
+        original = r.receive_deferred_messages
+
+        def first_call_fails_then_terminate(*args, **kwargs):
+            calls.append(1)
+            stats.terminate.set()  # SIGTERM arrives while the first request (with a missing number) runs
+            return original(*args, **kwargs)
+
+        r.receive_deferred_messages = first_call_fails_then_terminate
+        with pytest.raises(RunStopped):
+            receive_deferred_bisect(r, [seqs[0], 777, seqs[1]], sleep=lambda s: None, terminated=stats.terminate.is_set)
+    assert len(calls) == 1  # no split request after the terminate
