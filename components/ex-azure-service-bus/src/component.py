@@ -29,6 +29,7 @@ from client import ServiceBusConnector, configure_logging, redact_secrets, throt
 from columns import format_timestamp, metadata_column_names, render_preview, utc_now
 from commit import ForeignDeferralProbe, OrphanScanner, PendingCommitter
 from configuration import (
+    DEFAULT_PREFETCH_COUNT,
     AuthConfiguration,
     AuthType,
     BodyFormat,
@@ -306,7 +307,7 @@ class Component(ComponentBase):
                 info=run.info,
                 session_enabled=source.session_enabled,
                 batch_size=config.advanced.batch_size,
-                prefetch_count=config.advanced.prefetch_count,
+                buffered=config.max_buffered(),
                 processor=processor,
                 stats=run.stats,
                 clock=utc_now,
@@ -330,14 +331,15 @@ class Component(ComponentBase):
                 "at_most_once",
                 "receive_and_delete deletes messages on delivery: a failure before the rows reach Storage loses them.",
             )
-        prefetch = config.advanced.prefetch_count
-        if prefetch > 1:
+        prefetch = config.receive_prefetch()
+        if prefetch > DEFAULT_PREFETCH_COUNT:
             run.stats.warn(
                 "prefetch",
-                f"prefetch_count is {prefetch}: up to {prefetch} messages wait in the local buffer with their locks "
-                "already running, so a slow batch can lose locks (those messages redeliver and the primary key "
-                "deduplicates their rows) and an interrupted connection leaves more messages locked until their locks "
-                "expire. The default of 1 is recommended.",
+                f"prefetch_count is {prefetch}: up to {config.max_buffered()} messages wait in the local buffer with "
+                "their locks already running, so a slow batch or large messages can lose locks (those messages "
+                "redeliver and the primary key deduplicates their rows) and an interrupted connection leaves more "
+                f"messages locked until their locks expire. The default of {DEFAULT_PREFETCH_COUNT} is enough for "
+                "full speed.",
             )
         ReceiveLoop(
             connector=self._connector,

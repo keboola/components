@@ -321,6 +321,7 @@ def test_peek_only_peeks_and_pages_explicitly(broker, monkeypatch):
     (only,) = broker.receivers
     assert {op for op, _ in only.operations} == {"peek_messages"}
     assert [(d["max_message_count"], d["sequence_number"]) for d in peek_ops(only)] == [(2, 1), (2, 3), (2, 5), (2, 6)]
+    assert only.kwargs["prefetch_count"] == 1  # defaults give prefetch 50 elsewhere; a peek receiver stays at 1
     assert only.kwargs["keep_alive"] == 0 and only.kwargs["client_identifier"] == "kbc-test" and only.closed
     assert stats.stop_reason == "end_of_entity" and q.sequence_numbers() == seqs
 

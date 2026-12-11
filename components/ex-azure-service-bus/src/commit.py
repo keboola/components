@@ -288,16 +288,16 @@ class PendingCommitter:
 # --- H3: orphan scan (C2) and foreign-deferral probe (C1 / C3) --------------------------------------
 
 
-def k_stop(batch_size: int, prefetch_count: int) -> int:
+def k_stop(batch_size: int, buffered: int) -> int:
     """The plain-entity orphan scan stops after this many consecutive qualifying messages (§6.4)."""
     # K derivation (spec §6.4 step 4): a currently-locked message peeks exactly like a never-delivered
     # one [live], so K must exceed the largest cluster of locked messages an earlier run can leave in
     # front of its later deferrals. One connection interruption leaves at most one batch plus the local
-    # buffer locked: batch_size + prefetch_count + 1 (link credit included). The no-progress guard
+    # buffer locked: batch_size + buffered (the buffer bound, link credit included). The no-progress guard
     # (§6.5) fails a run interrupted twice without progress, and in C2 every written row is deferred,
     # which breaks a locked cluster -- so no cluster exceeds that bound and the factor 2 is margin.
     # 100 is the floor for small batches.
-    return max(100, 2 * (batch_size + prefetch_count + 1))
+    return max(100, 2 * (batch_size + buffered))
 
 
 def is_qualifying(message: Any, now: datetime) -> bool:
@@ -339,7 +339,7 @@ class OrphanScanner:
         info: EntityInfo,
         session_enabled: bool,
         batch_size: int,
-        prefetch_count: int,
+        buffered: int,
         processor: BatchProcessor,
         stats: RunStats,
         clock: Callable[[], datetime] | None = None,
@@ -350,7 +350,7 @@ class OrphanScanner:
         self._info = info
         self._session_enabled = session_enabled
         self._batch_size = batch_size
-        self._prefetch_count = prefetch_count
+        self._buffered = buffered
         self._processor = processor
         self._stats = stats
         self._clock = clock or (lambda: datetime.now(UTC))
@@ -390,7 +390,7 @@ class OrphanScanner:
     def _scan_pages(self, peeker: Any) -> bool:
         """Peek page by page, recovering each page's orphans; True once the scan stopped (K rule or
         the end of the entity), False when it reached the page cap."""
-        k = k_stop(self._batch_size, self._prefetch_count)
+        k = k_stop(self._batch_size, self._buffered)
         consecutive = 0
         next_seq = 1
         for _ in range(ORPHAN_PAGE_CAP):

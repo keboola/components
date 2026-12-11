@@ -46,7 +46,7 @@ def scanner(broker, *, entity=Q, info=None, session_enabled=False, batch_size=10
         info=info or EntityInfo(),
         session_enabled=session_enabled,
         batch_size=batch_size,
-        prefetch_count=1,
+        buffered=2,
         processor=proc,
         stats=stats,
         clock=broker.clock.now,
@@ -60,8 +60,8 @@ def peeks(broker) -> int:
 
 
 def test_k_stop():
-    assert k_stop(100, 1) == 204
-    assert k_stop(10, 1) == 100
+    assert k_stop(100, 2) == 204
+    assert k_stop(10, 2) == 100
 
 
 def test_is_qualifying():
@@ -201,7 +201,7 @@ def build(broker, *, entity=Q, info=None, batch_size=100, policy=UnreadablePolic
         info=info or EntityInfo(),
         session_enabled=False,
         batch_size=batch_size,
-        prefetch_count=1,
+        buffered=2,
         processor=proc,
         stats=stats,
         clock=broker.clock.now,
