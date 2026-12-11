@@ -221,6 +221,10 @@ none of them, so a single writer rarely needs a limit.
   per started 8 KB), so their limit is lower.
 - **Limits of the limit:** it makes the run longer (rows / limit seconds) and cannot
   prevent throttling that other clients cause; the retries still apply then.
+- **Duplicates:** a send that timed out may already have reached Azure, so an SDK retry can
+  deliver the batch twice. This was possible before (the SDK retried 3 times); the longer
+  retry budget makes it a little more likely under throttling. To drop repeats, map a
+  stable Message ID column and enable duplicate detection on the queue or topic.
 
 Logs, terminate and timeout
 ===========================
