@@ -18,6 +18,7 @@ PLACES = {
     "after version": PLAIN.replace("release: image\n", FLAGS + "release: image\n"),
     "at the end": PLAIN + FLAGS,
     "before apps": PLAIN.replace("apps:\n", FLAGS + "apps:\n"),
+    "right after commands": PLAIN.replace("ci:\n", FLAGS + "ci:\n"),
 }
 
 
@@ -58,3 +59,11 @@ def test_component_reads_the_same_with_flags(component, tmp_path, text):
     assert component.read_component_yml_text(text) == component.read_component_yml_text(PLAIN)
     assert plain["version"] == "1.2.0"
     assert plain["commands"] == {"verify": "make test"}
+
+
+def test_the_earlier_single_line_reads_the_same(release, component, tmp_path):
+    text = PLAIN.replace("release: image\n", "monorepo_migration: checked\nrelease: image\n")
+    assert release.parse_component_yml(text) == release.parse_component_yml(PLAIN)
+    assert release.yml_tree(text) == {**release.yml_tree(PLAIN), "monorepo_migration": "checked"}
+    (tmp_path / "comp" / "component.yml").write_text(text)
+    assert component.read_component_yml("comp")["commands"] == {"verify": "make test"}

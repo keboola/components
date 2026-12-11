@@ -29,7 +29,8 @@ monorepo_migration:
 | `tests` | CI runs the folder's tests, not fewer than the old CI ran; lint does not stop them; every variable they read is declared in `ci:`; their credentials work; a failing test is fixed or explained; every check weakened since the import (`skip`, `noqa`, `ignore`, `deselect`, `\|\| true`, a removed test) has a written reason. |
 
 - **Values.** `decided`, or `open`: a finding still waits for a decision. No flag: nobody recorded anything.
-  Nothing else (no `done`, no `checked`).
+  Nothing else (no `done`, no `checked`). The earlier single line `monorepo_migration: checked` becomes the map,
+  with `decided` for each group its PR gave evidence for.
 - **Fill it when you check.** A PR that checks or fixes a whole group in a folder sets its flag to `decided`, also
   when nothing was found: the flag is the record that someone looked. A finding you cannot settle in the PR: `open`.
   A check you did only partly sets nothing.
