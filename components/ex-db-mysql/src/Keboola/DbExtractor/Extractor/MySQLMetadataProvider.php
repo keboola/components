@@ -26,14 +26,19 @@ class MySQLMetadataProvider implements MetadataProvider
     /** If false, table and column COMMENTs are not propagated as Storage descriptions */
     private bool $propagateDescriptions;
 
+    /** If true, INVISIBLE columns (MySQL 8.0.23+) are left out, as `SELECT *` does not return them */
+    private bool $skipInvisibleColumns;
+
     public function __construct(
         PdoConnection $connection,
         ?string $database,
         bool $propagateDescriptions = true,
+        bool $skipInvisibleColumns = false,
     ) {
         $this->connection = $connection;
         $this->database = $database; // database is optional
         $this->propagateDescriptions = $propagateDescriptions;
+        $this->skipInvisibleColumns = $skipInvisibleColumns;
     }
 
     public function getTable(InputTable $table): Table
@@ -83,7 +88,7 @@ class MySQLMetadataProvider implements MetadataProvider
                 // In rare cases, a new table may be created between these requests,
                 // ... so the columns from the table are loaded but table not.
                 // This conditions prevents error.
-                if (isset($tableBuilders[$tableId])) {
+                if (isset($tableBuilders[$tableId]) && !$this->isSkippedInvisibleColumn($data)) {
                     $columnId = $tableId . '.' . $data['COLUMN_NAME'];
                     $columnBuilder = $tableBuilders[$tableId]->addColumn();
                     $columnBuilders[$columnId] = $columnBuilder;
@@ -102,6 +107,11 @@ class MySQLMetadataProvider implements MetadataProvider
         }
 
         return $builder->build();
+    }
+
+    private function isSkippedInvisibleColumn(array $data): bool
+    {
+        return $this->skipInvisibleColumns && str_contains(strtoupper((string) $data['EXTRA']), 'INVISIBLE');
     }
 
     private function processTableData(TableBuilder $builder, array $data): void
