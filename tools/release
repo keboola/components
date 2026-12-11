@@ -1133,7 +1133,8 @@ def untidy_credentials(released, environments):
         if f"ci-{folder}" in names and meta.is_file() and not started:
             found.append(f"{folder}: the move of its CI secrets to 1Password has not started (ci-{folder} exists, "
                          f"component.yml names no ci.secret_sources); this release is the moment: "
-                         f"agents/playbooks/move-ci-secrets.md. This warning only tells started from not started; "
+                         f"agents/playbooks/move-ci-secrets.md. An autonomous author without 1Password does not "
+                         f"move them: say in the PR that the move waits. This warning only tells started from not started; "
                          f"`tools/component secret-sources check {folder}` tells whether it is complete")
     return found
 

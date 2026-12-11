@@ -73,7 +73,7 @@ apps:
     tested; `ci-ok` then shows a warning. Decision: [ADR-0009](adr/0009-apps-of-a-folder-release-together.md).
 - Lowering a version (to match the live tag) is not a release: publish skips it, `ci-ok` shows a warning.
 | `commands` | Optional `verify`, `format`, `build` overrides for `tools/component` when detection picks the wrong command. |
-| `monorepo_migration` | Optional. `checked`: somebody checked how the folder survived its move from the old repo ([what the mark means](migration.md#the-migration-check)). Without the line the folder is not checked yet. |
+| `monorepo_migration` | Optional. `checked`: somebody checked how the folder survived its move from the old repo ([what the mark means](migration.md#the-migration-check)). Without the line the folder is not checked yet; nothing waits for it, a release neither. |
 
 These files were generated during the migration; from now on they change only through PRs.
 
@@ -93,7 +93,8 @@ These files were generated during the migration; from now on they change only th
   `component.yml` has no `ci.secret_sources` yet, or its tests need credentials kept only outside GitHub (a test
   configuration in a Keboola test project), move them to 1Password first, in a PR of its own
   (`agents/playbooks/move-ci-secrets.md`). Folders move at their release, never in bulk
-  ([why](adr/0006-ci-secrets-sources-in-1password.md)). The release rules warn when the move has not started (never fail: an urgent
+  ([why](adr/0006-ci-secrets-sources-in-1password.md)). An autonomous author (no 1Password) does not move them:
+  the release PR says the move waits, and a human does it later. The release rules warn when the move has not started (never fail: an urgent
   release must not wait; whether it is complete: `tools/component secret-sources check <folder>`); they learn the repository's environments from `CI_ENVIRONMENTS`, which the root CI passes.
 - **Test images (`test-image` workflow):** every push to a branch other than `main` builds the folders whose code
   changed or that the branch releases, and pushes `<last branch segment>-<run number>` (never semver, never `latest`) to each app's ECR repo,

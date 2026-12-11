@@ -13,12 +13,14 @@ A folder is a snapshot of its old repo, and the image customers run was built th
 can lack files, build into a different image than the released one, have tests that CI does not run, or be ahead
 of or behind what is live. Nobody knows until someone looks.
 
-`monorepo_migration: checked` in a folder's `component.yml` says someone looked. Without the line, check the
-folder before your first change to it:
+`monorepo_migration: checked` in a folder's `component.yml` says someone looked. A folder without the line is
+only shown as not checked; it never blocks a change or a release, so a support fix never waits for an adoption.
 
+- Adoption is not the task of an agent working on something else. An autonomous session skips it. In a session
+  with a human, offer the check when the folder has no line; the human says yes or no (no for an urgent fix).
 - The procedure is the team skill `migration-check`
-  ([private instructions](../agents/README.md#private-instructions-component-factory-members)). If you cannot
-  load it, go on with your task and say in the PR description that the folder's migration is not checked.
+  ([private instructions](../agents/README.md#private-instructions-component-factory-members)), a helper that
+  covers many checks at once.
 - Add the line only in a PR whose description lists every check of the procedure with its evidence. Whoever
   adds it vouches for all of them; a check that was not done means no line.
 

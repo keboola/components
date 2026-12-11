@@ -45,7 +45,9 @@ broken backward compatibility (configuration, output tables, state, sync actions
   compose file, or another change of the files that decide how `tools/component verify` tests the folder.
 - **Missing recorded HTTP tests (VCR)** in a new component, or for new HTTP calls in a component that already
   has recordings (a `cassettes/` folder under `tests/`, usually `tests/*/<case>/source/data/cassettes/`; PHP
-  components record through a proxy, [ADR-0005](docs/adr/0005-php-http-tests-recording-proxy.md)).
+  components record through a proxy, [ADR-0005](docs/adr/0005-php-http-tests-recording-proxy.md)). When the
+  section `After release` says the new calls are untested because the author had no access, and how a human
+  records them, report it as a suggestion ([test access](docs/testing.md#test-access)).
 
 - **`After release` that does not fit the diff:** the section `After release` of a description says what a
   component change does in production once released
