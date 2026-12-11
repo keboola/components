@@ -311,12 +311,27 @@ def test_c3_warns_at_most_once(broker, tmp_path, monkeypatch, caplog):
     assert any(m.startswith("receive_and_delete deletes messages on delivery") for m in warnings_logged(caplog))
 
 
-def test_prefetch_above_one_warns(broker, tmp_path, monkeypatch, caplog):
+def test_prefetch_above_default_warns(broker, tmp_path, monkeypatch, caplog):
     broker.add_queue("q").send(b"x")
-    params = {**PARAMS, "advanced_options": True, "advanced": {"prefetch_count": 5}}
+    params = {**PARAMS, "advanced_options": True, "advanced": {"prefetch_count": 51}}
     with caplog.at_level(logging.WARNING):
         component(tmp_path, monkeypatch, params).execute_action()
-    assert any("prefetch_count is 5" in m for m in warnings_logged(caplog))
+    assert any("prefetch_count is 51" in m for m in warnings_logged(caplog))
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        PARAMS,
+        {**PARAMS, "advanced_options": True, "advanced": {"prefetch_count": 50}},
+        {**PARAMS, "advanced_options": True, "advanced": {"prefetch_count": 60}, "limits": {"max_messages": 10}},
+    ],
+)
+def test_no_prefetch_warning_at_the_default(broker, tmp_path, monkeypatch, caplog, params):
+    broker.add_queue("q").send(b"x")
+    with caplog.at_level(logging.WARNING):
+        component(tmp_path, monkeypatch, params).execute_action()
+    assert not any("prefetch_count is" in m for m in warnings_logged(caplog))
 
 
 def test_throttled_empty_receive_is_counted_retried_and_summarised(broker, tmp_path, monkeypatch, caplog):

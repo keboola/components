@@ -211,6 +211,15 @@ class DestinationConfig(BaseModel):
         return self.load_type is LoadType.INCREMENTAL_LOAD
 
 
+# Defaults of an unset ``advanced`` section. Measured on released 0.2.0 (Standard namespace in West Europe,
+# read from a US client, complete mode): batch 100 with prefetch 1 reads 20 msg/s, with prefetch 50 about
+# 250 msg/s (prefetch 100: 460 msg/s, but 201 messages of 240 KB stay locked about 24 s of the 60 s lock;
+# prefetch 50 stays within the lock budget). No SDK thread runs for prefetch >= 1. receive_and_delete
+# keeps prefetch 1 unless it is set explicitly (see ``Configuration.default_prefetch``).
+DEFAULT_BATCH_SIZE = 100
+DEFAULT_PREFETCH_COUNT = 50
+
+
 class AdvancedConfig(BaseModel):
     """The ``advanced`` section: ignored (model defaults) unless ``advanced_options`` is on.
     ``max_duration_seconds`` defaults to 3000 -- below the platform's default one-hour job timeout,
@@ -219,8 +228,8 @@ class AdvancedConfig(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
 
     max_duration_seconds: int = Field(3000, ge=60, le=43200)
-    batch_size: int = Field(100, ge=1, le=5000)
-    prefetch_count: int = Field(1, ge=1, le=1000)
+    batch_size: int = Field(DEFAULT_BATCH_SIZE, ge=1, le=5000)
+    prefetch_count: int = Field(DEFAULT_PREFETCH_COUNT, ge=1, le=1000)
     recovery_wait_seconds: int = Field(0, ge=0, le=330)
 
 
@@ -286,6 +295,24 @@ class Configuration(EntityConfiguration):
     advanced: AdvancedConfig = Field(default_factory=AdvancedConfig)
     advanced_options: bool = False
 
+    def default_prefetch(self) -> int:
+        """The prefetch an unset Advanced section gets in this mode: 1 for receive_and_delete."""
+        if self.source.settlement_mode is SettlementMode.RECEIVE_AND_DELETE:
+            return 1
+        return DEFAULT_PREFETCH_COUNT
+
+    def receive_prefetch(self) -> int:
+        """The prefetch the receiver opens with: capped at ``max_messages`` so the buffer cannot hold
+        (and a stop cannot abandon) more messages than the run may read."""
+        prefetch = self.advanced.prefetch_count
+        max_messages = self.limits.max_messages
+        return min(prefetch, max_messages) if max_messages > 0 else prefetch
+
+    def max_buffered(self) -> int:
+        """The most messages the local buffer can hold: ``receive_prefetch() + 1``. The SDK grants link
+        credit ``prefetch_count + 1`` and pyamqp asks the broker for more only when the credit reaches 0."""
+        return self.receive_prefetch() + 1
+
     @model_validator(mode="before")
     @classmethod
     def _apply_advanced_gate(cls, data: Any) -> Any:
@@ -305,10 +332,14 @@ class Configuration(EntityConfiguration):
     @model_validator(mode="after")
     def _refuse_unsafe(self) -> Self:
         source = self.source
-        if source.settlement_mode is SettlementMode.RECEIVE_AND_DELETE and self.advanced.prefetch_count > 1:
-            raise ValueError(
-                "receive_and_delete requires prefetch_count 1: buffered messages are already deleted on the broker."
-            )
+        if source.settlement_mode is SettlementMode.RECEIVE_AND_DELETE:
+            if "prefetch_count" not in self.advanced.model_fields_set:
+                self.advanced.prefetch_count = 1
+            elif self.advanced.prefetch_count > 1:
+                raise ValueError(
+                    "receive_and_delete requires prefetch_count 1: buffered messages are already deleted on the "
+                    "broker. Set Prefetch Count to 1."
+                )
         if (
             source.settlement_mode is SettlementMode.PEEK
             and source.fetch_mode is FetchMode.INCREMENTAL_FETCH

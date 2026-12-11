@@ -352,7 +352,7 @@ class PeekPager:
         kwargs = receiver_profile(
             self._connector,
             ServiceBusReceiveMode.PEEK_LOCK,
-            self.config.advanced.prefetch_count,
+            1,
             session_wait=SESSION_ACCEPT_WAIT_SECONDS if session else None,
         )
         return enter_receiver(

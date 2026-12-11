@@ -214,7 +214,7 @@ both versions in every receive mode tried [live]. The failure is condition-depen
 link once it happens; the probable trigger is concurrent frame dispatch from SDK background threads
 [inferred, not reproduced]. Strategy, all in scope:
 
-1. **Thread-free receiver profile** for every receiver: `prefetch_count ≥ 1` (default 1) +
+1. **Thread-free receiver profile** for every receiver: `prefetch_count ≥ 1` (default 50) +
    **receiver-level** `keep_alive=0` (client-level `keep_alive` is not forwarded to receivers
    [source]; with `prefetch_count = 0` the SDK always starts a 5 s keep-alive thread [source + live]).
    Verified: no background AMQP thread, 152/152 multi-frame byte-exact [live]. No
@@ -283,7 +283,7 @@ sign-off (approval given 2026-09-23, §15 — this spec is the sign-off artifact
 | D5. Peek end-of-log | **In scope** | C4 stops on an empty page. |
 | D6. Catch-up wait for locked stragglers after a recovery | **In scope** (bounded option) | `advanced.recovery_wait_seconds` (default 0 = leave them to the next run). |
 | D7. Receive batch size | **In scope (advanced)** | `advanced.batch_size` (default 100). |
-| D8. Prefetch count | **In scope (advanced)** | `advanced.prefetch_count` (default 1 = thread-free profile; larger → WARNING; refused with C3). |
+| D8. Prefetch count | **In scope (advanced)** | `advanced.prefetch_count` (default 50, 1 for C3 unless set explicitly; above the default → WARNING; explicit > 1 refused with C3; capped at `max_messages`). |
 | D9. AutoLockRenewer / max lock renewal duration | **Excluded** by design — renewal threads are implicated in the multi-frame defect (§3.3); the short cycle plus D10 make it unnecessary. | Signed off 2026-09-23. |
 | D10. Manual `renew_message_lock()` / session `renew_lock()` from the main thread | **In scope (internal)** | Before settling when a lock is within 10 s of expiry. |
 | D11. Receiver-level `keep_alive=0` | **In scope (internal default)** | Thread-free profile; not user-facing. |
@@ -378,7 +378,7 @@ failing (§6.9), and unused columns simply stay empty.
 | J7. Secret redaction; `azure.*` logger level control | **In scope** | §6.12. |
 | J8. Delivery-count high-water mark in the run summary | **In scope** | §6.12. |
 | J9. Run summary log | **In scope** | §6.12. |
-| J10. Refuse unsafe combinations up front | **In scope** | refused: C3 + prefetch > 1; C4 `incremental_fetch` on partitioned / session / sub-queue entities. C2 is never refused — WARNING where orphan recovery is best-effort / impossible [decided]. |
+| J10. Refuse unsafe combinations up front | **In scope** | refused: C3 + an explicit prefetch > 1 (an unset prefetch is 1 in C3); C4 `incremental_fetch` on partitioned / session / sub-queue entities. C2 is never refused — WARNING where orphan recovery is best-effort / impossible [decided]. |
 | J11. Dev-branch guard (`KBC_BRANCHID`) | **Excluded** (Phase-7 lead decision) — the platform gives no dev-branch signal (`KBC_BRANCHID` is set on default-branch jobs too); documented instead | §2.5. |
 
 ### K. Transport / client options
@@ -470,7 +470,7 @@ described here, not written as JSON.
   default one-hour job timeout and leaves time for the import; the tooltip says to keep it well
   below the configuration's job timeout, since a job killed by the timeout may import nothing.
 - `batch_size` — integer 1–5,000, default 100.
-- `prefetch_count` — integer 1–1,000, default 1.
+- `prefetch_count` — integer 1–1,000, default 50 (1 in C3 when not set).
 - `recovery_wait_seconds` — integer 0–330, default 0.
 
 No hidden parameters: the former `destructive_in_branch` override was removed with the dev-branch
@@ -557,7 +557,7 @@ guard (§2.5); a leftover key is ignored.
 | `destination.load_type` | row | no | user-facing enum | `incremental_load` | yes — visible |
 | `destination.primary_key` | row | no | user-facing enum | `sequence_number` | yes — visible |
 | `advanced_options` | row | no | user-facing checkbox | `false` | yes — visible |
-| `advanced.max_duration_seconds` / `batch_size` / `prefetch_count` / `recovery_wait_seconds` | row | no | user-facing, gated `advanced_options = true` | 3000 / 100 / 1 / 0 | only once `advanced_options` is on |
+| `advanced.max_duration_seconds` / `batch_size` / `prefetch_count` / `recovery_wait_seconds` | row | no | user-facing, gated `advanced_options = true` | 3000 / 100 / 50 (C3: 1) / 0 | only once `advanced_options` is on |
 | transport, receiver `keep_alive=0`, SDK retry, recovery cap, orphan-scan K and page cap, commit byte cap, state budget, unreadable abort share | — | — | **internal constants — not in any schema** | §6 | never |
 
 Gated fields rely on the generic UI dropping values of fields whose `options.dependencies` are
@@ -811,7 +811,7 @@ another application's deferrals.
   enqueued after T0); `SessionCannotBeLockedError` → skip that session. Global limits apply across
   sessions.
 - **Stop drain (C8):** at a stop other than idle, one `receive_messages(max_message_count=
-  prefetch_count + 1, max_wait_time=1)` drains the local buffer: C1/C2 **abandon** those messages
+  max_buffered, max_wait_time=1)` (prefetch capped at `max_messages`, plus 1) drains the local buffer: C1/C2 **abandon** those messages
   (immediately available again, instead of after lock expiry — 7.14.3 does not release them on
   close [live]); **C3 writes them** (they are already deleted on the broker [source: receiver
   docstring]), even past `max_messages`. The same drain runs **before the run raises** the
