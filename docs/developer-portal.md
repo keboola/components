@@ -36,7 +36,7 @@ The publish job syncs these files on every release ([release](release.md)). The 
 
 Link values: `sourceCodeUrl` is the folder in this repo; `documentationUrl` is the help.keboola.com page when one
 exists, else the folder README; `licenseUrl` is the folder's LICENSE file, else the root `LICENSE` (MIT), unless the
-app links to other terms. These links work for customers once this repo is public.
+app links to other terms. This repo is public, so these links open for customers without a login.
 
 Missing files are skipped, not cleared. A file that exists is pushed, so:
 

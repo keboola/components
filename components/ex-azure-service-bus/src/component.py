@@ -50,7 +50,8 @@ from entity import (
 )
 from output import OutputTable
 from peek import PeekPager
-from receiver import SESSION_ACCEPT_WAIT_SECONDS, ReceiveLoop
+from progress import ProgressTicker, install_sigterm
+from receiver import SESSION_ACCEPT_WAIT_SECONDS, ReceiveLoop, StopReason
 from settlement import BatchProcessor, UnreadableHandler, make_settler
 from state import ExtractorState, PeekCursor, PendingSetBuilder
 from stats import RunStats, log_effective_settings
@@ -164,17 +165,39 @@ class Component(ComponentBase):
         return connector
 
     def run(self) -> None:
-        """Extract one Service Bus entity per row into one Storage table (spec §6.1)."""
+        """Extract one Service Bus entity per row into one Storage table (spec §6.1). SIGTERM only sets
+        the run's terminate Event (installed here, never for a sync action); the progress ticker logs
+        the phase set before each step."""
         config = self._load_run_config()
-        run = self._start_run(config)
+        terminate = threading.Event()
+        restore_sigterm = install_sigterm(terminate)
+        ticker: ProgressTicker | None = None
+        try:
+            run = self._start_run(config, terminate)
+            ticker = ProgressTicker(run.stats)
+            ticker.start()
+            self._run_steps(config, run)
+        finally:
+            if ticker is not None:
+                ticker.stop()
+            restore_sigterm()
+
+    def _run_steps(self, config: Configuration, run: RunContext) -> None:
+        stats = run.stats
         with self._open_output(config, run) as output:
             processor = self._build_processor(config, run, output)
             if config.source.settlement_mode.is_destructive:
+                stats.phase = "commit of the previous run"
                 self._commit_pending(config, run)
-                self._reconcile_deferrals(config, run, processor)
+                if not stats.terminate.is_set():
+                    stats.phase = "orphan scan"
+                    self._reconcile_deferrals(config, run, processor)
+                stats.phase = "receive"
                 self._consume(config, run, processor)
             else:
+                stats.phase = "peek"
                 self._peek(config, run, processor)
+        stats.phase = "finish"
         self._finish(config, run)
 
     # --- run steps ------------------------------------------------------------------------------------
@@ -191,13 +214,13 @@ class Component(ComponentBase):
         _ = self._connector
         return Configuration(**self.configuration.parameters)
 
-    def _start_run(self, config: Configuration) -> RunContext:
+    def _start_run(self, config: Configuration, terminate: threading.Event | None = None) -> RunContext:
         """T0, the row state, the metadata pre-check with its counts line and the effective-settings
         line (spec §6.1 steps 2-3)."""
         t0 = utc_now()
         entity = EntityRef.from_source(config.source)
         state = ExtractorState.load(self.get_state_file())
-        stats = RunStats(mode=config.source.settlement_mode.value)
+        stats = RunStats(mode=config.source.settlement_mode.value, terminate=terminate or threading.Event())
         info = load_entity_info(self._connector, entity)
         log_entity_counts(info, entity)
         self._check_sessions(config, entity, info)
@@ -367,7 +390,17 @@ class Component(ComponentBase):
         return state
 
     def _finish(self, config: Configuration, run: RunContext) -> None:
-        """Write the new row state once, at the end (spec §6.8), and log the run summary (§6.12)."""
+        """Write the new row state once, at the end (spec §6.8), and log the run summary (§6.12). A
+        terminated run writes no state (the platform imports no tables of a terminated job), logs the
+        summary with ``stop=terminated`` and fails."""
+        if run.stats.terminate.is_set():
+            run.stats.stop_reason = StopReason.TERMINATED.value
+            run.stats.note_throttled(throttled_requests())
+            run.stats.log_summary()
+            raise UserException(
+                "The job was terminated; no state was saved and the output table is not imported. "
+                "Messages already removed from the entity are listed in the log."
+            )
         self.write_state_file(self._projected_state(run).to_dict())
         run.stats.note_throttled(throttled_requests())
         run.stats.log_summary()

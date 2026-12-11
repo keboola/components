@@ -9,7 +9,7 @@ boundaries updates this page and comes with an ADR.
 |---|---|---|---|---|
 | Component | One Keboola component (one or more Dev Portal apps): code, tests, `component_config/`, `Dockerfile` | `components/<folder>/` | Keboola platform (Common Interface), its external API | import code from another component folder; change another folder |
 | Release metadata | Version, release kind, apps and vendors of a component | `components/<folder>/component.yml`, `CHANGELOG.md` | root CI | change `version` unless a human asks |
-| Component runner | Runs each component's own checks in its own container | `tools/component` | Docker, uv | impose one toolchain on all components |
+| Component runner | Runs each component's own checks in its own container | `tools/component` | Docker, uv, GitHub API (read) | impose one toolchain on all components |
 | Root CI | Test changed folders and `ci-ok` (`ci`); publish on version change (`publish`); test images on every branch push (`test-image`) | `.github/workflows/` | ECR, Developer Portal | publish from a branch other than `main` |
 | Agent workflow | Roles, playbooks (triage, ship-task, reviews), ship scripts | `agents/`, `scripts/` | GitHub, ticket trackers (read) | merge without the approval and required checks |
 | Migration record | Where each folder's code came from | `catalog.json` | — | change outside a migration |
@@ -25,6 +25,8 @@ to the Developer Portal ([release](release.md)). The platform runs the image for
 - Keboola Common Interface: `/data` folder, `config.json`, state file, manifests. A change to a component's
   configuration, output tables or state shape breaks existing configurations unless it stays backward compatible.
 - `component_config/` -> Developer Portal properties (descriptions, schemas, URLs). Changed only in the repo.
+- `tools/component metrics` JSON keys -> charts outside this repo. Keys are only added; a key never changes its
+  meaning ([metrics](metrics.md#key-contract)).
 
 ## External systems
 

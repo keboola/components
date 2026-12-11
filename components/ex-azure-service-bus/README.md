@@ -109,6 +109,10 @@ dead-letter sub-queues:
   throttled namespace can briefly hand out nothing. If the run stops while messages remain (Max
   Messages, Max Duration, or repeated empty receives), a warning says how many are left; a
   throttled namespace is reported in the run summary.
+- **Progress and terminate** — a long run logs one `Progress:` line every 60 seconds. If you
+  terminate the job, the run stops settling messages at once and logs how many it already removed
+  from the entity (in `complete` and `receive_and_delete` those are gone for good); a terminated
+  job imports no tables.
 
 Limits
 ------

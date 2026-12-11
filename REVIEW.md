@@ -45,7 +45,18 @@ broken backward compatibility (configuration, output tables, state, sync actions
   compose file, or another change of the files that decide how `tools/component verify` tests the folder.
 - **Missing recorded HTTP tests (VCR)** in a new component, or for new HTTP calls in a component that already
   has recordings (a `cassettes/` folder under `tests/`, usually `tests/*/<case>/source/data/cassettes/`; PHP
-  components record through a proxy, [ADR-0005](docs/adr/0005-php-http-tests-recording-proxy.md)).
+  components record through a proxy, [ADR-0005](docs/adr/0005-php-http-tests-recording-proxy.md)). When the
+  section `After release` says the new calls are untested because the author had no access, and how a human
+  records them, report it as a suggestion ([test access](docs/testing.md#test-access)).
+
+- **`After release` that does not fit the diff:** the section `After release` of a description says what a
+  component change does in production once released
+  ([ADR-0010](docs/adr/0010-production-effect-change-states-release-owns.md)). Report it when it says nothing changes
+  while the diff changes what a job does or what the image holds, when "this PR releases nothing" is its reason, or
+  when it is a general sentence that would fit any pull request.
+- **A release summary that does not fit the release:** a PR that raises `version` answers every item of its
+  `Release summary` ([release](docs/release.md#release-summary)). Report "verified" with nothing that shows it, the
+  same sentence under every item, and "nothing changes" for a listed change that alters what the image holds.
 
 - **Recordings that are not anonymized:** a pull request that adds or changes recordings (cassettes, recorded
   logs, expected outputs) must not bring real data of the recorded account into the repository. Clearly made-up
@@ -63,4 +74,6 @@ broken backward compatibility (configuration, output tables, state, sync actions
 - Generated tool adapters: `.claude/agents/`, `.claude/skills/`, `.codex/`, `.agents/`.
 - Lock files and recorded cassettes, except for secrets, personal data or values that are not anonymized in them.
 - Vendored API specifications (`api-spec.json` and similar).
-- Release mechanics: the root CI publishes on a raised `version`; a human asks for every release.
+- Release mechanics: the root CI publishes on a raised `version`; a human asks for every release. What a change
+  does after its release, and what a release PR answers in its `Release summary`, is not release mechanics: see
+  *Report as a bug*.

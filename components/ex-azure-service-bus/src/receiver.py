@@ -89,6 +89,7 @@ class StopReason(StrEnum):
     SESSION_REVISITED = "session_revisited"
     END_OF_ENTITY = "end_of_entity"
     RECEIVE_STALLED = "receive_stalled"
+    TERMINATED = "terminated"
 
 
 # Stops that can leave receivable messages behind: the run warns with the remaining count (module doc).
@@ -295,7 +296,8 @@ class ReceiveLoop:
             reason = self._consume(catch_up_until=None)
             if self._catch_up_due(reason):
                 reason = self._catch_up()
-            self._warn_if_messages_remain(reason)
+            if reason is not StopReason.TERMINATED:
+                self._warn_if_messages_remain(reason)
         finally:
             self._close()
         self._stats.stop_reason = reason.value
@@ -333,6 +335,8 @@ class ReceiveLoop:
             return self._open_next(catch_up_until)
         if self._sessions:
             renew_session_if_needed(receiver, self._clock())
+            if self._stats.terminate.is_set():  # the signal came during the renewal: no new receive
+                return StopReason.TERMINATED
         batch = self._receive(receiver, self._batch_count(), self._wait)
         if not batch:
             return self._on_empty(catch_up_until)
@@ -349,6 +353,8 @@ class ReceiveLoop:
         return None
 
     def _stop_check(self, catch_up_until: float | None) -> StopReason | None:
+        if self._stats.terminate.is_set():
+            return StopReason.TERMINATED
         limit = self._config.limits.max_messages
         if limit > 0 and self._taken >= limit:
             return StopReason.MAX_MESSAGES
@@ -593,11 +599,16 @@ class ReceiveLoop:
         is about to raise the processor's ``UserException`` -- a further one from the drained batch is
         swallowed (its readable rows are written) and nothing here may mask the original. A receiver
         that never received (a session just handed out again) has nothing buffered: no drain."""
-        if not self._received_on_receiver:
+        if not self._received_on_receiver or self._stats.terminate.is_set():
+            # Terminating: a drain is a real receive -- it would delete messages on delivery in C3 (never
+            # imported) and spend a delivery attempt per abandoned message in C1 / C2. Buffered messages
+            # just wait for their lock to expire.
             return
         try:
             if self._sessions:
                 renew_session_if_needed(receiver, self._clock())
+            if self._stats.terminate.is_set():  # the signal came during the session renewal
+                return
             drained = self._receive(receiver, self._config.advanced.prefetch_count + 1, DRAIN_WAIT_SECONDS)
             if not drained:
                 return

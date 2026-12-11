@@ -51,7 +51,7 @@ class Component(ComponentBase):
 
         webinar_id = self.configuration.parameters.get(KEY_WEBINAR_ID, None)
         if not webinar_id:
-            raise UserException(f"[ERROR] Webinar IDs is not provided.")
+            raise UserException("[ERROR] Webinar IDs is not provided.")
 
         endpoints = self.configuration.parameters.get(KEY_ENDPOINTS, None)
 

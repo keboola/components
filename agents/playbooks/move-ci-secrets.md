@@ -1,6 +1,6 @@
 ---
 name: move-ci-secrets
-description: Move the test credentials of one component folder to 1Password, CI secrets and those kept outside GitHub (a test configuration in a Keboola test project, a local .env) - find how each secret is really used, prove which credential it is against the system it logs in to, store it in the folder's item in the vault Component Factory CI, add ci.secret_sources, copy the values to GitHub with tools/component secret-sources set and prove each one live. Do it when a release of the component is prepared, not for folders nobody touches. Use for "move the CI secrets of X to 1Password", "add secret sources to X", "rotate the CI secret of X", and before "release X" when X has a ci-X environment without secret_sources.
+description: Move the test credentials of one component folder to 1Password, CI secrets and those kept outside GitHub (a test configuration in a Keboola test project, a local .env) - find how each secret is really used, prove which credential it is against the system it logs in to, store it in the folder's item in the vault Component Factory CI, add ci.secret_sources, copy the values to GitHub with tools/component secret-sources set and prove each one live. Do it when a release of the component is prepared, not for folders nobody touches. Use for "move the CI secrets of X to 1Password", "add secret sources to X", "rotate the CI secret of X", and before "release X" when X has a ci-X environment without secret_sources. Only with a human who unlocks 1Password; an autonomous session never runs it.
 argument-hint: <folder>
 ---
 
@@ -14,7 +14,8 @@ private CI secrets doc lists the test projects, the old vaults and whom to ask.
 **When.** Before a release of the component, if its folder has a `ci-<folder>` environment and no
 `ci.secret_sources` yet, or if its tests need credentials that no 1Password item of the folder holds; and whenever
 one of its credentials has to be renewed. Not as a campaign over all folders:
-a folder nobody releases is left alone.
+a folder nobody releases is left alone. Only with a human who unlocks 1Password: an autonomous release author
+skips the move and says in the PR that it waits (ADR-0006, addendum).
 
 **Why.** GitHub never shows a secret, so nobody can compare a 1Password item with what CI uses. The old items are
 named after neither the folder nor the secret, and some hold another credential than CI, or the right one in a form
@@ -23,6 +24,7 @@ system it logs in to before `set`, and by a live test after.
 
 ## Authorization
 
+Only a human present in the session invokes it (it needs 1Password unlocked); an autonomous session never does.
 Invoking this playbook **is** the human's request to: read secret *names*, token and job metadata and login history;
 edit the folder's `component.yml` and `CHANGELOG.md`; back up the environment's secrets
 (`tools/component secret-sources backup`: an encrypted file, nothing changes); open a draft PR.
@@ -132,12 +134,9 @@ A secret may have copies outside GitHub (a key stored in a platform test configu
 
 ## 4. The item
 
-One item per folder in the vault `Component Factory CI`, a field per credential, tag `component:<folder>`. A
-separate item only for something shared by nature, with one tag per folder. A credential that only renews others
-(an admin login) always gets its own item, tagged `ci:never` as well: `set` then refuses every field of it. Secrets go into
-concealed fields, never notes. Notes: `Used by`, `How to renew` (with every copy outside GitHub, and which access
-a person needs before they can do it), `Whom to ask` (a team or a group, not one person: people leave),
-`Account / project`. Old items stay untouched until step 7.
+Store every credential in the standard format: `docs/testing.md`, "Where CI secrets come from", "The items" (tags,
+`ci:never`, notes, one account for several folders, links by title and item ID). Old items stay untouched until
+step 7.
 
 ## 5. Sources, then `set`
 

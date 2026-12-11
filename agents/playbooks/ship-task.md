@@ -30,8 +30,10 @@ accepted ADRs, and record it in the plan and the PR as `Assumption (autonomous, 
 
 **Stop only when:** the task has no spec with the verdict Build (run `agents/playbooks/triage.md` first; any other
 verdict goes to the human), the spec is stale (its fingerprint paths changed a lot or its ADR was superseded: triage
-again), another open PR already does the work, the task needs a credential or service you do not have, or it would
-break a hard rule in `AGENTS.md`. A stop is a short report. Never end a turn waiting for the human.
+again), another open PR already does the work, the change needs a credential or service you do not have to build
+or run it (one needed only to test it is not a stop: ship it marked untested,
+[test access](../../docs/testing.md#test-access)), or it would break a hard rule in `AGENTS.md`. The migration check
+is never a stop (`AGENTS.md`). A stop is a short report. Never end a turn waiting for the human.
 
 ## Running as a sub-agent
 
@@ -164,6 +166,8 @@ scripts/ready-pr.sh <n> "$WT"                                # after the draft r
 - Before `ship-pr.sh`, check the diff for your own credentials: the values in the folder's `data/config.json`,
   `secrets.json` and `.env`, and any key or token you used in this session. The gate cannot know them.
 - PR body: what and why, the ticket (key or URL), verify evidence. No customer names. No AI footer.
+- A PR that changes a component ends its body with `## After release`
+  ([what it says](../../docs/release.md#after-release)); give the body file to the reviewer with the diff.
 - While the PR is a draft: run `agents/playbooks/review-loop.md` on Devin Review's findings (with
   `/component-review-pr` on a component change); wait for any requested human review.
 - When those are done, `scripts/ready-pr.sh` marks it ready, which starts the PR reviewer bot

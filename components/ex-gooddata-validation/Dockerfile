@@ -1,12 +1,18 @@
+# regex==2019.8.19 has no wheel for Python 3.7: built in the full image, which has a compiler and the same Debian.
+FROM python:3.7.2 AS wheels
+RUN pip wheel --no-deps -w /wheels regex==2019.8.19
+
 FROM python:3.7.2-slim
 ENV PYTHONIOENCODING utf-8
 
 COPY . /code/
 
-# install gcc to be able to build packages - e.g. required by regex, dateparser, also required for pandas
-RUN apt-get update && apt-get install -y build-essential
-RUN pip install flake8
-RUN pip install -r /code/requirements.txt
+# No apt: the Debian 9 stretch archive keys have expired. constraints.txt pins every library to the released
+# image's versions; only regex needs a compiler (above).
+COPY --from=wheels /wheels /wheels
+RUN pip install /wheels/*.whl
+RUN pip install -c /code/constraints.txt flake8
+RUN pip install -c /code/constraints.txt -r /code/requirements.txt
 WORKDIR /code/
 
 
