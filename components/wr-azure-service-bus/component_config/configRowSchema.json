@@ -220,7 +220,7 @@
     "max_messages_per_second": {
       "type": "integer",
       "title": "Max Messages per Second",
-      "description": "0 = no limit. Otherwise the writer sends evenly at or below this rate, and the batch size is capped to this value.",
+      "description": "0 = no limit. Otherwise the writer keeps the average rate at or below this and spaces batches evenly, and the batch size is capped to this value. The average rate stays at or below the limit; a send that was retried can be followed by the next batch right away.",
       "minimum": 0,
       "default": 0,
       "options": {

@@ -213,8 +213,9 @@ none of them, so a single writer rarely needs a limit.
   Test Connection keeps the SDK defaults.
 - **When to set a limit:** when the log shows `throttled N` (the warning and the
   `Progress:` lines), set **Max Messages per Second** in the row. 0 (default) means no
-  limit. With a limit, the writer sends evenly at or below that rate and the batch size
-  is capped to the limit.
+  limit. With a limit, the writer keeps the average rate at or below it, spaces the batches
+  evenly, and caps the batch size to the limit. A send that the SDK retried can be followed
+  by the next batch right away.
 - **Which value:** a little below the messages per second the `Progress:` lines showed
   when `throttled N` appeared. Large messages use more of the budget per message (1 credit
   per started 8 KB), so their limit is lower.

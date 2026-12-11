@@ -58,6 +58,27 @@ SEND_TIMEOUT_SECONDS = (
 BATCH_SIZE_SAFETY_MARGIN_BYTES = 1024
 
 
+class StopFlag:
+    """Terminate flag set from a signal handler.
+
+    A plain bool, no lock: ``threading.Event.set()`` takes a non-reentrant lock, which would deadlock when the
+    SIGTERM handler (main thread) interrupts a wait that holds it. Readers poll ``is_set()``.
+    """
+
+    def __init__(self) -> None:
+        self._set = False
+
+    def set(self) -> None:
+        self._set = True
+
+    def is_set(self) -> bool:
+        return self._set
+
+
+# The pacing wait sleeps in slices of at most this many seconds and re-checks the flag between them.
+STOP_POLL_SECONDS = 0.2
+
+
 class Terminated(Exception):
     """A terminate request (SIGTERM) stopped the run before the next send; ``sent_count`` messages were confirmed."""
 
@@ -74,14 +95,16 @@ class MessageSender:
         sender: ServiceBusSender,
         batch_size: int,
         entity_name: str = "",
-        stop: threading.Event | None = None,
+        stop: StopFlag | threading.Event | None = None,
         max_rate: int = 0,
         clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._sender = sender
-        self._stop = stop or threading.Event()
+        self._stop = stop or StopFlag()
         self._max_rate = max_rate  # messages per second; 0 = no pacing
         self._clock = clock
+        self._sleep = sleep
         self._next_send_at = 0.0
         self._batch_size = min(batch_size, max_rate) if max_rate else batch_size
         self._entity_name = entity_name
@@ -175,12 +198,14 @@ class MessageSender:
             self._next_send_at = started + count / self._max_rate
 
     def _wait_for_rate(self) -> None:
-        """Pace sends evenly; stop.wait lets a terminate request end the wait at once."""
+        """Pace sends evenly; sleeps in short slices so a terminate request ends the wait within one slice."""
         if not self._max_rate:
             return
-        delay = self._next_send_at - self._clock()
-        if delay > 0:
-            self._stop.wait(delay)
+        while not self._stop.is_set():
+            remaining = self._next_send_at - self._clock()
+            if remaining <= 0:
+                return
+            self._sleep(min(remaining, STOP_POLL_SECONDS))
 
     def _flush(self, batch: ServiceBusMessageBatch, batch_count: int) -> None:
         self._send(batch, batch_count)

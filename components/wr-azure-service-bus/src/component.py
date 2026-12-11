@@ -10,7 +10,6 @@ import csv
 import logging
 import signal
 import sys
-import threading
 from collections.abc import Iterator
 
 from azure.servicebus import ServiceBusClient, ServiceBusMessage, ServiceBusSender
@@ -24,7 +23,7 @@ from client import build_service_bus_client, redact_secrets, to_user_exception
 from configuration import Configuration, DestinationType, JsonValueType, ValueTyping
 from message_builder import build_message, required_columns
 from progress import SDK_COUNTER, Ticker, configure_logging, format_summary, is_debug, log_throttle_warning
-from sender import SEND_RETRY, MessageSender, Terminated
+from sender import SEND_RETRY, MessageSender, StopFlag, Terminated
 from typed_values import resolve_column_types
 
 logger = logging.getLogger(__name__)
@@ -56,7 +55,7 @@ class Component(ComponentBase):
         self._validate_columns(table, config)
         column_types = resolve_column_types(table, config)
         self._log_value_typing(config, column_types)
-        stop = threading.Event()
+        stop = StopFlag()
         previous_handler = self._install_terminate_handler(stop)
         try:
             self._send_table(table, config, column_types, stop)
@@ -65,7 +64,7 @@ class Component(ComponentBase):
                 signal.signal(signal.SIGTERM, previous_handler)
 
     @staticmethod
-    def _install_terminate_handler(stop: threading.Event):
+    def _install_terminate_handler(stop: StopFlag):
         """SIGTERM only sets ``stop``; the sender stops before its next send. None outside the main thread."""
         try:
             return signal.signal(signal.SIGTERM, lambda _signum, _frame: stop.set())
@@ -77,7 +76,7 @@ class Component(ComponentBase):
         table: TableDefinition,
         config: Configuration,
         column_types: dict[str, JsonValueType],
-        stop: threading.Event,
+        stop: StopFlag,
     ) -> None:
         with build_service_bus_client(config, retry=SEND_RETRY) as client:
             message_sender = MessageSender(
