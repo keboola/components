@@ -32,8 +32,8 @@ Charts outside this repo read the keys, and a chart compares points across month
 | `tests_sufficient` | folders with sufficient tests: D2 or D3, or D1 with at least 10 tests | same |
 | `folders_template` | `release: template` folders (no code, so no test level) | `component.yml` |
 | `unreleased_folders`, `unreleased_lines` | folders with entries under `## Unreleased` in `CHANGELOG.md`, and how many entries | a line starting with `-` or `*` in that section |
-| `unreleased_oldest_days` | age of the oldest such entry, in days | commit time of the line (`git blame`); a line not committed yet counts as today |
-| `old_python`, `old_php` | folders whose Dockerfile image is Python older than 3.9 or PHP older than 8.1 | first `python:X.Y`, `php:X[.Y]` or `base-phpXY` in the Dockerfile; `php:8` (8.0 or newer) and no version found are not counted |
+| `unreleased_oldest_days` | age of the oldest such entry, in days | commit time of the line (`git blame`); a line not committed yet, or blame failing, counts as today |
+| `old_python`, `old_php` | folders whose Dockerfile image is Python older than 3.9 or PHP older than 8.1 | first `python:X.Y`, `php:X[.Y]` or `base-phpXY` in the Dockerfile; `php:8` (8.0 or newer) and no version found are not counted; only `<folder>/Dockerfile`, not the Dockerfiles of apps in subfolders |
 | `dependabot_prs_open`, `dependabot_prs_merged` | Dependabot pull requests open now, and merged ever | GitHub search |
 | `dependabot_alerts_open_<severity>` | open Dependabot alerts by severity (`critical`, `high`, `medium`, `low`) | Dependabot alerts API |
 

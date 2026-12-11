@@ -139,7 +139,7 @@ def runtime_metrics(paths):
 def unreleased_lines(changelog_text):
     """Line numbers (1-based) of the entries under `## Unreleased`."""
     lines, inside = [], False
-    for number, line in enumerate(changelog_text.splitlines(), 1):
+    for number, line in enumerate(changelog_text.split("\n"), 1):  # git numbers lines on \n only
         if line.startswith("## "):
             inside = re.match(r"\[?unreleased\]?(\s|$)", line[3:].strip().lower()) is not None
         elif inside and re.match(r"\s*[-*]\s+\S", line):
@@ -186,7 +186,10 @@ def _gh_json(root, runner, *args, tries=3):
         if res.returncode == 0:
             break
     else:
-        sys.stderr.write(f"metrics: gh api {' '.join(args)} failed: {secret_sources._first_line(res.stderr)}\n")
+        # Neither the path nor gh's message: an environment name is a folder name, which must not leave a private
+        # repository through a log.
+        what = re.sub(r"environments/[^/?]+", "environments/<environment>", args[-1])
+        sys.stderr.write(f"metrics: gh api {what} failed {tries} times; that number is null\n")
         return None
     try:
         return json.loads(res.stdout)

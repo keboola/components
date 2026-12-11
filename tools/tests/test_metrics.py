@@ -132,6 +132,13 @@ def test_platform_lookup_that_fails_is_unknown():
     assert metrics.platform_folders(Path("."), "acme/widgets", fake_gh(routes)) is None
 
 
+def test_a_failed_lookup_logs_no_folder_name(capsys):
+    routes = {"environments?per_page": [{"environments": [{"name": "ci-ex-secret-folder"}]}]}
+    assert metrics.platform_folders(Path("."), "acme/widgets", fake_gh(routes)) is None
+    err = capsys.readouterr().err
+    assert "failed" in err and "secret-folder" not in err
+
+
 # ---------------------------------------------------------------- runtimes
 
 
@@ -153,6 +160,10 @@ def test_old_runtimes_count_only_found_versions_below_the_limit(tmp_path):
 
 
 # ---------------------------------------------------------------- unreleased
+
+
+def test_unreleased_line_numbers_follow_git_not_unicode_line_breaks():
+    assert metrics.unreleased_lines("## Unreleased\n- a \u2028 b\n- c\n") == [2, 3]
 
 
 def test_unreleased_lines_are_the_entries_of_that_section_only():
