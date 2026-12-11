@@ -6,6 +6,9 @@
 
 version: "2.0.1"
 release: image
+# The old CI's command. When it fails, the log of the Marquez test service says why.
+commands:
+  verify: "export COMPOSE_PROJECT_NAME=wr-openlineage-verify; docker compose build --quiet tests && docker compose run --rm tests composer ci; rc=$?; [ $rc = 0 ] || docker compose logs --tail 60 marquez-api marquez-db; docker compose down -v -t 1; exit $rc"
 apps:
   - id: keboola.wr-openlineage
     vendor: keboola
