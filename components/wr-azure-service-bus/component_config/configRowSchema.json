@@ -217,6 +217,17 @@
       "default": 1000,
       "propertyOrder": 60
     },
+    "max_messages_per_second": {
+      "type": "integer",
+      "title": "Max Messages per Second",
+      "description": "0 = no limit. Otherwise the writer sends evenly at or below this rate, and the batch size is capped to this value.",
+      "minimum": 0,
+      "default": 0,
+      "options": {
+        "tooltip": "A Standard namespace allows about 1,000 credits per second, shared by every client of the namespace. If the log shows \"throttled N\", try 500 for small rows. A limit makes the run longer (rows / limit seconds)."
+      },
+      "propertyOrder": 65
+    },
     "set_message_properties": {
       "type": "boolean",
       "title": "Set message properties",

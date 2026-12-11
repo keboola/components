@@ -194,7 +194,28 @@ Measured on the component's test setup:
 Batches are capped by the tier's 256 KB message limit, so with rows this small a
 batch fills at about 1,400 messages; a batch size above that does not speed up
 small rows. Larger rows fit fewer messages per batch. A Premium namespace (1 MB
-batches) or one closer to the Keboola stack should send faster.
+batches) or one closer to the Keboola stack should send faster. A fast writer can reach the namespace limit, see
+[Throttling and rate limit](#throttling-and-rate-limit).
+
+Throttling and rate limit
+=========================
+
+A Standard namespace gets about **1,000 credits per second**, shared by all its
+queues, topics and clients. A send costs 1 credit per started 8 KB of each message,
+so a small row costs 1 credit. When the namespace is over the budget, Azure rejects
+requests with `ServerBusy` (error 50009, "Please wait 2 seconds").
+
+- **Retries:** the writer retries a rejected send for about 90 seconds (waits of 2, 4, 8,
+  16, 30 and 30 s); the send timeout is 150 s. Short throttling does not fail the run.
+  Test Connection keeps the SDK defaults.
+- **When to set a limit:** when the log shows `throttled N` (the warning and the
+  `Progress:` lines), set **Max Messages per Second** in the row. 0 (default) means no
+  limit. With a limit, the writer sends evenly at or below that rate and the batch size
+  is capped to the limit.
+- **Starting value:** 500 for small rows. Use less if other clients are busy on the
+  namespace. For large rows divide by the 8 KB factor (a 64 KB message costs 8 credits).
+- **Limits of the limit:** it makes the run longer (rows / limit seconds) and cannot
+  prevent throttling that other clients cause; the retries still apply then.
 
 Logs, terminate and timeout
 ===========================
@@ -206,7 +227,8 @@ Logs, terminate and timeout
   a "Send failed after N message(s)" warning on an error, and a "Terminated" error on terminate.
 - **SDK noise:** the SDK's own INFO lines (retries, link state) are hidden and only counted. Platform
   debug mode shows them again.
-- **Throttling:** if Service Bus throttled requests, one warning explains it (Standard tier limits).
+- **Throttling:** if Service Bus throttled requests, one warning explains it (Standard tier limits) and
+  points to Max Messages per Second.
 - **Terminate:** the writer stops before its next send, the send in flight finishes, and the job ends with
   an error that names the confirmed count. A batch that is filled but not yet sent is not sent.
 - **Timeout:** the platform kills a job at the timeout at once and nothing more is logged. The last

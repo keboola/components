@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Short throttling no longer fails a run: sends retry for about 90 s (6 retries, back-off up to 30 s) and the send timeout is 150 s. New optional row field Max Messages per Second (default 0 = off) sends evenly at or below that rate and caps the batch size. Test Connection is unchanged.
+
 ## 0.2.0
 
 - Repository move: the folder holds the code of the live 0.1.1 (optional per-row connection string, opt-in typed JSON values with empty-as-null, and a row-level Test Connection button); no change in behaviour, and this is the first image built from this repository.
