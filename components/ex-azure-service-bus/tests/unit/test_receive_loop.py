@@ -86,7 +86,7 @@ def test_drains_until_idle_with_thread_free_profile(broker):
     assert loop.run() is StopReason.IDLE
     assert len(sink.rows) == 5 and q.sequence_numbers() == [] and stats.completed == 5
     kwargs = broker.receivers[0].kwargs
-    assert kwargs["prefetch_count"] == 1 and kwargs["keep_alive"] == 0 and kwargs["client_identifier"] == "kbc-1-2"
+    assert kwargs["prefetch_count"] == 50 and kwargs["keep_alive"] == 0 and kwargs["client_identifier"] == "kbc-1-2"
 
 
 def test_max_messages_and_c1_drain_abandons(broker):
@@ -97,7 +97,9 @@ def test_max_messages_and_c1_drain_abandons(broker):
     assert loop.run() is StopReason.MAX_MESSAGES
     assert len(sink.rows) == 2
     left = q.sequence_numbers()
-    assert len(left) == 3 and sum(q.delivery_count(s) for s in left) == 2  # the 2 drained were abandoned
+    # the stop drain asks for max_buffered() = min(prefetch 50, max_messages 2) + 1 = 3 and abandons them
+    assert [d["max_message_count"] for op, d in broker.receivers[0].operations if op == "receive_messages"][-1] == 3
+    assert len(left) == 3 and sum(q.delivery_count(s) for s in left) == 3
 
 
 def test_c3_drain_writes_buffer(broker):
@@ -348,7 +350,11 @@ def test_batches_shrink_to_the_remaining_message_budget(broker):
     assert loop.run() is StopReason.MAX_MESSAGES and len(sink.rows) == 3
     counts = [d["max_message_count"] for op, d in broker.receivers[0].operations if op == "receive_messages"]
     waits = [d["max_wait_time"] for op, d in broker.receivers[0].operations if op == "receive_messages"]
-    assert counts == [2, 1, 2] and waits == [10, 10, 1]  # min(batch, remaining) twice, then the stop drain
+    assert counts == [2, 1, 4] and waits == [
+        10,
+        10,
+        1,
+    ]  # min(batch, remaining) twice, then the stop drain (min(prefetch, 3) + 1)
 
 
 def test_c3_arms_exactly_once_across_batches(broker):
@@ -453,7 +459,7 @@ def test_session_receivers_use_next_available_and_idle_wait(broker):
     loop.run()
     kwargs = broker.receivers[0].kwargs
     assert kwargs["session_id"] is NEXT_AVAILABLE_SESSION and kwargs["max_wait_time"] == 7
-    assert kwargs["keep_alive"] == 0 and kwargs["prefetch_count"] == 1
+    assert kwargs["keep_alive"] == 0 and kwargs["prefetch_count"] == 50
 
 
 def test_session_watermark_continues_with_the_next_session(broker):

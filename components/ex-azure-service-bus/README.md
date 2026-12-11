@@ -159,9 +159,12 @@ Gated behind an **Advanced options** checkbox (while it is off, every value belo
   platform does not tell the component the job timeout, so keep it well below the configuration's
   job timeout (1 hour by default) to leave time for the import — a job killed by the timeout may
   import nothing of what it read.
-- **Batch size** (1–5,000, default 100), **prefetch count** (1–1,000, default 1; must be 1 for
-  `receive_and_delete`), and an optional post-recovery catch-up wait in seconds. Lower the batch
-  size for entities with large message bodies, to keep memory use and lock duration in check.
+- **Batch size** (1–5,000, default 100), **prefetch count** (1–1,000, default 50; `receive_and_delete`
+  always uses 1 and refuses a higher value), and an optional post-recovery catch-up wait in seconds.
+  Prefetch is the number of messages the client reads ahead while it works on the current batch; up
+  to batch size + prefetch + 1 messages are locked at once, and a prefetch above Max Messages is
+  lowered to Max Messages. Lower both for entities with large message bodies, to keep memory use and
+  lock duration in check (see **Performance**).
 
 Settlement modes and guarantees
 ================================
@@ -371,9 +374,32 @@ A 1,000,000-message round trip measured on 2026-09-24:
   messages remained, and recovered each one by reconnecting (see **Idle Timeout**).
 - A Standard namespace gets [1,000 throttling credits per second](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-throttling),
   shared by every client. Each sent, received or peeked message costs one credit. Reading stays
-  below that limit, most likely because each message is settled individually and every settle is a
-  round trip across regions (inferred). Expect higher throughput from a Premium namespace, a Keboola
+  below that limit. Settling is not the bottleneck: a settle is sent without waiting for a reply.
+  What limits a default run is the receive: with prefetch 1 the client gets only a few messages per
+  round trip. Expect higher throughput from a Premium namespace, a Keboola
   stack in the namespace's region, or a namespace with no other traffic.
+
+### Default settings
+
+Settings with Advanced Options off read 12 times faster than the former default (batch 100,
+prefetch 1). Measured with `complete` mode on a Standard namespace in West Europe read from a US
+client, 40,000 small messages:
+
+| Batch size / prefetch | Messages per second | Large messages per second (240 KB) | Locked about |
+|---|---|---|---|
+| 100 / 1 (former default) | 20 | - | - |
+| 100 / 25 | 146 | 9.4 | 13 s |
+| **100 / 50 (default)** | **248** | **11.8** | **13 s** |
+| 100 / 100 | 460 | 8.3 | 24 s |
+| 250 / 250 | 384 | - | - |
+| 1,000 / 1,000 | 402 | - | - |
+
+"Locked about" is (batch + prefetch + 1) divided by the large-message rate: how long a message
+waits locked, against a lock duration of 60 s. A larger prefetch is faster but holds more messages
+locked; with large messages it can lose locks (the messages redeliver and the primary key
+deduplicates their rows). The two largest settings also reconnected after an empty receive in
+every run. If your messages are small and your namespace is far away, raise Batch Size and Prefetch
+Count in Advanced Options. Delete On Receive stays at prefetch 1.
 
 Limitations
 ===========
