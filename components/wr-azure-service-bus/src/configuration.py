@@ -105,6 +105,7 @@ class Configuration(BaseModel):
     column_types: list[ColumnTypeOverride] = Field(default_factory=list)
     empty_as_null: bool = False
     batch_size: int = Field(default=1000, ge=1)
+    max_messages_per_second: int = Field(default=0, ge=0)
     message_properties: MessagePropertyMap = Field(default_factory=MessagePropertyMap)
 
     def __init__(self, **data: Any) -> None:

@@ -1,3 +1,4 @@
+import threading
 from typing import cast
 
 import pytest
@@ -10,7 +11,7 @@ from azure.servicebus.exceptions import (
 )
 from keboola.component.exceptions import UserException
 
-from sender import MessageSender
+from sender import STOP_POLL_SECONDS, MessageSender, StopFlag, Terminated
 
 
 def _messages(*bodies: str) -> list[ServiceBusMessage]:
@@ -215,3 +216,125 @@ def test_broker_error_message_redacts_sas_key():
         MessageSender(_sender(RaisingOnBatchSender(error)), batch_size=1000, entity_name="q1").send(_messages("a"))
     assert "SECRETKEY" not in str(exc.value)
     assert "SharedAccessKey=***" in str(exc.value)
+
+
+class FakeClock:
+    """A clock that the pacing sleep advances; it never really sleeps."""
+
+    def __init__(self):
+        self.now = 0.0
+        self.waited = 0.0
+        self.stopped = False
+        self.on_sleep = None
+
+    def __call__(self):
+        return self.now
+
+    def is_set(self):
+        return self.stopped
+
+    def sleep(self, delay):
+        self.waited += delay
+        self.now += delay
+        if self.on_sleep:
+            self.on_sleep()
+
+
+def _paced(fs, clock, batch_size, max_rate):
+    return MessageSender(
+        _sender(fs),
+        batch_size=batch_size,
+        stop=cast(threading.Event, clock),
+        max_rate=max_rate,
+        clock=clock,
+        sleep=clock.sleep,
+    )
+
+
+def test_pacing_sends_evenly_at_the_limit():
+    fs, clock = FakeSender(cap=1000), FakeClock()
+    n = _paced(fs, clock, batch_size=1000, max_rate=100).send(_messages(*[str(i) for i in range(1000)]))
+    assert n == 1000
+    assert [len(b) for b in fs.sent_batches] == [100] * 10
+    assert clock.waited == pytest.approx(9.0)  # the last send is not followed by a wait
+
+
+def test_batch_is_capped_to_the_limit():
+    fs, clock = FakeSender(cap=1000), FakeClock()
+    _paced(fs, clock, batch_size=1000, max_rate=3).send(_messages(*"abcdefg"))
+    assert [len(b) for b in fs.sent_batches] == [3, 3, 1]
+
+
+def test_limit_above_batch_size_keeps_batch_size():
+    fs, clock = FakeSender(cap=1000), FakeClock()
+    _paced(fs, clock, batch_size=2, max_rate=100).send(_messages(*"abcd"))
+    assert [len(b) for b in fs.sent_batches] == [2, 2]
+
+
+def test_limit_zero_keeps_batching_and_never_waits():
+    fs, clock = FakeSender(cap=1000), FakeClock()
+    _paced(fs, clock, batch_size=2, max_rate=0).send(_messages(*"abcde"))
+    assert [len(b) for b in fs.sent_batches] == [2, 2, 1]
+    assert clock.waited == 0
+
+
+def test_terminate_during_the_pacing_wait_sends_nothing_more():
+    fs, clock = FakeSender(cap=1000), FakeClock()
+    clock.on_sleep = lambda: setattr(clock, "stopped", True)
+    sender = _paced(fs, clock, batch_size=2, max_rate=2)
+    with pytest.raises(Terminated) as err:
+        sender.send(_messages(*"abcdef"))
+    assert err.value.sent_count == 2 == sender.sent_count
+    assert len(fs.sent_batches) == 1
+    assert clock.waited <= STOP_POLL_SECONDS  # woke within one slice
+
+
+def test_stop_flag_takes_no_lock():
+    flag = StopFlag()
+    assert not flag.is_set()
+    flag.set()
+    assert flag.is_set()
+    assert not [v for v in vars(flag).values() if hasattr(v, "acquire")]  # no Event/Condition/Lock inside
+
+
+def test_real_sigterm_during_a_paced_wait_raises_terminated():
+    import os
+    import signal
+
+    fs = FakeSender(cap=1000)
+    flag = StopFlag()
+    previous = signal.signal(signal.SIGTERM, lambda _s, _f: flag.set())
+    try:
+        sender = MessageSender(_sender(fs), batch_size=2, stop=flag, max_rate=2)  # 1 s between sends
+
+        def messages():
+            yield from _messages("a", "b")
+            threading.Timer(0.3, os.kill, (os.getpid(), signal.SIGTERM)).start()
+            yield from _messages("c", "d")
+
+        with pytest.raises(Terminated) as err:
+            sender.send(messages())
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+    assert err.value.sent_count == 2 == sender.sent_count
+    assert len(fs.sent_batches) == 1
+
+
+def test_send_timeout_equals_back_off_budget_of_the_sdk():
+    from azure.core.pipeline.policies import RetryMode
+    from azure.servicebus._base_handler import _get_backoff_time
+
+    from sender import SEND_ATTEMPTS_SECONDS, SEND_RETRY, SEND_TIMEOUT_SECONDS
+
+    # _base_handler._backoff calls it with retried_times = 1..retry_total
+    backoff = sum(
+        _get_backoff_time(
+            RetryMode(SEND_RETRY["retry_mode"]),
+            SEND_RETRY["retry_backoff_factor"],
+            SEND_RETRY["retry_backoff_max"],
+            n,
+        )
+        for n in range(1, SEND_RETRY["retry_total"] + 1)
+    )
+    assert backoff == 90
+    assert backoff + SEND_ATTEMPTS_SECONDS == SEND_TIMEOUT_SECONDS == 150

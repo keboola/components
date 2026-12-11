@@ -133,3 +133,44 @@ def test_bad_row_connection_string_redacts_key_and_names_the_field():
     assert "ROWSECRET" not in str(exc.value)
     assert "#row_connection_string" in str(exc.value)
     assert "SharedAccessKey=***" in str(exc.value)
+
+
+RETRY = {"retry_total": 6, "retry_backoff_factor": 1.0, "retry_backoff_max": 30, "retry_mode": "exponential"}
+
+
+def test_retry_options_reach_connection_string_client():
+    with mock.patch.object(client_mod, "ServiceBusClient") as sb:
+        client_mod.build_service_bus_client(Configuration(**BASE), retry=RETRY)
+        sb.from_connection_string.assert_called_once_with(conn_str=BASE["#connection_string"], **RETRY)
+
+
+def test_retry_options_reach_service_principal_client():
+    cfg = Configuration(
+        auth_type="service_principal",
+        tenant_id="t",
+        client_id="c",
+        **{"#client_secret": "sec"},
+        fully_qualified_namespace="ns.servicebus.windows.net",
+        destination_type="queue",
+        entity_name="q1",
+    )
+    with (
+        mock.patch.object(client_mod, "ServiceBusClient") as sb,
+        mock.patch.object(client_mod, "ClientSecretCredential"),
+    ):
+        client_mod.build_service_bus_client(cfg, retry=RETRY)
+        assert sb.call_args.kwargs["fully_qualified_namespace"] == "ns.servicebus.windows.net"
+        assert {k: sb.call_args.kwargs[k] for k in RETRY} == RETRY
+
+
+def test_retry_options_reach_row_connection_string_client():
+    cfg = Configuration(**BASE, **{"#row_connection_string": ROW_KEY})
+    with mock.patch.object(client_mod, "ServiceBusClient") as sb:
+        client_mod.build_service_bus_client(cfg, retry=RETRY)
+        sb.from_connection_string.assert_called_once_with(conn_str=ROW_KEY, **RETRY)
+
+
+def test_no_retry_options_keep_sdk_defaults():
+    with mock.patch.object(client_mod, "ServiceBusClient") as sb:
+        client_mod.build_service_bus_client(Configuration(**BASE))
+        assert sb.from_connection_string.call_args.kwargs == {"conn_str": BASE["#connection_string"]}

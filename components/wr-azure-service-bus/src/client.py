@@ -55,37 +55,46 @@ def to_user_exception(error: ServiceBusError, entity_name: str | None = None) ->
     return UserException(f"{message} (details: {detail})")
 
 
-def _connect_with_string(connection_string: str, label: str) -> ServiceBusClient:
+def _connect_with_string(connection_string: str, label: str, retry: dict) -> ServiceBusClient:
     try:
-        return ServiceBusClient.from_connection_string(conn_str=connection_string)
+        return ServiceBusClient.from_connection_string(conn_str=connection_string, **retry)
     except ValueError as e:
         raise UserException(f"Invalid {label}: {redact_secrets(str(e))}") from e
 
 
-def _build_from_connection_string(config: Configuration) -> ServiceBusClient:
-    return _connect_with_string(config.connection_string, "connection string")
+def _build_from_connection_string(config: Configuration, retry: dict) -> ServiceBusClient:
+    return _connect_with_string(config.connection_string, "connection string", retry)
 
 
-def _build_from_service_principal(config: Configuration) -> ServiceBusClient:
+def _build_from_service_principal(config: Configuration, retry: dict) -> ServiceBusClient:
     try:
         credential = ClientSecretCredential(config.tenant_id, config.client_id, config.client_secret)
-        return ServiceBusClient(fully_qualified_namespace=config.fully_qualified_namespace, credential=credential)
+        return ServiceBusClient(
+            fully_qualified_namespace=config.fully_qualified_namespace, credential=credential, **retry
+        )
     except ValueError as e:
         raise UserException(f"Invalid service principal credentials: {redact_secrets(str(e))}") from e
 
 
-_BUILDERS: dict[AuthType, Callable[[Configuration], ServiceBusClient]] = {
+_BUILDERS: dict[AuthType, Callable[[Configuration, dict], ServiceBusClient]] = {
     AuthType.CONNECTION_STRING: _build_from_connection_string,
     AuthType.SERVICE_PRINCIPAL: _build_from_service_principal,
 }
 
 
-def build_service_bus_client(config: Configuration) -> ServiceBusClient:
-    """Build a ServiceBusClient for the configured auth method (pyamqp; uamqp_transport never set)."""
+def build_service_bus_client(config: Configuration, retry: dict | None = None) -> ServiceBusClient:
+    """Build a ServiceBusClient for the configured auth method (pyamqp; uamqp_transport never set).
+
+    ``retry`` holds the SDK ``retry_*`` options; they can only be set here (``get_queue_sender`` would raise
+    TypeError). None keeps the SDK defaults (testConnection).
+    """
+    retry = retry or {}
     if config.row_connection_string:
         logger.info("Using the row-level connection string; it overrides the configuration-level authentication.")
-        return _connect_with_string(config.row_connection_string, "row connection string (#row_connection_string)")
+        return _connect_with_string(
+            config.row_connection_string, "row connection string (#row_connection_string)", retry
+        )
     builder = _BUILDERS.get(config.auth_type)
     if builder is None:
         raise UserException(f"Unsupported auth_type: {config.auth_type}")
-    return builder(config)
+    return builder(config, retry)
