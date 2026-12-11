@@ -22,7 +22,7 @@ TRANSPORT_ERRORS = (
 )
 TRANSPORT_MAX_TRIES = 5
 
-# GeneralLedger report columns (SUPPORT-17563).
+# GeneralLedger report columns.
 #
 # Which amount columns the report can fill depends on the company multicurrency setting.
 # In a multicurrency company the API answers debt_amt / credit_amt with the FOREIGN
@@ -33,11 +33,16 @@ TRANSPORT_MAX_TRIES = 5
 #
 # The two legacy column strings below are kept character for character, including the
 # historical "dklass_name" typo and the trailing space. A single currency company
-# therefore sends exactly the same request as before this change. A multicurrency company
-# sends the same columns PLUS the home currency ones, so the report keeps every column it
-# returns today and only gains the amounts that were missing.
+# therefore sends exactly the same request as before this change.
 #
-# The Class column (SUPPORT-18271) is opt-in: with include_class the dated request asks for
+# The home currency columns are opt-in (include_home_currency). With the option on, a
+# multicurrency company sends the same columns PLUS the home currency ones. QuickBooks does
+# not keep the requested column order (see Class below), so the new columns can land between
+# the existing ones and move their positions in the report; a configuration that reads the
+# report by position must not get that without asking for it. With the option off the
+# component does not even read the company preferences.
+#
+# The Class column is opt-in: with include_class the dated request asks for
 # "klass_name" instead of "dklass_name". QuickBooks places Class after Location in the
 # report, so the columns after it move one position; that is why it is not the default.
 GENERAL_LEDGER_LEGACY_COLUMNS = (
@@ -81,7 +86,15 @@ class QuickbooksClient:
     """
 
     def __init__(
-        self, company_id, access_token, refresh_token, oauth, sandbox, on_token_refresh=None, include_class=False
+        self,
+        company_id,
+        access_token,
+        refresh_token,
+        oauth,
+        sandbox,
+        on_token_refresh=None,
+        include_class=False,
+        include_home_currency=False,
     ):
         self.data_2 = None
         self.data = None
@@ -102,6 +115,7 @@ class QuickbooksClient:
         self.on_token_refresh = on_token_refresh
         self._multicurrency_enabled = None
         self.include_class = include_class
+        self.include_home_currency = include_home_currency
         self.reports_required_accounting_type = [
             "ProfitAndLoss",
             "ProfitAndLossDetail",
@@ -360,10 +374,11 @@ class QuickbooksClient:
         """
         Builds the GeneralLedger "columns" parameter.
 
-        Single currency company: the legacy column string, unchanged.
-        Multicurrency company: the same columns plus the home currency ones (additive only).
+        Option include_home_currency off, or a single currency company: the legacy column
+        string, unchanged. Option on and a multicurrency company: the same columns plus the
+        home currency ones.
         """
-        if not self.is_multicurrency_enabled():
+        if not self.include_home_currency or not self.is_multicurrency_enabled():
             return legacy_columns
         return "{0},{1}".format(legacy_columns.strip(), ",".join(GENERAL_LEDGER_MULTI_CURRENCY_COLUMNS))
 

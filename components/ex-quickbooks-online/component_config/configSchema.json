@@ -87,10 +87,18 @@
       "description": "Adds the Class column to the GeneralLedger report. QuickBooks places it after Location, so the report columns after it move one position.",
       "propertyOrder": 5
     },
+    "include_home_currency": {
+      "type": "boolean",
+      "title": "Include home currency amounts in GeneralLedger",
+      "format": "checkbox",
+      "default": false,
+      "description": "For a QuickBooks company with multicurrency enabled: adds the home currency amounts (and currency, exchange rate and foreign amount columns) to the GeneralLedger report. Without it the amount columns of such a company stay empty. QuickBooks may place the new columns between the existing ones, so the positions of later columns can change. No effect for a single currency company.",
+      "propertyOrder": 6
+    },
     "date_settings": {
       "type": "object",
       "title": "Date Settings",
-      "propertyOrder": 6,
+      "propertyOrder": 7,
       "properties": {
         "start_date": {
           "title": "Start Date",
@@ -116,7 +124,7 @@
     "destination": {
       "title": "Destination",
       "type": "object",
-      "propertyOrder": 7,
+      "propertyOrder": 8,
       "required": [
         "load_type"
       ],

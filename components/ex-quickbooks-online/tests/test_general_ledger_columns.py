@@ -5,10 +5,13 @@ A multicurrency QuickBooks company answers ``debt_amt`` / ``credit_amt`` with th
 (transaction currency) amounts and leaves ``net_amount``, ``tax_amount``,
 ``subt_nat_amount`` and ``rbal_nat_amount`` empty, because the home currency amounts live
 in the ``*_home_*`` columns. The component never asked for those, so multicurrency
-companies got empty amount columns (SUPPORT-17563).
+companies got empty amount columns.
 
-The client now reads ``Preferences.CurrencyPrefs.MultiCurrencyEnabled`` and, for a
-multicurrency company only, ADDS the home currency columns to the request.
+With the option ``include_home_currency`` on, the client reads
+``Preferences.CurrencyPrefs.MultiCurrencyEnabled`` and, for a multicurrency company only, ADDS
+the home currency columns to the request. The option is off by default, because QuickBooks
+does not keep the requested column order and the new columns could move existing ones; with it
+off the request is the old one and the preferences are not read.
 
 The two ``EXPECTED_LEGACY_*`` strings below are copied from the code as it was before the
 fix. They are the regression guard: a single currency company must keep sending exactly
@@ -77,32 +80,36 @@ def requested_columns_string(url):
 
 
 class TestGeneralLedgerColumns(unittest.TestCase):
+    def _report_columns(self, session, include_home_currency):
+        """The ``columns`` string of every report call; the preferences are read only with the option on."""
+        calls = session.get.call_args_list
+        if include_home_currency:
+            self.assertIn("Preferences", calls[0].args[0])
+            calls = calls[1:]
+        for call in calls:
+            self.assertNotIn("Preferences", call.args[0])
+        return [requested_columns_string(call.args[0]) for call in calls]
+
+    def _responses(self, multicurrency, include_home_currency):
+        preferences = [ok_response(preferences_payload(multicurrency))] if include_home_currency else []
+        return preferences + [ok_response(REPORT_PAYLOAD), ok_response(REPORT_PAYLOAD)]
+
     def _fetch_general_ledger(self, multicurrency, start_date="2024-01-01", end_date="2024-01-31", **client_kwargs):
         """Runs one GeneralLedger fetch and returns the ``columns`` string of every report call."""
+        include_home_currency = client_kwargs.get("include_home_currency", False)
         with mock.patch.object(client_module, "requesting") as session:
-            session.get.side_effect = [
-                ok_response(preferences_payload(multicurrency)),
-                ok_response(REPORT_PAYLOAD),
-                ok_response(REPORT_PAYLOAD),
-            ]
+            session.get.side_effect = self._responses(multicurrency, include_home_currency)
             qb = make_client(**client_kwargs)
             qb.fetch(endpoint="GeneralLedger", report_api_bool=True, start_date=start_date, end_date=end_date)
+            return self._report_columns(session, include_home_currency)
 
-            self.assertIn("Preferences", session.get.call_args_list[0].args[0])
-            return [requested_columns_string(call.args[0]) for call in session.get.call_args_list[1:]]
-
-    def _report_request_undated(self, multicurrency):
+    def _report_request_undated(self, multicurrency, **client_kwargs):
         """Same, for the undated branch of ``report_request``."""
+        include_home_currency = client_kwargs.get("include_home_currency", False)
         with mock.patch.object(client_module, "requesting") as session:
-            session.get.side_effect = [
-                ok_response(preferences_payload(multicurrency)),
-                ok_response(REPORT_PAYLOAD),
-                ok_response(REPORT_PAYLOAD),
-            ]
-            make_client().report_request(endpoint="GeneralLedger", start_date="", end_date="")
-
-            self.assertIn("Preferences", session.get.call_args_list[0].args[0])
-            return [requested_columns_string(call.args[0]) for call in session.get.call_args_list[1:]]
+            session.get.side_effect = self._responses(multicurrency, include_home_currency)
+            make_client(**client_kwargs).report_request(endpoint="GeneralLedger", start_date="", end_date="")
+            return self._report_columns(session, include_home_currency)
 
     def test_include_class_asks_for_klass_name(self):
         expected = EXPECTED_LEGACY_COLUMNS_DATED.replace("dklass_name,", "klass_name,")
@@ -111,7 +118,7 @@ class TestGeneralLedgerColumns(unittest.TestCase):
 
     def test_include_class_with_multicurrency(self):
         expected = EXPECTED_LEGACY_COLUMNS_DATED.replace("dklass_name,", "klass_name,").split(",")
-        for columns in self._fetch_general_ledger(multicurrency=True, include_class=True):
+        for columns in self._fetch_general_ledger(multicurrency=True, include_class=True, include_home_currency=True):
             self.assertEqual(expected + GENERAL_LEDGER_MULTI_CURRENCY_COLUMNS, columns.split(","))
 
     def test_single_currency_dated_request_is_unchanged(self):
@@ -124,8 +131,19 @@ class TestGeneralLedgerColumns(unittest.TestCase):
         for columns in self._report_request_undated(multicurrency=False):
             self.assertEqual(EXPECTED_LEGACY_COLUMNS, columns)
 
-    def test_multicurrency_request_only_adds_home_currency_columns(self):
+    def test_multicurrency_without_the_option_sends_the_old_request(self):
+        # the option is off by default: no preferences request, the request of before
         for columns in self._fetch_general_ledger(multicurrency=True):
+            self.assertEqual(EXPECTED_LEGACY_COLUMNS_DATED, columns)
+        for columns in self._report_request_undated(multicurrency=True):
+            self.assertEqual(EXPECTED_LEGACY_COLUMNS, columns)
+
+    def test_single_currency_with_the_option_sends_the_old_request(self):
+        for columns in self._fetch_general_ledger(multicurrency=False, include_home_currency=True):
+            self.assertEqual(EXPECTED_LEGACY_COLUMNS_DATED, columns)
+
+    def test_multicurrency_request_only_adds_home_currency_columns(self):
+        for columns in self._fetch_general_ledger(multicurrency=True, include_home_currency=True):
             requested = columns.split(",")
             # nothing the report returns today may disappear
             for legacy_column in EXPECTED_LEGACY_COLUMNS_DATED.split(","):
@@ -139,7 +157,7 @@ class TestGeneralLedgerColumns(unittest.TestCase):
             )
 
     def test_multicurrency_undated_request_only_adds_home_currency_columns(self):
-        for columns in self._report_request_undated(multicurrency=True):
+        for columns in self._report_request_undated(multicurrency=True, include_home_currency=True):
             requested = columns.split(",")
             self.assertEqual(
                 EXPECTED_LEGACY_COLUMNS.strip().split(",") + GENERAL_LEDGER_MULTI_CURRENCY_COLUMNS,
@@ -170,7 +188,7 @@ class TestGeneralLedgerColumns(unittest.TestCase):
                 ok_response(REPORT_PAYLOAD),
                 ok_response(REPORT_PAYLOAD),
             ]
-            qb = make_client()
+            qb = make_client(include_home_currency=True)
             qb.fetch(endpoint="GeneralLedger", report_api_bool=True, start_date="2024-01-01", end_date="2024-01-31")
 
             reports = [requested_columns_string(call.args[0]) for call in session.get.call_args_list[1:]]

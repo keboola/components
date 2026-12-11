@@ -29,6 +29,7 @@ KEY_LOAD_TYPE = "load_type"
 KEY_REPLACE_REPORT_TABLES = "replace_report_tables"
 KEY_SUMMARIZE_COLUMN_BY = "summarize_column_by"
 KEY_INCLUDE_CLASS = "include_class"
+KEY_INCLUDE_HOME_CURRENCY = "include_home_currency"
 
 # list of mandatory parameters => if some is missing,
 # component will fail with readable message on initialization.
@@ -98,6 +99,7 @@ class Component(ComponentBase):
             sandbox=sandbox,
             on_token_refresh=self._on_token_refresh,
             include_class=bool(params.get(KEY_INCLUDE_CLASS, False)),
+            include_home_currency=bool(params.get(KEY_INCLUDE_HOME_CURRENCY, False)),
         )
 
         self.process_oauth_tokens(quickbooks_param)
