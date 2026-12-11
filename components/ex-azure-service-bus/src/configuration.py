@@ -8,6 +8,7 @@ entity, receiver, output, ...) can depend on a narrow, self-documenting slice
 instead of the whole configuration.
 """
 
+import logging
 import re
 from collections.abc import Mapping
 from enum import StrEnum
@@ -15,6 +16,8 @@ from typing import Any, Self
 
 from keboola.component.exceptions import UserException
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, field_validator, model_validator
+
+logger = logging.getLogger(__name__)
 
 _TABLE_NAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9_-]*[A-Za-z0-9])?$")
 
@@ -333,9 +336,17 @@ class Configuration(EntityConfiguration):
     def _refuse_unsafe(self) -> Self:
         source = self.source
         if source.settlement_mode is SettlementMode.RECEIVE_AND_DELETE:
+            prefetch = self.advanced.prefetch_count
             if "prefetch_count" not in self.advanced.model_fields_set:
                 self.advanced.prefetch_count = 1
-            elif self.advanced.prefetch_count > 1:
+            elif prefetch == DEFAULT_PREFETCH_COUNT:
+                # The form saves every schema default once Advanced Options is on, so the default value
+                # cannot be told from a choice: treat it as "not chosen".
+                logger.info(
+                    "Prefetch Count %d is the form default; Delete On Receive reads with 1.", DEFAULT_PREFETCH_COUNT
+                )
+                self.advanced.prefetch_count = 1
+            elif prefetch > 1:
                 raise ValueError(
                     "receive_and_delete requires prefetch_count 1: buffered messages are already deleted on the "
                     "broker. Set Prefetch Count to 1."

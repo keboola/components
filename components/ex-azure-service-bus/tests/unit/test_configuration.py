@@ -134,6 +134,23 @@ def test_receive_and_delete_unset_prefetch_is_one_even_with_advanced_on():
     assert cfg().default_prefetch() == DEFAULT_PREFETCH_COUNT
 
 
+def test_receive_and_delete_form_default_payload_reads_with_one(caplog):
+    # what the form saves once Advanced Options is on: every schema default is present
+    source = {**SOURCE, "settlement_mode": "receive_and_delete"}
+    form = {"max_duration_seconds": 3000, "batch_size": 100, "prefetch_count": 50, "recovery_wait_seconds": 0}
+    with caplog.at_level("INFO"):
+        c = cfg(source=source, advanced_options=True, advanced=form)
+    assert c.advanced.prefetch_count == 1 and c.receive_prefetch() == 1
+    assert "Prefetch Count 50 is the form default; Delete On Receive reads with 1." in caplog.text
+
+
+@pytest.mark.parametrize("value", [2, 51])
+def test_receive_and_delete_other_explicit_prefetch_refused(value):
+    source = {**SOURCE, "settlement_mode": "receive_and_delete"}
+    with pytest.raises(UserException, match="Set Prefetch Count to 1"):
+        cfg(source=source, advanced_options=True, advanced={"prefetch_count": value})
+
+
 def test_receive_and_delete_explicit_prefetch_refusal_names_the_fix():
     source = {**SOURCE, "settlement_mode": "receive_and_delete"}
     with pytest.raises(UserException, match="Set Prefetch Count to 1"):
