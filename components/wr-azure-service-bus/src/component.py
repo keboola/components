@@ -8,7 +8,9 @@ and ``sender.py``.
 
 import csv
 import logging
+import signal
 import sys
+import threading
 from collections.abc import Iterator
 
 from azure.servicebus import ServiceBusClient, ServiceBusMessage, ServiceBusSender
@@ -21,7 +23,8 @@ from keboola.component.sync_actions import MessageType, ValidationResult
 from client import build_service_bus_client, redact_secrets, to_user_exception
 from configuration import Configuration, DestinationType, JsonValueType, ValueTyping
 from message_builder import build_message, required_columns
-from sender import MessageSender
+from progress import SDK_COUNTER, Ticker, configure_logging, format_summary, is_debug, log_throttle_warning
+from sender import MessageSender, Terminated
 from typed_values import resolve_column_types
 
 logger = logging.getLogger(__name__)
@@ -47,26 +50,69 @@ class Component(ComponentBase):
 
     def run(self) -> None:
         """Send every row of the row's single input table to the configured entity."""
+        configure_logging(is_debug())
         config = Configuration(**self.configuration.parameters)
         table = self._resolve_input_table()
         self._validate_columns(table, config)
         column_types = resolve_column_types(table, config)
         self._log_value_typing(config, column_types)
+        stop = threading.Event()
+        previous_handler = self._install_terminate_handler(stop)
+        try:
+            self._send_table(table, config, column_types, stop)
+        finally:
+            if previous_handler is not None:
+                signal.signal(signal.SIGTERM, previous_handler)
+
+    @staticmethod
+    def _install_terminate_handler(stop: threading.Event):
+        """SIGTERM only sets ``stop``; the sender stops before its next send. None outside the main thread."""
+        try:
+            return signal.signal(signal.SIGTERM, lambda _signum, _frame: stop.set())
+        except ValueError:
+            return None
+
+    def _send_table(
+        self,
+        table: TableDefinition,
+        config: Configuration,
+        column_types: dict[str, JsonValueType],
+        stop: threading.Event,
+    ) -> None:
         with build_service_bus_client(config) as client:
-            message_sender = MessageSender(self._open_sender(client, config), config.batch_size, config.entity_name)
+            message_sender = MessageSender(
+                self._open_sender(client, config), config.batch_size, config.entity_name, stop
+            )
+            ticker = Ticker(message_sender, stop)
+            ticker.start()
             try:
                 sent = message_sender.send(self._iter_messages(table, config, column_types))
+            except Terminated as e:
+                ticker.close()
+                logger.info("Stopped on a terminate request: %s.", format_summary(message_sender))
+                log_throttle_warning(SDK_COUNTER.throttled)
+                raise UserException(
+                    f"Terminated: {e.sent_count} message(s) were confirmed delivered before the run stopped; "
+                    "the rest were not sent. Re-running this configuration resends everything unless the "
+                    "Message ID column is set and duplicate detection is enabled on the target entity."
+                ) from None
             except Exception:
+                ticker.close()
                 # Some messages may already be on the broker; a Keboola re-run resends them.
                 logger.warning(
                     "Send failed after %d message(s) were delivered; re-running this configuration may resend "
                     "them unless duplicate detection is enabled on the target entity.",
                     message_sender.sent_count,
                 )
+                logger.info("Send failed: %s.", format_summary(message_sender))
+                log_throttle_warning(SDK_COUNTER.throttled)
                 raise
             finally:
+                ticker.close()
                 message_sender.close()
         logger.info("Sent %d message(s) to %s '%s'.", sent, config.destination_type, config.entity_name)
+        logger.info("Send summary: %s.", format_summary(message_sender))
+        log_throttle_warning(SDK_COUNTER.throttled)
 
     @sync_action("testConnection")
     def test_connection(self) -> ValidationResult:
