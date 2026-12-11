@@ -48,6 +48,10 @@ class ReportMapping:
             self.pk = []
             self.output_1cell(self.endpoint, self.columns, self.data_out, self.pk)
 
+        elif not self.incremental and not (data.get("Rows") or {}).get("Row"):
+            # A full load would replace the stored table, so an empty report must not be written.
+            logging.warning("Report contains no data, its table is left unchanged.")
+
         else:  # Outputting tables which cannot parse
             for item in self.columns:
                 self.data_out.append(self.header[item])

@@ -400,7 +400,11 @@ class QuickbooksClient:
             enddate = (dateparser.parse(end_date)).strftime("%Y-%m-%d")
 
             if startdate > enddate:
-                raise Exception("Please validate your date parameter for {0}".format(endpoint))
+                raise QuickBooksClientException(
+                    "Start date {0} is after end date {1} for {2}. Please check the date settings.".format(
+                        startdate, enddate, endpoint
+                    )
+                )
 
             date_param = "?start_date={0}&end_date={1}".format(startdate, enddate)
 
