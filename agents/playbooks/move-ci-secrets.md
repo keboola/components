@@ -14,7 +14,8 @@ private CI secrets doc lists the test projects, the old vaults and whom to ask.
 **When.** Before a release of the component, if its folder has a `ci-<folder>` environment and no
 `ci.secret_sources` yet, or if its tests need credentials that no 1Password item of the folder holds; and whenever
 one of its credentials has to be renewed. Not as a campaign over all folders:
-a folder nobody releases is left alone.
+a folder nobody releases is left alone. Only with a human who unlocks 1Password: an autonomous release author
+skips the move and says in the PR that it waits (ADR-0006, addendum).
 
 **Why.** GitHub never shows a secret, so nobody can compare a 1Password item with what CI uses. The old items are
 named after neither the folder nor the secret, and some hold another credential than CI, or the right one in a form

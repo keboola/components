@@ -31,7 +31,8 @@ accepted ADRs, and record it in the plan and the PR as `Assumption (autonomous, 
 **Stop only when:** the task has no spec with the verdict Build (run `agents/playbooks/triage.md` first; any other
 verdict goes to the human), the spec is stale (its fingerprint paths changed a lot or its ADR was superseded: triage
 again), another open PR already does the work, the task needs a credential or service you do not have, or it would
-break a hard rule in `AGENTS.md`. A stop is a short report. Never end a turn waiting for the human.
+break a hard rule in `AGENTS.md`. Missing access only for testing is not a stop: ship the change marked untested
+([test access](../../docs/testing.md#test-access)). The migration check is not a stop either (`AGENTS.md`). A stop is a short report. Never end a turn waiting for the human.
 
 ## Running as a sub-agent
 

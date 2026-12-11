@@ -141,3 +141,28 @@ Details for daily use: [testing](../testing.md#where-ci-secrets-come-from-cisecr
   in to before `set`, and by a live test after.
 - An item's fields are all or nothing for CI: a renewal-only credential must sit in its own item tagged `ci:never`,
   never as a field of the folder's CI item.
+
+## Addendum 2026-12-11: an autonomous author does not move secrets
+
+- **Status:** Proposed
+- **Ticket / PR:** CFTL-1166
+
+**Context.** An autonomous session (the Component Factory Bot or any agent without a human) has no 1Password: an
+agent never runs `op`, a human unlocks it. "Whoever prepares a release moves the secrets first" would stop such an
+author at every release of a folder that has not moved, so a support fix would wait for a human.
+
+**Decision.**
+- An autonomous author of a release PR does not move the folder's CI secrets. The PR says that the move waits; the
+  `ci-ok` warning says the same. A human moves them later: the next human release author, or a separate tidy-up.
+  A human release author still moves them first, as above.
+- No check fails a PR because a CI secret has no source in 1Password; at most it warns. A fix may need a new
+  secret, and an author without 1Password cannot add its source. This holds for every future check too, also a
+  score that may not drop: a drop caused only by a missing source is a warning.
+
+**Considered and rejected.**
+- **Give autonomous sessions 1Password:** an agent would read secret values (hard rule 4), and nobody would look at
+  where the command runs.
+- **The autonomous author stops and asks a human:** the support fix waits; the warning already exists so that an
+  urgent release is never blocked.
+
+**Consequences.** Released folders can stay without sources longer. The PR note and the warning keep it visible.

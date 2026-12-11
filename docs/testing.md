@@ -37,11 +37,13 @@ exists (`unknown` when GitHub did not answer: find out, do not assume), how many
 When CI covers the change, the PR's own CI run is the validation, also in an autonomous session: nothing else to
 do, the PR goes the normal way. The rest of this section is only for a change that nothing covers.
 
-- **Autonomous session** (no 1Password): stop and report which access is missing and how a human can provide it
-  (a credential in the vault, a `ci-<folder>` environment). Humans make sure the agent has what it needs; then the
-  agent delivers the change end to end (`ship-task` stops on a missing credential). A change that needs a new
-  recording continues in an interactive session: the recorder runs the changed component, so the agent builds it
-  and the human records (`agents/playbooks/vcr-tests.md`).
+- **Autonomous session** (no 1Password): run what you can (`verify`, the platform test of `test-image` where the
+  folder has one) and go on to the PR; missing test access never stops the change, so a support fix does not wait
+  for a human. In the PR's section `After release` write what stays untested and why ("untested: no credentials
+  for X"), and how a human tests it: record cassettes with credentials (`agents/playbooks/vcr-tests.md`), or run
+  the branch image (`tools/component test-tag`) in a test project. In your report name the missing access and how
+  a human can provide it (a credential in the vault, a `ci-<folder>` environment). The merge releases nothing; the
+  release summary shows the note to the human who releases.
 - **Interactive session:** with the human. The agent runs `tools/component secret-sources list <folder>` after the
   human unlocks 1Password, and reads what the items say: a guide, a linked shared account, a credential that may
   have expired. The human does what needs 1Password or the vendor: opens a linked item in another vault, gets or

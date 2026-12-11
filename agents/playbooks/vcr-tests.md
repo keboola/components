@@ -149,7 +149,8 @@ It creates the case folders from `configs.json` and records nothing. Delete `tes
 generated; do not commit a skeleton). Where recording credentials come from, and what the vault says about them:
 `docs/testing.md`, "Test access" (in an interactive session look there with the human first; if the vault does
 not say how to get them, the human writes it there after the recording). Without credentials, stop here and hand the human the exact recording command
-(step 7) with the list of keys `secrets.json` needs. Say that nothing was recorded.
+(step 7) with the list of keys `secrets.json` needs. Say that nothing was recorded. The change itself still goes on
+to its PR, marked untested, with this command as how a human records it (`docs/testing.md`, "Test access").
 
 ## 7. Record (a human with credentials, or you when handed them)
 
