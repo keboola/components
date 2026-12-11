@@ -12,9 +12,10 @@ the send path cannot be recorded with vcrpy.
 """
 
 import logging
+import math
 import threading
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 
 from azure.servicebus import ServiceBusMessage, ServiceBusMessageBatch, ServiceBusSender
 from azure.servicebus.exceptions import MessageSizeExceededError, ServiceBusError
@@ -24,10 +25,28 @@ from client import redact_secrets, to_user_exception
 
 logger = logging.getLogger(__name__)
 
-# Bound each broker send so a stalled AMQP link fails the job with an actionable
-# timeout error instead of hanging. A fixed value is used deliberately -- this is
-# a transport safety net, not a user-tunable knob, so it is not a config field.
-SEND_TIMEOUT_SECONDS = 60
+# SDK retry budget for a run (not for testConnection, which keeps the SDK defaults and must stay under the 30 s
+# sync-action limit). Exponential back-off waits 2, 4, 8, 16, 30, 30 s = 90 s: the first wait matches Azure's
+# "wait 2 seconds" for ServerBusy, the later ones let a saturated namespace recover. Fixed values, not config fields.
+SEND_RETRY_TOTAL = 6
+SEND_RETRY_BACKOFF_FACTOR = 1.0
+SEND_RETRY_BACKOFF_MAX = 30
+SEND_RETRY = {
+    "retry_total": SEND_RETRY_TOTAL,
+    "retry_backoff_factor": SEND_RETRY_BACKOFF_FACTOR,
+    "retry_backoff_max": SEND_RETRY_BACKOFF_MAX,
+    "retry_mode": "exponential",
+}
+SEND_ATTEMPTS_SECONDS = 60  # time left for the attempts themselves on top of the back-off waits
+# The SDK checks the send timeout across all retries and stops before a back-off that would cross it, so the
+# timeout is computed from the retry settings. It also bounds a stalled AMQP link: the job fails with an
+# actionable timeout error instead of hanging.
+SEND_TIMEOUT_SECONDS = (
+    math.ceil(
+        sum(min(SEND_RETRY_BACKOFF_MAX, SEND_RETRY_BACKOFF_FACTOR * 2**n) for n in range(1, SEND_RETRY_TOTAL + 1))
+    )
+    + SEND_ATTEMPTS_SECONDS
+)
 
 # The SDK's ServiceBusMessageBatch.size_in_bytes (what add_message enforces) under-counts
 # the true AMQP wire encoding of the batch envelope by a few dozen bytes, and
@@ -51,11 +70,20 @@ class MessageSender:
     """Wrap one ServiceBusSender with size-and-count batching plus close-safety."""
 
     def __init__(
-        self, sender: ServiceBusSender, batch_size: int, entity_name: str = "", stop: threading.Event | None = None
+        self,
+        sender: ServiceBusSender,
+        batch_size: int,
+        entity_name: str = "",
+        stop: threading.Event | None = None,
+        max_rate: int = 0,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._sender = sender
         self._stop = stop or threading.Event()
-        self._batch_size = batch_size
+        self._max_rate = max_rate  # messages per second; 0 = no pacing
+        self._clock = clock
+        self._next_send_at = 0.0
+        self._batch_size = min(batch_size, max_rate) if max_rate else batch_size
         self._entity_name = entity_name
         self._batch_max_size: int | None = None  # link max minus the safety margin; resolved on first batch
         self.sent_count = 0  # messages confirmed delivered so far (for partial-failure reporting)
@@ -126,8 +154,11 @@ class MessageSender:
     def _send(self, payload: ServiceBusMessageBatch | ServiceBusMessage, count: int) -> None:
         """The one place that sends: stop check, timeout, and the confirmed-send counters."""
         self._check_stop()
+        self._wait_for_rate()
+        self._check_stop()
+        started = self._clock()
         if self.first_send_at is None:
-            self.first_send_at = time.monotonic()
+            self.first_send_at = started
         try:
             self._sender.send_messages(payload, timeout=SEND_TIMEOUT_SECONDS)
         except MessageSizeExceededError as e:
@@ -139,7 +170,17 @@ class MessageSender:
             raise
         self.sent_count += count
         self.batches += 1
-        self.last_sent_at = time.monotonic()
+        self.last_sent_at = self._clock()
+        if self._max_rate:
+            self._next_send_at = started + count / self._max_rate
+
+    def _wait_for_rate(self) -> None:
+        """Pace sends evenly; stop.wait lets a terminate request end the wait at once."""
+        if not self._max_rate:
+            return
+        delay = self._next_send_at - self._clock()
+        if delay > 0:
+            self._stop.wait(delay)
 
     def _flush(self, batch: ServiceBusMessageBatch, batch_count: int) -> None:
         self._send(batch, batch_count)

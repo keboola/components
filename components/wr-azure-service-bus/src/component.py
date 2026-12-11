@@ -24,7 +24,7 @@ from client import build_service_bus_client, redact_secrets, to_user_exception
 from configuration import Configuration, DestinationType, JsonValueType, ValueTyping
 from message_builder import build_message, required_columns
 from progress import SDK_COUNTER, Ticker, configure_logging, format_summary, is_debug, log_throttle_warning
-from sender import MessageSender, Terminated
+from sender import SEND_RETRY, MessageSender, Terminated
 from typed_values import resolve_column_types
 
 logger = logging.getLogger(__name__)
@@ -79,10 +79,20 @@ class Component(ComponentBase):
         column_types: dict[str, JsonValueType],
         stop: threading.Event,
     ) -> None:
-        with build_service_bus_client(config) as client:
+        with build_service_bus_client(config, retry=SEND_RETRY) as client:
             message_sender = MessageSender(
-                self._open_sender(client, config), config.batch_size, config.entity_name, stop
+                self._open_sender(client, config),
+                config.batch_size,
+                config.entity_name,
+                stop,
+                max_rate=config.max_messages_per_second,
             )
+            if config.max_messages_per_second:
+                logger.info(
+                    "Rate limit: at most %d message(s) per second; batches of at most %d message(s).",
+                    config.max_messages_per_second,
+                    min(config.batch_size, config.max_messages_per_second),
+                )
             ticker = Ticker(message_sender, stop)
             ticker.start()
             try:

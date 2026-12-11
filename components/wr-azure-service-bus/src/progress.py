@@ -26,8 +26,8 @@ _THROTTLE_CONDITION = "com.microsoft:server-busy"
 THROTTLE_WARNING = (
     "Service Bus throttled {count} request(s) (ServerBusy; the SDK retried them) -- typical of a namespace at "
     "its throughput limit (Standard tier: about 1,000 operations per second, shared by every client of the "
-    "namespace). Nothing was lost. If runs are slow, run fewer clients against the namespace at once or use "
-    "the Premium tier."
+    "namespace). Nothing was lost. If runs are slow, set Max Messages per Second (for example 500), run fewer "
+    "clients against the namespace at once or use the Premium tier."
 )
 
 
@@ -61,6 +61,8 @@ def configure_logging(debug: bool) -> None:
     Idempotent: the counter is reset and installed once. ``azure.servicebus`` always feeds the counter and
     reaches the job log only in debug mode.
     """
+    # Kept at CRITICAL outside debug on purpose: the SDK logs its own tracebacks for errors handled here, the executor
+    # marks every stderr line as an error, and SDK lines are not redacted; real failures reach the log via exceptions.
     logging.getLogger("azure").setLevel(logging.INFO if debug else logging.CRITICAL)
     servicebus = logging.getLogger("azure.servicebus")
     servicebus.setLevel(logging.INFO)
