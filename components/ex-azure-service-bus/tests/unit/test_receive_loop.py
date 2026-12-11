@@ -769,3 +769,34 @@ def test_session_entity_with_the_job_start_stop_does_not_warn_when_sessions_ran_
     loop, _, stats, _ = build(broker, source={"entity_type": "queue", "queue_name": "q", "session_enabled": True})
     assert loop.run() is StopReason.NO_MORE_SESSIONS
     assert not stats.warnings and broker.admin_calls == []  # newer messages may remain by design: no count
+
+
+def test_terminate_mid_batch_settles_nothing_more_and_stops(broker):
+    q = broker.add_queue("q")
+    for _ in range(5):
+        q.send(b"a")
+    loop, sink, stats, _ = build(broker, advanced={"batch_size": 5})
+    original = sink.write_rows
+
+    def write_then_terminate(rows):
+        original(rows)
+        stats.terminate.set()  # the signal arrives after the batch is written, before its first settle
+
+    sink.write_rows = write_then_terminate
+    assert loop.run() is StopReason.TERMINATED
+    assert stats.completed == 0 and stats.stop_reason == "terminated"
+    assert len(q.sequence_numbers()) == 5
+    assert not any(
+        op in ("complete_message", "defer_message", "dead_letter_message")
+        for r in broker.receivers
+        for op, _ in r.operations
+    )
+
+
+def test_terminate_before_start_receives_nothing(broker):
+    q = broker.add_queue("q")
+    q.send(b"a")
+    loop, sink, stats, _ = build(broker)
+    stats.terminate.set()
+    assert loop.run() is StopReason.TERMINATED
+    assert sink.rows == [] and len(q.sequence_numbers()) == 1

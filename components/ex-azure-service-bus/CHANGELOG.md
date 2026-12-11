@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Progress log: one `Progress:` line every 60 s in every phase (commit of the previous run, orphan scan, receive, peek) with the counts, msg/s and throttling signs; the run summary has a new `msg_per_s` token.
+- Terminate: SIGTERM now stops the run at once. No message is completed, deferred or dead-lettered after the signal, the log names how many messages the run already removed from the entity, no state is saved, the summary shows `stop=terminated` and the job fails. A terminated job imports no tables.
 - A value out of range in the Advanced Options section no longer fails the run while Advanced Options is off; the section is ignored, as documented.
 - Tests: the check of the Developer Portal links expects the links to this repository.
 - Catch-up: the folder now holds the code of the live tag 0.1.1 (an optional per-row connection string, row-level Test Connection with a data-plane fallback, and a clear message when no credentials are set). Version set to the live tag; nothing new is released.

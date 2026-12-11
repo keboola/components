@@ -89,6 +89,7 @@ class StopReason(StrEnum):
     SESSION_REVISITED = "session_revisited"
     END_OF_ENTITY = "end_of_entity"
     RECEIVE_STALLED = "receive_stalled"
+    TERMINATED = "terminated"
 
 
 # Stops that can leave receivable messages behind: the run warns with the remaining count (module doc).
@@ -295,7 +296,8 @@ class ReceiveLoop:
             reason = self._consume(catch_up_until=None)
             if self._catch_up_due(reason):
                 reason = self._catch_up()
-            self._warn_if_messages_remain(reason)
+            if reason is not StopReason.TERMINATED:
+                self._warn_if_messages_remain(reason)
         finally:
             self._close()
         self._stats.stop_reason = reason.value
@@ -349,6 +351,8 @@ class ReceiveLoop:
         return None
 
     def _stop_check(self, catch_up_until: float | None) -> StopReason | None:
+        if self._stats.terminate.is_set():
+            return StopReason.TERMINATED
         limit = self._config.limits.max_messages
         if limit > 0 and self._taken >= limit:
             return StopReason.MAX_MESSAGES

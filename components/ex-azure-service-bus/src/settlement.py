@@ -230,6 +230,9 @@ class UnreadableHandler:
             self._count(reason, "skipped", f"{who} has an unreadable body ({reason}) and was skipped: {detail}.")
             return UnreadableAction.SKIPPED
         if self.policy is UnreadablePolicy.DEAD_LETTER and not self._is_sub_queue:
+            if self._stats.terminate.is_set():  # terminating: no dead-letter call; it redelivers
+                self._left.add(message.sequence_number)
+                return UnreadableAction.DISPOSED
             description = type(error.__cause__ or error).__name__
             safe_settle(
                 lambda: receiver.dead_letter_message(message, reason=reason, error_description=description),
@@ -378,6 +381,9 @@ class BatchProcessor:
         return OutputRow(metadata=metadata, fields=encoded.fields), encoded.size_bytes
 
     def _settle(self, receiver: Any, message: Any, body_bytes: int) -> None:
+        if self._stats.terminate.is_set() and self._mode in _LOCK_HOLDING_MODES:
+            return  # terminating: no complete / defer call; the message stays in the entity and redelivers
+
         def action() -> None:
             if self._mode in _LOCK_HOLDING_MODES:
                 renew_if_needed(receiver, message, self._clock())

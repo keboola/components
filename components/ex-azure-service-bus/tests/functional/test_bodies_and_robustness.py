@@ -5,12 +5,15 @@ Every case runs the real component against the FakeBroker (see ``conftest.py``).
 """
 
 import json
+import os
+import signal
 from datetime import timedelta
 
 import pytest
 from azure.servicebus import ServiceBusSubQueue
 from azure.servicebus.exceptions import ServiceBusAuthenticationError
 
+from tests.fakes.broker import FakeReceiver
 from tests.functional.conftest import csv_header, peek_stored, run_case, run_chain, run_twice, summary
 
 FLATTEN_KEYS = ["body_order_id", "body_order_items", "body_a_b", "body_a_b_2"]
@@ -354,3 +357,30 @@ def test_69_run_flatten_cap_writes_rest_first(fake_broker, tmp_path, monkeypatch
     assert "distinct JSON keys" in result.stderr
     assert [json.loads(row["body_unmapped"]) for row in result.tables["q.csv"]] == [{"body_a": "1"}, {"body_b": "2"}]
     assert result.manifests["q.csv"]["write_always"] is True
+
+
+# --- terminate (SIGTERM) ----------------------------------------------------------------------------------
+
+
+def test_sigterm_mid_batch_stops_settling_and_fails_without_state(fake_broker, tmp_path, monkeypatch, capsys):
+    q = fake_broker.add_queue("q")
+    for i in range(5):
+        q.send(f"m{i}".encode())
+    handler_before = signal.getsignal(signal.SIGTERM)
+    original = FakeReceiver.complete_message
+
+    def complete_then_sigterm(self, message):
+        original(self, message)
+        os.kill(os.getpid(), signal.SIGTERM)  # the platform's terminate, after the first delete
+
+    monkeypatch.setattr(FakeReceiver, "complete_message", complete_then_sigterm)
+    overrides = {"advanced_options": True, "advanced": {"batch_size": 5}}
+    result = run_case("20_run_c1_queue", tmp_path, monkeypatch, capsys, overrides=overrides)
+    assert result.exit_code == 1 and result.state is None
+    assert len(q.sequence_numbers()) == 4  # exactly one message was completed; none after the signal
+    assert sum(op == "complete_message" for r in fake_broker.receivers for op, _ in r.operations) == 1
+    assert "1 message(s) were already completed" in result.stderr and "imports no tables" in result.stderr
+    assert "The job was terminated" in result.stderr
+    fields = summary(result)
+    assert fields["stop"] == "terminated" and fields["completed"] == "1" and "msg_per_s" in fields
+    assert signal.getsignal(signal.SIGTERM) == handler_before

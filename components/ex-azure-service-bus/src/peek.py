@@ -271,6 +271,8 @@ class PeekPager:
     # --- shared -------------------------------------------------------------------------------------
 
     def _stop_check(self) -> StopReason | None:
+        if self._stats.terminate.is_set():
+            return StopReason.TERMINATED
         limit = self.config.limits.max_messages
         if limit > 0 and self._taken >= limit:
             return StopReason.MAX_MESSAGES
