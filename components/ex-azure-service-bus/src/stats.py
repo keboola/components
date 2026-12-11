@@ -10,6 +10,7 @@ with a `` (default)`` suffix on anything left at its model default.
 """
 
 import logging
+import threading
 import time
 from collections import Counter
 from collections.abc import Callable
@@ -78,6 +79,10 @@ class RunStats:
     unreadable: Counter[str] = field(default_factory=Counter)
     stop_reason: str = ""
     warnings: dict[str, str] = field(default_factory=dict)
+    # What the run is doing (set by ``Component.run()``; the progress ticker logs it) and the terminate
+    # signal: SIGTERM only sets the Event, the loops and the batch processor poll it.
+    phase: str = "starting"
+    terminate: threading.Event = field(default_factory=threading.Event)
     monotonic: InitVar[Callable[[], float] | None] = None
 
     def __post_init__(self, monotonic: Callable[[], float] | None) -> None:
@@ -161,6 +166,7 @@ class RunStats:
             f"unreadable_{key.replace(':', '_')}={count}" for key, count in sorted(self.unreadable.items()) if count
         )
         tokens.append(f"stop={self.stop_reason}")
+        tokens.append(f"msg_per_s={self.received / duration_s if duration_s > 0 else 0:.1f}")
         tokens.append(f"duration_s={duration_s}")
         return " ".join(tokens)
 

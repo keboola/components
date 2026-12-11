@@ -769,3 +769,140 @@ def test_session_entity_with_the_job_start_stop_does_not_warn_when_sessions_ran_
     loop, _, stats, _ = build(broker, source={"entity_type": "queue", "queue_name": "q", "session_enabled": True})
     assert loop.run() is StopReason.NO_MORE_SESSIONS
     assert not stats.warnings and broker.admin_calls == []  # newer messages may remain by design: no count
+
+
+def test_terminate_mid_batch_settles_nothing_more_and_stops(broker):
+    q = broker.add_queue("q")
+    for _ in range(5):
+        q.send(b"a")
+    loop, sink, stats, _ = build(broker, advanced={"batch_size": 5})
+    original = sink.write_rows
+
+    def write_then_terminate(rows):
+        original(rows)
+        stats.terminate.set()  # the signal arrives after the batch is written, before its first settle
+
+    sink.write_rows = write_then_terminate
+    assert loop.run() is StopReason.TERMINATED
+    assert stats.completed == 0 and stats.stop_reason == "terminated"
+    assert len(q.sequence_numbers()) == 5
+    assert not any(
+        op in ("complete_message", "defer_message", "dead_letter_message")
+        for r in broker.receivers
+        for op, _ in r.operations
+    )
+
+
+def test_terminate_before_start_receives_nothing(broker):
+    q = broker.add_queue("q")
+    q.send(b"a")
+    loop, sink, stats, _ = build(broker)
+    stats.terminate.set()
+    assert loop.run() is StopReason.TERMINATED
+    assert sink.rows == [] and len(q.sequence_numbers()) == 1
+
+
+def test_terminate_in_c3_skips_the_stop_drain(broker):
+    q = broker.add_queue("q")
+    for _ in range(6):
+        q.send(b"a")
+    loop, sink, stats, _ = build(
+        broker,
+        source={"entity_type": "queue", "queue_name": "q", "settlement_mode": "receive_and_delete"},
+        advanced={"batch_size": 2},
+    )
+    original = sink.write_rows
+    receives_at_signal: list[int] = []
+
+    def write_then_terminate(rows):
+        original(rows)
+        receives_at_signal.append(sum(op == "receive_messages" for r in broker.receivers for op, _ in r.operations))
+        stats.terminate.set()
+
+    sink.write_rows = write_then_terminate
+    assert loop.run() is StopReason.TERMINATED
+    receives = sum(op == "receive_messages" for r in broker.receivers for op, _ in r.operations)
+    assert receives == receives_at_signal[0]  # no drain receive after the signal
+    assert len(q.sequence_numbers()) == 4  # only the first batch was deleted on receive
+    assert stats.deleted_on_receive == 2
+
+
+def test_terminate_mid_batch_c2_defers_nothing_more(broker):
+    q = broker.add_queue("q")
+    for _ in range(4):
+        q.send(b"a")
+    loop, sink, stats, pending = build(
+        broker,
+        source={"entity_type": "queue", "queue_name": "q", "settlement_mode": "defer_commit"},
+        advanced={"batch_size": 4},
+    )
+    original = sink.write_rows
+
+    def write_then_terminate(rows):
+        original(rows)
+        stats.terminate.set()
+
+    sink.write_rows = write_then_terminate
+    assert loop.run() is StopReason.TERMINATED
+    assert stats.deferred == 0
+    assert not any(op == "defer_message" for r in broker.receivers for op, _ in r.operations)
+    assert all(not group.ranges for entity in pending.build("2026-01-01T00:00:00Z") for group in entity.groups)
+
+
+def _receive_calls(broker) -> int:
+    return sum(op == "receive_messages" for r in broker.receivers for op, _ in r.operations)
+
+
+def test_terminate_at_c3_watermark_stop_does_no_drain_receive(broker):
+    q = broker.add_queue("q")
+    t0 = broker.clock.now()
+    broker.clock.advance(10)
+    for _ in range(4):
+        q.send(b"new")  # all after T0: the first batch reaches the watermark stop
+    loop, sink, stats, _ = build(
+        broker,
+        source={"entity_type": "queue", "queue_name": "q", "settlement_mode": "receive_and_delete"},
+        advanced={"batch_size": 2},
+        t0=t0,
+    )
+    original, seen = sink.write_rows, []
+
+    def write_then_terminate(rows):
+        original(rows)
+        seen.append(_receive_calls(broker))
+        stats.terminate.set()
+
+    sink.write_rows = write_then_terminate
+    loop.run()
+    assert _receive_calls(broker) == seen[0] and len(q.sequence_numbers()) == 2
+
+
+def test_processing_error_after_terminate_does_no_drain_receive(broker):
+    q = broker.add_queue("q")
+    for _ in range(4):
+        q.send(b"a")
+    loop, sink, stats, _ = build(broker, advanced={"batch_size": 2})
+    seen = []
+
+    def terminate_then_fail(rows):
+        seen.append(_receive_calls(broker))
+        stats.terminate.set()
+        raise UserException("write failed")
+
+    sink.write_rows = terminate_then_fail
+    with pytest.raises(UserException):
+        loop.run()
+    assert _receive_calls(broker) == seen[0]
+
+
+@pytest.mark.parametrize("mode, op", [("complete", "complete_message"), ("defer_commit", "defer_message")])
+def test_terminate_during_lock_renewal_settles_nothing(broker, monkeypatch, mode, op):
+    import settlement
+
+    q = broker.add_queue("q")
+    q.send(b"a")
+    loop, _, stats, _ = build(broker, source={"entity_type": "queue", "queue_name": "q", "settlement_mode": mode})
+    monkeypatch.setattr(settlement, "renew_if_needed", lambda *args: stats.terminate.set())
+    loop.run()
+    assert not any(name == op for r in broker.receivers for name, _ in r.operations)
+    assert stats.completed == 0 and stats.deferred == 0 and len(q.sequence_numbers()) == 1
