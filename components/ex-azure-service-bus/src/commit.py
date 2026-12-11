@@ -518,6 +518,8 @@ class OrphanScanner:
                 self._info.note_sequence_number(seq)  # a heuristic flip to partitioned: best-effort from here
                 if message.state == ServiceBusMessageState.DEFERRED:
                     self._consecutive = 0
+                    if seq in self._recovered or self._owned(seq):
+                        continue  # a state owns it (a commit cut short carried it): never an orphan
                     if (message.delivery_count or 0) >= self._info.orphan_guard_threshold:
                         self._stats.orphans_guarded.append(seq)
                     else:

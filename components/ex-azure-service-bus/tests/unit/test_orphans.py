@@ -565,3 +565,14 @@ def test_a_slow_count_stops_at_its_time_budget(broker, monkeypatch):
     scan.scan()
     assert peeks(broker) == 2  # the scan page and one counted page, then the budget ended it
     assert "at least" in stats.warnings["orphan_scan_deadline"]
+
+
+def test_the_scan_never_recovers_what_a_state_owns(broker):
+    q, seqs = orphans_on(broker, 40)
+    owned = set(seqs[:30])
+    scan, pending, sink, stats = scanner(broker, owned=owned.__contains__)  # time left: no deadline
+    scan.scan()
+    assert stats.orphans_recovered == 10 and pending.count == 10
+    assert sorted(int(r["sequence_number"]) for r in sink.rows) == seqs[30:]
+    assert all(q.state_of(s) == "DEFERRED" for s in seqs)
+    assert q.delivery_count(seqs[0]) == 0  # the owned ones were never received
