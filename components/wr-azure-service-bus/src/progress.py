@@ -26,7 +26,7 @@ _THROTTLE_CONDITION = "com.microsoft:server-busy"
 THROTTLE_WARNING = (
     "Service Bus throttled {count} request(s) (ServerBusy; the SDK retried them) -- typical of a namespace at "
     "its throughput limit (Standard tier: about 1,000 operations per second, shared by every client of the "
-    "namespace). Nothing was lost. If runs are slow, set Max Messages per Second (for example 500), run fewer "
+    "namespace). Nothing was lost. If runs are slow, set Max Messages per Second a little below the msg/s of the Progress lines, run fewer "
     "clients against the namespace at once or use the Premium tier."
 )
 

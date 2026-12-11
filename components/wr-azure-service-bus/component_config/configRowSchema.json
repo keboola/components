@@ -224,7 +224,7 @@
       "minimum": 0,
       "default": 0,
       "options": {
-        "tooltip": "A Standard namespace allows about 1,000 credits per second, shared by every client of the namespace. If the log shows \"throttled N\", try 500 for small rows. A limit makes the run longer (rows / limit seconds)."
+        "tooltip": "A Standard namespace allows about 1,000 credits per second, shared by every client of the namespace. If the log shows \"throttled N\", set a value a little below the msg/s of the Progress lines. A limit makes the run longer (rows / limit seconds)."
       },
       "propertyOrder": 65
     },
