@@ -18,6 +18,7 @@ from bingads_wrapper.request import DownloadRequest, ReportDownloadRequest, Bulk
 # Global configuration variables
 
 KEY_AUTHORIZATION = "authorization"
+KEY_GOOGLE_AUTH = "google_auth"
 
 # Row configuration variables
 KEY_ACCOUNT_ID = "account_id"
@@ -191,7 +192,8 @@ class BingAdsExtractor(ComponentBase):
                                                oauth_credentials=self.get_oauth_credentials(),
                                                save_refresh_token_function=self.save_state,
                                                refresh_token_from_state=self.refresh_token_from_state,
-                                               account_id=account_id, customer_id=customer_id, tenant_id=self.tenant_id)
+                                               account_id=account_id, customer_id=customer_id, tenant_id=self.tenant_id,
+                                               google_auth=self.configuration.parameters.get(KEY_GOOGLE_AUTH))
         except Exception as ex:
             raise UserException(
                 f"Authorization failed, please try to reauthorize the configuration! Detail: {ex}"
@@ -277,7 +279,7 @@ class BingAdsExtractor(ComponentBase):
 
         # Extraction done, updating sync timestamp in state
         self.sync_time_in_utc_str = self.new_sync_time_in_utc_str
-        self.save_state(self.authorization.refresh_token)  # type: ignore
+        self.save_state(self.authorization.state_refresh_token)  # type: ignore
 
     def _validate_configuration(self, from_sync_action: bool = False):
         params: dict = self.configuration.parameters
@@ -329,7 +331,7 @@ class BingAdsExtractor(ComponentBase):
 
     @sync_action('get_accounts')
     def get_accounts(self):
-        if not self.get_oauth_credentials():
+        if not self._has_credentials():
             return []
         if not self.configuration.parameters.get(KEY_AUTHORIZATION, {}).get("customer_id"):
             raise UserException("Required parameter Customer ID is missing!")
@@ -350,7 +352,7 @@ class BingAdsExtractor(ComponentBase):
 
     @sync_action('get_customers')
     def get_customers(self):
-        if not self.get_oauth_credentials():
+        if not self._has_credentials():
             return []
         self._init_configuration(from_sync_action=True)
         self._init_authorization()
@@ -375,6 +377,10 @@ class BingAdsExtractor(ComponentBase):
 
     def get_oauth_credentials(self) -> dict:
         return self.configuration.oauth_credentials  # type: ignore
+
+    def _has_credentials(self) -> bool:
+        google_auth = self.configuration.parameters.get(KEY_GOOGLE_AUTH) or {}
+        return bool(self.get_oauth_credentials() or any(google_auth.values()))
 
 
 """
