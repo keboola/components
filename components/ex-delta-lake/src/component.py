@@ -33,6 +33,8 @@ from keboola.component.sync_actions import SelectElement, ValidationResult, Mess
 from configuration import Configuration, AccessMethod, DataSelectionMode, AuthType
 
 DUCK_DB_DIR = os.path.join(os.environ.get("TMPDIR", "/tmp"), "duckdb")
+# Extensions installed in the image by the Dockerfile: some stacks have no internet access to download them.
+DUCKDB_EXTENSION_DIR = "/opt/duckdb/extensions"
 
 # (connect, read) timeout for Cloud Fetch presigned-link downloads, in seconds.
 CLOUD_FETCH_TIMEOUT = (10, 300)
@@ -169,7 +171,9 @@ class Component(ComponentBase):
         # TODO: On GCP consider changin tmp to /opt/tmp
         config = dict(
             temp_directory=DUCK_DB_DIR,
-            extension_directory=os.path.join(DUCK_DB_DIR, "extensions"),
+            extension_directory=DUCKDB_EXTENSION_DIR,
+            # Never download: an extension missing from the image fails in every environment, not only offline.
+            autoinstall_known_extensions=False,
             threads=self.params.threads,
             max_memory=f"{self.params.max_memory}MB",
         )

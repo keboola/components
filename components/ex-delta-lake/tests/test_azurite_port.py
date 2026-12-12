@@ -16,7 +16,6 @@ import hmac
 import io
 import json
 import os
-import tempfile
 import unittest
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -26,6 +25,8 @@ import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
 import requests
+
+from component import DUCKDB_EXTENSION_DIR
 
 AZURITE_BLOB_ENDPOINT = os.environ.get("AZURITE_BLOB_ENDPOINT")
 # Not devstoreaccount1: for that name duckdb-delta switches delta-kernel into emulator mode, which ignores
@@ -89,20 +90,22 @@ class TestAzuriteNonDefaultPort(unittest.TestCase):
         rows = pa.table({"id": pa.array([1, 2, 3], pa.int64()), "name": ["a", "b", "c"]})
         self._upload_delta_table("schema/table", rows)
 
-        with tempfile.TemporaryDirectory() as tmp:
-            conn = duckdb.connect(config={"extension_directory": os.path.join(tmp, "extensions")})
-            # Same secret shape and transport as Component.build_connection_query() emits when a port is set.
-            conn.execute(
-                f"""
-                CREATE SECRET (
-                    TYPE AZURE,
-                    CONNECTION_STRING 'AccountName={ACCOUNT};SharedAccessSignature={self.sas};BlobEndpoint={AZURITE_BLOB_ENDPOINT}');
-                SET azure_transport_option_type = 'curl';
-                """
-            )
-            result = conn.execute(
-                f"SELECT id, name FROM delta_scan('az://{self.container}/schema/table') ORDER BY id"
-            ).fetchall()
+        # The extensions the image ships with, never downloaded: as in Component.init_connection().
+        conn = duckdb.connect(
+            config={"extension_directory": DUCKDB_EXTENSION_DIR, "autoinstall_known_extensions": False}
+        )
+        # Same secret shape and transport as Component.build_connection_query() emits when a port is set.
+        conn.execute(
+            f"""
+            CREATE SECRET (
+                TYPE AZURE,
+                CONNECTION_STRING 'AccountName={ACCOUNT};SharedAccessSignature={self.sas};BlobEndpoint={AZURITE_BLOB_ENDPOINT}');
+            SET azure_transport_option_type = 'curl';
+            """
+        )
+        result = conn.execute(
+            f"SELECT id, name FROM delta_scan('az://{self.container}/schema/table') ORDER BY id"
+        ).fetchall()
 
         self.assertEqual(result, [(1, "a"), (2, "b"), (3, "c")])
 
