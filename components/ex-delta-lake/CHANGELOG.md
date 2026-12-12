@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.1
+
 ### Fixed
 - **Runs on stacks without internet access.** The DuckDB extensions (`azure`, `delta`, `httpfs`) are now part of
   the image. Before, every job downloaded them from `extensions.duckdb.org` and failed with `Failed to download
