@@ -31,7 +31,8 @@ openssl x509 -req -in "$WORKDIR/server.csr" -CA "$WORKDIR/ca.crt" -CAkey "$WORKD
 chmod 644 "$WORKDIR"/*
 ACCOUNT_KEY=$(openssl rand -base64 64 | tr -d '\n')
 
-docker network create "$NETWORK" >/dev/null
+# --internal: no internet access, as on some stacks. Every DuckDB extension must come from the image.
+docker network create --internal "$NETWORK" >/dev/null
 docker run -d --name "$CONTAINER" --network "$NETWORK" --network-alias "$HOST" -v "$WORKDIR:/certs:ro" \
     -e AZURITE_ACCOUNTS="$ACCOUNT:$ACCOUNT_KEY" \
     mcr.microsoft.com/azure-storage/azurite:3.35.0 \

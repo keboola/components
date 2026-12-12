@@ -7,8 +7,9 @@
 version: "0.2.0"
 release: image
 commands:
-  # unit tests, then a real delta_scan against Azurite on a non-default port (the old repo's CI ran both)
-  verify: "docker compose build --quiet && docker compose run --rm test && docker build --quiet -t ex-delta-lake:azurite-test . && sh scripts/azurite_test.sh ex-delta-lake:azurite-test"
+  # unit tests, then the same tests without network (some stacks have no internet access, so nothing may be
+  # downloaded), then a real delta_scan against Azurite on a non-default port (the old repo's CI ran both)
+  verify: "docker compose build --quiet && docker compose run --rm test && docker build --quiet -t ex-delta-lake:azurite-test . && docker run --rm --network none ex-delta-lake:azurite-test python -m unittest discover && sh scripts/azurite_test.sh ex-delta-lake:azurite-test"
 apps:
   - id: keboola.ex-delta-lake
     vendor: keboola

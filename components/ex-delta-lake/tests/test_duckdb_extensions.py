@@ -1,0 +1,80 @@
+"""
+The component must run on stacks without internet access, so every DuckDB extension it needs comes from the image
+(see the Dockerfile). The tests turn autoinstall off, so they fail on a missing extension even when the machine
+running them is online. An explicit INSTALL ignores that setting: commands.verify also runs all tests without network.
+"""
+import json
+import os
+import tempfile
+import unittest
+from unittest import mock
+
+import duckdb
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+from component import Component
+from configuration import Configuration
+
+
+def make_component(**params):
+    comp = Component.__new__(Component)
+    comp.params = Configuration(source={}, data_selection={}, destination={}, **params)
+    return comp
+
+
+PROVIDERS = {
+    "abs": {"abs_account_name": "account", "#abs_sas_token": "sas"},
+    "s3": {"aws_region": "eu-west-1", "aws_key_id": "key", "#aws_key_secret": "secret"},
+    "gcs": {"gcp_hmac_id": "key", "#gcp_hmac_secret": "secret"},
+}
+
+
+_connect = duckdb.connect
+
+
+def connect_without_download(config):
+    return _connect(config={**config, "autoinstall_known_extensions": False})
+
+
+@mock.patch("component.duckdb.connect", side_effect=connect_without_download)
+class TestDuckDBExtensionsFromImage(unittest.TestCase):
+    def test_storage_secret_of_every_provider_loads_without_download(self, _connect):
+        for provider, credentials in PROVIDERS.items():
+            with self.subTest(provider=provider):
+                comp = make_component(access_method="direct_storage", provider=provider, **credentials)
+
+                conn = comp.init_connection()
+
+                self.assertEqual(conn.execute("SELECT count(*) FROM duckdb_secrets()").fetchone(), (1,))
+
+    def test_delta_scan_loads_without_download(self, _connect):
+        comp = make_component(access_method="direct_storage", provider="abs", **PROVIDERS["abs"])
+        conn = comp.init_connection()
+
+        with tempfile.TemporaryDirectory() as table_dir:
+            _write_delta_table(table_dir, pa.table({"id": pa.array([1, 2], pa.int64())}))
+
+            rows = conn.execute(f"SELECT id FROM delta_scan('{table_dir}') ORDER BY id").fetchall()
+
+        self.assertEqual(rows, [(1,), (2,)])
+
+
+def _write_delta_table(table_dir: str, rows: pa.Table):
+    pq.write_table(rows, os.path.join(table_dir, "part-0.parquet"))
+    schema = {"type": "struct", "fields": [{"name": "id", "type": "long", "nullable": True, "metadata": {}}]}
+    actions = [
+        {"protocol": {"minReaderVersion": 1, "minWriterVersion": 2}},
+        {"metaData": {"id": "00000000-0000-0000-0000-000000000000", "format": {"provider": "parquet", "options": {}},
+                      "schemaString": json.dumps(schema), "partitionColumns": [], "configuration": {},
+                      "createdTime": 1700000000000}},
+        {"add": {"path": "part-0.parquet", "partitionValues": {}, "modificationTime": 1700000000000,
+                 "dataChange": True, "size": os.path.getsize(os.path.join(table_dir, "part-0.parquet"))}},
+    ]
+    os.makedirs(os.path.join(table_dir, "_delta_log"))
+    with open(os.path.join(table_dir, "_delta_log", "00000000000000000000.json"), "w") as log:
+        log.write("\n".join(json.dumps(action) for action in actions))
+
+
+if __name__ == "__main__":
+    unittest.main()
