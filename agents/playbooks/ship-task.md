@@ -32,7 +32,7 @@ accepted ADRs, and record it in the plan and the PR as `Assumption (autonomous, 
 verdict goes to the human), the spec is stale (its fingerprint paths changed a lot or its ADR was superseded: triage
 again), another open PR already does the work, the change needs a credential or service you do not have to build
 or run it (one needed only to test it is not a stop: ship it marked untested,
-[test access](../../docs/testing.md#test-access)), or it would break a hard rule in `AGENTS.md`. The migration check
+[test access](../../docs/testing.md#test-access)), or it would break a hard rule in `AGENTS.md`. Adoption
 is never a stop (`AGENTS.md`). A stop is a short report. Never end a turn waiting for the human.
 
 ## Running as a sub-agent
