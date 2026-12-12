@@ -1,3 +1,4 @@
+import glob
 import io
 import logging
 import os
@@ -33,8 +34,8 @@ from keboola.component.sync_actions import SelectElement, ValidationResult, Mess
 from configuration import Configuration, AccessMethod, DataSelectionMode, AuthType
 
 DUCK_DB_DIR = os.path.join(os.environ.get("TMPDIR", "/tmp"), "duckdb")
-# Extensions installed in the image by the Dockerfile: some stacks have no internet access to download them.
-DUCKDB_EXTENSION_DIR = "/opt/duckdb/extensions"
+# Extensions the component needs, installed in the image by the Dockerfile: some stacks have no internet access.
+BUNDLED_EXTENSION_DIR = "/opt/duckdb/extensions"
 
 # (connect, read) timeout for Cloud Fetch presigned-link downloads, in seconds.
 CLOUD_FETCH_TIMEOUT = (10, 300)
@@ -171,13 +172,15 @@ class Component(ComponentBase):
         # TODO: On GCP consider changin tmp to /opt/tmp
         config = dict(
             temp_directory=DUCK_DB_DIR,
-            extension_directory=DUCKDB_EXTENSION_DIR,
-            # Never download: an extension missing from the image fails in every environment, not only offline.
-            autoinstall_known_extensions=False,
+            extension_directory=os.path.join(DUCK_DB_DIR, "extensions"),
             threads=self.params.threads,
             max_memory=f"{self.params.max_memory}MB",
         )
         conn = duckdb.connect(config=config)
+        # Loaded before any query, so DuckDB does not download them. Other extensions (a function in a Custom
+        # Query) still autoinstall into extension_directory, as before.
+        for path in sorted(glob.glob(os.path.join(BUNDLED_EXTENSION_DIR, "**", "*.duckdb_extension"), recursive=True)):
+            conn.execute(f"LOAD '{path}'")
 
         # In workspace_query mode the query is executed on the Databricks warehouse and only the staged
         # result parquet is read locally, so no cloud storage secret is needed.
@@ -473,7 +476,6 @@ class Component(ComponentBase):
                        """ % (f",SESSION_TOKEN '{session_token}'" if session_token else "")
             case "gcs":
                 query = f"""
-                        INSTALL httpfs;
                         CREATE SECRET (
                             TYPE GCS,
                             KEY_ID '{self.params.gcp_hmac_id}',

@@ -6,7 +6,8 @@
 - **Runs on stacks without internet access.** The DuckDB extensions (`azure`, `delta`, `httpfs`) are now part of
   the image. Before, every job downloaded them from `extensions.duckdb.org` and failed with `Failed to download
   extension "azure"` (or `httpfs`, `delta`) where that site is not reachable. Nothing changes for stacks with
-  internet access. The image is about 140 MB larger.
+  internet access; another extension a Custom Query needs is still downloaded there, as before. The image is
+  about 140 MB larger.
 
 ## 0.2.0
 

@@ -1,13 +1,15 @@
 """
-The component must run on stacks without internet access, so every DuckDB extension it uses comes from the image
-(see the Dockerfile) and is never downloaded. The connection disables autoinstall, so these tests fail on a missing
-extension even when the machine running them is online.
+The component must run on stacks without internet access, so every DuckDB extension it needs comes from the image
+(see the Dockerfile). The tests turn autoinstall off, so they fail on a missing extension even when the machine
+running them is online. An explicit INSTALL ignores that setting: commands.verify also runs all tests without network.
 """
 import json
 import os
 import tempfile
 import unittest
+from unittest import mock
 
+import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -28,8 +30,16 @@ PROVIDERS = {
 }
 
 
+_connect = duckdb.connect
+
+
+def connect_without_download(config):
+    return _connect(config={**config, "autoinstall_known_extensions": False})
+
+
+@mock.patch("component.duckdb.connect", side_effect=connect_without_download)
 class TestDuckDBExtensionsFromImage(unittest.TestCase):
-    def test_storage_secret_of_every_provider_loads_without_download(self):
+    def test_storage_secret_of_every_provider_loads_without_download(self, _connect):
         for provider, credentials in PROVIDERS.items():
             with self.subTest(provider=provider):
                 comp = make_component(access_method="direct_storage", provider=provider, **credentials)
@@ -38,7 +48,7 @@ class TestDuckDBExtensionsFromImage(unittest.TestCase):
 
                 self.assertEqual(conn.execute("SELECT count(*) FROM duckdb_secrets()").fetchone(), (1,))
 
-    def test_delta_scan_loads_without_download(self):
+    def test_delta_scan_loads_without_download(self, _connect):
         comp = make_component(access_method="direct_storage", provider="abs", **PROVIDERS["abs"])
         conn = comp.init_connection()
 

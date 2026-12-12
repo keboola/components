@@ -21,12 +21,12 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
-import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
 import requests
 
-from component import DUCKDB_EXTENSION_DIR
+from component import Component
+from configuration import Configuration
 
 AZURITE_BLOB_ENDPOINT = os.environ.get("AZURITE_BLOB_ENDPOINT")
 # Not devstoreaccount1: for that name duckdb-delta switches delta-kernel into emulator mode, which ignores
@@ -90,10 +90,11 @@ class TestAzuriteNonDefaultPort(unittest.TestCase):
         rows = pa.table({"id": pa.array([1, 2, 3], pa.int64()), "name": ["a", "b", "c"]})
         self._upload_delta_table("schema/table", rows)
 
-        # The extensions the image ships with, never downloaded: as in Component.init_connection().
-        conn = duckdb.connect(
-            config={"extension_directory": DUCKDB_EXTENSION_DIR, "autoinstall_known_extensions": False}
-        )
+        # The extensions the image ships with, as Component.init_connection() loads them. The test runs in a
+        # Docker network without internet access (scripts/azurite_test.sh), so nothing can be downloaded.
+        comp = Component.__new__(Component)
+        comp.params = Configuration(source={}, data_selection={"mode": "workspace_query"}, destination={})
+        conn = comp.init_connection()
         # Same secret shape and transport as Component.build_connection_query() emits when a port is set.
         conn.execute(
             f"""
