@@ -22,7 +22,9 @@ Features
 Supported Endpoints
 ===================
 
-These are the endpoints that Keboola supports: [cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/denni_kurz.txt](https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/denni_kurz.txt)
+The data source is the public CNB API: `GET https://api.cnb.cz/cnbapi/exrates/daily?date=YYYY-MM-DD&lang=CZ` 
+([API documentation](https://api.cnb.cz/cnbapi/swagger-ui.html)). One request is sent for each date. 
+Rates are available from 1991-01-01.
 
 If you need additional endpoints, please submit your request to [ideas.keboola.com](https://ideas.keboola.com/).
 
