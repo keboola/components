@@ -1,12 +1,17 @@
 import logging
 
-from datetime import datetime, date
-from typing import List
+from datetime import date
+from typing import Dict, List, Optional
 
 from backoff import on_exception, expo
-from requests import Response
+from requests import RequestException
 
 from keboola.http_client import HttpClient
+
+BASE_URL = 'https://api.cnb.cz/cnbapi/exrates/'
+DAILY_RATES_ENDPOINT = 'daily'
+REQUEST_TIMEOUT_SECONDS = 15
+MAX_TRIES = 5
 
 
 class CNBRatesClientException(Exception):
@@ -14,40 +19,53 @@ class CNBRatesClientException(Exception):
 
 
 class CNBRatesClient(HttpClient):
-    base_url = 'https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/denni_kurz.txt' # noqa E501
 
     def __init__(self):
-        super().__init__(base_url=self.base_url)
-        self.base_url = self.base_url[:-1]
-
-    # Parsers
-    @staticmethod
-    def _parse_response(response: Response, temp_date: str, currencies: List[str]) -> List[List[str]]:
-        data = []
-        for line in response.text.split('\n')[2:]:
-            line_split = line.split('|')
-            if len(line_split) == 5 and (currencies is None or line_split[3] in currencies):
-                data.append([temp_date] + line_split[:4] + [line_split[4].replace(',', '.')])
-        return data
+        # get_daily_rates retries; the retries built into HttpClient would multiply with it.
+        super().__init__(base_url=BASE_URL, max_retries=0, status_forcelist=())
 
     @staticmethod
-    def _parse_date(response: Response, dt: date, today: date, curr_flag: bool) -> str:
-        if dt == today and not curr_flag:
-            parse_date = response.text[:response.text.find('#')].strip().split('.')
-            return f"{parse_date[2]}-{parse_date[1]}-{parse_date[0]}"
-        return dt.strftime('%Y-%m-%d')
+    def _parse_rates(rates: List[Dict], dt: date, today: date, curr_flag: bool,
+                     currencies: Optional[List[str]]) -> List[List[str]]:
+        use_valid_for = dt == today and not curr_flag
+        return [
+            [
+                rate['validFor'] if use_valid_for else dt.strftime('%Y-%m-%d'),
+                rate['country'],
+                rate['currency'],
+                str(rate['amount']),
+                rate['currencyCode'],
+                rate['rate'],
+            ]
+            for rate in rates
+            if currencies is None or rate['currencyCode'] in currencies
+        ]
 
-    # Main API call method
-    @on_exception(expo, CNBRatesClientException, max_tries=10)
-    def get_rates(self, dates: List[datetime], today: date, curr_flag: bool, currencies: List[str]) -> List[str]:
+    @on_exception(expo, CNBRatesClientException, max_tries=MAX_TRIES)
+    def get_daily_rates(self, dt: date) -> List[Dict]:
+        try:
+            response = self.get_raw(
+                DAILY_RATES_ENDPOINT,
+                params={'date': dt.strftime('%Y-%m-%d'), 'lang': 'CZ'},
+                timeout=REQUEST_TIMEOUT_SECONDS
+            )
+        except RequestException as exc:
+            raise CNBRatesClientException(str(exc)) from exc
+
+        if not response.ok:
+            raise CNBRatesClientException(f"HTTP status {response.status_code} for date {dt}")
+
+        try:
+            # parse_float=str keeps the trailing zeros of the rate ("3.390").
+            return response.json(parse_float=str)['rates']
+        except (ValueError, KeyError, TypeError) as exc:
+            raise CNBRatesClientException(f"unexpected response for date {dt}") from exc
+
+    def get_rates(self, dates: List[date], today: date, curr_flag: bool,
+                  currencies: Optional[List[str]]) -> List[List[str]]:
         data = []
         logging.info(f"Fetching CNB rates for {len(dates)} days")
         for d in dates:
-            date_param = d.strftime('%d.%m.%Y')
-            raw_response = self.get_raw(f"{self.base_url}?date={date_param}", timeout=15)
-            if raw_response.status_code == 200 and not ("chyba serveru" in raw_response.text):
-                temp_date = self._parse_date(raw_response, d, today, curr_flag)
-                temp_data = self._parse_response(raw_response, temp_date, currencies)
-                data.extend(temp_data)
+            data.extend(self._parse_rates(self.get_daily_rates(d), d, today, curr_flag, currencies))
 
         return data

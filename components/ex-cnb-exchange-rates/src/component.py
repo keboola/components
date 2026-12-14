@@ -31,12 +31,15 @@ class Component(ComponentBase):
         logging.info(f'Currency data: {currencies}')
         logging.info(f'{len(dates_list)} dates added')
 
-        rates = self.client.get_rates(
-            dates_list,
-            today,
-            params.date_settings.current_as_today,
-            currencies
-        )
+        try:
+            rates = self.client.get_rates(
+                dates_list,
+                today,
+                params.date_settings.current_as_today,
+                currencies
+            )
+        except CNBRatesClientException as exc:
+            raise UserException(f"Unable to reach CNB API (api.cnb.cz): {exc}") from exc
 
         logging.info(f'{len(rates)} rates fetched')
 
@@ -160,7 +163,7 @@ if __name__ == "__main__":
         # this triggers the run method by default and is controlled by the configuration.action parameter
         comp.execute_action()
 
-    except (CNBRatesClientException, ConfigurationException) as exc:
+    except ConfigurationException as exc:
         raise UserException(exc)
 
     except UserException as exc:
