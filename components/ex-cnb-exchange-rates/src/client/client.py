@@ -30,7 +30,7 @@ class CNBRatesClient(HttpClient):
         use_valid_for = dt == today and not curr_flag
         return [
             [
-                rate['validFor'] if use_valid_for else dt.strftime('%Y-%m-%d'),
+                rate['validFor'] if use_valid_for else dt.isoformat(),
                 rate['country'],
                 rate['currency'],
                 str(rate['amount']),
@@ -46,7 +46,7 @@ class CNBRatesClient(HttpClient):
         try:
             response = self.get_raw(
                 DAILY_RATES_ENDPOINT,
-                params={'date': dt.strftime('%Y-%m-%d'), 'lang': 'CZ'},
+                params={'date': dt.isoformat(), 'lang': 'CZ'},
                 timeout=REQUEST_TIMEOUT_SECONDS
             )
         except RequestException as exc:
