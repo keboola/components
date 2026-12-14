@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- CI: every test image of this folder now runs a test configuration in a Keboola test project (fixed past dates,
+  public CNB API). Its Storage token comes from 1Password (`ci.secret_sources`). No change to the component.
+
 ## 1.0.7
 
 - Rates are now downloaded from `api.cnb.cz`. The previous source, `www.cnb.cz`, has been reachable only from Czech and
