@@ -642,6 +642,8 @@ class Component(ComponentBase):
     ) -> str:
         if in_files_by_name is None:
             in_files_by_name = self.get_input_file_definitions_grouped_by_name()
+        if template_filename in in_files_by_name:
+            return in_files_by_name[template_filename][0].full_path
         try:
             return next(
                 files[0].full_path for files in in_files_by_name.values() if files[0].name.endswith(template_filename)

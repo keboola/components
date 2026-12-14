@@ -251,6 +251,22 @@ class TestRunTemplateFileValidation:
             ):
                 comp.get_input_file_definitions_grouped_by_name()
 
+    def test_resolve_input_template_path_prefers_exact_match_over_suffix(self, tmp_path, monkeypatch):
+        data_dir = _write_run_datadir(tmp_path)
+        monkeypatch.setenv("KBC_DATADIR", str(data_dir))
+        comp = Component()
+
+        suffix_file = MagicMock(name="monthly-report.txt", full_path="/data/in/files/1_monthly-report.txt")
+        suffix_file.name = "monthly-report.txt"
+        exact_file = MagicMock(name="report.txt", full_path="/data/in/files/2_report.txt")
+        exact_file.name = "report.txt"
+
+        in_files_by_name = {
+            "monthly-report.txt": [suffix_file],
+            "report.txt": [exact_file],
+        }
+        assert comp._resolve_input_template_path("report.txt", in_files_by_name) == "/data/in/files/2_report.txt"
+
 
 class TestSyncActionTempDirDownloads:
     """Tests that sync actions download to temporary directories, never data/in/files/."""
