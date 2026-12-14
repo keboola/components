@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import re
+import tempfile
 import time
 from io import StringIO
 from pathlib import Path
@@ -88,6 +89,7 @@ class Component(ComponentBase):
         self._results_writer = None
         self.plaintext_template_path = None
         self.html_template_path = None
+        self._temp_dirs: List[tempfile.TemporaryDirectory] = []
 
     def run(self):
         self._validate_run_configuration()
@@ -633,6 +635,20 @@ class Component(ComponentBase):
         except NameError:
             pass
 
+    def _resolve_input_template_path(
+        self,
+        template_filename: str,
+        in_files_by_name: Union[Dict[str, List[FileDefinition]], None] = None,
+    ) -> str:
+        if in_files_by_name is None:
+            in_files_by_name = self.get_input_file_definitions_grouped_by_name()
+        try:
+            return next(
+                files[0].full_path for files in in_files_by_name.values() if files[0].name.endswith(template_filename)
+            )
+        except StopIteration:
+            raise UserException(f"❌ Template file '{template_filename}' not found in input files")
+
     def _extract_template_files_full_paths(
         self, in_files_by_name: Dict[str, List[FileDefinition]]
     ) -> Tuple[Union[str, None], Union[str, None]]:
@@ -641,18 +657,12 @@ class Component(ComponentBase):
         plaintext_template_path = None
         html_template_path = None
         if msg_body_config.message_body_source == "from_template_file":
-            plaintext_template_filename = msg_body_config.plaintext_template_filename
-            plaintext_template_path = next(
-                files[0].full_path
-                for name, files in in_files_by_name.items()
-                if files[0].name.endswith(plaintext_template_filename)
+            plaintext_template_path = self._resolve_input_template_path(
+                msg_body_config.plaintext_template_filename, in_files_by_name
             )
             if msg_body_config.use_html_template:
-                html_template_filename = msg_body_config.html_template_filename
-                html_template_path = next(
-                    files[0].full_path
-                    for name, files in in_files_by_name.items()
-                    if files[0].name.endswith(html_template_filename)
+                html_template_path = self._resolve_input_template_path(
+                    msg_body_config.html_template_filename, in_files_by_name
                 )
         return plaintext_template_path, html_template_path
 
@@ -813,14 +823,27 @@ class Component(ComponentBase):
             label = "Plaintext template" if plaintext else "HTML template"
             if not template_filename:
                 raise UserException(f"❌ {label} filename is not specified")
-            files = self._list_files_in_sync_actions()
-            if not files:
-                raise UserException(
-                    "No files found in the storage. Please use tags to select your files instead of query."
+            if self.configuration.action == "run":
+                resolved_path = (
+                    getattr(self, "plaintext_template_path", None)
+                    if plaintext
+                    else getattr(self, "html_template_path", None)
                 )
-            template_file_id = next(file["id"] for file in files if file["name"] == template_filename)
-            template_path = self._download_file_from_storage_api(template_file_id)
-            template_text = self._read_template_file(template_path)
+                template_path = resolved_path or self._resolve_input_template_path(template_filename)
+                template_text = self._read_template_file(template_path)
+            else:
+                files = self._list_files_in_sync_actions()
+                if not files:
+                    raise UserException(
+                        "No files found in the storage. Please use tags to select your files instead of query."
+                    )
+                try:
+                    template_file_id = next(file["id"] for file in files if file["name"] == template_filename)
+                except StopIteration:
+                    raise UserException(f"❌ Template file '{template_filename}' not found in storage")
+                with tempfile.TemporaryDirectory() as tmp_dir:
+                    template_path = self._download_file_from_storage_api(template_file_id, local_path=tmp_dir)
+                    template_text = self._read_template_file(template_path)
         elif message_body_source == "from_template_definition":
             key_template_text = KEY_PLAINTEXT_TEMPLATE_DEFINITION if plaintext else KEY_HTML_TEMPLATE_DEFINITION
             template_text = message_body_config[key_template_text]
@@ -848,20 +871,29 @@ class Component(ComponentBase):
 
         return table_path
 
-    def _download_table_from_storage_api(self, table_name) -> str:
+    def _create_temp_dir(self) -> str:
+        if not hasattr(self, "_temp_dirs"):
+            self._temp_dirs = []
+        tmp_dir = tempfile.TemporaryDirectory()
+        self._temp_dirs.append(tmp_dir)
+        return tmp_dir.name
+
+    def _download_table_from_storage_api(self, table_name: str, local_path: Union[str, None] = None) -> str:
         try:
             storage_client = self._init_storage_client()
             table_id = next(
                 table.source for table in self.configuration.tables_input_mapping if table.destination == table_name
             )
-            table_path = storage_client.tables.export_to_file(table_id=table_id, path_name=self.files_in_path)
+            target_dir = local_path or self._create_temp_dir()
+            table_path = storage_client.tables.export_to_file(table_id=table_id, path_name=target_dir)
         except Exception as e:
             raise UserException(f"Failed to access table {table_name} in storage: {str(e)}")
         return table_path
 
-    def _download_file_from_storage_api(self, file_id) -> str:
+    def _download_file_from_storage_api(self, file_id, local_path: Union[str, None] = None) -> str:
         storage_client = self._init_storage_client()
-        file_path = storage_client.files.download(file_id=file_id, local_path=self.files_in_path)
+        target_dir = local_path or self._create_temp_dir()
+        file_path = storage_client.files.download(file_id=file_id, local_path=target_dir)
         return file_path
 
     def _list_files_in_sync_actions(self) -> List[Dict]:
