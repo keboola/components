@@ -9,6 +9,8 @@ services:
       - ./:/code
   processor-last-file-tests:
     image: keboola/processor-last-file
-    entrypoint: bash -c "composer install && php vendor/bin/phpunit"
+    entrypoint: ""
+    command: php vendor/bin/phpunit
     volumes:
-      - ./:/code
+      - ./src:/code/src
+      - ./tests:/code/tests

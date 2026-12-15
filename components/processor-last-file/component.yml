@@ -6,6 +6,9 @@
 
 version: "0.3.1"
 release: image
+# The tests of the old CI.
+commands:
+  verify: "docker compose build --quiet processor-last-file && docker compose run --rm processor-last-file-tests"
 apps:
   - id: keboola.processor-last-file
     vendor: keboola

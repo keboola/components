@@ -2,5 +2,5 @@
 
 ## Unreleased
 
-- Image builds again: apt reads the Debian archive; base image (`php:7`) and PHP 7 version unchanged. (CFTL-953)
+- Image builds again with the PHP version (7.2.6) and the libraries of the released image 0.3.1. CI runs the tests.
 - Copy only: shortDescription added, longDescription added from the live Developer Portal value, so the next release keeps the portal text instead of overwriting it. No code or behaviour change.
