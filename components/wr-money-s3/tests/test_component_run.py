@@ -425,3 +425,30 @@ def test_submit_failure_continues_when_continue_on_error(tmp_path, monkeypatch):
     comp.run()  # must NOT raise
     rows = list(csv.DictReader(open(data / "out" / "tables" / "write_log.csv")))
     assert {r["state"] for r in rows} == {"SUBMIT_FAILED", "OK"}
+
+
+def _client_with_image_params(tmp_path, monkeypatch, image_parameters):
+    data = _make_datadir(tmp_path, _base_params(), [{"name": "x"}])
+    with open(data / "config.json") as fh:
+        cfg = json.load(fh)
+    cfg["image_parameters"] = image_parameters
+    with open(data / "config.json", "w") as fh:
+        json.dump(cfg, fh)
+    monkeypatch.setenv("KBC_DATADIR", str(data))
+    comp = Component()
+    return comp._build_client(comp.config)
+
+
+def test_app_id_encrypted_image_parameter_wins(tmp_path, monkeypatch):
+    client = _client_with_image_params(tmp_path, monkeypatch, {"#app_id": "NEW", "app_id": "OLD"})
+    assert client.tokens.app_id == "NEW"
+
+
+def test_app_id_plain_image_parameter_still_works(tmp_path, monkeypatch):
+    client = _client_with_image_params(tmp_path, monkeypatch, {"app_id": "OLD"})
+    assert client.tokens.app_id == "OLD"
+
+
+def test_app_id_missing_raises_user_exception(tmp_path, monkeypatch):
+    with pytest.raises(UserException, match="#app_id"):
+        _client_with_image_params(tmp_path, monkeypatch, {})
