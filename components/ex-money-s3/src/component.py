@@ -66,7 +66,9 @@ class Component(ComponentBase):
     def _get_client(self) -> MoneyS3Client:
         if self._client is None:
             c = self._config()
-            app_id = self.configuration.image_parameters.get("app_id")
+            image_parameters = self.configuration.image_parameters
+            # "#app_id" is the encrypted image parameter; "app_id" is the older plaintext one, read as a fallback.
+            app_id = image_parameters.get("#app_id") or image_parameters.get("app_id")
             if not app_id:
                 raise UserException("App ID is not configured; it must be provided via the component image parameters.")
             tokens = TokenProvider(c.base_url, app_id, c.client_id, c.client_secret)
