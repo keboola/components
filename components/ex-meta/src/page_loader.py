@@ -14,6 +14,9 @@ from requests.exceptions import RetryError
 
 logger = logging.getLogger(__name__)
 
+# Meta access tokens look like "EAA..." followed by letters and digits.
+TOKEN_SHAPED = re.compile(r"EAA[A-Za-z0-9]{6,}")
+
 
 # Facebook API error codes
 @dataclass(frozen=True)
@@ -171,6 +174,40 @@ class FacebookErrorHandler:
             ) from http_error
 
     @staticmethod
+    def authorization_error_text(http_error: HTTPError) -> str | None:
+        """Return a safe description when the error means the sign-in cannot read the object.
+
+        Authorization errors: Meta code 190 (token), 10 and 200-299 (permissions), or the
+        "does not exist, cannot be loaded due to missing permissions" error. Code 10 "Not enough
+        viewers for the media to show insights" is normal for Instagram and is excluded.
+        The text comes from the API error body, never from ``str(http_error)``: its URL holds the
+        access token. Returns None for any other error.
+        """
+        error_info: dict[str, Any] = {}
+        try:
+            error_info = http_error.response.json().get("error", {}) or {}
+        except Exception:
+            pass
+        code = error_info.get("code")
+        api_message = str(error_info.get("message") or "").strip()
+
+        if code == 10 and "not enough viewers" in api_message.lower():
+            return None
+
+        is_auth = code in (190, 10) or (isinstance(code, int) and 200 <= code <= 299)
+        if not is_auth:
+            is_auth = FacebookErrorHandler._matches_error(http_error, OBJECT_NOT_FOUND_ERROR)
+        if not is_auth:
+            return None
+
+        if code == 190:
+            # Meta's text for 190 can contain the token itself ("Malformed access token EAA...").
+            return "code 190: the sign-in is invalid or expired, authorize again"
+        prefix = f"code {code}: " if code is not None else ""
+        api_message = TOKEN_SHAPED.sub("---ACCESS-TOKEN---", api_message)
+        return f"{prefix}{api_message or 'the sign-in cannot access this account'}"
+
+    @staticmethod
     def is_transient_error(http_error: HTTPError) -> bool:
         """Return True for Facebook error codes documented as transient/retryable."""
         try:
@@ -279,6 +316,13 @@ class PageLoader:
         self.client = client
         self.query_type = query_type
         self.api_version = api_version
+        # First authorization error seen by this loader (safe text, no token). Only remembered;
+        # the handling of the error is unchanged. Used by the opt-in fail-on-missing-permissions.
+        self.authorization_error: str | None = None
+
+    def _remember_authorization_error(self, error: BaseException) -> None:
+        if self.authorization_error is None and isinstance(error, HTTPError):
+            self.authorization_error = FacebookErrorHandler.authorization_error_text(error)
 
     def _get_with_transient_retry(self, path: str, params: dict[str, Any]) -> dict[str, Any] | None:
         """GET request with exponential-backoff retry on documented FB transient errors.
@@ -337,6 +381,7 @@ class PageLoader:
             return report_id
 
         except Exception as e:
+            self._remember_authorization_error(e)
             logger.error(f"Error starting async insights job: {e}")
             return None
 
@@ -374,6 +419,7 @@ class PageLoader:
             except AsyncInsightsJobTransientError:
                 raise
             except Exception as e:
+                self._remember_authorization_error(e)
                 logger.error(f"Error polling async job {report_id}: {str(e)}")
                 raise e
 
@@ -387,6 +433,7 @@ class PageLoader:
             final_response = self.client.get(endpoint_path=f"/{self.api_version}/{report_id}/insights", params=params)
             return final_response if final_response else {"data": []}
         except Exception as e:
+            self._remember_authorization_error(e)
             logger.error(f"Failed to get final results for job {report_id}: {str(e)}")
             return {"data": []}
 
@@ -404,6 +451,7 @@ class PageLoader:
             return response or {"data": []}
 
         except HTTPError as e:
+            self._remember_authorization_error(e)
             # Raise UserException for misconfigured queries before checking recoverable errors
             FacebookErrorHandler.raise_if_user_actionable(e)
 
@@ -542,6 +590,7 @@ class PageLoader:
             return response if response else {"data": []}
 
         except HTTPError as e:
+            self._remember_authorization_error(e)
             # Raise UserException for misconfigured queries before checking recoverable errors
             FacebookErrorHandler.raise_if_user_actionable(e)
 
