@@ -5,7 +5,10 @@
 #          (the app runs another app's image, for example flow and orchestrator on the end-of-life image).
 
 version: "0.2.0"
-monorepo_migration: checked
+monorepo_migration:
+  files: decided
+  old_prs: decided
+  tests: decided
 release: image
 apps:
   - id: keboola.ex-azure-service-bus
