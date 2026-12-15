@@ -45,15 +45,19 @@ class Component(ComponentBase):
         return self._client
 
     def _build_client(self, cfg: WriterConfiguration) -> MoneyS3Client:
-        # app_id identifies the Money S3 application registration; it is the same for every
+        # The Money S3 AppId identifies the application registration; it is the same for every
         # configuration of this writer, so it is provisioned as a component-level image parameter
-        # (Developer Portal) rather than asked of the user. All client construction funnels through
-        # here, so this is the single place that needs to read it.
-        app_id = (self.configuration.image_parameters or {}).get("app_id")
+        # (Developer Portal / stack parameters) rather than asked of the user. It is read from the
+        # encrypted '#app_id' first; the plaintext 'app_id' is a fallback until every stack has
+        # '#app_id'. All client construction funnels through here, so this is the single place
+        # that needs to read it.
+        image_parameters = self.configuration.image_parameters or {}
+        app_id = image_parameters.get("#app_id") or image_parameters.get("app_id")
         if not app_id:
             raise UserException(
-                "Money S3 'app_id' is not set in the component image parameters. It is configured "
-                "at the component level, not in this configuration; contact your Keboola administrator."
+                "The Money S3 AppId is not set in the component image parameters (encrypted "
+                "parameter '#app_id'). It is configured at the component level, not in this "
+                "configuration; contact your Keboola administrator."
             )
         token_mgr = TokenManager(cfg.base_url, app_id, cfg.client_id, cfg.client_secret)
         return MoneyS3Client(cfg.base_url, token_mgr, agenda_id=cfg.agenda_id)
