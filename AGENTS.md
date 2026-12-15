@@ -51,7 +51,8 @@ Full rules: [workflow](docs/workflow.md). The essentials:
 - **One component per PR**, with a line under `## Unreleased` in its `CHANGELOG.md` and, in the PR description, a
   section `After release`: what the change does in production once released ([why](docs/release.md#after-release)).
 - Adoption into this repo (`monorepo_migration` in `component.yml`) is not your task and never blocks a change or a
-  release; with a human, offer the [migration check](docs/migration.md#the-migration-check), never require it.
+  release; with a human, offer to check it, never require it. A PR that checks or fixes an adoption group of a
+  folder fills its flag ([adoption flags](docs/migration.md#adoption-flags)).
 - Procedures (any agent): [agents/](agents/README.md). Judge a task: `agents/playbooks/triage.md`; ship it:
   `ship-task.md`; clean drift: `upkeep.md`; answer PR feedback: `review-loop.md`; health review of
   one component: `review-component.md`; new component: `new-component.md`. Roles: architect, worker, reviewer.
