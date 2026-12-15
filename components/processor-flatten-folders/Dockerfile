@@ -1,4 +1,7 @@
-FROM php:8-cli
+# PHP of the released image 1.2.0 (built 2023-03-10 from php:8-cli). Its Debian 11 (bullseye) is end of life: its
+# packages moved to archive.debian.org.
+FROM php:8.2.3-cli
+RUN sed -i -e 's|http://deb.debian.org|http://archive.debian.org|g' -e 's|http://security.debian.org|http://archive.debian.org|g' /etc/apt/sources.list
 
 ARG DEBIAN_FRONTEND=noninteractive
 ENV COMPOSER_ALLOW_SUPERUSER 1
