@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Keboola\OneDriveExtractor\Tests;
 
+use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Psr7\Response;
 use Keboola\OneDriveExtractor\Api\Helpers;
+use Keboola\OneDriveExtractor\Exception\ApiServerException;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\TestCase;
 
@@ -366,5 +370,44 @@ class HelpersTest extends TestCase
             'hit-without-resource' => [['value' => [['hitsContainers' => [['hits' => [['hitId' => '1']]]]]]]],
             'resource-not-array' => [['value' => [['hitsContainers' => [['hits' => [['resource' => 'foo']]]]]]]],
         ];
+    }
+
+    /**
+     * @dataProvider getRetryFailedCodes
+     */
+    public function testProcessRetryFailedException(int $code, bool $converted, string $body): void
+    {
+        $e = new RequestException('Error', new Request('GET', '/x'), new Response($code, [], $body));
+        $result = Helpers::processRetryFailedException($e);
+
+        if ($converted) {
+            Assert::assertInstanceOf(ApiServerException::class, $result);
+            Assert::assertSame($code, $result->getCode());
+            Assert::assertStringContainsString('try again later', $result->getMessage());
+        } else {
+            Assert::assertSame($e, $result);
+        }
+    }
+
+    public function getRetryFailedCodes(): array
+    {
+        $json = '{"error":{"code":"serviceNotAvailable","message":"Try later"}}';
+        return [
+            '429' => [429, true, $json],
+            '500' => [500, true, $json],
+            '502' => [502, true, $json],
+            '503' => [503, true, $json],
+            '503-html' => [503, true, '<html>Service Unavailable</html>'],
+            '503-empty' => [503, true, ''],
+            '404' => [404, false, $json],
+            '409' => [409, false, $json],
+            '504' => [504, false, $json],
+        ];
+    }
+
+    public function testGetErrorFromRequestExceptionWithHtmlBody(): void
+    {
+        $e = new RequestException('Error', new Request('GET', '/x'), new Response(503, [], '<html></html>'));
+        Assert::assertNull(Helpers::getErrorFromRequestException($e));
     }
 }
