@@ -1,6 +1,7 @@
 # ADR-0011: Adoption of a folder is stored as flags per group of checks, never a gate
 
-- **Status:** Proposed
+- **Status:** Accepted (by the repo owner, 2026-12-14: asked "switch ADR-0011 from Proposed to Accepted?", answer:
+  "Ano, Accepted")
 - **Date:** 2026-12-11
 - **Ticket / PR:** CFTL-1168
 - **Supersedes:** none
