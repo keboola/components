@@ -1,7 +1,7 @@
 """Tests of scripts/devin-status.sh: which `Devin Review` statuses on the head commit count and what the script
 says. The script runs for real; `gh` is a stand-in on PATH that answers from a scenario. The statuses are given as
 GitHub lists them (`GET /repos/{owner}/{repo}/commits/{ref}/statuses`): every state change is its own entry with
-its creator, and `gh api --paginate` prints one JSON array per page.
+its creator, newest first, and `gh api --paginate --jq` filters every page on its own.
 Run: uvx pytest tools/tests
 """
 
@@ -19,7 +19,7 @@ DEVIN = 158243242
 SOMEONE_ELSE = 999
 
 FAKE_GH = r'''#!/usr/bin/env python3
-import json, os, sys
+import json, os, subprocess, sys
 
 args = sys.argv[1:]
 scenario = json.load(open(os.environ["FAKE_GH_SCENARIO"]))
@@ -30,8 +30,12 @@ elif "/statuses" in line:
     if scenario["api_fails"]:
         print("gh: Resource not accessible by integration (HTTP 403)", file=sys.stderr)
         sys.exit(1)
+    # as gh does with --paginate and --jq: the filter runs on every page on its own
+    expr = args[args.index("--jq") + 1]
     for page in scenario["pages"]:
-        print(json.dumps(page))
+        done = subprocess.run(["jq", "-r", expr], input=json.dumps(page), text=True)
+        if done.returncode:
+            sys.exit(done.returncode)
 elif "graphql" in line:
     print("")
 '''
@@ -86,8 +90,8 @@ def test_a_status_of_another_account_does_not_count(tmp_path, statuses):
 
 
 def test_every_page_of_the_statuses_is_read(tmp_path):
-    code, out = run(tmp_path, [status("success", "ok", 30, creator=1, context="other")],
-                    [status("success", "No issues found", 10)])
+    code, out = run(tmp_path, [status("success", "ok", 5, creator=1, context="other")],
+                    [status("success", "No issues found", 10), status("pending", "Analyzing", 12)])
     assert code == 0
     assert out.startswith("DONE:"), out
 
