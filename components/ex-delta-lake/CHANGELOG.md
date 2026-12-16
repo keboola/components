@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixed
+- **Delta tables with V2 checkpoints can be read.** Databricks now creates tables with the `v2Checkpoint`
+  feature by default. The load types that read the table directly failed on them with `Unsupported
+  ReaderFeatures ["V2Checkpoint"]` or `Invalid Checkpoint`. DuckDB is raised from 1.2.0 to 1.3.2, whose delta
+  extension reads such tables. The load type "Databricks SQL Query" was not affected.
+
 ## 0.2.1
 
 ### Fixed

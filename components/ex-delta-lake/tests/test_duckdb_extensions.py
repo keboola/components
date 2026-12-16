@@ -59,12 +59,25 @@ class TestDuckDBExtensionsFromImage(unittest.TestCase):
 
         self.assertEqual(rows, [(1,), (2,)])
 
+    def test_delta_scan_reads_table_with_v2_checkpoint_feature(self, _connect):
+        comp = make_component(access_method="direct_storage", provider="abs", **PROVIDERS["abs"])
+        conn = comp.init_connection()
+        protocol = {"minReaderVersion": 3, "minWriterVersion": 7,
+                    "readerFeatures": ["v2Checkpoint"], "writerFeatures": ["v2Checkpoint"]}
 
-def _write_delta_table(table_dir: str, rows: pa.Table):
+        with tempfile.TemporaryDirectory() as table_dir:
+            _write_delta_table(table_dir, pa.table({"id": pa.array([1, 2], pa.int64())}), protocol)
+
+            rows = conn.execute(f"SELECT id FROM delta_scan('{table_dir}') ORDER BY id").fetchall()
+
+        self.assertEqual(rows, [(1,), (2,)])
+
+
+def _write_delta_table(table_dir: str, rows: pa.Table, protocol: dict | None = None):
     pq.write_table(rows, os.path.join(table_dir, "part-0.parquet"))
     schema = {"type": "struct", "fields": [{"name": "id", "type": "long", "nullable": True, "metadata": {}}]}
     actions = [
-        {"protocol": {"minReaderVersion": 1, "minWriterVersion": 2}},
+        {"protocol": protocol or {"minReaderVersion": 1, "minWriterVersion": 2}},
         {"metaData": {"id": "00000000-0000-0000-0000-000000000000", "format": {"provider": "parquet", "options": {}},
                       "schemaString": json.dumps(schema), "partitionColumns": [], "configuration": {},
                       "createdTime": 1700000000000}},
