@@ -9,6 +9,13 @@ use Symfony\Component\Config\Definition\Builder\NodeBuilder;
 
 class MssqlSslNode extends SslNode
 {
+    public function init(NodeBuilder $nodeBuilder): void
+    {
+        parent::init($nodeBuilder);
+        $nodeBuilder->booleanNode('strict')->defaultFalse();
+        $nodeBuilder->scalarNode('hostNameInCertificate');
+    }
+
     protected function addCertAndKeyNode(NodeBuilder $nodeBuilder): void
     {
         // not supported

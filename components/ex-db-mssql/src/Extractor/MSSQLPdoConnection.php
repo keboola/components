@@ -106,9 +106,19 @@ class MSSQLPdoConnection extends PdoConnection
         $host .= $this->databaseConfig->hasPort() ? ',' . $this->databaseConfig->getPort() : '';
         $host .= $this->databaseConfig->hasInstance() ? '\\\\' . $this->databaseConfig->getInstance() : '';
 
+        $options = [];
+        if ($this->databaseConfig->isStrictEncryption()) {
+            // Without "Driver" pdo_sqlsrv picks ODBC Driver 17 first, which cannot do strict encryption.
+            $options['Driver'] = '{ODBC Driver 18 for SQL Server}';
+        }
         $options['Server'] = $host;
         $options['Database'] = $this->databaseConfig->getDatabase();
-        if ($this->databaseConfig->hasSSLConnection()) {
+        if ($this->databaseConfig->isStrictEncryption()) {
+            $options['Encrypt'] = 'strict';
+            if ($this->databaseConfig->getHostNameInCertificate() !== null) {
+                $options['HostNameInCertificate'] = $this->databaseConfig->getHostNameInCertificate();
+            }
+        } elseif ($this->databaseConfig->hasSSLConnection()) {
             $options['Encrypt'] = 'true';
             $options['TrustServerCertificate'] =
                 $this->databaseConfig->getSslConnectionConfig()->isVerifyServerCert() ? 'false' : 'true';
@@ -134,7 +144,8 @@ class MSSQLPdoConnection extends PdoConnection
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $this->pdo->setAttribute(PDO::SQLSRV_ATTR_QUERY_TIMEOUT, $this->databaseConfig->getQueryTimeout() ?? 0);
 
-        if ($this->databaseConfig->hasSSLConnection()) {
+        // Strict encryption starts with TLS before any TDS traffic, so the connection cannot be unencrypted.
+        if ($this->databaseConfig->hasSSLConnection() && !$this->databaseConfig->isStrictEncryption()) {
             $status = $this->pdo->query(
                 'SELECT session_id, encrypt_option FROM sys.dm_exec_connections WHERE session_id = @@SPID',
             )->fetch();

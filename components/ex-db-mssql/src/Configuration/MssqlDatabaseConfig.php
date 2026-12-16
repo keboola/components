@@ -16,11 +16,15 @@ class MssqlDatabaseConfig extends DatabaseConfig
 
     private ?int $queryTimeout = null;
 
+    private bool $strictEncryption = false;
+
+    private ?string $hostNameInCertificate = null;
+
     public static function fromArray(array $data): self
     {
         $sslEnabled = !empty($data['ssl']) && !empty($data['ssl']['enabled']);
 
-        return new self(
+        $config = new self(
             $data['host'],
             $data['instance'] ?? null,
             isset($data['port']) ? (string) $data['port'] : null,
@@ -32,6 +36,26 @@ class MssqlDatabaseConfig extends DatabaseConfig
             $data['initQueries'] ?? [],
             $data['queryTimeout'] ?? null,
         );
+        if ($sslEnabled) {
+            $config->strictEncryption = !empty($data['ssl']['strict']);
+            $config->hostNameInCertificate = ($data['ssl']['hostNameInCertificate'] ?? '') ?: null;
+        }
+
+        return $config;
+    }
+
+    /**
+     * TDS 8.0 strict encryption (TLS before the pre-login handshake): required by SQL Server 2022 with
+     * "Force Strict Encryption". Only ODBC Driver 18 supports it, and it always verifies the certificate.
+     */
+    public function isStrictEncryption(): bool
+    {
+        return $this->strictEncryption;
+    }
+
+    public function getHostNameInCertificate(): ?string
+    {
+        return $this->hostNameInCertificate;
     }
 
     public function __construct(

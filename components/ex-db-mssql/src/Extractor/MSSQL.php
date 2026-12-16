@@ -64,13 +64,17 @@ class MSSQL extends BaseExtractor
     {
         $adapters = [];
 
-        $adapters[] = new BcpExportAdapter(
-            $this->logger,
-            $this->connection,
-            $this->createMetadataProvider(),
-            $this->getDatabaseConfig(),
-            $this->getQueryFactory(),
-        );
+        $databaseConfig = $this->getDatabaseConfig();
+        // bcp comes from mssql-tools 17 (ODBC Driver 17), which cannot connect with strict encryption.
+        if (!($databaseConfig instanceof MssqlDatabaseConfig && $databaseConfig->isStrictEncryption())) {
+            $adapters[] = new BcpExportAdapter(
+                $this->logger,
+                $this->connection,
+                $this->createMetadataProvider(),
+                $databaseConfig,
+                $this->getQueryFactory(),
+            );
+        }
 
         $adapters[] = new MSSQLPdoExportAdapter(
             $this->logger,
