@@ -30,11 +30,13 @@ head=$(gh pr view "$pr" --json headRefOid --jq .headRefOid)
 limit_human='HUMAN: Devin Review stopped at its spend limit. A human raises the limit or turns auto-review back on
   for this PR in Devin, or marks the PR ready by hand. Never comment /devin review: it would spend past the limit.'
 
-verdict=$(gh api "repos/$repo/commits/$head/status?per_page=100" --jq '
-  [.statuses[] | select(.context == "Devin Review")][0] as $s
+# Only the statuses Devin's own account wrote count: anyone with write access can post a status with this name.
+# Every state change is its own entry in this list; the newest one is the present state.
+verdict=$(gh api --paginate "repos/$repo/commits/$head/statuses?per_page=100" | jq -rs --argjson devin "$SHIP_DEVIN_USER_ID" '
+  [add[] | select(.context == "Devin Review" and .creator.id == $devin)] | sort_by(.created_at) | last as $s
   | if $s == null then "NONE"
     else ($s.description // "") as $d
-    | ((now - ($s.updated_at | fromdateiso8601)) / 60 | floor) as $age
+    | ((now - ($s.created_at | fromdateiso8601)) / 60 | floor) as $age
     | (if ($d | test("spend limit|no credits"; "i")) then "LIMIT"
       elif ($d | test("merge conflict"; "i")) then "ACT: resolve the conflicts with the base branch and push"
       elif $s.state == "pending" and $age >= 15 then "HUMAN: Devin Review has been analysing for \($age) min"
