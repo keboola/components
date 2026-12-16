@@ -78,7 +78,7 @@ def _raised_by_databricks_sdk(error: BaseException) -> bool:
     return os.path.abspath(tb.tb_frame.f_code.co_filename).startswith(DATABRICKS_SDK_DIR + os.sep)
 
 
-NESTED_TYPE_IDS = ("list", "array", "map", "struct")
+NESTED_TYPE_IDS = ("list", "array", "map", "struct", "union")
 
 
 @lru_cache(maxsize=1)
@@ -100,7 +100,7 @@ def _column_reference(name: str) -> str:
 
 def _text_as_duckdb_1_2(expr: str, dtype, depth: int = 0, nested: bool = False) -> str:
     """
-    A SQL expression that turns a list, map or struct into the text DuckDB 1.2 wrote for it. From 1.3 the cast to
+    A SQL expression that turns a list, map, struct or union into the text DuckDB 1.2 wrote for it. From 1.3 the cast to
     text puts quotes around strings; the text is stored in output tables and can be part of a primary key.
     """
     kind = dtype.id
@@ -127,6 +127,14 @@ def _text_as_duckdb_1_2(expr: str, dtype, depth: int = 0, nested: bool = False) 
         opening, closing = ("{", "}") if named else ("(", ")")
         fields = " || ', ' || ".join(parts)
         body = f"CASE WHEN {expr} IS NULL THEN NULL ELSE '{opening}' || {fields} || '{closing}' END"
+    elif kind == "union":
+        # The text of a union is the text of the member it holds. The first child is the tag, not a member.
+        members = []
+        for name, child in dtype.children[1:]:
+            sql_name = name.replace("'", "''")
+            text = _text_as_duckdb_1_2(f"union_extract({expr}, '{sql_name}')", child, depth + 1, True)
+            members.append(f"WHEN CAST(union_tag({expr}) AS VARCHAR) = '{sql_name}' THEN {text}")
+        body = f"CASE WHEN {expr} IS NULL THEN NULL {' '.join(members)} END"
     else:
         body = f"CAST({expr} AS VARCHAR)"
     return f"COALESCE({body}, 'NULL')" if nested else body

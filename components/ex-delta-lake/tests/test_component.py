@@ -1,3 +1,4 @@
+import csv
 import unittest
 import mock
 import os
@@ -276,6 +277,67 @@ class TestComponent(unittest.TestCase):
         rows = comp._connection.execute(comp._with_nested_columns_as_duckdb_1_2_text(query)).fetchall()
 
         self.assertEqual(rows, [("{'key': wrong, 'value': data}", 5, "{k=v, k2=v2}", "[{a=[1]}]")])
+
+    def test_csv_export_writes_unions_as_duckdb_1_2_did(self):
+        comp = make_component()
+        query = """SELECT 7 AS id,
+            union_value(l := ['ACME, Inc.', 'it''s', '', NULL]) AS in_list,
+            union_value(s := {'name': 'x y, z', 't': [TIMESTAMP '2024-01-02 03:04:05']}) AS in_struct,
+            union_value(m := map(['k,1'], ['v 1'])) AS in_map,
+            union_value(txt := 'plain, text') AS scalar,
+            union_value(txt := NULL::VARCHAR) AS null_member,
+            NULL::UNION(txt VARCHAR, l VARCHAR[]) AS no_union,
+            [union_value(l := ['a, b'])] AS list_of_unions,
+            u FROM (SELECT unnest([union_value(l := ['a, b']), union_value(n := 5)::UNION(l VARCHAR[], n INT)]) AS u)"""
+
+        written = self._export_to_csv(comp, query)
+
+        # The text that the released 0.2.1 (DuckDB 1.2.0) wrote for the same query.
+        row = (
+            '"7","[ACME, Inc., it\'s, , NULL]","{\'name\': x y, z, \'t\': [2024-01-02 03:04:05]}","{k,1=v 1}",'
+            '"plain, text","NULL",,"[[a, b]]",'
+        )
+        self.assertEqual(
+            written,
+            "id,in_list,in_struct,in_map,scalar,null_member,no_union,list_of_unions,u\n"
+            f'{row}"[a, b]"\n{row}"5"\n',
+        )
+
+    def test_csv_export_writes_every_duckdb_type_as_duckdb_1_2_did(self):
+        """
+        Every column of DuckDB's test_all_types() (smallest value, largest value, NULL), alone and inside a list,
+        struct, map and union. The fixture holds what DuckDB 1.2.0 wrote for the same queries.
+        """
+        shapes = {
+            "plain": '"{c}"',
+            "in_list": '["{c}"]',
+            "in_struct": "{{'f': \"{c}\"}}",
+            "in_map": "map(['k'], [\"{c}\"])",
+            "in_union": 'union_value(u := "{c}")',
+            "union_in_list": '[union_value(u := "{c}")]',
+            "union_in_struct": "{{'f': union_value(u := \"{c}\")}}",
+            "list_in_union": 'union_value(u := ["{c}"])',
+        }
+        fixture = os.path.join(os.path.dirname(__file__), "fixtures", "all_types_csv_text_duckdb_1_2_0.tsv")
+        with open(fixture, encoding="utf-8") as f:
+            expected = [line.rstrip("\n").split("\t", 2) for line in f]
+        comp = make_component()
+        comp._connection = duckdb.connect()
+        comp._connection.execute("SET TimeZone='UTC'")
+        different = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "out.csv")
+            for column, shape, text_1_2 in expected:
+                query = f"SELECT {shapes[shape].format(c=column)} AS v FROM test_all_types()"
+                csv_query = comp._with_nested_columns_as_duckdb_1_2_text(query)
+                comp._connection.execute(f"COPY ({csv_query}) TO '{path}' (HEADER, DELIMITER ',', FORCE_QUOTE *)")
+                with open(path, newline="", encoding="utf-8") as f:
+                    rows = [r[0] if r else "<EMPTY>" for r in list(csv.reader(f))[1:]]
+                if repr(rows) != text_1_2:
+                    different.append((column, shape))
+
+        self.assertEqual(len(expected), 432)
+        self.assertEqual(different, [])
 
     def test_csv_export_keeps_query_without_nested_columns_as_it_is(self):
         comp = make_component()

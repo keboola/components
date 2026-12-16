@@ -14,7 +14,7 @@
 - **Custom Query: three more words need double quotes when they are column names.** DuckDB 1.3 reads `at`, `lambda`
   and `unpack` as keywords. A query that uses a column of that name must write it as `"at"`, `"lambda"` or
   `"unpack"`. The load type "Columns to extract" does this itself.
-- CSV output: columns of type list, struct and map keep the text that the previous versions wrote (for example
+- CSV output: columns of type list, struct, map and union keep the text that the previous versions wrote (for example
   `[ACME, Inc., Widgets]`). DuckDB 1.3 alone would add quotes around some of the strings.
 
 ## 0.2.1
