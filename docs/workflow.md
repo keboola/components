@@ -47,7 +47,8 @@ queue: GitHub issues are not used for component work, and agents never open them
   approves. What it reports is in `REVIEW.md`; why: [ADR-0008](adr/0008-devin-review-finds-bugs-bot-approves.md).
   It reports on the commit status `Devin Review` (`pending`, then `success`, also with findings) and posts findings
   as review threads. `scripts/devin-status.sh <pr>` says whether Devin is done with the head commit and what to do
-  (wait, act, or hand to a human). At its spend limit (per PR, or the organization's credits) Devin skips the
+  (wait, act, or hand to a human). Only a status written by Devin's own account counts: anyone with write
+  access can post a status of that name. At its spend limit (per PR, or the organization's credits) Devin skips the
   review: a human decides; never comment `/devin review` then. Devin never answers a reply: rebut with evidence,
   then resolve the thread yourself.
 - **Ready for review starts the bot.** When those reviews are done: `scripts/ready-pr.sh <n> <worktree>`. It refuses
