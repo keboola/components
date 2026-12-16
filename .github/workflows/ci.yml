@@ -16,6 +16,8 @@ concurrency:
 jobs:
   ci:
     uses: keboola/component-ci/.github/workflows/monorepo-ci.yml@master
+    with:
+      devin-review: true
     secrets: inherit
 
   ci-ok:
