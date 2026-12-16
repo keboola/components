@@ -77,7 +77,12 @@ class DatadirTest extends DatadirTestCase
         /** @var array<array> $config */
         $config = json_decode((string) $configContent, true);
         preg_match('/%env\(string:([A-Z_]+)\)%/', $config['parameters']['db']['host'], $hostEnv);
-        $host = isset($hostEnv[1]) ? getenv($hostEnv[1]) : null;
+        $hostEnvName = $hostEnv[1] ?? null;
+        // The strict endpoint forwards to the plain server; ODBC Driver 17 of this harness cannot connect through it.
+        if ($hostEnvName === 'MSSQL_DB_STRICT_HOST') {
+            $hostEnvName = 'MSSQL_DB_HOST';
+        }
+        $host = $hostEnvName !== null ? getenv($hostEnvName) : null;
 
         if ($host) {
             $this->connection = PdoTestConnection::createConnection(

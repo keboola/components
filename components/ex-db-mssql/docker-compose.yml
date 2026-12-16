@@ -11,6 +11,7 @@ services:
       MSSQL_DB_HOST: mssql
       MSSQL_DB_SSL_HOST: mssql-ssl
       MSSQL_DB_SSL_HOST_INVALID_CN: mssql-ssl-invalid-cn
+      MSSQL_DB_STRICT_HOST: mssql-strict
       MSSQL_DB_PORT: 1433
       MSSQL_DB_USER: sa
       MSSQL_DB_PASSWORD: "yourStrong(!)Password"
@@ -20,12 +21,15 @@ services:
       - mssql
       - mssql-ssl
       - mssql-ssl-invalid-cn
+      - mssql-strict
     depends_on:
       mssql:
         condition: service_healthy
       mssql-ssl:
         condition: service_healthy
       mssql-ssl-invalid-cn:
+        condition: service_healthy
+      mssql-strict:
         condition: service_healthy
 
   dev:
@@ -75,6 +79,21 @@ services:
       dockerfile: docker/mssql-ssl-invalid-cn/Dockerfile
       args:
         MSSQL_VERSION: ${MSSQL_VERSION}
+
+  mssql-strict:
+    image: mssql-strict-proxy
+    build:
+      context: .
+      dockerfile: docker/mssql-strict/Dockerfile
+    depends_on:
+      mssql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 1433 || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
 
   sshproxy:
     image: keboola/db-component-ssh-proxy:latest

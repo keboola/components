@@ -1,0 +1,4 @@
+Connecting to DSN 'sqlsrv:Driver={ODBC Driver 18 for SQL Server};Server=mssql-strict,1433;Database=test;Encrypt=strict;HostNameInCertificate=mssql-ssl'
+Exporting "special" to "in.c-main.special".
+Exporting by "PDO" adapter.
+Exported "7" rows to "in.c-main.special".
