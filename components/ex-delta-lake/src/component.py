@@ -111,8 +111,9 @@ def _text_as_duckdb_1_2(expr: str, dtype, depth: int = 0, nested: bool = False) 
         body = f"CASE WHEN {expr} IS NULL THEN NULL ELSE '[' || COALESCE({joined}, '') || ']' END"
     elif kind == "map":
         var = f"e{depth}"
-        key = _text_as_duckdb_1_2(f"{var}.key", dtype.children[0][1], depth + 1, True)
-        value = _text_as_duckdb_1_2(f"{var}.value", dtype.children[1][1], depth + 1, True)
+        # struct_extract, not e0.key: a dotted name would bind to a result column called e0 before the lambda's own.
+        key = _text_as_duckdb_1_2(f"struct_extract({var}, 'key')", dtype.children[0][1], depth + 1, True)
+        value = _text_as_duckdb_1_2(f"struct_extract({var}, 'value')", dtype.children[1][1], depth + 1, True)
         joined = f"array_to_string(list_transform(map_entries({expr}), lambda {var}: {key} || '=' || {value}), ', ')"
         body = f"CASE WHEN {expr} IS NULL THEN NULL ELSE '{{' || COALESCE({joined}, '') || '}}' END"
     elif kind == "struct":

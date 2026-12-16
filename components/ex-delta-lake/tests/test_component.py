@@ -241,6 +241,16 @@ class TestComponent(unittest.TestCase):
             '"[2024-01-02 03:04:05.5, NULL]","plain, text","[1]"\n',
         )
 
+    def test_csv_export_of_map_ignores_result_columns_named_as_its_lambda_parameters(self):
+        comp = make_component()
+        comp._connection = duckdb.connect()
+        query = """SELECT {'key': 'wrong', 'value': 'data'} AS e0, 5 AS e1,
+            map(['k', 'k2'], ['v', 'v2']) AS attributes, [map(['a'], [[1]])] AS deep"""
+
+        rows = comp._connection.execute(comp._with_nested_columns_as_duckdb_1_2_text(query)).fetchall()
+
+        self.assertEqual(rows, [("{'key': wrong, 'value': data}", 5, "{k=v, k2=v2}", "[{a=[1]}]")])
+
     def test_csv_export_keeps_query_without_nested_columns_as_it_is(self):
         comp = make_component()
         comp._connection = duckdb.connect()
