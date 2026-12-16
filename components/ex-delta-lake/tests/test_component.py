@@ -241,6 +241,32 @@ class TestComponent(unittest.TestCase):
             '"[2024-01-02 03:04:05.5, NULL]","plain, text","[1]"\n',
         )
 
+    def _export_to_csv(self, comp, query):
+        comp._connection = duckdb.connect()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "out.csv")
+            comp.create_out_table_definition = mock.Mock(return_value=NS(full_path=path))
+            comp.write_manifest = mock.Mock()
+            comp._export(query, "out")
+            with open(path) as f:
+                return f.read()
+
+    def test_export_writes_nested_columns_to_the_csv_file_as_duckdb_1_2_did(self):
+        comp = make_component()
+
+        written = self._export_to_csv(comp, "SELECT 1 AS id, ['ACME, Inc.', 'Widgets'] AS tags, {'n': 'x y'} AS s")
+
+        self.assertEqual(written, 'id,tags,s\n"1","[ACME, Inc., Widgets]","{\'n\': x y}"\n')
+
+    def test_export_does_not_plan_a_query_without_nested_columns_once_more(self):
+        comp = make_component()
+        comp._with_nested_columns_as_duckdb_1_2_text = mock.Mock()
+
+        written = self._export_to_csv(comp, "SELECT 1 AS id, 'a, b' AS t, 1.50::DECIMAL(10,2) AS d")
+
+        self.assertEqual(written, 'id,t,d\n"1","a, b","1.50"\n')
+        comp._with_nested_columns_as_duckdb_1_2_text.assert_not_called()
+
     def test_csv_export_of_map_ignores_result_columns_named_as_its_lambda_parameters(self):
         comp = make_component()
         comp._connection = duckdb.connect()

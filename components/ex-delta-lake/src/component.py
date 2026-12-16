@@ -177,7 +177,9 @@ class Component(ComponentBase):
             )
 
             try:
-                csv_query = self._with_nested_columns_as_duckdb_1_2_text(query)
+                # The types are known from DESCRIBE: a query without nested columns is not planned once more.
+                has_nested = any(self._is_complex_duckdb_type(c[1].strip().upper()) for c in table_meta)
+                csv_query = self._with_nested_columns_as_duckdb_1_2_text(query) if has_nested else query
                 q = f"COPY ({csv_query}) TO '{out_table.full_path}' (HEADER, DELIMITER ',', FORCE_QUOTE *)"
                 logging.debug(f"Running query: {q}; ")
                 start = time.time()
