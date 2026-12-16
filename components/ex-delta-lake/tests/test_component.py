@@ -189,6 +189,66 @@ class TestComponent(unittest.TestCase):
         comp.source_uri = "az://container/blob"
         self.assertEqual(comp.get_query(), "SELECT * FROM delta_scan('az://container/blob')")
 
+    def test_get_query_select_columns_quotes_only_names_that_are_keywords(self):
+        comp = make_component(
+            data_selection={"mode": "select_columns", "columns": ["at", "Lambda", "order", "order_id", "price as p"]}
+        )
+        comp.source_uri = "az://container/blob"
+
+        self.assertEqual(
+            " ".join(comp.get_query().split()),
+            """SELECT "at", "Lambda", "order", order_id, price as p FROM delta_scan('az://container/blob')""",
+        )
+
+    def test_selected_columns_named_as_keywords_can_be_read(self):
+        comp = make_component(data_selection={"mode": "select_columns", "columns": ["at", "lambda", "unpack", "id"]})
+        comp.source_uri = "unused"
+        select_list = comp.get_query().split("FROM delta_scan")[0]
+        conn = duckdb.connect()
+        conn.execute('CREATE TABLE t AS SELECT 1 AS "at", 2 AS "lambda", 3 AS "unpack", 4 AS id')
+
+        self.assertEqual(conn.execute(f"{select_list} FROM t").fetchall(), [(1, 2, 3, 4)])
+
+    def test_csv_export_writes_lists_structs_and_maps_as_duckdb_1_2_did(self):
+        comp = make_component()
+        comp._connection = duckdb.connect()
+        query = """SELECT 7 AS id,
+            ['ACME, Inc.', 'it''s', '', ' lead', NULL] AS tags,
+            [['a, b'], [], NULL] AS nested,
+            []::VARCHAR[] AS empty_list,
+            NULL::VARCHAR[] AS no_list,
+            ['a', 'b, c']::VARCHAR[2] AS fixed,
+            {'name': 'ACME, Inc.', 'it''s': NULL, 'l': [1, 2]} AS s,
+            row('x, y', 1) AS unnamed,
+            map(['k,1', 'k2'], ['v 1', NULL]) AS m,
+            [TIMESTAMP '2024-01-02 03:04:05.5', NULL] AS times,
+            'plain, text' AS txt,
+            [1] AS id"""
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "out.csv")
+            csv_query = comp._with_nested_columns_as_duckdb_1_2_text(query)
+            comp._connection.execute(f"COPY ({csv_query}) TO '{path}' (HEADER, DELIMITER ',', FORCE_QUOTE *)")
+            with open(path) as f:
+                written = f.read()
+
+        # The text that the released 0.2.1 (DuckDB 1.2.0) wrote for the same query.
+        self.assertEqual(
+            written,
+            "id,tags,nested,empty_list,no_list,fixed,s,unnamed,m,times,txt,id_1\n"
+            '"7","[ACME, Inc., it\'s, ,  lead, NULL]","[[a, b], [], NULL]","[]",,"[a, b, c]",'
+            '"{\'name\': ACME, Inc., \'it\'s\': NULL, \'l\': [1, 2]}","(x, y, 1)","{k,1=v 1, k2=NULL}",'
+            '"[2024-01-02 03:04:05.5, NULL]","plain, text","[1]"\n',
+        )
+
+    def test_csv_export_keeps_query_without_nested_columns_as_it_is(self):
+        comp = make_component()
+        comp._connection = duckdb.connect()
+
+        query = "SELECT 1 AS id, 'x' AS t"
+
+        self.assertEqual(comp._with_nested_columns_as_duckdb_1_2_text(query), query)
+
     def test_get_query_custom_query_resolves_in_table_at_end_of_query(self):
         comp = make_component(data_selection={"mode": "custom_query", "query": "SELECT * FROM in_table"})
         comp.source_uri = "az://container/blob"

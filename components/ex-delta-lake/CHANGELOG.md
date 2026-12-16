@@ -7,6 +7,15 @@
   feature by default. The load types that read the table directly failed on them with `Unsupported
   ReaderFeatures ["V2Checkpoint"]` or `Invalid Checkpoint`. DuckDB is raised from 1.2.0 to 1.3.2, whose delta
   extension reads such tables. The load type "Databricks SQL Query" was not affected.
+- **Columns to extract: a column named as a SQL keyword can be selected.** Names such as `order` or `left` failed
+  with a syntax error. They are now quoted in the query. Other entries of the list are used as before.
+
+### Changed
+- **Custom Query: three more words need double quotes when they are column names.** DuckDB 1.3 reads `at`, `lambda`
+  and `unpack` as keywords. A query that uses a column of that name must write it as `"at"`, `"lambda"` or
+  `"unpack"`. The load type "Columns to extract" does this itself.
+- CSV output: columns of type list, struct and map keep the text that the previous versions wrote (for example
+  `[ACME, Inc., Widgets]`). DuckDB 1.3 alone would add quotes around some of the strings.
 
 ## 0.2.1
 
