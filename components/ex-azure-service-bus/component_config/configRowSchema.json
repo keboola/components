@@ -426,7 +426,7 @@
           "minimum": 1,
           "maximum": 5000,
           "options": {
-            "tooltip": "Messages are received, written and settled in batches of this size. Memory use grows with batch size × body size — lower it for large message bodies.",
+            "tooltip": "Messages are received, written and settled in batches of this size. Memory use grows with batch size × body size — lower it for large message bodies. Default 100.",
             "grid_columns": 4
           },
           "default": 100,
@@ -439,10 +439,10 @@
           "minimum": 1,
           "maximum": 1000,
           "options": {
-            "tooltip": "1 (default) keeps the client's local buffer minimal; higher values log a warning. **Delete On Receive** requires 1 — buffered messages are already deleted on the broker.",
+            "tooltip": "Default 50: the client reads ahead without waiting for each round trip, about 12 times faster than 1 on a distant namespace. Up to this many messages wait locked in the local buffer; higher values log a warning. **Delete On Receive** always reads with 1 (the default 50 is read as 1; any other value above 1 is refused) — buffered messages are already deleted on the broker.",
             "grid_columns": 4
           },
-          "default": 1,
+          "default": 50,
           "propertyOrder": 3
         },
         "recovery_wait_seconds": {

@@ -162,3 +162,11 @@ def test_test_connection_is_on_the_configuration_and_on_the_row():
     }
     row_button = ROW_SCHEMA["properties"]["source"]["properties"]["test_connection"]
     assert row_button["format"] == "sync-action" and row_button["options"]["async"]["label"] == "Test Connection"
+
+
+def test_advanced_schema_defaults_equal_the_model_defaults():
+    props = {path: prop for path, prop, _ in walk(ROW_SCHEMA)}
+    for name, field in configuration.AdvancedConfig.model_fields.items():
+        assert props[f"advanced.{name}"]["default"] == field.default, name
+    assert configuration.AdvancedConfig().batch_size == configuration.DEFAULT_BATCH_SIZE
+    assert configuration.AdvancedConfig().prefetch_count == configuration.DEFAULT_PREFETCH_COUNT

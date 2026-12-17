@@ -217,7 +217,7 @@ def log_effective_settings(config: Configuration, entity: EntityRef) -> None:
             "table_name=" + _mark_table_name(destination.table_name, default_destination.table_name),
             f"max_duration_seconds={_mark(advanced.max_duration_seconds, default_advanced.max_duration_seconds)}",
             f"batch_size={_mark(advanced.batch_size, default_advanced.batch_size)}",
-            f"prefetch_count={_mark(advanced.prefetch_count, default_advanced.prefetch_count)}",
+            f"prefetch_count={_mark(advanced.prefetch_count, config.default_prefetch())}",
             f"recovery_wait_seconds={_mark(advanced.recovery_wait_seconds, default_advanced.recovery_wait_seconds)}",
         ]
     )

@@ -406,7 +406,7 @@ class ReceiveLoop:
         kwargs = receiver_profile(
             self._connector,
             _RECEIVE_MODES[self._mode],
-            self._config.advanced.prefetch_count,
+            self._config.receive_prefetch(),
             session_wait=self._wait if session else None,
         )
         receiver = enter_receiver(
@@ -547,7 +547,10 @@ class ReceiveLoop:
             return
         hints = {
             StopReason.MAX_MESSAGES: "Max Messages was reached",
-            StopReason.MAX_DURATION: "Max Duration was reached (Advanced options)",
+            StopReason.MAX_DURATION: (
+                "Max Duration was reached (Advanced options); to read more per run raise Max Duration (below the "
+                "job timeout) or Batch Size / Prefetch Count, see msg_per_s in the summary"
+            ),
             StopReason.RECEIVE_STALLED: (
                 f"Service Bus returned no messages to {MAX_EMPTY_RECEIVE_RETRIES + 1} receives in a row although "
                 "messages were available -- typically a throttled namespace (see the throttling warning, if any)"
@@ -609,7 +612,7 @@ class ReceiveLoop:
                 renew_session_if_needed(receiver, self._clock())
             if self._stats.terminate.is_set():  # the signal came during the session renewal
                 return
-            drained = self._receive(receiver, self._config.advanced.prefetch_count + 1, DRAIN_WAIT_SECONDS)
+            drained = self._receive(receiver, self._config.max_buffered(), DRAIN_WAIT_SECONDS)
             if not drained:
                 return
             if self._mode is SettlementMode.RECEIVE_AND_DELETE:
