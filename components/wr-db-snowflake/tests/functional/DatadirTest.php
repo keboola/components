@@ -135,15 +135,36 @@ class DatadirTest extends AbstractDatadirTestCase
         $this->assertMatchesSpecification($specification, $process, $tempDatadir->getTmpFolder());
     }
 
+    public function assertTableIsIceberg(string $tableName): void
+    {
+        self::assertContains($tableName, $this->getIcebergTableNames());
+    }
+
     private function dropTables(): void
     {
+        $icebergTableNames = $this->getIcebergTableNames();
         foreach ($this->getTableNames() as $tableName) {
             $this->connection->exec(sprintf(
-                'DROP TABLE IF EXISTS %s.%s',
+                'DROP %s IF EXISTS %s.%s',
+                in_array($tableName, $icebergTableNames, true) ? 'ICEBERG TABLE' : 'TABLE',
                 $this->connection->quoteIdentifier($this->getDatabaseConfig()->getSchema()),
                 $this->connection->quoteIdentifier($tableName),
             ));
         }
+    }
+
+    /**
+     * @return string[]
+     */
+    private function getIcebergTableNames(): array
+    {
+        /** @var array{TABLE_NAME: string}[] $tables */
+        $tables = $this->connection->fetchAll(sprintf(
+            'SELECT TABLE_NAME FROM information_schema.tables WHERE TABLE_SCHEMA = %s AND IS_ICEBERG = \'YES\'',
+            $this->connection->quote($this->getDatabaseConfig()->getSchema()),
+        ));
+
+        return array_map(fn(array $item) => $item['TABLE_NAME'], $tables);
     }
 
     /**

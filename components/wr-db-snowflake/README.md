@@ -73,6 +73,40 @@ For all other types `size` is ignored. Invalid precision values are surfaced by 
     }
 ```
 
+## Snowflake-managed Iceberg tables
+
+A table (or configuration row) can write to a Snowflake-managed Iceberg table instead of a native table. The option
+is off by default; set it in the configuration JSON:
+
+```json
+{
+  "tableType": "iceberg",
+  "icebergExternalVolume": "MY_VOLUME",
+  "icebergBaseLocation": "my/path",
+  "icebergPartitionBy": ["DAY(\"order_date\")"]
+}
+```
+
+- `tableType`: `native` (default) or `iceberg`.
+- `icebergExternalVolume`, `icebergBaseLocation`, `icebergPartitionBy`: optional. They are used only when the writer
+  creates the table. Without an external volume, Snowflake uses the default of the schema, database or account.
+  The partition expressions go into `PARTITION BY` as they are written: put column names in double quotes, because
+  they are case-sensitive.
+
+With `iceberg`:
+
+- A missing table is created with `CREATE ICEBERG TABLE ... CATALOG = 'SNOWFLAKE'`. String columns become `VARCHAR`
+  of the maximum length, and time and timestamp columns without a size get precision 6.
+- A full load does not swap tables (Snowflake cannot swap Iceberg tables). It replaces all rows with
+  `INSERT OVERWRITE`, so the table, its structure, partitioning and grants stay. The role needs `INSERT` and `DELETE`
+  on the table. Columns that the configuration adds must exist in the table: add them with
+  `ALTER ICEBERG TABLE ... ADD COLUMN`.
+- A full load into an existing Iceberg table does not change its primary key.
+- An existing native table with the same name stops the job with an error.
+
+On an incremental load with any table type, a missing primary key on an existing Iceberg table is added with
+`ALTER ICEBERG TABLE`.
+
 ## Development
 
 Required Snowflake resources for the writer:

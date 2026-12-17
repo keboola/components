@@ -26,6 +26,33 @@ class SnowflakeExportConfigTest extends TestCase
         self::assertFalse($exportConfig->shouldPropagateDescriptions());
     }
 
+    public function testTableTypeDefaultsToNative(): void
+    {
+        $exportConfig = SnowflakeExportConfig::fromArray($this->getConfig(), $this->getInputMapping());
+
+        self::assertFalse($exportConfig->isIceberg());
+        self::assertNull($exportConfig->getIcebergExternalVolume());
+        self::assertNull($exportConfig->getIcebergBaseLocation());
+        self::assertSame([], $exportConfig->getIcebergPartitionBy());
+    }
+
+    public function testIcebergOptionsArePassedThrough(): void
+    {
+        $config = $this->getConfig();
+        $config['tableType'] = 'iceberg';
+        $config['icebergExternalVolume'] = 'my_volume';
+        $config['icebergBaseLocation'] = 'my/path';
+        $config['icebergPartitionBy'] = ['DAY("created")'];
+
+        $exportConfig = SnowflakeExportConfig::fromArray($config, $this->getInputMapping());
+
+        self::assertTrue($exportConfig->isIceberg());
+        self::assertSame('my_volume', $exportConfig->getIcebergExternalVolume());
+        self::assertSame('my/path', $exportConfig->getIcebergBaseLocation());
+        self::assertSame(['DAY("created")'], $exportConfig->getIcebergPartitionBy());
+        self::assertFalse($exportConfig->isIncremental());
+    }
+
     /**
      * @return array<string, mixed>
      */

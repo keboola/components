@@ -4,12 +4,30 @@ declare(strict_types=1);
 
 namespace Keboola\DbWriter\Configuration;
 
+use Keboola\DbWriter\Configuration\ValueObject\SnowflakeExportConfig;
 use Keboola\DbWriterConfig\Configuration\NodeDefinition\TableNodesDecorator;
 use Symfony\Component\Config\Definition\Builder\NodeBuilder;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 
 class SnowflakeTableNodesDecorator extends TableNodesDecorator
 {
+    public function addNodes(NodeBuilder $nodeBuilder): void
+    {
+        parent::addNodes($nodeBuilder);
+        $this->addTableTypeNodes($nodeBuilder);
+    }
+
+    protected function addTableTypeNodes(NodeBuilder $nodeBuilder): void
+    {
+        $nodeBuilder
+            ->enumNode('tableType')
+            ->values([SnowflakeExportConfig::TABLE_TYPE_NATIVE, SnowflakeExportConfig::TABLE_TYPE_ICEBERG])
+            ->defaultValue(SnowflakeExportConfig::TABLE_TYPE_NATIVE);
+        $nodeBuilder->scalarNode('icebergExternalVolume');
+        $nodeBuilder->scalarNode('icebergBaseLocation');
+        $nodeBuilder->arrayNode('icebergPartitionBy')->scalarPrototype()->cannotBeEmpty();
+    }
+
     protected function addItemsNode(NodeBuilder $nodeBuilder): void
     {
         $nodeBuilder

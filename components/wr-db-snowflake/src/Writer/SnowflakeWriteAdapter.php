@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Keboola\DbWriter\Writer;
 
 use Keboola\DbWriter\Configuration\ValueObject\SnowflakeDatabaseConfig;
+use Keboola\DbWriter\Configuration\ValueObject\SnowflakeExportConfig;
 use Keboola\DbWriter\Configuration\ValueObject\SnowflakeItemConfig;
 use Keboola\DbWriter\Exception\UserException;
 use Keboola\DbWriter\Writer\Strategy\AbsWriteStrategy;
@@ -15,6 +16,7 @@ use Keboola\DbWriterAdapter\ODBC\OdbcWriteAdapter;
 use Keboola\DbWriterAdapter\ValueObject\TableDescriptions;
 use Keboola\DbWriterConfig\Configuration\ValueObject\ExportConfig;
 use Keboola\DbWriterConfig\Configuration\ValueObject\ItemConfig;
+use Throwable;
 
 /**
  * @property-read SnowflakeQueryBuilder $queryBuilder
@@ -70,6 +72,48 @@ class SnowflakeWriteAdapter extends OdbcWriteAdapter implements DescriptionWrite
         }
 
         parent::upsert($exportConfig, $stageTableName);
+    }
+
+    public function createIceberg(string $tableName, SnowflakeExportConfig $exportConfig): void
+    {
+        $this->logger->info(sprintf('Creating Iceberg table "%s"', $tableName));
+        $this->connection->exec($this->queryBuilder->createIcebergQueryStatement(
+            $this->connection,
+            $tableName,
+            $exportConfig->getItems(),
+            $exportConfig->hasPrimaryKey() ? $exportConfig->getPrimaryKey() : null,
+            $exportConfig->getIcebergExternalVolume(),
+            $exportConfig->getIcebergBaseLocation(),
+            $exportConfig->getIcebergPartitionBy(),
+        ));
+    }
+
+    public function isIcebergTable(string $tableName): bool
+    {
+        try {
+            /** @var array{is_iceberg?: string}[] $res */
+            $res = $this->connection->fetchAll(
+                $this->queryBuilder->isIcebergTableQueryStatement($this->connection, $tableName),
+            );
+        } catch (Throwable $e) {
+            $this->logger->warning(sprintf('Cannot detect the type of table "%s": %s', $tableName, $e->getMessage()));
+            return false;
+        }
+        return strtoupper((string) ($res[0]['is_iceberg'] ?? '')) === 'YES';
+    }
+
+    /**
+     * @param ItemConfig[] $items
+     */
+    public function insertOverwrite(string $tableName, string $sourceTableName, array $items): void
+    {
+        $this->logger->info(sprintf('Overwriting table "%s" with data from "%s"', $tableName, $sourceTableName));
+        $this->connection->exec($this->queryBuilder->insertOverwriteQueryStatement(
+            $this->connection,
+            $tableName,
+            $sourceTableName,
+            $items,
+        ));
     }
 
     public function swapTable(SnowflakeConnection $connection, string $tableName, string $stagingTableName): void
@@ -170,7 +214,12 @@ class SnowflakeWriteAdapter extends OdbcWriteAdapter implements DescriptionWrite
         }
 
         $this->connection->exec(
-            $this->queryBuilder->addUniqueKeyQueryStatement($this->connection, $targetTable, $targetColumn),
+            $this->queryBuilder->addUniqueKeyQueryStatement(
+                $this->connection,
+                $targetTable,
+                $targetColumn,
+                $this->isIcebergTable($targetTable),
+            ),
         );
     }
 
@@ -189,6 +238,7 @@ class SnowflakeWriteAdapter extends OdbcWriteAdapter implements DescriptionWrite
                 $item->getDbName(),
                 $item->getForeignKeyTable(),
                 $item->getForeignKeyColumn(),
+                $this->isIcebergTable($targetTable),
             ),
         );
     }
@@ -241,7 +291,12 @@ class SnowflakeWriteAdapter extends OdbcWriteAdapter implements DescriptionWrite
         }
 
         $this->connection->exec(
-            $this->queryBuilder->addPrimaryKeyQueryStatement($this->connection, $tableName, $primaryKeys),
+            $this->queryBuilder->addPrimaryKeyQueryStatement(
+                $this->connection,
+                $tableName,
+                $primaryKeys,
+                $this->isIcebergTable($tableName),
+            ),
         );
     }
 
