@@ -124,6 +124,7 @@ CREATE ROLE "snowflake_writer";
 GRANT USAGE ON WAREHOUSE "snowflake_writer" TO ROLE "snowflake_writer";
 GRANT USAGE ON DATABASE "snowflake_writer" TO ROLE "snowflake_writer";
 GRANT ALL ON SCHEMA "snowflake_writer" TO ROLE "snowflake_writer";
+GRANT CREATE ICEBERG TABLE ON SCHEMA "snowflake_writer" TO ROLE "snowflake_writer";
 GRANT ALL ON FUTURE TABLES IN SCHEMA "snowflake_writer" TO ROLE "snowflake_writer";
 GRANT ALL ON FUTURE VIEWS IN SCHEMA "snowflake_writer" TO ROLE "snowflake_writer";
 CREATE USER "snowflake_writer" 
