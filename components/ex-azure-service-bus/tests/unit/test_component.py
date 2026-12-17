@@ -910,3 +910,86 @@ def test_pending_set_timestamp_comes_from_utc_now(broker, tmp_path, monkeypatch)
     broker.add_queue("q").send(b"x")
     component(tmp_path, monkeypatch, with_source(settlement_mode="defer_commit")).execute_action()
     assert out_state(tmp_path)["pending_commit"][0]["deferred_at_utc"] == "2026-09-23T10:00:05.000000Z"
+
+
+def _info_lines(caplog) -> list[str]:
+    return [r.getMessage() for r in caplog.records if r.levelno == logging.INFO]
+
+
+@pytest.mark.parametrize(("mdc", "expected"), [(1, 1), (2, 1), (3, 50), (10, 50)])
+def test_default_prefetch_depends_on_entity_max_delivery_count(broker, tmp_path, monkeypatch, caplog, mdc, expected):
+    broker.add_queue("q", max_delivery_count=mdc).send(b"x")
+    with caplog.at_level(logging.INFO):
+        component(tmp_path, monkeypatch, PARAMS).execute_action()
+    lines = _info_lines(caplog)
+    settings = next(m for m in lines if m.startswith("settlement_mode="))
+    low = expected == 1
+    assert (
+        any(
+            m == f"Entity 'q' has max delivery count {mdc}; reading with prefetch 1 so a stop cannot dead-letter "
+            "buffered messages. Set Prefetch Count in Advanced Options to override."
+            for m in lines
+        )
+        is low
+    )
+    assert ("prefetch_count=1 (low max delivery count)" in settings) is low
+    assert ("prefetch_count=50 (default)" in settings) is (not low)
+    assert not warnings_logged(caplog)
+
+
+def test_unknown_max_delivery_count_keeps_the_default_prefetch(broker, tmp_path, monkeypatch, caplog):
+    import component as component_module
+    from entity import EntityInfo
+
+    broker.add_queue("q", max_delivery_count=1).send(b"x")
+    monkeypatch.setattr(component_module, "load_entity_info", lambda connector, entity: EntityInfo())
+    with caplog.at_level(logging.INFO):
+        component(tmp_path, monkeypatch, PARAMS).execute_action()
+    settings = next(m for m in _info_lines(caplog) if m.startswith("settlement_mode="))
+    assert "prefetch_count=50 (default)" in settings
+    assert not any("reading with prefetch 1" in m for m in _info_lines(caplog))
+
+
+def test_explicit_prefetch_is_kept_on_a_low_max_delivery_count_and_warns(broker, tmp_path, monkeypatch, caplog):
+    broker.add_queue("q", max_delivery_count=1).send(b"x")
+    params = {**PARAMS, "advanced_options": True, "advanced": {"prefetch_count": 20}}
+    with caplog.at_level(logging.INFO):
+        component(tmp_path, monkeypatch, params).execute_action()
+    warnings = [m for m in warnings_logged(caplog) if "prefetch_count is 20" in m]
+    assert len(warnings) == 1 and "max delivery count is 1" in warnings[0]
+    assert not any("reading with prefetch 1" in m for m in _info_lines(caplog))
+
+
+def test_form_default_prefetch_counts_as_not_chosen_on_a_low_max_delivery_count(broker, tmp_path, monkeypatch, caplog):
+    broker.add_queue("q", max_delivery_count=1).send(b"x")
+    params = {**PARAMS, "advanced_options": True, "advanced": {"prefetch_count": 50}}
+    with caplog.at_level(logging.INFO):
+        component(tmp_path, monkeypatch, params).execute_action()
+    assert any("reading with prefetch 1" in m for m in _info_lines(caplog))
+
+
+def test_stop_drain_uses_the_effective_prefetch(broker, tmp_path, monkeypatch):
+    q = broker.add_queue("q", max_delivery_count=1)
+    for _ in range(10):
+        q.send(b"x")
+    params = {**PARAMS, "limits": {"max_messages": 3}}
+    component(tmp_path, monkeypatch, params).execute_action()
+    asked = [d["max_message_count"] for r in broker.receivers for op, d in r.operations if op == "receive_messages"]
+    assert asked[-1] == 2  # max_buffered() of the effective prefetch 1
+
+
+def test_receive_and_delete_keeps_prefetch_one_on_a_low_max_delivery_count(broker, tmp_path, monkeypatch, caplog):
+    broker.add_queue("q", max_delivery_count=1).send(b"x")
+    with caplog.at_level(logging.INFO):
+        component(tmp_path, monkeypatch, with_source(settlement_mode="receive_and_delete")).execute_action()
+    assert not any("reading with prefetch 1" in m for m in _info_lines(caplog))
+    assert not any("prefetch_count is" in m for m in warnings_logged(caplog))
+
+
+@pytest.mark.parametrize("source", [{"settlement_mode": "peek"}, {"sub_queue": "dead_letter"}])
+def test_low_max_delivery_count_rule_skips_peek_and_sub_queues(broker, tmp_path, monkeypatch, caplog, source):
+    broker.add_queue("q", max_delivery_count=1).send(b"x")
+    with caplog.at_level(logging.INFO):
+        component(tmp_path, monkeypatch, with_source(**source)).execute_action()
+    assert not any("reading with prefetch 1" in m for m in _info_lines(caplog))
+    assert not any("low max delivery count" in m for m in _info_lines(caplog))

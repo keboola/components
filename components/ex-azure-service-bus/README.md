@@ -165,6 +165,11 @@ Gated behind an **Advanced options** checkbox (while it is off, every value belo
   to batch size + prefetch + 1 messages are locked at once, and a prefetch above Max Messages is
   lowered to Max Messages. Lower both for entities with large message bodies, to keep memory use and
   lock duration in check (see **Performance**).
+  An entity whose max delivery count is 1 or 2 reads with prefetch 1 unless you set Prefetch Count
+  yourself (the form default 50 does not count as set): a stop abandons the buffered messages, and each
+  abandon would use up one of their few delivery attempts and could dead-letter them unread. The run logs
+  this once. When the max delivery count cannot be read (no management rights), nothing changes and the
+  default prefetch is used.
 
 Settlement modes and guarantees
 ================================

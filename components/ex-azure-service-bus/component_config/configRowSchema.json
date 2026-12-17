@@ -439,7 +439,7 @@
           "minimum": 1,
           "maximum": 1000,
           "options": {
-            "tooltip": "Default 50: the client reads ahead without waiting for each round trip, about 12 times faster than 1 on a distant namespace. Up to this many messages wait locked in the local buffer; higher values log a warning. **Delete On Receive** always reads with 1 (the default 50 is read as 1; any other value above 1 is refused) — buffered messages are already deleted on the broker.",
+            "tooltip": "Default 50: the client reads ahead without waiting for each round trip, about 12 times faster than 1 on a distant namespace. Up to this many messages wait locked in the local buffer; higher values log a warning. An entity with max delivery count 1 or 2 reads with 1 unless you set another value here. **Delete On Receive** always reads with 1 (the default 50 is read as 1; any other value above 1 is refused) — buffered messages are already deleted on the broker.",
             "grid_columns": 4
           },
           "default": 50,

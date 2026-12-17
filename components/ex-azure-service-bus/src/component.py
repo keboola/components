@@ -215,6 +215,19 @@ class Component(ComponentBase):
         _ = self._connector
         return Configuration(**self.configuration.parameters)
 
+    @staticmethod
+    def _note_delivery_count(config: Configuration, entity: EntityRef, info: EntityInfo) -> None:
+        """A low max delivery count (read from the entity, not the fallback) makes the default prefetch 1:
+        a stop abandons the buffered messages, which would spend their few delivery attempts."""
+        config.note_entity_max_delivery_count(info.max_delivery_count if info.max_delivery_count_known else None)
+        if config.prefetch_lowered_for_delivery_count():
+            logger.info(
+                "Entity '%s' has max delivery count %d; reading with prefetch 1 so a stop cannot dead-letter "
+                "buffered messages. Set Prefetch Count in Advanced Options to override.",
+                entity.path,
+                info.max_delivery_count,
+            )
+
     def _start_run(self, config: Configuration, terminate: threading.Event | None = None) -> RunContext:
         """T0, the row state, the metadata pre-check with its counts line and the effective-settings
         line (spec §6.1 steps 2-3)."""
@@ -225,6 +238,7 @@ class Component(ComponentBase):
         info = load_entity_info(self._connector, entity)
         log_entity_counts(info, entity)
         self._check_sessions(config, entity, info)
+        self._note_delivery_count(config, entity, info)
         log_effective_settings(config, entity)
         if config.source.settlement_mode in _WRITE_ALWAYS_MODES and self.is_legacy_queue:
             # Amendment 3: keboola-component omits write_always on the legacy queue on purpose; respect it.
@@ -332,15 +346,22 @@ class Component(ComponentBase):
                 "receive_and_delete deletes messages on delivery: a failure before the rows reach Storage loses them.",
             )
         prefetch = config.receive_prefetch()
-        if prefetch > DEFAULT_PREFETCH_COUNT:
-            run.stats.warn(
-                "prefetch",
+        low_mdc = config.low_max_delivery_count
+        if prefetch > DEFAULT_PREFETCH_COUNT or (low_mdc is not None and prefetch > 1):
+            message = (
                 f"prefetch_count is {prefetch}: up to {config.max_buffered()} messages wait in the local buffer with "
                 "their locks already running, so a slow batch or large messages can lose locks (those messages "
                 "redeliver and the primary key deduplicates their rows) and an interrupted connection leaves more "
                 f"messages locked until their locks expire. The default of {DEFAULT_PREFETCH_COUNT} is enough for "
-                "full speed.",
+                "full speed."
             )
+            if low_mdc is not None:
+                message += (
+                    f" The entity's max delivery count is {low_mdc}: a stop abandons the buffered messages, and "
+                    "each abandon spends a delivery attempt, so they can move to the dead-letter queue unread. "
+                    "Set Prefetch Count to 1 to avoid it."
+                )
+            run.stats.warn("prefetch", message)
         ReceiveLoop(
             connector=self._connector,
             entity=run.entity,

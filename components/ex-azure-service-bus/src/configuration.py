@@ -15,7 +15,16 @@ from enum import StrEnum
 from typing import Any, Self
 
 from keboola.component.exceptions import UserException
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    PrivateAttr,
+    TypeAdapter,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -221,6 +230,8 @@ class DestinationConfig(BaseModel):
 # keeps prefetch 1 unless it is set explicitly (see ``Configuration.default_prefetch``).
 DEFAULT_BATCH_SIZE = 100
 DEFAULT_PREFETCH_COUNT = 50
+# An entity with a max delivery count up to this reads with prefetch 1 unless Prefetch Count is chosen.
+LOW_MAX_DELIVERY_COUNT = 2
 
 
 class AdvancedConfig(BaseModel):
@@ -297,6 +308,35 @@ class Configuration(EntityConfiguration):
     destination: DestinationConfig = Field(default_factory=DestinationConfig)
     advanced: AdvancedConfig = Field(default_factory=AdvancedConfig)
     advanced_options: bool = False
+    # Set once per run by ``note_entity_max_delivery_count``: the entity's max delivery count when it is known
+    # and at most LOW_MAX_DELIVERY_COUNT, else None.
+    _low_max_delivery_count: int | None = PrivateAttr(default=None)
+
+    def prefetch_chosen(self) -> bool:
+        """True when the user picked Prefetch Count: set in Advanced Options and not equal to the form default
+        (the form saves every default, so the default value cannot be told from a choice)."""
+        if "prefetch_count" not in self.advanced.model_fields_set:
+            return False
+        return self.advanced.prefetch_count != DEFAULT_PREFETCH_COUNT
+
+    def note_entity_max_delivery_count(self, max_delivery_count: int | None) -> None:
+        """Tell the configuration the entity's max delivery count (None when unknown). A low one makes a stop
+        dangerous: the abandoned buffered messages spend delivery attempts and go to the dead-letter queue."""
+        low = max_delivery_count is not None and max_delivery_count <= LOW_MAX_DELIVERY_COUNT
+        self._low_max_delivery_count = max_delivery_count if low else None
+
+    @property
+    def low_max_delivery_count(self) -> int | None:
+        """The entity's low max delivery count, or None (high, unknown, a mode that never abandons, or a sub-queue)."""
+        if self.source.settlement_mode not in (SettlementMode.COMPLETE, SettlementMode.DEFER_COMMIT):
+            return None  # receive_and_delete never abandons; peek has its own prefetch-1 profile
+        if self.source.sub_queue is not SubQueue.NONE:
+            return None  # a sub-queue message is not dead-lettered again
+        return self._low_max_delivery_count
+
+    def prefetch_lowered_for_delivery_count(self) -> bool:
+        """True when the prefetch is 1 only because the entity has a low max delivery count."""
+        return self.low_max_delivery_count is not None and not self.prefetch_chosen()
 
     def default_prefetch(self) -> int:
         """The prefetch an unset Advanced section gets in this mode: 1 for receive_and_delete."""
@@ -307,7 +347,7 @@ class Configuration(EntityConfiguration):
     def receive_prefetch(self) -> int:
         """The prefetch the receiver opens with: capped at ``max_messages`` so the buffer cannot hold
         (and a stop cannot abandon) more messages than the run may read."""
-        prefetch = self.advanced.prefetch_count
+        prefetch = 1 if self.prefetch_lowered_for_delivery_count() else self.advanced.prefetch_count
         max_messages = self.limits.max_messages
         return min(prefetch, max_messages) if max_messages > 0 else prefetch
 

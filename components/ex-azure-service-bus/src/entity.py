@@ -150,6 +150,7 @@ class EntityInfo:
     partitioned: bool | None = None
     lock_duration_seconds: float = _DEFAULT_LOCK_DURATION_SECONDS
     max_delivery_count: int = _DEFAULT_MAX_DELIVERY_COUNT
+    max_delivery_count_known: bool = False  # False: the default above is a fallback, not read
     counts: dict[str, int] | None = None
     seen_partitioned: bool = False
 
@@ -177,6 +178,7 @@ class _EntityMetadata(NamedTuple):
     lock_duration_seconds: float
     max_delivery_count: int
     counts: dict[str, int]
+    max_delivery_count_known: bool = False
 
 
 def _lock_duration_seconds(lock_duration: timedelta | str | None) -> float:
@@ -200,6 +202,7 @@ def _load_queue_metadata(admin: ServiceBusAdministrationClient, entity: EntityRe
         partitioned=props.enable_partitioning,
         lock_duration_seconds=_lock_duration_seconds(props.lock_duration),
         max_delivery_count=props.max_delivery_count or _DEFAULT_MAX_DELIVERY_COUNT,
+        max_delivery_count_known=bool(props.max_delivery_count),
         counts={
             "active": _count(runtime.active_message_count),
             "dead_letter": _count(runtime.dead_letter_message_count),
@@ -219,6 +222,7 @@ def _load_subscription_metadata(admin: ServiceBusAdministrationClient, entity: E
         partitioned=topic.enable_partitioning,
         lock_duration_seconds=_lock_duration_seconds(props.lock_duration),
         max_delivery_count=props.max_delivery_count or _DEFAULT_MAX_DELIVERY_COUNT,
+        max_delivery_count_known=bool(props.max_delivery_count),
         counts={
             "active": _count(runtime.active_message_count),
             "dead_letter": _count(runtime.dead_letter_message_count),
@@ -248,6 +252,7 @@ def load_entity_info(connector: ServiceBusConnector, entity: EntityRef) -> Entit
                 partitioned=metadata.partitioned,
                 lock_duration_seconds=metadata.lock_duration_seconds,
                 max_delivery_count=metadata.max_delivery_count,
+                max_delivery_count_known=metadata.max_delivery_count_known,
                 counts=metadata.counts,
             )
     except Exception as e:  # noqa: BLE001 -- management access is optional for a run; any failure (denied

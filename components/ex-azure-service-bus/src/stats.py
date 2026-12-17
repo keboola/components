@@ -185,6 +185,12 @@ class RunStats:
             logger.info("%d warning(s) were raised during this run.", len(self.warnings))
 
 
+def _prefetch_token(config: Configuration) -> str:
+    if config.prefetch_lowered_for_delivery_count():
+        return f"prefetch_count={config.receive_prefetch()} (low max delivery count)"
+    return f"prefetch_count={_mark(config.advanced.prefetch_count, config.default_prefetch())}"
+
+
 def log_effective_settings(config: Configuration, entity: EntityRef) -> None:
     """One INFO line at run start naming every behaviour-affecting setting (§6.12) -- source,
     limits, body, destination and advanced values -- never an auth field. A value equal to its
@@ -217,7 +223,7 @@ def log_effective_settings(config: Configuration, entity: EntityRef) -> None:
             "table_name=" + _mark_table_name(destination.table_name, default_destination.table_name),
             f"max_duration_seconds={_mark(advanced.max_duration_seconds, default_advanced.max_duration_seconds)}",
             f"batch_size={_mark(advanced.batch_size, default_advanced.batch_size)}",
-            f"prefetch_count={_mark(advanced.prefetch_count, config.default_prefetch())}",
+            _prefetch_token(config),
             f"recovery_wait_seconds={_mark(advanced.recovery_wait_seconds, default_advanced.recovery_wait_seconds)}",
         ]
     )
