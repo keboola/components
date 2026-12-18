@@ -18,6 +18,7 @@ class Snowflake extends BaseExtractor
 {
     public const INCREMENT_TYPE_NUMERIC = 'numeric';
     public const INCREMENT_TYPE_TIMESTAMP = 'timestamp';
+    public const INCREMENT_TYPE_TIMESTAMP_TZ = 'timestamp_tz';
     public const INCREMENT_TYPE_DATE = 'date';
     public const NUMERIC_BASE_TYPES = ['INTEGER', 'NUMERIC', 'FLOAT'];
     public const SEMI_STRUCTURED_TYPES = ['VARIANT' , 'OBJECT', 'ARRAY'];
@@ -77,15 +78,34 @@ class Snowflake extends BaseExtractor
 
     public function getMaxOfIncrementalFetchingColumn(ExportConfig $exportConfig): ?string
     {
+        $quotedCol = $this->connection->quoteIdentifier($exportConfig->getIncrementalFetchingColumn());
+        $colType = $this->getQueryFactory()->getIncrementalFetchingColType();
+        $isTzTimestamp = $colType === self::INCREMENT_TYPE_TIMESTAMP_TZ;
+        $resultAlias = $isTzTimestamp
+            ? '__KBC_MAX_INCREMENTAL_VALUE'
+            : $exportConfig->getIncrementalFetchingColumn();
+        $quotedAlias = $this->connection->quoteIdentifier($resultAlias);
+
         if ($exportConfig->hasIncrementalFetchingLimit()) {
+            $selectExpr = $isTzTimestamp
+                ? sprintf(
+                    "TO_VARCHAR(CONVERT_TIMEZONE('UTC', %s), 'YYYY-MM-DD HH24:MI:SS.FF9') || ' +00:00' AS %s",
+                    $quotedCol,
+                    $quotedAlias,
+                )
+                : $quotedCol;
+
             $fullsql = sprintf(
                 'SELECT %s FROM %s.%s',
-                $this->connection->quoteIdentifier($exportConfig->getIncrementalFetchingColumn()),
+                $selectExpr,
                 $this->connection->quoteIdentifier($exportConfig->getTable()->getSchema()),
                 $this->connection->quoteIdentifier($exportConfig->getTable()->getName()),
             );
 
-            $fullsql .= $this->getQueryFactory()->createIncrementalAddon($exportConfig, $this->connection);
+            $addon = $this->getQueryFactory()->createIncrementalAddon($exportConfig, $this->connection);
+            if ($addon !== '') {
+                $fullsql .= ' ' . $addon;
+            }
 
             $fullsql .= sprintf(
                 ' LIMIT %s OFFSET %s',
@@ -93,17 +113,24 @@ class Snowflake extends BaseExtractor
                 $exportConfig->getIncrementalFetchingLimit() - 1,
             );
         } else {
+            $selectExpr = $isTzTimestamp
+                ? sprintf(
+                    "TO_VARCHAR(CONVERT_TIMEZONE('UTC', MAX(%s)), 'YYYY-MM-DD HH24:MI:SS.FF9') || ' +00:00' AS %s",
+                    $quotedCol,
+                    $quotedAlias,
+                )
+                : sprintf('MAX(%s) as %s', $quotedCol, $quotedAlias);
+
             $fullsql = sprintf(
-                'SELECT MAX(%s) as %s FROM %s.%s',
-                $this->connection->quoteIdentifier($exportConfig->getIncrementalFetchingColumn()),
-                $this->connection->quoteIdentifier($exportConfig->getIncrementalFetchingColumn()),
+                'SELECT %s FROM %s.%s',
+                $selectExpr,
                 $this->connection->quoteIdentifier($exportConfig->getTable()->getSchema()),
                 $this->connection->quoteIdentifier($exportConfig->getTable()->getName()),
             );
         }
         $result = $this->connection->query($fullsql)->fetchAll();
         if (count($result) > 0) {
-            return $result[0][$exportConfig->getIncrementalFetchingColumn()];
+            return $result[0][$resultAlias];
         }
 
         return $this->state['lastFetchedRow'] ?? null;
@@ -136,6 +163,15 @@ class Snowflake extends BaseExtractor
                 $this
                     ->getQueryFactory()
                     ->setIncrementalFetchingColType(self::INCREMENT_TYPE_NUMERIC)
+                ;
+            } elseif (in_array(
+                $datatype->getType(),
+                [SnowflakeDatatype::TYPE_TIMESTAMP_LTZ, SnowflakeDatatype::TYPE_TIMESTAMP_TZ],
+                true,
+            )) {
+                $this
+                    ->getQueryFactory()
+                    ->setIncrementalFetchingColType(self::INCREMENT_TYPE_TIMESTAMP_TZ)
                 ;
             } elseif ($datatype->getBasetype() === 'TIMESTAMP') {
                 $this
