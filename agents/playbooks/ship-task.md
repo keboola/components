@@ -179,7 +179,8 @@ scripts/ready-pr.sh <n> "$WT"                                # after the draft r
   others go back to the worker.
 - **Never:** merge with a red gate, skip or weaken a test, `--admin`, push the base branch.
 - `SHIP_AUTOMERGE=0` in `scripts/ship.config.sh`: `ship-pr.sh` stops at the open PR; no auto-merge.
-  After the approval run `scripts/merge-pr.sh <n> <worktree>` (enqueues, waits, cleans up). Dependent slices
+  After the approval run `scripts/merge-pr.sh <n> <worktree>` (enqueues, waits, cleans up; when it
+  says it left the worktree, leave it too: `SHIP_KEEP_WORKTREE` in `docs/workflow.md`). Dependent slices
   wait until it is merged (check with `gh pr view`), and the final report lists the PRs still waiting for an
   approval.
 - After each merge: mark the slice merged in `plan.md`; start the slices it unblocked from fresh `origin/<base>`.
