@@ -87,7 +87,7 @@ def test_setting_leaves_the_worktree_and_the_local_branch(merge, queue, keep):
 
 
 @QUEUE
-@pytest.mark.parametrize("keep", [None, "0"], ids=["unset", "0"])
+@pytest.mark.parametrize("keep", [None, "", "0"], ids=["unset", "empty", "0"])
 def test_without_the_setting_both_are_removed(merge, queue, keep):
     done, main, wt = merge(queue, keep)
     assert done.returncode == 0, done.stderr

@@ -15,7 +15,7 @@ SHIP_PUBLIC_REPOS="keboola/components"           # public repositories: ship-pr.
 SHIP_AFTER_RELEASE_LEVEL=error                   # ship-pr.sh: a component PR without the `After release` section
                                                  # stops (error) or only shows (warn); CI has its own level variable
 SHIP_MERGE_WAIT_MIN=60                           # minutes merge-pr.sh waits for the merge queue to land a PR
-SHIP_KEEP_WORKTREE=${SHIP_KEEP_WORKTREE:-0}      # 1 (set it in your environment; only 0 is off): merge-pr.sh leaves
+SHIP_KEEP_WORKTREE=${SHIP_KEEP_WORKTREE:-0}      # 1 (set it in your environment; 0 or empty is off): merge-pr.sh leaves
                                                  # the worktree and the local branch, for a machine where something
                                                  # else removes them (agent sessions may still run inside)
 
