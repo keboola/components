@@ -97,6 +97,8 @@ With `iceberg`:
 
 - A missing table is created with `CREATE ICEBERG TABLE ... CATALOG = 'SNOWFLAKE'`. String columns become `VARCHAR`
   of the maximum length, and time and timestamp columns without a size get precision 6.
+- The writer loads the rows through a temporary table with these same types. A time or timestamp column without a
+  size keeps microseconds. To keep nanoseconds in an existing Iceberg v3 column with precision 9, set `"size": "9"`.
 - A full load does not swap tables (Snowflake cannot swap Iceberg tables). It replaces all rows with
   `INSERT OVERWRITE`, so the table, its structure, partitioning and grants stay. The role needs `INSERT` and `DELETE`
   on the table. Columns that the configuration adds must exist in the table: add them with
