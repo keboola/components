@@ -13,6 +13,12 @@ ORDERS_BATCH_SIZE = 1000
 MAX_CONFLICT_RETRIES = 3
 
 
+def _format_toast_datetime(dt: datetime.datetime) -> str:
+    if dt.tzinfo is not None:
+        dt = dt.astimezone(datetime.UTC).replace(tzinfo=None)
+    return dt.isoformat(timespec="milliseconds") + "+0000"
+
+
 def _parse_http_error(e) -> str:
     try:
         body = e.response.json()
@@ -263,8 +269,8 @@ class ToastClient(HttpClient):
         List time entries for a given date range
         """
         params = {
-            "startDate": date_from.isoformat(timespec="milliseconds") + '+0000',
-            "endDate": date_to.isoformat(timespec="milliseconds") + '+0000'
+            "startDate": _format_toast_datetime(date_from),
+            "endDate": _format_toast_datetime(date_to)
         }
         return self._get_paginated(restaurant_id, "labor/v1/timeEntries", "time entries", params=params)
 

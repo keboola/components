@@ -206,6 +206,24 @@ class TestToastClientPagination(unittest.TestCase):
             ],
         )
 
+    def test_time_entries_formats_timezone_aware_dates_without_duplicate_offset(self):
+        client = self._build_client()
+        start = datetime.datetime.fromtimestamp(0, datetime.UTC)
+        end = datetime.datetime(2026, 1, 2, 0, 0, 0)
+        responses = [_make_response(200, [])]
+
+        with mock.patch.object(client, "request", side_effect=responses) as mock_request:
+            client.time_entries("rest-1", start, end)
+
+        mock_request.assert_called_once_with(
+            "GET",
+            "labor/v1/timeEntries",
+            params={
+                "startDate": "1970-01-01T00:00:00.000+0000",
+                "endDate": "2026-01-02T00:00:00.000+0000",
+            },
+        )
+
 
 class TestParserMappings(unittest.TestCase):
 
