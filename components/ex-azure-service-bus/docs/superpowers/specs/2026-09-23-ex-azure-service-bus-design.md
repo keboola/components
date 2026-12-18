@@ -270,7 +270,7 @@ sign-off (approval given 2026-09-23, §15 — this spec is the sign-off artifact
 | C5. PEEK_LOCK without settlement (dry run) | **Excluded** — C4 dominates it: same non-destructive result without burning delivery counts (S5 dead-letters at MaxDeliveryCount). | Signed off 2026-09-23. |
 | C6. Unreadable-message disposition | **In scope** — default dead-letter `UnreadableBody` after a fresh-connection retry, bounded share [decided] | `body.unreadable_body`; §6.6. |
 | C7. Drain a DLQ | **In scope** | A3/A4 + C1/C2/C3. |
-| C8. `abandon_message` as an internal disposition | **In scope (internal)** | First-failure retry of an unreadable body and buffer drain at stop (§6.5–§6.6). |
+| C8. `abandon_message` as an internal disposition | **In scope (internal)** | First-failure retry of an unreadable body and abandoning the buffer when the run fails (§6.5–§6.6); a normal stop writes the buffer instead. |
 
 ### D. Stop conditions / run bounds / receiver profile
 
@@ -764,8 +764,7 @@ another application's deferrals.
   empty_receive_retries=22 stop=idle duration_s=1758`, ~528 messages/s, every empty receive resolved
   by its first reconnect; the output table holds 1,004,833 unique sequence numbers (77,077 + 927,756)
   and the queue 0 active]. On an empty receive of a plain entity the loop peeks one page (250, the broker's cap)
-  past the highest *processed* sequence number (the stop drain's abandoned messages sit below it and
-  redeliver; from the start in cursor mode on partitioned entities) and counts the
+  past the highest *processed* sequence number (the stop drain's messages count as processed; from the start in cursor mode on partitioned entities) and counts the
   messages a receive would still hand out: not `DEFERRED` (C2's own and foreign deferrals stay in the
   entity), not pending activation, not expired, and — with `stop_at_job_start` — enqueued before T0.
   The peek always runs on a dedicated receiver, which has its own connection (a 7.14.3 client shares
@@ -810,15 +809,37 @@ another application's deferrals.
   session handed out a second time in the same run ends the session loop (it still holds messages
   enqueued after T0); `SessionCannotBeLockedError` → skip that session. Global limits apply across
   sessions.
-- **Stop drain (C8):** at a stop other than idle, one `receive_messages(max_message_count=
-  max_buffered, max_wait_time=1)` (prefetch capped at `max_messages`, plus 1) drains the local buffer: C1/C2 **abandon** those messages
-  (immediately available again, instead of after lock expiry — 7.14.3 does not release them on
-  close [live]); **C3 writes them** (they are already deleted on the broker [source: receiver
-  docstring]), even past `max_messages`. The same drain runs **before the run raises** the
-  batch processor's own `UserException` (`fail` policy, flatten cap, abort share — §6.6, §6.10):
-  C3 writes the buffered, already-deleted messages (a further failure while processing that drained
-  batch is swallowed — its rows are already written — and never masks the original error), C1 / C2
-  abandon them; then the original exception propagates.
+- **Stop drain (C8):** at a stop other than idle, the run receives the messages already ordered from
+  the broker and orders no further one. Link credit is `prefetch_count + 1`; pyamqp sends a flow for
+  that many new messages in every `do_work` once the credit is spent
+  (`ReceiveClient._client_run`), and `_receive` loops `do_work` while its queue holds fewer than
+  `max_message_count` messages [source: azure-servicebus 7.14.3]. A drain that asked for
+  `prefetch + 1` therefore sent a flow whenever the credit was spent, and the new messages stayed
+  locked until their lock expired [live]. Asking for the whole outstanding count (queue + credit) is
+  not enough either: `_receive` first moves the queued messages into its batch, then compares the now
+  empty queue with the full count, so with queued messages and credit left it calls `do_work` with the
+  credit spent and a flow goes out. The drain therefore works in passes (`next_drain_ask` in `receiver.py`,
+  the one helper that reads the pyamqp receive client; the SDK is pinned below 7.15): while the SDK
+  queue holds messages it asks for exactly that many (returned at once, no `do_work`), otherwise for
+  exactly the unused credit (the loop ends as the credit reaches 0). A pass ends on an empty receive
+  (fewer messages may exist than credit was granted) or a terminate signal; at most `prefetch + 1`
+  messages come in all, so no deadline check is needed. The drain has two phases. First every pass is
+  received into one list and nothing is settled: an abandoned message is available at once and the same
+  link would be handed it again against its open credit (abandoned again and again, up to max delivery
+  count), and in C3 the later passes' messages are already deleted on the broker, so an error from an
+  earlier pass must not end the drain. Then the whole list is handled once. A receive that fails still
+  leaves what came before it to be handled; the failure is logged, not raised (written rows are kept,
+  unsettled messages come again and the primary key removes the duplicates). A terminate signal during
+  the receive phase settles nothing. The messages handled are written and settled like any other
+  batch, in every mode, even past `max_messages` (by at most `prefetch + 1`); they count in
+  `received`, `written`, `completed` and `taken`; unreadable bodies follow the usual policy; a
+  `UserException` from them is raised. Processing them starts no second drain. Nothing is drained after a
+  terminate signal. **Before the run raises** the batch processor's own `UserException` (`fail` policy,
+  flatten cap, abort share — §6.6, §6.10), the drain still runs without ordering more: C3 writes the
+  buffered, already-deleted messages (a further failure while processing that drained batch is
+  swallowed — its rows are already written — and never masks the original error), C1 / C2 abandon
+  them; then the original exception propagates. One INFO line: "Wrote N message(s) that were
+  already received when the run stopped."
 - **Connection recycling (J2):** any exception from receive / peek / settle that is not a config,
   auth or entity error (§6.11) closes the receiver and receive client and opens fresh ones, then
   continues. Cap **5 connection recoveries per run**; **no-progress guard:** if a connection failure

@@ -215,7 +215,7 @@ def test_28_run_c2_orphan_scan_cap_warning(fake_broker, tmp_path, monkeypatch, c
     result = run_case("28_run_c2_orphan_scan_cap_warning", tmp_path, monkeypatch, capsys)
     assert result.exit_code == 0
     assert "orphan scan incomplete" in result.stderr
-    assert len(result.tables["q.csv"]) == 1
+    assert len(result.tables["q.csv"]) == 2  # max_messages 1: prefetch 1, credit 2: the second was already received
 
 
 def test_29_run_c2_orphan_guard_delivery_count(fake_broker, tmp_path, monkeypatch, capsys):
@@ -290,10 +290,10 @@ def test_34_run_c3_receive_and_delete(fake_broker, tmp_path, monkeypatch, capsys
         q.send(f"m{i}".encode())
     result = run_case("34_run_c3_receive_and_delete", tmp_path, monkeypatch, capsys)
     assert result.exit_code == 0
-    assert [row["body"] for row in result.tables["q.csv"]] == ["m0", "m1", "m2"]  # 1 + the drained buffer of 2
+    assert [row["body"] for row in result.tables["q.csv"]] == ["m0", "m1"]  # 1 + the one already received (credit 2)
+    assert q.sequence_numbers() == [3]  # the drain orders no further message
     assert "deletes messages on delivery" in result.stderr  # the at-most-once WARNING
     assert result.manifests["q.csv"]["write_always"] is True
-    assert q.sequence_numbers() == []
 
 
 def test_35_run_c3_prefetch_refused(fake_broker, tmp_path, monkeypatch, capsys):

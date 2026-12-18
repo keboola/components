@@ -117,7 +117,11 @@ dead-letter sub-queues:
 Limits
 ------
 
-- **Max messages** — stop after this many messages (`0` = no limit).
+- **Max messages** — stop after this many messages (`0` = no limit). Messages the client already
+  received when the limit is reached are written too, so a run can end slightly above it, by at
+  most Prefetch Count + 1 (the prefetch is lowered to Max Messages). The same holds for every
+  other stop (Stop at job start, Max Duration, the state size limit): nothing received is
+  returned to the entity.
 - **Stop at job start** — stop once a batch holds only messages enqueued after the job started,
   instead of also draining messages that arrive mid-run (approximate on partitioned and
   session-enabled entities).
@@ -163,7 +167,8 @@ Gated behind an **Advanced options** checkbox (while it is off, every value belo
   always reads with 1: the default 50 is read as 1, any other value above 1 is refused), and an optional post-recovery catch-up wait in seconds.
   Prefetch is the number of messages the client reads ahead while it works on the current batch; up
   to batch size + prefetch + 1 messages are locked at once, and a prefetch above Max Messages is
-  lowered to Max Messages. Lower both for entities with large message bodies, to keep memory use and
+  lowered to Max Messages. When a run stops, the messages already received are written and settled
+  like any other batch; the run orders no further message. Lower both for entities with large message bodies, to keep memory use and
   lock duration in check (see **Performance**).
 
 Settlement modes and guarantees
@@ -175,7 +180,7 @@ Settlement modes and guarantees
 | Mode | Deleted from Service Bus | Guarantee into Storage | Notes / loss window |
 |---|---|---|---|
 | `complete` (default) | right after the batch's rows are written locally | at-least-once for failures before a batch is settled | a job that fails after deleting messages still uploads the rows written so far |
-| `defer_commit` | at the start of the **next** run, once its input state proves the previous import succeeded | at-least-once end to end | **exclusive consumer required** — no other application may defer on the same entity; best-effort orphan recovery on partitioned entities and sub-queues, impossible on session entities |
+| `defer_commit` | at the start of the **next** run, once its input state proves the previous import succeeded | at-least-once end to end | **exclusive consumer required** — no other application may defer on the same entity; best-effort orphan recovery on partitioned entities and sub-queues, impossible on session entities; **max delivery count above 1 required** — with 1, Service Bus moves every deferred message to the dead-letter queue (its row is still written) |
 | `receive_and_delete` | by the broker on delivery | at-most-once | a crash between receive and write loses that batch |
 | `peek` | never | non-destructive; a failed run is re-exported next run | messages removed by other consumers or by TTL before the peek are never seen |
 
