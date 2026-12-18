@@ -823,10 +823,15 @@ another application's deferrals.
   queue holds messages it asks for exactly that many (returned at once, no `do_work`), otherwise for
   exactly the unused credit (the loop ends as the credit reaches 0). A pass ends on an empty receive
   (fewer messages may exist than credit was granted) or a terminate signal; at most `prefetch + 1`
-  messages come in all, so no deadline check is needed. Each pass is written and settled like any other
-  batch as soon as it arrives, so a later failure loses nothing of the earlier passes (a connection or
-  settle error in the drain is logged, not raised: written rows are kept, unsettled messages come
-  again and the primary key removes the duplicates), in every mode, even past `max_messages` (by at most `prefetch + 1`); they count in
+  messages come in all, so no deadline check is needed. The drain has two phases. First every pass is
+  received into one list and nothing is settled: an abandoned message is available at once and the same
+  link would be handed it again against its open credit (abandoned again and again, up to max delivery
+  count), and in C3 the later passes' messages are already deleted on the broker, so an error from an
+  earlier pass must not end the drain. Then the whole list is handled once. A receive that fails still
+  leaves what came before it to be handled; the failure is logged, not raised (written rows are kept,
+  unsettled messages come again and the primary key removes the duplicates). A terminate signal during
+  the receive phase settles nothing. The messages handled are written and settled like any other
+  batch, in every mode, even past `max_messages` (by at most `prefetch + 1`); they count in
   `received`, `written`, `completed` and `taken`; unreadable bodies follow the usual policy; a
   `UserException` from them is raised. Processing them starts no second drain. Nothing is drained after a
   terminate signal. **Before the run raises** the batch processor's own `UserException` (`fail` policy,

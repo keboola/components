@@ -311,22 +311,21 @@ def test_a_later_pass_failing_keeps_what_the_earlier_pass_wrote(broker, mode, ca
 
 
 @pytest.mark.parametrize("mode", MODES)
-def test_terminate_between_passes_stops_the_drain(broker, mode):
+def test_terminate_during_the_receive_phase_settles_nothing(broker, monkeypatch, mode):
     _, _, loop, sink, stats, _ = partial_arrival_run(broker, mode)
-    original = loop.processor.process
+    original = FakeReceiver.receive_messages
     calls = []
 
-    def terminate_after_the_first_pass(*args, **kwargs):
+    def terminate_after_the_first_pass(self, *args, **kwargs):
+        batch = original(self, *args, **kwargs)
         calls.append(1)
-        result = original(*args, **kwargs)
         if len(calls) == 2:  # the first drain pass
             stats.terminate.set()
-        return result
+        return batch
 
-    loop.processor.process = terminate_after_the_first_pass
-    slow_first_batch(loop, broker)
+    monkeypatch.setattr(FakeReceiver, "receive_messages", terminate_after_the_first_pass)
     loop.run()
-    assert receives_of(broker) == [1, 2] and len(sink.rows) == 3
+    assert receives_of(broker) == [1, 2] and len(sink.rows) == 1 and settled(stats, mode) == 1
 
 
 @pytest.mark.parametrize("mode", MODES)
@@ -393,3 +392,62 @@ def test_a_settle_error_in_the_drain_keeps_the_rows_and_the_next_run_gets_the_me
     next_loop, next_sink, _, _ = build(broker, source=source(mode), advanced={"batch_size": 100})
     next_loop.run()
     assert str(seqs[1]) in [r["sequence_number"] for r in next_sink.rows]
+
+
+# --- the drain handles its messages once, after the last receive ---------------------------------------------
+
+
+def small_queue_run(broker, *, unreadable_seq_index=None, fail_policy=False, messages=5):
+    """Prefetch 10 (credit 11), 3 messages per step, a nearly empty queue and max delivery count 3."""
+    broker.arrival_per_step = 3
+    q = broker.add_queue("q", lock_seconds=LOCK_SECONDS, max_delivery_count=3)
+    seqs = send_many(q, messages)
+    if unreadable_seq_index is not None:
+        broker.inject_body_error(seqs[unreadable_seq_index], times=10)
+    loop, sink, stats, _ = build(broker, advanced={"max_duration_seconds": 60, "batch_size": 1, "prefetch_count": 10})
+    if fail_policy:
+        loop.processor.unreadable.policy = UnreadablePolicy.FAIL
+        stats.unreadable_recycles = 50
+    return q, seqs, loop, sink, stats
+
+
+def test_a_failing_run_abandons_each_drained_message_once(broker):
+    # seq 1 fails the run; the drain receives seqs 2..5 over two passes. Abandoned after the first pass they
+    # would be handed out again on the same link (credit open) and abandoned again until max delivery count.
+    q, seqs, loop, _, _ = small_queue_run(broker, unreadable_seq_index=0, fail_policy=True)
+    with pytest.raises(UserException, match="unreadable"):
+        loop.run()
+    assert [q.delivery_count(s) for s in seqs[1:]] == [1] * 4
+    assert q.dead_letter.sequence_numbers() == [] and q.locked_sequence_numbers() == [seqs[0]]
+
+
+def test_the_first_failure_retry_abandon_in_a_normal_drain_happens_once(broker):
+    # seq 2 is the first message of the drain and unreadable: abandoned once for a retry on a fresh connection.
+    # Handled after pass 1 it would come back in pass 2, fail again, and be dead-lettered instead of retried.
+    q, seqs, loop, sink, stats = small_queue_run(broker, unreadable_seq_index=1)
+    slow_first_batch(loop, broker)
+    assert loop.run() is StopReason.MAX_DURATION
+    assert q.delivery_count(seqs[1]) == 1 and q.dead_letter.sequence_numbers() == []
+    assert stats.unreadable_recycles == 0 and len(sink.rows) == 4  # seq 1, 3, 4, 5; seq 2 is left to the retry
+
+
+def test_receive_and_delete_writes_the_second_pass_when_the_first_has_an_unreadable_body(broker):
+    broker.arrival_per_step = 2
+    q = broker.add_queue("q")
+    seqs = send_many(q, 20)
+    broker.inject_body_error(seqs[1], times=10)
+    loop, sink, stats, _ = build(
+        broker,
+        source=source("receive_and_delete"),
+        advanced={"max_duration_seconds": 60, "batch_size": 1},
+    )
+    # the configuration refuses prefetch above 1 for this mode; the drain logic is checked with credit 6
+    loop._config.advanced.prefetch_count = 5
+    loop.processor.unreadable.policy = UnreadablePolicy.FAIL
+    stats.unreadable_recycles = 50
+    slow_first_batch(loop, broker)
+    with pytest.raises(UserException, match="unreadable"):
+        loop.run()
+    # the batch (seq 1); pass 1 = the queued seq 2 (unreadable); pass 2 = seqs 3-6, already deleted: written
+    assert [r["sequence_number"] for r in sink.rows] == [str(seqs[0]), *(str(s) for s in seqs[2:6])]
+    assert q.sequence_numbers() == seqs[6:]

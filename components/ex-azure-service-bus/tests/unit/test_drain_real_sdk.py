@@ -83,7 +83,7 @@ def test_the_drain_sends_no_flow_frame(broker, name, available, per_step, first_
     first = receiver.receive_messages(max_message_count=first_count, max_wait_time=1)
     assert len(first) == first_count and link.flows == [PREFETCH + 1]  # the one flow: ordered by the first receive
     drained: list = []
-    loop._drain_passes(receiver, drained.extend)
+    loop._receive_passes(receiver, drained)
     assert len(drained) == expected_drained, name
     assert link.flows == [PREFETCH + 1], name  # no further flow: nothing more was ordered
     assert handler._received_messages.qsize() == 0 and next_drain_ask(receiver) in (0, link.current_link_credit)
