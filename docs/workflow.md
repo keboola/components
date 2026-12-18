@@ -64,7 +64,9 @@ queue: GitHub issues are not used for component work, and agents never open them
 - **One approval merges it.** The org ruleset requires one approving review on every PR; the bot's approval is that
   review. When the bot does not approve, a human does. Do not turn on auto-merge: it did not enqueue the PR after a
   later approval. After the approval, run `scripts/merge-pr.sh <n> <worktree>`: it checks the approval, clears a
-  stale auto-merge, enqueues, waits for MERGED and removes the worktree. Never `--admin`, never push main, never
+  stale auto-merge, enqueues, waits for MERGED and removes the worktree. With `SHIP_KEEP_WORKTREE=1` in the
+  environment it leaves the worktree and the local branch: something else on that machine removes them later,
+  because sessions may still run inside, so do not remove them yourself. Never `--admin`, never push main, never
   weaken a test.
 - **Releases need a human's request.** Open a PR that changes `version` in `components/*/component.yml` only when a
   human asks ([release](release.md)). It needs the same one approval as every PR; say what it releases.
