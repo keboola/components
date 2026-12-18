@@ -15,7 +15,7 @@ Each row reads one queue, one topic subscription, or one of their dead-letter / 
 
 ### Limits
 
-- **Max messages** — stop after this many messages (`0` = no limit).
+- **Max messages** — stop after this many messages (`0` = no limit). Messages already received when the limit is reached are written too, so a run can end slightly above it (by at most Prefetch Count + 1).
 - **Stop at job start** — stop once a batch holds only messages enqueued after the job started, instead of also draining messages that arrive mid-run (approximate on partitioned and session-enabled entities).
 
 ### Body

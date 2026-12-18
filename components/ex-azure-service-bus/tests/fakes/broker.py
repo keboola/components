@@ -59,7 +59,9 @@ Modelling notes beyond the Task-4 table:
 import copy
 import itertools
 import logging
+import queue
 import threading
+import types
 import warnings
 from collections import defaultdict, deque
 from collections.abc import Callable, Iterator
@@ -626,6 +628,11 @@ class FakeEntity:
     def delivery_count(self, seq: int) -> int:
         return self._get(seq).delivery_count
 
+    def locked_sequence_numbers(self) -> list[int]:
+        """The messages some receiver (its link or its SDK queue) still holds under a lock."""
+        self._sweep()
+        return sorted(self._locked)
+
     def add_rule(self, name: str, sql_expression: str) -> None:
         """Add a SQL rule; the first one replaces the implicit ``$Default`` (``1=1``) rule."""
         if self.kind != "subscription" or self._parent is not None:
@@ -1018,6 +1025,13 @@ class FakeReceiver:
         self._broker = client._broker
         self._entity: FakeEntity | None = None
         self._cursor = 0  # last received or peeked sequence number: the SDK's peek cursor
+        # The prefetch model (7.14.3, read in the source): link credit is prefetch_count + 1, sent as a flow
+        # whenever a receive needs more and the credit is spent; messages sent against it are locked (or, in
+        # RECEIVE_AND_DELETE, deleted) at once and wait in the SDK queue. ``_handler`` exposes the two
+        # values ``receiver.outstanding_count`` reads: ``_link.current_link_credit`` and ``_received_messages``.
+        self._queue: queue.Queue[FakeReceivedMessage] = queue.Queue()
+        self._link = types.SimpleNamespace(current_link_credit=0)
+        self._handler = types.SimpleNamespace(_link=self._link, _received_messages=self._queue)
         self._client_identifier: str = kwargs.get("client_identifier") or f"receiver-{len(self._broker.receivers)}"
         self._broker.receivers.append(self)
         client._receivers.append(self)
@@ -1059,9 +1073,30 @@ class FakeReceiver:
         self._broker._raise_injected("receive")
         if self._broker._take_empty_receive():
             return []
-        messages = entity._receive(self, max_message_count or self.prefetch_count)
+        count = max_message_count or self.prefetch_count
+        messages = entity._receive(self, count) if self.prefetch_count <= 0 else self._receive_prefetched(entity, count)
         self._cursor = messages[-1].sequence_number if messages else self._cursor
         return messages
+
+    def _receive_prefetched(self, entity: FakeEntity, count: int) -> list[FakeReceivedMessage]:
+        """The SDK's ``_receive`` with a prefetch: serve the queue first; while it is short, every round
+        first sends a flow for ``prefetch_count + 1`` more when the credit is spent, then takes what the
+        broker sends against the credit. A receive that asks for exactly the outstanding count ends before
+        the credit is spent, so it sends no flow."""
+        batch: list[FakeReceivedMessage] = []
+        while True:
+            while not self._queue.empty() and len(batch) < count:
+                batch.append(self._queue.get())
+            if len(batch) >= count:
+                return batch
+            if self._link.current_link_credit <= 0:
+                self._link.current_link_credit = self.prefetch_count + 1
+            sent = entity._receive(self, self._link.current_link_credit)
+            if not sent:
+                return batch
+            self._link.current_link_credit -= len(sent)
+            for message in sent:
+                self._queue.put(message)
 
     def peek_messages(
         self, max_message_count: int = 1, *, sequence_number: int = 0, timeout: float | None = None, **kwargs: Any

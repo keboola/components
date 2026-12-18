@@ -500,11 +500,11 @@ def test_receive_injections_count_across_receivers(broker):
     broker.inject_receive_error(TypeError("boom"), on_call=2)
     broker.inject_receive_error(TypeError("boom"), on_call=4)
     client = sas_client()
-    with client.get_queue_receiver("q", prefetch_count=1, keep_alive=0) as r1:
+    with client.get_queue_receiver("q", prefetch_count=0, keep_alive=0) as r1:
         assert len(r1.receive_messages()) == 1
         with pytest.raises(TypeError):
             r1.receive_messages()
-    with client.get_queue_receiver("q", prefetch_count=1, keep_alive=0) as r2:
+    with client.get_queue_receiver("q", prefetch_count=0, keep_alive=0) as r2:
         assert len(r2.receive_messages()) == 1
         with pytest.raises(TypeError):
             r2.receive_messages()

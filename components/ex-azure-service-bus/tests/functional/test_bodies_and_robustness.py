@@ -186,9 +186,10 @@ def test_57_run_watermark_stop(fake_broker, tmp_path, monkeypatch, capsys):
         q.send(f"after{i}".encode(), enqueued_at=later)
     result = run_case("57_run_watermark_stop", tmp_path, monkeypatch, capsys)
     assert result.exit_code == 0
-    # The watermark batch is still written; the stop drain abandons the buffered rest.
-    assert [row["body"] for row in result.tables["q.csv"]] == ["before0", "before1", "after0", "after1"]
-    assert q.sequence_numbers() == [5, 6]
+    # The watermark batch is written; the stop drain writes the messages already received behind it too.
+    expected = [f"before{i}" for i in range(2)] + [f"after{i}" for i in range(4)]
+    assert [row["body"] for row in result.tables["q.csv"]] == expected
+    assert q.sequence_numbers() == []
     assert summary(result)["stop"] == "watermark"
 
 
@@ -198,7 +199,8 @@ def test_58_run_max_messages(fake_broker, tmp_path, monkeypatch, capsys):
         q.send(f"m{i}".encode())
     result = run_case("58_run_max_messages", tmp_path, monkeypatch, capsys)
     assert result.exit_code == 0
-    assert len(result.tables["q.csv"]) == 2 and len(q.sequence_numbers()) == 3
+    # max_messages 2 caps the prefetch at 2 (credit 3): the third message was already received, so it is written
+    assert len(result.tables["q.csv"]) == 3 and len(q.sequence_numbers()) == 2
 
 
 def test_59_run_empty_entity(fake_broker, tmp_path, monkeypatch, capsys):
@@ -331,9 +333,9 @@ def test_67_run_flatten_discarded_state(fake_broker, tmp_path, monkeypatch, caps
 # --- write first, fail after (spec §6.6, §6.10) ------------------------------------------------------------
 
 
-@pytest.mark.parametrize("buffered", [0, 2], ids=["one_batch", "with_buffer"])
+@pytest.mark.parametrize("buffered", [0, 1], ids=["one_batch", "with_buffer"])
 def test_68_run_unreadable_fail_writes_rest_first(fake_broker, tmp_path, monkeypatch, capsys, buffered):
-    """``with_buffer`` (beyond the brief): two more messages wait behind the failing batch of 3; the
+    """``with_buffer`` (beyond the brief): one more message waits behind the failing batch of 3; the
     C3 stop drain writes them before the error propagates (they are already deleted on the broker)."""
     q = fake_broker.add_queue("q")
     seqs = [q.send(f"m{i}".encode()) for i in range(3 + buffered)]

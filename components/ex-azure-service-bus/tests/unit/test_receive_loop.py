@@ -89,17 +89,17 @@ def test_drains_until_idle_with_thread_free_profile(broker):
     assert kwargs["prefetch_count"] == 50 and kwargs["keep_alive"] == 0 and kwargs["client_identifier"] == "kbc-1-2"
 
 
-def test_max_messages_and_c1_drain_abandons(broker):
+def test_max_messages_stop_writes_what_was_already_received(broker):
     q = broker.add_queue("q")
     for _ in range(5):
         q.send(b"a")
-    loop, sink, _, _ = build(broker, limits={"max_messages": 2})
+    loop, sink, stats, _ = build(broker, limits={"max_messages": 2})
     assert loop.run() is StopReason.MAX_MESSAGES
-    assert len(sink.rows) == 2
+    # prefetch is capped at 2: credit 3, so one message was already received when the limit was reached
+    assert len(sink.rows) == 3 and stats.received == stats.written == stats.completed == 3
     left = q.sequence_numbers()
-    # the stop drain asks for max_buffered() = min(prefetch 50, max_messages 2) + 1 = 3 and abandons them
-    assert [d["max_message_count"] for op, d in broker.receivers[0].operations if op == "receive_messages"][-1] == 3
-    assert len(left) == 3 and sum(q.delivery_count(s) for s in left) == 3
+    assert len(left) == 2 and sum(q.delivery_count(s) for s in left) == 0
+    assert [d["max_message_count"] for op, d in broker.receivers[0].operations if op == "receive_messages"] == [2, 1]
 
 
 def test_c3_drain_writes_buffer(broker):
@@ -109,10 +109,10 @@ def test_c3_drain_writes_buffer(broker):
     loop, sink, _, _ = build(
         broker,
         source={"entity_type": "queue", "queue_name": "q", "settlement_mode": "receive_and_delete"},
-        limits={"max_messages": 2},
+        limits={"max_messages": 1},
     )
     loop.run()
-    assert len(sink.rows) == 4 and len(q.sequence_numbers()) == 1
+    assert len(sink.rows) == 2 and len(q.sequence_numbers()) == 3  # prefetch 1: credit 2, one already received
 
 
 def test_watermark_stop(broker):
@@ -125,7 +125,7 @@ def test_watermark_stop(broker):
         q.send(b"new")
     loop, sink, _, _ = build(broker, advanced={"batch_size": 2}, t0=t0)
     assert loop.run() is StopReason.WATERMARK
-    assert len(sink.rows) == 4 and len(q.sequence_numbers()) == 2
+    assert len(sink.rows) == 6 and q.sequence_numbers() == []  # the messages already received behind it are written
 
 
 def test_watermark_on_partitioned_warns(broker):
@@ -138,18 +138,22 @@ def test_watermark_on_partitioned_warns(broker):
 
 
 def test_max_duration(broker):
-    q = broker.add_queue("q")
+    q = broker.add_queue("q", lock_seconds=300)
     for _ in range(3):
         q.send(b"a")
     loop, sink, _, _ = build(broker, advanced={"max_duration_seconds": 60, "batch_size": 1})
     original = loop.processor.process
+    slowed = []
 
     def slow(*args, **kwargs):
-        broker.clock.advance(61)
+        if not slowed:
+            slowed.append(True)
+            broker.clock.advance(61)
         return original(*args, **kwargs)
 
     loop.processor.process = slow
-    assert loop.run() is StopReason.MAX_DURATION and len(sink.rows) == 1
+    assert loop.run() is StopReason.MAX_DURATION
+    assert len(sink.rows) == 3 and q.sequence_numbers() == []  # the two already received are written too
 
 
 def test_state_budget_stops_c2(broker):
@@ -248,7 +252,8 @@ def test_unreadable_share_abort_reached_before_any_cap(broker):
     q = broker.add_queue("q")
     for _ in range(12):
         broker.inject_body_error(q.send(b"x"), times=2)
-    loop, _, stats, _ = build(broker, source={"entity_type": "queue", "queue_name": "q"}, advanced={"batch_size": 1})
+    # batch 2 = credit 2 (prefetch 1): nothing stays buffered (and locked) on the receiver the recycle closes
+    loop, _, stats, _ = build(broker, advanced={"batch_size": 2, "prefetch_count": 1})
     with pytest.raises(UserException, match="unreadable"):
         loop.run()
     assert stats.recoveries == 0 and stats.unreadable_recycles <= 12
@@ -330,13 +335,14 @@ def test_c3_drains_buffer_before_raising(broker):
     loop, sink, stats, _ = build(
         broker,
         source={"entity_type": "queue", "queue_name": "q", "settlement_mode": "receive_and_delete"},
-        advanced={"batch_size": 2},
+        advanced={"batch_size": 1},
     )
     loop.processor.unreadable.policy = UnreadablePolicy.FAIL
     with pytest.raises(UserException, match="unreadable"):
         loop.run()
-    # batch 1 = seqs 0-1 (seq 0 unreadable, seq 1 written), drain = prefetch_count + 1 = 2 more (seqs 2-3)
-    assert len(sink.rows) == 3 and q.sequence_numbers() == [seqs[4]] and stats.recoveries == 0
+    # batch 1 = seq 0 (unreadable); prefetch 1 = credit 2, so seq 1 was already received: the drain writes it
+    assert [r["sequence_number"] for r in sink.rows] == [str(seqs[1])]
+    assert q.sequence_numbers() == seqs[2:] and stats.recoveries == 0
 
 
 # --- beyond the brief -------------------------------------------------------------------------------
@@ -347,14 +353,11 @@ def test_batches_shrink_to_the_remaining_message_budget(broker):
     for _ in range(5):
         q.send(b"a")
     loop, sink, _, _ = build(broker, limits={"max_messages": 3}, advanced={"batch_size": 2})
-    assert loop.run() is StopReason.MAX_MESSAGES and len(sink.rows) == 3
+    assert loop.run() is StopReason.MAX_MESSAGES and len(sink.rows) == 4
     counts = [d["max_message_count"] for op, d in broker.receivers[0].operations if op == "receive_messages"]
     waits = [d["max_wait_time"] for op, d in broker.receivers[0].operations if op == "receive_messages"]
-    assert counts == [2, 1, 4] and waits == [
-        10,
-        10,
-        1,
-    ]  # min(batch, remaining) twice, then the stop drain (min(prefetch, 3) + 1)
+    # min(batch, remaining) twice, then the stop drain: only what is outstanding (credit 4, 3 received, 1 left)
+    assert counts == [2, 1, 1] and waits == [10, 10, 1]
 
 
 def test_c3_arms_exactly_once_across_batches(broker):
@@ -378,12 +381,14 @@ def test_retried_body_counts_once_toward_max_messages(broker):
     q.send(b"b")
     q.send(b"c")
     broker.inject_body_error(first, times=1)  # fails once, reads fine on the fresh connection
-    loop, sink, stats, _ = build(broker, limits={"max_messages": 2}, advanced={"batch_size": 1})
+    # credit 2 = the batch of 2: the receiver the recycle closes holds no buffered message
+    loop, sink, stats, _ = build(broker, limits={"max_messages": 2}, advanced={"batch_size": 2, "prefetch_count": 1})
     assert loop.run() is StopReason.MAX_MESSAGES
-    assert [r["body"] for r in sink.rows] == ["a", "b"] and stats.unreadable_recycles == 1
+    # b, then the retried a (taken: 1, then 2 -- a counts once), and c: already received when the limit was reached
+    assert [r["body"] for r in sink.rows] == ["b", "a", "c"] and stats.unreadable_recycles == 1
 
 
-def test_c1_drain_uses_abandon(broker):
+def test_c1_stop_drain_completes_what_was_already_received(broker):
     q = broker.add_queue("q")
     for _ in range(4):
         q.send(b"a")
@@ -391,10 +396,10 @@ def test_c1_drain_uses_abandon(broker):
     loop.run()
     (link,), peekers = split_receivers(broker)
     ops = [op for op, _ in link.operations]
-    assert ops == ["receive_messages", "complete_message", "receive_messages", "abandon_message", "abandon_message"]
-    # Then the remaining-count peek (Phase 8), on its own receiver: the 3 left are counted.
-    assert peeks_of(peekers) == [{"max_message_count": 250, "sequence_number": 2}]
-    assert "3 receivable message(s) are still in 'q'" in stats.warnings["messages_remaining"]
+    assert ops == ["receive_messages", "complete_message", "receive_messages", "complete_message"]
+    # Then the remaining-count peek (Phase 8), on its own receiver: the 2 left are counted.
+    assert peeks_of(peekers) == [{"max_message_count": 250, "sequence_number": 3}]
+    assert "2 receivable message(s) are still in 'q'" in stats.warnings["messages_remaining"]
 
 
 def test_stop_drain_failure_is_logged_not_fatal(broker, caplog):
@@ -436,8 +441,8 @@ def test_c3_second_failure_in_the_drain_is_swallowed(broker):
     loop.processor.unreadable.policy = UnreadablePolicy.FAIL
     with pytest.raises(UserException, match=f"Message {seqs[0]} "):  # the original, not the drain's
         loop.run()
-    assert [r["sequence_number"] for r in sink.rows] == [str(seqs[2])]  # the drained readable one is written
-    assert q.sequence_numbers() == [seqs[3]]
+    assert sink.rows == []  # the drained one (credit 2, one received) is the unreadable seq 1: its error is swallowed
+    assert q.sequence_numbers() == seqs[2:]  # and the drain ordered nothing more
 
 
 def test_reverse_session_mismatch_is_user_exception(broker):
@@ -484,13 +489,14 @@ def test_session_handed_out_again_ends_the_loop(broker):
     loop, sink, _, _ = build(
         broker,
         source={"entity_type": "queue", "queue_name": "s", "session_enabled": True},
-        advanced={"batch_size": 1},
+        advanced={"batch_size": 1, "prefetch_count": 1},
         t0=t0,
     )
     assert loop.run() is StopReason.SESSION_REVISITED
-    assert len(sink.rows) == 1 and s.sequence_numbers() == [*seqs[1:], seqs[-1] + 1]
-    # drained (abandoned) once at A's watermark; the receiver that got A again never received: no drain
-    assert [s.delivery_count(seq) for seq in seqs[1:]] == [1, 1]
+    # A's watermark batch plus the one message already received (credit 2) are written; the third stays unread
+    assert len(sink.rows) == 2 and s.sequence_numbers() == [seqs[2], seqs[-1] + 1]
+    # the receiver that got A again never received: no drain
+    assert s.delivery_count(seqs[2]) == 0
     assert [op for op, _ in broker.receivers[1].operations] == []
 
 
@@ -638,7 +644,7 @@ def test_transient_empty_receive_reopens_and_drains_everything(broker):
     for i in range(10):
         q.send(f"m{i}".encode())
     broker.inject_empty_receive(on_call=2)
-    loop, sink, stats, _ = build(broker, advanced={"batch_size": 3})
+    loop, sink, stats, _ = build(broker, advanced={"batch_size": 3, "prefetch_count": 2})  # credit 3: no buffer
     started = broker.clock.now()
     assert loop.run() is StopReason.IDLE
     assert len(sink.rows) == 10 and q.sequence_numbers() == [] and stats.completed == 10

@@ -117,7 +117,10 @@ dead-letter sub-queues:
 Limits
 ------
 
-- **Max messages** — stop after this many messages (`0` = no limit).
+- **Max messages** — stop after this many messages (`0` = no limit). Messages the client already
+  received when the limit is reached are written too, so a run can end slightly above it, by at most
+  Prefetch Count + 1 (the prefetch is lowered to Max Messages). The same holds for every other stop
+  (Stop at job start, Max Duration, the state size limit): nothing received is returned to the entity.
 - **Stop at job start** — stop once a batch holds only messages enqueued after the job started,
   instead of also draining messages that arrive mid-run (approximate on partitioned and
   session-enabled entities).
@@ -163,7 +166,8 @@ Gated behind an **Advanced options** checkbox (while it is off, every value belo
   always reads with 1: the default 50 is read as 1, any other value above 1 is refused), and an optional post-recovery catch-up wait in seconds.
   Prefetch is the number of messages the client reads ahead while it works on the current batch; up
   to batch size + prefetch + 1 messages are locked at once, and a prefetch above Max Messages is
-  lowered to Max Messages. Lower both for entities with large message bodies, to keep memory use and
+  lowered to Max Messages. When a run stops, the messages already received are written and settled
+  like any other batch; the run orders no further message. Lower both for entities with large message bodies, to keep memory use and
   lock duration in check (see **Performance**).
 
 Settlement modes and guarantees
