@@ -33,7 +33,7 @@ class SnowflakeConnectionFactory
 
         return new SnowflakeConnection(
             $logger,
-            DSNBuilder::build($options) . ';preserve_underscores_in_hostname=true',
+            DSNBuilder::build($options),
             $databaseConfig->getUser(),
             self::escapePassword($databaseConfig->getPassword()),
             function ($connection) use ($databaseConfig) {
