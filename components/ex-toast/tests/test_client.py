@@ -266,6 +266,13 @@ class TestParserMappings(unittest.TestCase):
         self.assertEqual(len(out["menu_items_optionGroups"]), 1)
         self.assertEqual(len(out["menu_items_images"]), 1)
 
+        employees_mapping = TableMapping.build_from_mapping_dict(parser_mapping["employees"])
+        employees_flat = table_mappings_flattened_by_key(employees_mapping)
+        self.assertEqual(
+            employees_flat["employees_jobReferences"].primary_keys,
+            ["guid", "employees_guid"],
+        )
+
 
 class TestPaymentDateLoop(unittest.TestCase):
 

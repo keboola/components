@@ -772,7 +772,8 @@
           "externalId": "externalId"
         },
         "primary_keys": [
-          "guid"
+          "guid",
+          "employees_guid"
         ],
         "force_types": [],
         "child_tables": {}
