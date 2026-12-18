@@ -80,12 +80,7 @@ class Snowflake extends BaseWriter
 
         $stageTableName = $this->adapter->generateTmpName($exportConfig->getDbName());
         $this->adapter->drop($stageTableName);
-        $this->adapter->create(
-            $stageTableName,
-            true,
-            $exportConfig->getItems(),
-            $exportConfig->hasPrimaryKey() ? $exportConfig->getPrimaryKey() : null,
-        );
+        $this->adapter->createIcebergStage($stageTableName, $exportConfig);
         $this->adapter->writeData($stageTableName, $exportConfig);
         $this->createIcebergTableIfMissing($exportConfig);
         $this->adapter->upsert($exportConfig, $stageTableName);
@@ -128,12 +123,7 @@ class Snowflake extends BaseWriter
     private function writeFullIceberg(SnowflakeExportConfig $exportConfig): void
     {
         $stagingName = $this->adapter->generateTmpName($exportConfig->getDbName());
-        $this->adapter->create(
-            $stagingName,
-            true,
-            $exportConfig->getItems(),
-            $exportConfig->hasPrimaryKey() ? $exportConfig->getPrimaryKey() : null,
-        );
+        $this->adapter->createIcebergStage($stagingName, $exportConfig);
 
         try {
             $this->createIcebergTableIfMissing($exportConfig);

@@ -84,10 +84,30 @@ class SnowflakeQueryBuilder extends DefaultQueryBuilder
         return $sql;
     }
 
+    /**
+     * The staging table of an Iceberg load uses the Iceberg column types, so it accepts and keys the rows as the
+     * target stores them.
+     *
+     * @param ItemConfig[] $items
+     * @param string[]|null $primaryKeys
+     */
+    public function createIcebergStageQueryStatement(
+        Connection $connection,
+        string $tableName,
+        array $items,
+        ?array $primaryKeys,
+    ): string {
+        return sprintf(
+            'CREATE TEMPORARY TABLE %s (%s)',
+            $connection->quoteIdentifier($tableName),
+            $this->buildItemsSqlDefinition($connection, $items, $primaryKeys, true),
+        );
+    }
+
     public function isIcebergTableQueryStatement(Connection $connection, string $tableName): string
     {
         return sprintf(
-            'SELECT IS_ICEBERG AS "is_iceberg" FROM INFORMATION_SCHEMA.TABLES'
+            'SELECT IS_ICEBERG FROM INFORMATION_SCHEMA.TABLES'
             . ' WHERE TABLE_NAME = %s AND TABLE_SCHEMA = %s AND TABLE_CATALOG = %s',
             $connection->quote($tableName),
             $connection->quote($this->databaseConfig->getSchema()),

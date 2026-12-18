@@ -781,6 +781,24 @@ class SnowflakeQueryBuilderTest extends TestCase
         );
     }
 
+    public function testCreateIcebergStageQueryStatementUsesIcebergTypes(): void
+    {
+        $items = [
+            $this->createItemConfig('id', 'timestamp_ntz', null, false, null),
+            $this->createItemConfig('name', 'varchar', '10', true, null),
+            $this->createItemConfig('skipped', 'ignore', null, true, null),
+        ];
+
+        self::assertSame(
+            'CREATE TEMPORARY TABLE "stage_table" ('
+            . '"id" TIMESTAMP_NTZ(6) NOT NULL , '
+            . '"name" VARCHAR NULL , '
+            . 'PRIMARY KEY("id")'
+            . ')',
+            $this->queryBuilder->createIcebergStageQueryStatement($this->connection, 'stage_table', $items, ['id']),
+        );
+    }
+
     public function testCreateIcebergQueryStatementWithStorageAndPartitioning(): void
     {
         $result = $this->queryBuilder->createIcebergQueryStatement(
@@ -832,7 +850,7 @@ class SnowflakeQueryBuilderTest extends TestCase
     public function testIsIcebergTableQueryStatement(): void
     {
         self::assertSame(
-            'SELECT IS_ICEBERG AS "is_iceberg" FROM INFORMATION_SCHEMA.TABLES'
+            'SELECT IS_ICEBERG FROM INFORMATION_SCHEMA.TABLES'
             . " WHERE TABLE_NAME = 'my_table' AND TABLE_SCHEMA = 'TEST_SCHEMA' AND TABLE_CATALOG = 'TEST_DB'",
             $this->queryBuilder->isIcebergTableQueryStatement($this->connection, 'my_table'),
         );

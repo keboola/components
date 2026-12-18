@@ -88,10 +88,21 @@ class SnowflakeWriteAdapter extends OdbcWriteAdapter implements DescriptionWrite
         ));
     }
 
+    public function createIcebergStage(string $tableName, SnowflakeExportConfig $exportConfig): void
+    {
+        $this->logger->info(sprintf('Creating temporary table "%s"', $tableName));
+        $this->connection->exec($this->queryBuilder->createIcebergStageQueryStatement(
+            $this->connection,
+            $tableName,
+            $exportConfig->getItems(),
+            $exportConfig->hasPrimaryKey() ? $exportConfig->getPrimaryKey() : null,
+        ));
+    }
+
     public function isIcebergTable(string $tableName): bool
     {
         try {
-            /** @var array{is_iceberg?: string}[] $res */
+            /** @var array<string, string>[] $res */
             $res = $this->connection->fetchAll(
                 $this->queryBuilder->isIcebergTableQueryStatement($this->connection, $tableName),
             );
@@ -99,7 +110,9 @@ class SnowflakeWriteAdapter extends OdbcWriteAdapter implements DescriptionWrite
             $this->logger->warning(sprintf('Cannot detect the type of table "%s": %s', $tableName, $e->getMessage()));
             return false;
         }
-        return strtoupper((string) ($res[0]['is_iceberg'] ?? '')) === 'YES';
+        // Snowflake may return the column label in either case (QUOTED_IDENTIFIERS_IGNORE_CASE).
+        $row = array_change_key_case($res[0] ?? [], CASE_UPPER);
+        return strtoupper((string) ($row['IS_ICEBERG'] ?? '')) === 'YES';
     }
 
     /**

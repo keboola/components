@@ -40,8 +40,8 @@ readonly class SnowflakeExportConfig extends ExportConfig
             $tableFilePath,
             $config['propagateDescriptions'] ?? true,
             $config['tableType'] ?? self::TABLE_TYPE_NATIVE,
-            !empty($config['icebergExternalVolume']) ? (string) $config['icebergExternalVolume'] : null,
-            !empty($config['icebergBaseLocation']) ? (string) $config['icebergBaseLocation'] : null,
+            (string) ($config['icebergExternalVolume'] ?? '') !== '' ? (string) $config['icebergExternalVolume'] : null,
+            (string) ($config['icebergBaseLocation'] ?? '') !== '' ? (string) $config['icebergBaseLocation'] : null,
             array_values($config['icebergPartitionBy'] ?? []),
         );
     }

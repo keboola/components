@@ -53,6 +53,17 @@ class SnowflakeExportConfigTest extends TestCase
         self::assertFalse($exportConfig->isIncremental());
     }
 
+    public function testIcebergBaseLocationZeroIsKept(): void
+    {
+        $config = $this->getConfig();
+        $config['tableType'] = 'iceberg';
+        $config['icebergBaseLocation'] = '0';
+
+        $exportConfig = SnowflakeExportConfig::fromArray($config, $this->getInputMapping());
+
+        self::assertSame('0', $exportConfig->getIcebergBaseLocation());
+    }
+
     /**
      * @return array<string, mixed>
      */
