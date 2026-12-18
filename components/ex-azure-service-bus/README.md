@@ -180,7 +180,7 @@ Settlement modes and guarantees
 | Mode | Deleted from Service Bus | Guarantee into Storage | Notes / loss window |
 |---|---|---|---|
 | `complete` (default) | right after the batch's rows are written locally | at-least-once for failures before a batch is settled | a job that fails after deleting messages still uploads the rows written so far |
-| `defer_commit` | at the start of the **next** run, once its input state proves the previous import succeeded | at-least-once end to end | **exclusive consumer required** — no other application may defer on the same entity; best-effort orphan recovery on partitioned entities and sub-queues, impossible on session entities |
+| `defer_commit` | at the start of the **next** run, once its input state proves the previous import succeeded | at-least-once end to end | **exclusive consumer required** — no other application may defer on the same entity; best-effort orphan recovery on partitioned entities and sub-queues, impossible on session entities; **max delivery count above 1 required** — with 1, Service Bus moves every deferred message to the dead-letter queue (its row is still written) |
 | `receive_and_delete` | by the broker on delivery | at-most-once | a crash between receive and write loses that batch |
 | `peek` | never | non-destructive; a failed run is re-exported next run | messages removed by other consumers or by TTL before the peek are never seen |
 
