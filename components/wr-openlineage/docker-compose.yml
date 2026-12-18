@@ -22,24 +22,21 @@ services:
 
   marquez-api:
     image: "marquezproject/marquez:0.22.0"
-    container_name: marquez-api
     environment:
       - MARQUEZ_PORT=6000
       - MARQUEZ_ADMIN_PORT=6001
-    ports:
-      - "6000:6000"
-      - "6001:6001"
+      # Java 17.0.3 in this image crashes at start on newer kernels when it reads the container limits (cgroup v2).
+      - JAVA_OPTS=-XX:-UseContainerSupport
     volumes:
       - ./docker/wait-for-it.sh:/usr/src/app/wait-for-it.sh
     links:
       - "marquez-db:postgres"
     depends_on:
       - marquez-db
-    entrypoint: ["./wait-for-it.sh", "db:5432", "--", "./entrypoint.sh"]
+    entrypoint: ["./wait-for-it.sh", "marquez-db:5432", "--", "./entrypoint.sh"]
 
   marquez-web:
     image: "marquezproject/marquez-web:0.22.0"
-    container_name: marquez-web
     environment:
       - MARQUEZ_HOST=marquez-api
       - MARQUEZ_PORT=6000
@@ -52,9 +49,6 @@ services:
 
   marquez-db:
     image: postgres:12.1
-    container_name: marquez-db
-    ports:
-      - "5432:5432"
     environment:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=password
