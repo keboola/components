@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Snowflake ODBC driver 3.18.0 -> 4.4.0 (GitHub release, sha256 checked); the connection string gets `preserve_underscores_in_hostname=true`.
+- Snowflake ODBC driver 3.18.0 -> 4.4.0 (GitHub release, sha256 checked); keboola/db-adapter-snowflake 1.5.1 -> 1.7.1, which adds `preserve_underscores_in_hostname=true` to the connection string, so hosts with underscores keep working. Snowflake error messages now carry the `[Snowflake][Snowflake ODBC Driver][Snowflake]` prefix.
 
 ## 4.6.0
 
