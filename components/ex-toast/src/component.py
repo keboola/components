@@ -171,9 +171,10 @@ class Component(ComponentBase):
     def download_payments(self, restaurant_id: str):
         end_date, start_date = self.get_dates()
 
-        current_date = start_date
+        current_date = start_date.date()
+        end_day = end_date.date()
         all_payments = []
-        while current_date <= end_date:
+        while current_date <= end_day:
             business_date = current_date.strftime('%Y%m%d')
             logging.info(f'Fetching payment IDs for business date {business_date}')
 

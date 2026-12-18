@@ -9,7 +9,7 @@ from keboola.component import UserException
 from keboola.json_to_csv import Parser, TableMapping
 
 from client import MAX_CONFLICT_RETRIES, ToastClient
-from component import table_mappings_flattened_by_key
+from component import Component, table_mappings_flattened_by_key
 
 
 def _make_response(status_code: int = 200, json_data=None, headers: dict | None = None) -> requests.Response:
@@ -247,6 +247,29 @@ class TestParserMappings(unittest.TestCase):
         self.assertEqual(len(out["menu_items"]), 1)
         self.assertEqual(len(out["menu_items_optionGroups"]), 1)
         self.assertEqual(len(out["menu_items_images"]), 1)
+
+
+class TestPaymentDateLoop(unittest.TestCase):
+
+    def test_download_payments_handles_aware_start_and_earlier_end_clock_time(self):
+        comp = object.__new__(Component)
+        comp.client = mock.MagicMock()
+        comp.client.list_payment_ids.return_value = []
+
+        start = datetime.datetime(2026, 1, 1, 18, 0, 0, tzinfo=datetime.UTC)
+        end = datetime.datetime(2026, 1, 3, 9, 0, 0)
+        comp.get_dates = mock.MagicMock(return_value=(end, start))
+
+        comp.download_payments("rest-1")
+
+        self.assertEqual(
+            comp.client.list_payment_ids.call_args_list,
+            [
+                mock.call("rest-1", "20260101"),
+                mock.call("rest-1", "20260102"),
+                mock.call("rest-1", "20260103"),
+            ],
+        )
 
 
 if __name__ == "__main__":
