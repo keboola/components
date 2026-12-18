@@ -1,0 +1,88 @@
+{
+    "destination": "in.c-main.invisible-column",
+    "incremental": false,
+    "metadata": [
+        {
+            "key": "KBC.name",
+            "value": "invisible_column"
+        },
+        {
+            "key": "KBC.sanitizedName",
+            "value": "invisible_column"
+        },
+        {
+            "key": "KBC.schema",
+            "value": "test"
+        },
+        {
+            "key": "KBC.type",
+            "value": "BASE TABLE"
+        },
+        {
+            "key": "KBC.rowCount",
+            "value": 2
+        }
+    ],
+    "columns": [
+        "id",
+        "email"
+    ],
+    "column_metadata": {
+        "id": [
+            {
+                "key": "KBC.datatype.nullable",
+                "value": false
+            },
+            {
+                "key": "KBC.datatype.basetype",
+                "value": "INTEGER"
+            },
+            {
+                "key": "KBC.sourceName",
+                "value": "id"
+            },
+            {
+                "key": "KBC.sanitizedName",
+                "value": "id"
+            },
+            {
+                "key": "KBC.uniqueKey",
+                "value": false
+            },
+            {
+                "key": "KBC.ordinalPosition",
+                "value": 1
+            },
+            {
+                "key": "KBC.constraintName",
+                "value": "PRIMARY"
+            }
+        ],
+        "email": [
+            {
+                "key": "KBC.datatype.nullable",
+                "value": false
+            },
+            {
+                "key": "KBC.datatype.basetype",
+                "value": "STRING"
+            },
+            {
+                "key": "KBC.sourceName",
+                "value": "email"
+            },
+            {
+                "key": "KBC.sanitizedName",
+                "value": "email"
+            },
+            {
+                "key": "KBC.uniqueKey",
+                "value": false
+            },
+            {
+                "key": "KBC.ordinalPosition",
+                "value": 2
+            }
+        ]
+    }
+}
