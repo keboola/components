@@ -7,6 +7,7 @@ import tempfile
 import time
 from collections import OrderedDict
 from contextlib import contextmanager
+from functools import lru_cache
 from urllib.parse import urlsplit
 
 import databricks.sdk
@@ -77,6 +78,68 @@ def _raised_by_databricks_sdk(error: BaseException) -> bool:
     return os.path.abspath(tb.tb_frame.f_code.co_filename).startswith(DATABRICKS_SDK_DIR + os.sep)
 
 
+NESTED_TYPE_IDS = ("list", "array", "map", "struct", "union")
+
+
+@lru_cache(maxsize=1)
+def _keywords_not_usable_as_column() -> frozenset[str]:
+    """Words that DuckDB does not read as a bare column name. TRUE, FALSE and NULL stay out: bare, they are values."""
+    with duckdb.connect() as conn:
+        rows = conn.execute(
+            "SELECT keyword_name FROM duckdb_keywords() WHERE keyword_category IN ('reserved', 'type_function')"
+        ).fetchall()
+    return frozenset(r[0].lower() for r in rows) - {"true", "false", "null"}
+
+
+def _column_reference(name: str) -> str:
+    # Quoted only where a bare name cannot work: the list accepts typed text, so an expression must stay as it is.
+    if name.strip().lower() in _keywords_not_usable_as_column():
+        return '"' + name.strip().replace('"', '""') + '"'
+    return name
+
+
+def _text_as_duckdb_1_2(expr: str, dtype, depth: int = 0, nested: bool = False) -> str:
+    """
+    A SQL expression that turns a list, map, struct or union into the text DuckDB 1.2 wrote for it. From 1.3 the cast to
+    text puts quotes around strings; the text is stored in output tables and can be part of a primary key.
+    """
+    kind = dtype.id
+    if kind in ("list", "array"):
+        var = f"e{depth}"
+        item = _text_as_duckdb_1_2(var, dtype.children[0][1], depth + 1, True)
+        joined = f"array_to_string(list_transform({expr}, lambda {var}: {item}), ', ')"
+        body = f"CASE WHEN {expr} IS NULL THEN NULL ELSE '[' || COALESCE({joined}, '') || ']' END"
+    elif kind == "map":
+        var = f"e{depth}"
+        # struct_extract, not e0.key: a dotted name would bind to a result column called e0 before the lambda's own.
+        key = _text_as_duckdb_1_2(f"struct_extract({var}, 'key')", dtype.children[0][1], depth + 1, True)
+        value = _text_as_duckdb_1_2(f"struct_extract({var}, 'value')", dtype.children[1][1], depth + 1, True)
+        joined = f"array_to_string(list_transform(map_entries({expr}), lambda {var}: {key} || '=' || {value}), ', ')"
+        body = f"CASE WHEN {expr} IS NULL THEN NULL ELSE '{{' || COALESCE({joined}, '') || '}}' END"
+    elif kind == "struct":
+        named = all(name for name, _ in dtype.children)
+        parts = []
+        for position, (name, child) in enumerate(dtype.children, start=1):
+            sql_name = name.replace("'", "''")
+            field = f"struct_extract({expr}, '{sql_name}')" if named else f"struct_extract({expr}, {position})"
+            text = _text_as_duckdb_1_2(field, child, depth + 1, True)
+            parts.append(f"'''{sql_name}'': ' || {text}" if named else text)
+        opening, closing = ("{", "}") if named else ("(", ")")
+        fields = " || ', ' || ".join(parts)
+        body = f"CASE WHEN {expr} IS NULL THEN NULL ELSE '{opening}' || {fields} || '{closing}' END"
+    elif kind == "union":
+        # The text of a union is the text of the member it holds. The first child is the tag, not a member.
+        members = []
+        for name, child in dtype.children[1:]:
+            sql_name = name.replace("'", "''")
+            text = _text_as_duckdb_1_2(f"union_extract({expr}, '{sql_name}')", child, depth + 1, True)
+            members.append(f"WHEN CAST(union_tag({expr}) AS VARCHAR) = '{sql_name}' THEN {text}")
+        body = f"CASE WHEN {expr} IS NULL THEN NULL {' '.join(members)} END"
+    else:
+        body = f"CAST({expr} AS VARCHAR)"
+    return f"COALESCE({body}, 'NULL')" if nested else body
+
+
 class Component(ComponentBase):
     def __init__(self):
         super().__init__()
@@ -122,7 +185,10 @@ class Component(ComponentBase):
             )
 
             try:
-                q = f"COPY ({query}) TO '{out_table.full_path}' (HEADER, DELIMITER ',', FORCE_QUOTE *)"
+                # The types are known from DESCRIBE: a query without nested columns is not planned once more.
+                has_nested = any(self._is_complex_duckdb_type(c[1].strip().upper()) for c in table_meta)
+                csv_query = self._with_nested_columns_as_duckdb_1_2_text(query) if has_nested else query
+                q = f"COPY ({csv_query}) TO '{out_table.full_path}' (HEADER, DELIMITER ',', FORCE_QUOTE *)"
                 logging.debug(f"Running query: {q}; ")
                 start = time.time()
                 self._connection.execute(q)
@@ -564,6 +630,20 @@ class Component(ComponentBase):
         # workspace_query has no source table to derive a name from; fall back to a generic name.
         return table_name or "query_result"
 
+    def _with_nested_columns_as_duckdb_1_2_text(self, query: str) -> str:
+        result = self._connection.sql(query)
+        if not any(t.id in NESTED_TYPE_IDS for t in result.types):
+            return query
+        # By position (#n): a query can return two columns of the same name.
+        columns = []
+        for position, (name, dtype) in enumerate(zip(result.columns, result.types), start=1):
+            if dtype.id in NESTED_TYPE_IDS:
+                alias = name.replace('"', '""')
+                columns.append(f'{_text_as_duckdb_1_2(f"#{position}", dtype)} AS "{alias}"')
+            else:
+                columns.append(f"#{position}")
+        return f"SELECT {', '.join(columns)} FROM ({query})"
+
     def get_query(self):
         mode = self.params.data_selection.mode
         if mode == DataSelectionMode.workspace_query:
@@ -573,7 +653,7 @@ class Component(ComponentBase):
             query = self._resolve_in_table(self.params.data_selection.query)
         elif mode == DataSelectionMode.select_columns:
             query = f"""
-            SELECT {", ".join(self.params.data_selection.columns)}
+            SELECT {", ".join(_column_reference(c) for c in self.params.data_selection.columns)}
             FROM delta_scan('{self.source_uri}')"""
         elif mode == DataSelectionMode.all_data:
             query = f"SELECT * FROM delta_scan('{self.source_uri}')"
