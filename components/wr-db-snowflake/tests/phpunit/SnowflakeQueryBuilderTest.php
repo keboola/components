@@ -743,6 +743,134 @@ class SnowflakeQueryBuilderTest extends TestCase
         );
     }
 
+    public function testCreateIcebergQueryStatementMapsTypes(): void
+    {
+        $items = [
+            $this->createItemConfig('id', 'int', null, false, null),
+            $this->createItemConfig('name', 'varchar', '255', true, null),
+            $this->createItemConfig('code', 'char', '2', true, null),
+            $this->createItemConfig('note', 'text', null, true, null),
+            $this->createItemConfig('amount', 'number', '12,2', true, null),
+            $this->createItemConfig('created', 'timestamp_ntz', null, true, null),
+            $this->createItemConfig('updated', 'timestamp_ltz', '3', true, null),
+            $this->createItemConfig('skipped', 'ignore', null, true, null),
+        ];
+
+        $result = $this->queryBuilder->createIcebergQueryStatement(
+            $this->connection,
+            'my_table',
+            $items,
+            ['id'],
+            null,
+            null,
+            [],
+        );
+
+        self::assertSame(
+            'CREATE ICEBERG TABLE IF NOT EXISTS "my_table" ('
+            . '"id" INT NOT NULL , '
+            . '"name" VARCHAR NULL , '
+            . '"code" VARCHAR NULL , '
+            . '"note" VARCHAR NULL , '
+            . '"amount" NUMBER(12,2) NULL , '
+            . '"created" TIMESTAMP_NTZ(6) NULL , '
+            . '"updated" TIMESTAMP_LTZ(3) NULL , '
+            . 'PRIMARY KEY("id")'
+            . ") CATALOG = 'SNOWFLAKE'",
+            $result,
+        );
+    }
+
+    public function testCreateIcebergStageQueryStatementUsesIcebergTypes(): void
+    {
+        $items = [
+            $this->createItemConfig('id', 'timestamp_ntz', null, false, null),
+            $this->createItemConfig('name', 'varchar', '10', true, null),
+            $this->createItemConfig('skipped', 'ignore', null, true, null),
+        ];
+
+        self::assertSame(
+            'CREATE TEMPORARY TABLE "stage_table" ('
+            . '"id" TIMESTAMP_NTZ(6) NOT NULL , '
+            . '"name" VARCHAR NULL , '
+            . 'PRIMARY KEY("id")'
+            . ')',
+            $this->queryBuilder->createIcebergStageQueryStatement($this->connection, 'stage_table', $items, ['id']),
+        );
+    }
+
+    public function testCreateIcebergQueryStatementWithStorageAndPartitioning(): void
+    {
+        $result = $this->queryBuilder->createIcebergQueryStatement(
+            $this->connection,
+            'my_table',
+            [$this->createItemConfig('day', 'date', null, false, null)],
+            null,
+            'my_volume',
+            'my/path',
+            ['DAY("day")', '"day"'],
+        );
+
+        self::assertSame(
+            'CREATE ICEBERG TABLE IF NOT EXISTS "my_table" ("day" DATE NOT NULL )'
+            . ' PARTITION BY (DAY("day"), "day")'
+            . " EXTERNAL_VOLUME = 'my_volume'"
+            . " CATALOG = 'SNOWFLAKE'"
+            . " BASE_LOCATION = 'my/path'",
+            $result,
+        );
+    }
+
+    public function testIcebergAlterStatements(): void
+    {
+        self::assertSame(
+            'ALTER ICEBERG TABLE "TEST_SCHEMA"."my_table" ADD PRIMARY KEY("id")',
+            $this->queryBuilder->addPrimaryKeyQueryStatement($this->connection, 'my_table', ['id'], true),
+        );
+        self::assertSame(
+            'ALTER ICEBERG TABLE "TEST_SCHEMA"."my_table" ADD UNIQUE ("id")',
+            $this->queryBuilder->addUniqueKeyQueryStatement($this->connection, 'my_table', 'id', true),
+        );
+        self::assertSame(
+            'ALTER ICEBERG TABLE "TEST_SCHEMA"."orders"'
+            . ' ADD CONSTRAINT FK_customers_id'
+            . ' FOREIGN KEY ("customer_id")'
+            . ' REFERENCES "TEST_SCHEMA"."customers"("id")',
+            $this->queryBuilder->addForeignKeyQueryStatement(
+                $this->connection,
+                'orders',
+                'customer_id',
+                'customers',
+                'id',
+                true,
+            ),
+        );
+    }
+
+    public function testIsIcebergTableQueryStatement(): void
+    {
+        self::assertSame(
+            'SELECT IS_ICEBERG FROM INFORMATION_SCHEMA.TABLES'
+            . " WHERE TABLE_NAME = 'my_table' AND TABLE_SCHEMA = 'TEST_SCHEMA' AND TABLE_CATALOG = 'TEST_DB'",
+            $this->queryBuilder->isIcebergTableQueryStatement($this->connection, 'my_table'),
+        );
+    }
+
+    public function testInsertOverwriteQueryStatement(): void
+    {
+        $items = [
+            $this->createItemConfig('id', 'int', null, false, null),
+            $this->createItemConfig('skipped', 'ignore', null, true, null),
+            $this->createItemConfig('name', 'varchar', '255', true, null),
+        ];
+
+        self::assertSame(
+            'INSERT OVERWRITE INTO "TEST_SCHEMA"."my_table" ("id", "name")'
+            . ' SELECT "id", "name" FROM "TEST_SCHEMA"."my_table_temp"',
+            $this->queryBuilder->insertOverwriteQueryStatement($this->connection, 'my_table', 'my_table_temp', $items),
+        );
+    }
+
     private function createItemConfig(
         string $dbName,
         string $type,
