@@ -1,7 +1,7 @@
 import logging
 import datetime
 from collections.abc import Iterator
-from typing import Dict
+from typing import Dict, Optional
 from requests.exceptions import HTTPError
 from ratelimit import limits, sleep_and_retry
 
@@ -10,6 +10,7 @@ from keboola.http_client import HttpClient
 
 ORDERS_PAGE_SIZE = 100
 ORDERS_BATCH_SIZE = 1000
+MAX_CONFLICT_RETRIES = 3
 
 
 def _parse_http_error(e) -> str:
@@ -134,20 +135,76 @@ class ToastClient(HttpClient):
         if batch:
             yield batch
 
-    def dining_options(self, restaurant_id: str) -> list[Dict]:
+    def _get_paginated(
+        self,
+        restaurant_id: str,
+        endpoint_path: str,
+        resource_name: str,
+        params: Optional[Dict] = None,
+        max_conflict_retries: int = MAX_CONFLICT_RETRIES,
+    ) -> list[Dict]:
         """
-        List all dinning options
+        Fetch all pages from a Toast list endpoint using Toast-Next-Page-Token pagination.
+        Restarts from page 1 without pageToken on HTTP 409 up to max_conflict_retries times.
         """
         self.update_auth_header({"Toast-Restaurant-External-ID": restaurant_id})
+        base_params = dict(params) if params else {}
+        conflict_retries = 0
 
-        try:
-            response = self.request("GET", "config/v2/diningOptions")
-            response.raise_for_status()
+        while True:
+            items: list[Dict] = []
+            page = 1
+            page_token: Optional[str] = None
+            restart = False
 
-        except HTTPError as e:
-            raise UserException(f"Error while getting dining options: {_parse_http_error(e)}")
+            while True:
+                request_params = dict(base_params)
+                if page_token is not None:
+                    request_params["pageToken"] = page_token
 
-        return response.json()
+                try:
+                    response = self.request("GET", endpoint_path, params=request_params or None)
+                    if response.status_code == 409:
+                        if conflict_retries < max_conflict_retries:
+                            conflict_retries += 1
+                            logging.warning(
+                                f"Received HTTP 409 while paging {resource_name} for restaurant {restaurant_id} "
+                                f"on page {page}; restarting from page 1 "
+                                f"(retry {conflict_retries}/{max_conflict_retries})."
+                            )
+                            restart = True
+                            break
+                        response.raise_for_status()
+                    response.raise_for_status()
+                except HTTPError as e:
+                    raise UserException(f"Error while getting {resource_name}: {_parse_http_error(e)}")
+
+                page_items = response.json()
+                items.extend(page_items)
+                logging.info(
+                    f"Fetched page {page} of {resource_name} for restaurant {restaurant_id}: "
+                    f"{len(page_items)} items"
+                )
+
+                next_token = (response.headers.get("Toast-Next-Page-Token") or "").strip()
+                if not next_token:
+                    break
+
+                page_token = next_token
+                page += 1
+
+            if not restart:
+                logging.info(
+                    f"Fetched {len(items)} {resource_name} total for restaurant {restaurant_id} "
+                    f"across {page} page(s)"
+                )
+                return items
+
+    def dining_options(self, restaurant_id: str) -> list[Dict]:
+        """
+        List all dining options
+        """
+        return self._get_paginated(restaurant_id, "config/v2/diningOptions", "dining options")
 
     def menus(self, restaurant_id: str) -> list[Dict]:
         """
@@ -160,7 +217,83 @@ class ToastClient(HttpClient):
             response.raise_for_status()
 
         except HTTPError as e:
-            raise UserException(f"Error while getting dining options: {_parse_http_error(e)}")
+            raise UserException(f"Error while getting menus: {_parse_http_error(e)}")
 
         data = response.json()
         return data.get("menus", [])
+
+    def employees(self, restaurant_id: str) -> list[Dict]:
+        """
+        List all employees
+        """
+        return self._get_paginated(restaurant_id, "labor/v1/employees", "employees")
+
+    def list_payment_ids(self, restaurant_id: str, business_date: str) -> list[str]:
+        """
+        List payment GUIDs for a given business date (format: yyyyMMdd)
+        """
+        self.update_auth_header({"Toast-Restaurant-External-ID": restaurant_id})
+
+        try:
+            response = self.request("GET", "orders/v2/payments", params={"paidBusinessDate": business_date})
+            response.raise_for_status()
+
+        except HTTPError as e:
+            raise UserException(f"Error while listing payment IDs: {_parse_http_error(e)}")
+
+        return response.json()
+
+    def get_payment(self, restaurant_id: str, payment_guid: str) -> Dict:
+        """
+        Get detailed payment information by GUID
+        """
+        self.update_auth_header({"Toast-Restaurant-External-ID": restaurant_id})
+
+        try:
+            response = self.request("GET", f"orders/v2/payments/{payment_guid}")
+            response.raise_for_status()
+
+        except HTTPError as e:
+            raise UserException(f"Error while getting payment {payment_guid}: {_parse_http_error(e)}")
+
+        return response.json()
+
+    def time_entries(self, restaurant_id: str, date_from: datetime, date_to: datetime) -> list[Dict]:
+        """
+        List time entries for a given date range
+        """
+        params = {
+            "startDate": date_from.isoformat(timespec="milliseconds") + '+0000',
+            "endDate": date_to.isoformat(timespec="milliseconds") + '+0000'
+        }
+        return self._get_paginated(restaurant_id, "labor/v1/timeEntries", "time entries", params=params)
+
+    def jobs(self, restaurant_id: str) -> list[Dict]:
+        """
+        List all jobs for a restaurant
+        """
+        return self._get_paginated(restaurant_id, "labor/v1/jobs", "jobs")
+
+    def break_types(self, restaurant_id: str) -> list[Dict]:
+        """
+        List all break types for a restaurant
+        """
+        return self._get_paginated(restaurant_id, "config/v2/breakTypes", "break types")
+
+    def sales_categories(self, restaurant_id: str) -> list[Dict]:
+        """
+        List all sales categories for a restaurant
+        """
+        return self._get_paginated(restaurant_id, "config/v2/salesCategories", "sales categories")
+
+    def void_reasons(self, restaurant_id: str) -> list[Dict]:
+        """
+        List all void reasons for a restaurant
+        """
+        return self._get_paginated(restaurant_id, "config/v2/voidReasons", "void reasons")
+
+    def menu_items(self, restaurant_id: str) -> list[Dict]:
+        """
+        List all menu items and modifiers for a restaurant
+        """
+        return self._get_paginated(restaurant_id, "config/v2/menuItems", "menu items")
