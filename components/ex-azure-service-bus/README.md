@@ -158,11 +158,20 @@ Advanced
 
 Gated behind an **Advanced options** checkbox (while it is off, every value below is its default):
 
-- **Max duration** — stop reading after this many seconds (60–43,200; default 3,000). It is
-  checked between batches, so what was read is imported and the rest stays for the next run. The
-  platform does not tell the component the job timeout, so keep it well below the configuration's
-  job timeout (1 hour by default) to leave time for the import — a job killed by the timeout may
-  import nothing of what it read.
+- **Max duration** — stop after this many seconds (60–43,200; default 3,000), counted from the start
+  of the run. It includes deleting the previous defer-commit run's deferrals and the orphan
+  recovery, not only the reading. At the limit the run ends successfully: what was read is
+  imported (including the messages the client had already received, see Max Messages), the rest
+  stays for the next run, and the state is saved. In `defer_commit` mode the
+  deferrals not yet deleted stay `DEFERRED` and are carried to the next run, and a recovery that
+  did not finish logs how many orphans are left (`orphans_left` in the summary); the next run
+  continues there before it reads new messages. The limit is checked between Service Bus calls,
+  so one call and its retries can run over it. Not counted: the time before the container starts
+  and the table import after the component ends. The job timeout is the configuration's
+  `runtime.process_timeout`, or the component default (1 hour by default), so the default 3,000 s
+  leaves 10 minutes. A job killed by the timeout imports only the `write_always` rows
+  (`complete` and `receive_and_delete`) and saves no state; `defer_commit` imports nothing, and
+  its next run recovers; `peek` imports nothing.
 - **Batch size** (1–5,000, default 100), **prefetch count** (1–1,000, default 50; `receive_and_delete`
   always reads with 1: the default 50 is read as 1, any other value above 1 is refused), and an optional post-recovery catch-up wait in seconds.
   Prefetch is the number of messages the client reads ahead while it works on the current batch; up

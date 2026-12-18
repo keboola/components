@@ -413,7 +413,7 @@
           "minimum": 60,
           "maximum": 43200,
           "options": {
-            "tooltip": "The run stops reading after this many seconds. It is checked between batches, so the rows already read are imported normally and the remaining messages stay in Service Bus for the next run.\n\nThe platform does not tell the component the job timeout, so keep this well below the configuration's job timeout (1 hour by default) to leave time for the import: a job killed by the timeout may import nothing of what it read.",
+            "tooltip": "The run stops after this many seconds counted from the start of the run, including deleting the messages the previous defer_commit run deferred and recovering orphaned deferred messages. At the limit the run ends successfully: the rows already read are imported normally, the remaining messages stay in Service Bus for the next run, and in defer_commit mode what was not yet deleted or recovered is carried to the next run, which continues there first.\n\nThe limit is checked between Service Bus calls, so one call and its retries can run over it. Not counted: the time before the container starts and the table import after the component ends.\n\nThe job timeout is the configuration's runtime.process_timeout, or the component default (1 hour by default); the default of 3000 s leaves 10 minutes for the import. A job killed by the timeout imports only the write_always rows (complete and receive_and_delete mode) and saves no state; defer_commit imports nothing, and the next run recovers; peek imports nothing. Keep this value below the job timeout.",
             "grid_columns": 12
           },
           "default": 3000,
