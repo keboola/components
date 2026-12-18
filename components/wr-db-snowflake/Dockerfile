@@ -19,8 +19,12 @@ COPY ./docker/php/php.ini /usr/local/etc/php/php.ini
 
 # download snowflake odbc driver
 ADD ./docker/snowflake/snowflake-policy.pol /etc/debsig/policies/$SNOWFLAKE_GPG_KEY/generic.pol
+# The platform runs the container as a non-root user, so the directory is created first: COPY --chmod would give
+# it 0644 too and only root could read the file (the driver then ignores it and adds its error trace to messages).
+RUN mkdir -p -m 0755 /etc/snowflake
 COPY --chmod=0644 ./docker/snowflake/sf.odbc.ini /etc/snowflake/sf.odbc.ini
 ENV SF_ODBC_INI=/etc/snowflake/sf.odbc.ini
+RUN setpriv --reuid=1000 --regid=1000 --clear-groups test -r "$SF_ODBC_INI"
 ADD https://github.com/snowflakedb/drivers/releases/download/snowflake-odbc/$SNOWFLAKE_ODBC_VERSION/snowflake-odbc-$SNOWFLAKE_ODBC_VERSION.x86_64.deb /tmp/snowflake-odbc.deb
 
 # Install Dependencies
