@@ -61,8 +61,12 @@ RUN set -ex; \
 #snowflake download + verify package
 COPY docker/driver/snowflake-policy.pol /etc/debsig/policies/$SNOWFLAKE_ODBC_GPG_FINGERPRINT/generic.pol
 # ODBC 4.x reads its settings from the file named by $SF_ODBC_INI
+# The platform runs the container as a non-root user, so the directory is created first: COPY --chmod would give
+# it 0644 too and only root could read the file (the driver then ignores it and adds its error trace to messages).
+RUN mkdir -p -m 0755 /etc/snowflake
 COPY --chmod=0644 docker/driver/sf.odbc.ini /etc/snowflake/sf.odbc.ini
 ENV SF_ODBC_INI=/etc/snowflake/sf.odbc.ini
+RUN setpriv --reuid=1000 --regid=1000 --clear-groups test -r "$SF_ODBC_INI"
 ADD https://github.com/snowflakedb/drivers/releases/download/snowflake-odbc/$SNOWFLAKE_ODBC_VERSION/snowflake-odbc-$SNOWFLAKE_ODBC_VERSION.x86_64.deb /tmp/snowflake-odbc.deb
 ADD https://sfc-repo.snowflakecomputing.com/snowsql/bootstrap/1.4/linux_x86_64/snowsql-$SNOWFLAKE_SNOWSQL_VERSION-linux_x86_64.bash /usr/bin/snowsql-linux_x86_64.bash
 ADD https://sfc-repo.snowflakecomputing.com/snowsql/bootstrap/1.4/linux_x86_64/snowsql-$SNOWFLAKE_SNOWSQL_VERSION-linux_x86_64.bash.sig /tmp/snowsql-linux_x86_64.bash.sig
