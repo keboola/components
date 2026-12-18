@@ -118,9 +118,10 @@ Limits
 ------
 
 - **Max messages** — stop after this many messages (`0` = no limit). Messages the client already
-  received when the limit is reached are written too, so a run can end slightly above it, by at most
-  Prefetch Count + 1 (the prefetch is lowered to Max Messages). The same holds for every other stop
-  (Stop at job start, Max Duration, the state size limit): nothing received is returned to the entity.
+  received when the limit is reached are written too, so a run can end slightly above it, by at
+  most Prefetch Count + 1 (the prefetch is lowered to Max Messages). The same holds for every
+  other stop (Stop at job start, Max Duration, the state size limit): nothing received is
+  returned to the entity.
 - **Stop at job start** — stop once a batch holds only messages enqueued after the job started,
   instead of also draining messages that arrive mid-run (approximate on partitioned and
   session-enabled entities).

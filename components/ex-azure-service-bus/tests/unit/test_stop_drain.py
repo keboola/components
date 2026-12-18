@@ -7,10 +7,12 @@ more than is outstanding therefore locks messages it never reads."""
 import logging
 
 import pytest
+from azure.servicebus.exceptions import ServiceBusError
 from keboola.component.exceptions import UserException
 
 from configuration import UnreadablePolicy
-from receiver import StopReason, outstanding_count
+from receiver import StopReason, next_drain_ask
+from tests.fakes.broker import FakeReceiver
 from tests.unit.test_receive_loop import build
 
 MODES = ["complete", "defer_commit"]
@@ -141,8 +143,8 @@ def test_a_short_receive_leaves_credit_and_the_drain_ends_on_an_empty_receive(br
 
     loop.processor.process = slow
     assert loop.run() is StopReason.MAX_DURATION
-    # credit 51, 3 messages sent: 2 queued + 48 credit are outstanding; the second receive is empty
-    assert receives_of(broker) == [1, 50, 48] and len(sink.rows) == 3
+    # credit 51, 3 messages sent: 2 queued, then the 48 credit left; that receive is empty
+    assert receives_of(broker) == [1, 2, 48] and len(sink.rows) == 3
     assert q.sequence_numbers() == [] and q.locked_sequence_numbers() == []
 
 
@@ -162,9 +164,9 @@ def test_a_receiver_that_never_received_has_nothing_outstanding(broker):
         loop._connector.receive_client() as client,
         loop._entity.open_receiver(client, row_key=False, prefetch_count=5) as opened,
     ):
-        assert outstanding_count(opened) == 0
+        assert next_drain_ask(opened) == 0
         opened.receive_messages(max_message_count=1, max_wait_time=1)
-        assert outstanding_count(opened) == 5  # credit 6, one received
+        assert next_drain_ask(opened) == 5  # credit 6, one received
 
 
 @pytest.mark.parametrize("mode", MODES)
@@ -254,3 +256,140 @@ def test_session_watermark_stop_writes_the_session_and_leaves_the_rest_unread(br
     assert len(sink.rows) == 51 and stats.completed == 51  # the batch of 1 and the 50 already received
     assert s.sequence_numbers() == seqs[51:] and s.locked_sequence_numbers() == []
     assert [s.delivery_count(x) for x in seqs[51:]] == [0] * 9
+
+
+# --- partial arrival: queued messages and unused credit at the same time ----------------------------------
+
+
+def slow_first_batch(loop, broker, seconds=61):
+    """The first batch takes ``seconds`` of fake time: the run then stops at Max Duration."""
+    original = loop.processor.process
+    slowed = []
+
+    def slow(*args, **kwargs):
+        if not slowed:
+            slowed.append(True)
+            broker.clock.advance(seconds)
+        return original(*args, **kwargs)
+
+    loop.processor.process = slow
+
+
+def partial_arrival_run(broker, mode="complete", **kwargs):
+    """Prefetch 10 (credit 11), the broker sends 3 per step: the first receive leaves 2 queued and 8 credit."""
+    broker.arrival_per_step = 3
+    q = broker.add_queue("q", lock_seconds=LOCK_SECONDS, max_delivery_count=1)
+    seqs = send_many(q, 100)
+    loop, sink, stats, pending = build(
+        broker, source=source(mode), advanced={"max_duration_seconds": 60, "batch_size": 1, "prefetch_count": 10}
+    )
+    slow_first_batch(loop, broker)
+    return q, seqs, loop, sink, stats, pending
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_queued_messages_and_unused_credit_are_drained_without_a_new_flow(broker, mode):
+    q, seqs, loop, sink, stats, _ = partial_arrival_run(broker, mode)
+    assert loop.run() is StopReason.MAX_DURATION
+    assert receives_of(broker) == [1, 2, 8]  # the queue first (returns at once), then the credit
+    assert [r.flows for r in broker.receivers if r.operations and r.operations[0][0] == "receive_messages"] == [[11]]
+    assert len(sink.rows) == 11 and settled(stats, mode) == 11
+    assert_nothing_stranded(broker, q, seqs[11:])
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_a_later_pass_failing_keeps_what_the_earlier_pass_wrote(broker, mode, caplog):
+    _, _, loop, sink, stats, _ = partial_arrival_run(broker, mode)
+    broker.single_step_receives = True
+    broker.inject_receive_error(ServiceBusError(message="link detached"), on_call=3)  # the drain's second pass
+    with caplog.at_level(logging.INFO):
+        assert loop.run() is StopReason.MAX_DURATION
+    assert len(sink.rows) == 3 and settled(stats, mode) == 3  # the batch and the first pass (2 queued)
+    assert "Wrote 2 message(s) that were already received when the run stopped." in caplog.text
+    assert "The stop drain failed" in caplog.text and "primary key removes the duplicates" in caplog.text
+    assert stats.recoveries == 0
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_terminate_between_passes_stops_the_drain(broker, mode):
+    _, _, loop, sink, stats, _ = partial_arrival_run(broker, mode)
+    original = loop.processor.process
+    calls = []
+
+    def terminate_after_the_first_pass(*args, **kwargs):
+        calls.append(1)
+        result = original(*args, **kwargs)
+        if len(calls) == 2:  # the first drain pass
+            stats.terminate.set()
+        return result
+
+    loop.processor.process = terminate_after_the_first_pass
+    slow_first_batch(loop, broker)
+    loop.run()
+    assert receives_of(broker) == [1, 2] and len(sink.rows) == 3
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_the_drain_is_bounded_by_the_credit_on_a_queue_that_keeps_filling(broker, mode):
+    q = broker.add_queue("q", lock_seconds=LOCK_SECONDS, max_delivery_count=1)
+    send_many(q, 1000)
+    loop, sink, _, _ = build(
+        broker, source=source(mode), advanced={"max_duration_seconds": 60, "batch_size": 1, "prefetch_count": 10}
+    )
+    slow_first_batch(loop, broker)
+    original_receive = FakeReceiver.receive_messages
+
+    def refill(self, *args, **kwargs):
+        q.send(b"late")  # new messages keep arriving while the run drains
+        return original_receive(self, *args, **kwargs)
+
+    FakeReceiver.receive_messages = refill
+    try:
+        assert loop.run() is StopReason.MAX_DURATION
+    finally:
+        FakeReceiver.receive_messages = original_receive
+    assert len(sink.rows) == 11  # the batch and prefetch + 1 - 1: never more than the one flow ordered
+    assert [r.flows for r in broker.receivers if r.flows] == [[11]]
+    assert q.locked_sequence_numbers() == []
+    assert receives_of(broker) == [1, 10]  # the queue of the first receive, nothing else
+
+
+# --- an error while settling a drained message ------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("mode", "method"), [("complete", "complete_message"), ("defer_commit", "defer_message")], ids=MODES
+)
+def test_a_settle_error_in_the_drain_keeps_the_rows_and_the_next_run_gets_the_message(
+    broker, monkeypatch, caplog, mode, method
+):
+    q = broker.add_queue("q", lock_seconds=LOCK_SECONDS)
+    seqs = send_many(q, 5)
+    loop, sink, stats, pending = build(
+        broker, source=source(mode), limits={"max_messages": 1}, advanced={"batch_size": 1}
+    )
+    original = getattr(FakeReceiver, method)
+    calls = []
+
+    def fail_from_the_second(self, message, *args, **kwargs):
+        calls.append(message.sequence_number)
+        if len(calls) > 1:
+            raise ServiceBusError(message="link detached")
+        return original(self, message, *args, **kwargs)
+
+    monkeypatch.setattr(FakeReceiver, method, fail_from_the_second)
+    with caplog.at_level(logging.WARNING):
+        assert loop.run() is StopReason.MAX_MESSAGES
+    # prefetch 1 (credit 2): the batch (seq 1) and the drained seq 2, written first; only seq 1 was settled
+    assert [r["sequence_number"] for r in sink.rows] == [str(seqs[0]), str(seqs[1])]
+    assert settled(stats, mode) == 1 and stats.recoveries == 0
+    if mode == "defer_commit":
+        assert pending.count == 1  # a deferral enters the pending set only after the broker call returned
+    assert "primary key removes the duplicates" in caplog.text
+    monkeypatch.setattr(FakeReceiver, method, original)
+    broker.clock.advance(LOCK_SECONDS + 1)
+    assert q.locked_sequence_numbers() == []
+    assert q.delivery_count(seqs[1]) == 1  # redelivered once its lock lapsed: the next run gets it again
+    next_loop, next_sink, _, _ = build(broker, source=source(mode), advanced={"batch_size": 100})
+    next_loop.run()
+    assert str(seqs[1]) in [r["sequence_number"] for r in next_sink.rows]

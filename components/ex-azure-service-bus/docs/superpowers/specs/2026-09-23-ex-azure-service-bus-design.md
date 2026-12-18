@@ -815,12 +815,18 @@ another application's deferrals.
   (`ReceiveClient._client_run`), and `_receive` loops `do_work` while its queue holds fewer than
   `max_message_count` messages [source: azure-servicebus 7.14.3]. A drain that asked for
   `prefetch + 1` therefore sent a flow whenever the credit was spent, and the new messages stayed
-  locked until their lock expired [live]. The drain asks for exactly `outstanding_count(receiver)`
-  — the messages in the SDK queue plus the unused link credit, read from the pyamqp receive client
-  in one helper (`receiver.py`; the SDK is pinned below 7.15) — so the loop ends as the credit reaches 0
-  and no flow is sent; it repeats while something is outstanding and ends on an empty receive (fewer
-  messages may exist than credit was granted). The messages are then written and settled like any
-  other batch, in every mode, even past `max_messages` (by at most `prefetch + 1`); they count in
+  locked until their lock expired [live]. Asking for the whole outstanding count (queue + credit) is
+  not enough either: `_receive` first moves the queued messages into its batch, then compares the now
+  empty queue with the full count, so with queued messages and credit left it calls `do_work` with the
+  credit spent and a flow goes out. The drain therefore works in passes (`next_drain_ask` in `receiver.py`,
+  the one helper that reads the pyamqp receive client; the SDK is pinned below 7.15): while the SDK
+  queue holds messages it asks for exactly that many (returned at once, no `do_work`), otherwise for
+  exactly the unused credit (the loop ends as the credit reaches 0). A pass ends on an empty receive
+  (fewer messages may exist than credit was granted) or a terminate signal; at most `prefetch + 1`
+  messages come in all, so no deadline check is needed. Each pass is written and settled like any other
+  batch as soon as it arrives, so a later failure loses nothing of the earlier passes (a connection or
+  settle error in the drain is logged, not raised: written rows are kept, unsettled messages come
+  again and the primary key removes the duplicates), in every mode, even past `max_messages` (by at most `prefetch + 1`); they count in
   `received`, `written`, `completed` and `taken`; unreadable bodies follow the usual policy; a
   `UserException` from them is raised. Processing them starts no second drain. Nothing is drained after a
   terminate signal. **Before the run raises** the batch processor's own `UserException` (`fail` policy,

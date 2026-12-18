@@ -203,14 +203,19 @@ def renew_session_if_needed(receiver: Any, now: datetime) -> None:
         session.renew_lock()
 
 
-def outstanding_count(receiver: Any) -> int:
-    """The messages the broker has sent or may still send on the open link: those in the SDK's queue plus
-    the link credit not yet used. The one place that reads SDK internals (7.14.3, pinned below 7.15):
-    ``_received_messages`` and ``_link.current_link_credit`` of the pyamqp receive client. A receive that asks
-    for exactly this number ends when the credit reaches 0, so it sends no flow for further messages, which
-    a larger one would (``ReceiveClient._client_run``). A link that never received has no credit: 0."""
+def next_drain_ask(receiver: Any) -> int:
+    """How many messages the next drain receive may ask for so that it orders nothing more; 0 = done.
+
+    The one place that reads SDK internals (7.14.3, pinned below 7.15): the pyamqp receive client's
+    ``_received_messages`` queue and ``_link.current_link_credit``. ``ServiceBusReceiver._receive`` first moves
+    the queued messages into its batch, then calls ``do_work`` while the queue holds fewer than the full
+    ``max_message_count``; with the credit spent, ``_client_run`` then sends a flow for prefetch + 1 more. So
+    a receive may ask for the whole outstanding count only when the queue is empty (the credit alone ends
+    the loop as it reaches 0); with queued messages it asks for exactly the queue size, which returns at once
+    without ``do_work``. A link that never received has no credit and an empty queue: 0."""
     handler = receiver._handler
-    return max(0, handler._link.current_link_credit) + handler._received_messages.qsize()
+    queued = handler._received_messages.qsize()
+    return queued if queued > 0 else max(0, handler._link.current_link_credit)
 
 
 def after_watermark(message: Any, t0: datetime) -> bool:
@@ -610,35 +615,34 @@ class ReceiveLoop:
     # --- stop drain, recovery, catch-up ---------------------------------------------------------------
 
     def _stop_drain(self, receiver: Any, *, failing: bool) -> None:
-        """At a stop, receive what the broker already ordered for this link (``outstanding_count``) and
-        order nothing more (C8). A normal stop writes and settles those messages like any other batch (they
-        count in ``_taken``, even past ``max_messages``); a UserException from them is raised. ``failing``:
-        the run is about to raise the processor's ``UserException`` -- C1 / C2 abandon the messages, C3
-        writes them (already deleted on the broker), and a further error is swallowed so nothing masks the
-        original. A receiver that never received (a session just handed out again) has nothing: no drain."""
+        """At a stop, receive what the broker already ordered for this link and order nothing more (C8). A
+        normal stop writes and settles those messages like any other batch (they count in ``_taken``, even
+        past ``max_messages``); a UserException from them is raised. ``failing``: the run is about to raise
+        the processor's ``UserException`` -- C1 / C2 abandon the messages, C3 writes them (already deleted
+        on the broker), and a further error is swallowed so nothing masks the original. Every pass is handled
+        as soon as it is received, so a later failure loses nothing of the earlier ones. A receiver that
+        never received (a session just handed out again) has nothing: no drain."""
         if not self._received_on_receiver or self._stats.terminate.is_set():
             # Terminating: a drain is a real receive -- it would delete messages on delivery in C3 (never
             # imported) and spend a delivery attempt per abandoned message in C1 / C2. Buffered messages
             # just wait for their lock to expire.
             return
+        abandoning = failing and self._mode is not SettlementMode.RECEIVE_AND_DELETE
+        handled = 0
+
+        def handle(batch: list[Any]) -> None:
+            nonlocal handled
+            if abandoning:
+                for message in batch:
+                    safe_settle(partial(receiver.abandon_message, message), self._stats)
+            else:
+                self._process(receiver, batch, draining=True)
+            handled += len(batch)
+
         try:
             if self._sessions:
                 renew_session_if_needed(receiver, self._clock())
-            if self._stats.terminate.is_set():  # the signal came during the session renewal
-                return
-            drained = self._receive_outstanding(receiver)
-            if not drained:
-                return
-            if failing and self._mode is not SettlementMode.RECEIVE_AND_DELETE:
-                for message in drained:
-                    safe_settle(partial(receiver.abandon_message, message), self._stats)
-                logger.info(
-                    "Abandoned %d buffered message(s) at the stop; they are available again at once.", len(drained)
-                )
-                return
-            self._process(receiver, drained, draining=True)
-            if not failing:
-                logger.info("Wrote %d message(s) that were already received when the run stopped.", len(drained))
+            self._drain_passes(receiver, handle)
         except UserException as error:
             if not failing:
                 raise
@@ -651,19 +655,28 @@ class ReceiveLoop:
             if self._mode is SettlementMode.RECEIVE_AND_DELETE:
                 consequence = "messages already in the local buffer were deleted on receive and may be lost"
             else:
-                consequence = "buffered messages stay locked until their lock expires, then redeliver"
+                consequence = (
+                    "messages not settled yet stay locked until their lock expires and then come again; rows "
+                    "already written are kept, and the primary key removes the duplicates"
+                )
             logger.warning("The stop drain failed (%s); %s.", _describe(error, self._connector.secrets), consequence)
+        finally:
+            if handled and abandoning:
+                logger.info("Abandoned %d buffered message(s) at the stop; they are available again at once.", handled)
+            elif handled and not failing:
+                logger.info("Wrote %d message(s) that were already received when the run stopped.", handled)
 
-    def _receive_outstanding(self, receiver: Any) -> list[Any]:
-        """Receive exactly what is outstanding, again while some still is. An empty receive ends it: fewer
-        messages may exist than credit was granted (the rest of the credit goes with the closing link)."""
-        drained: list[Any] = []
-        while outstanding := outstanding_count(receiver):
-            batch = self._receive(receiver, outstanding, DRAIN_WAIT_SECONDS)
+    def _drain_passes(self, receiver: Any, handle: Callable[[list[Any]], None]) -> None:
+        """Receive what is outstanding in passes of exactly ``next_drain_ask`` messages and hand each pass to
+        ``handle`` at once. At most prefetch + 1 messages in all (each receive spends credit; none sends a
+        flow), so no deadline check is needed. Ends when nothing is outstanding, on an empty receive (fewer
+        messages may exist than credit was granted: the rest of it goes with the closing link), or on a
+        terminate signal."""
+        while (ask := next_drain_ask(receiver)) and not self._stats.terminate.is_set():
+            batch = self._receive(receiver, ask, DRAIN_WAIT_SECONDS)
             if not batch:
-                break
-            drained.extend(batch)
-        return drained
+                return
+            handle(batch)
 
     def _recover(self, error: Exception) -> None:
         """Close the receiver and its client, then let the tracker decide; the next step reopens."""
