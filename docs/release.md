@@ -239,13 +239,18 @@ PR targets `main`. The merge queue always checks it.
 
 ### Where the workflows live
 
-`.github/workflows/ci.yml`, `test-image.yml`, `publish.yml`, `after-release.yml` and `drift.yml` only say when they
-run. Their steps are the reusable workflows `monorepo-ci.yml`, `monorepo-test-image.yml`, `monorepo-publish.yml`,
-`monorepo-after-release.yml` and `monorepo-drift.yml` in
+`.github/workflows/ci.yml`, `test-image.yml`, `publish.yml`, `after-release.yml`, `drift.yml` and `devin-rerun.yml`
+only say when they run. Their steps are the reusable workflows `monorepo-ci.yml`, `monorepo-test-image.yml`,
+`monorepo-publish.yml`, `monorepo-after-release.yml`, `monorepo-drift.yml` and `monorepo-devin-rerun.yml` in
 [keboola/component-ci](https://github.com/keboola/component-ci) (next to the old repos' `component-pipeline.yml`,
 which is a separate thing); the steps they share are composite actions in its `actions/monorepo/`. The private
 monorepo calls the same files with `kit-path: public`, so a CI change is one PR there and reaches both repos on merge
 (callers use `@master`, decided 2026-11-12, no tag or SHA pin, as `public/` follows this repo's `main`).
+
+`devin-rerun.yml` belongs to the `devin` job of `ci`, which is off until `ci.yml` sets `devin-review: true`: that job
+fails until Devin Review has reviewed the last commit of the pull request, and reads Devin's state only once. When
+Devin reports `success` after the job has failed, `devin-rerun.yml` runs the failed jobs of that `ci` run again 2
+minutes later, so `ci-ok` turns green without anyone's click. While the job is off, it runs nothing again.
 
 - `ci-ok` stays a job in the caller (`needs: ci`); a job of a called workflow reports as `ci / <job>`, so the
   required check of the merge-queue ruleset keeps its name.
