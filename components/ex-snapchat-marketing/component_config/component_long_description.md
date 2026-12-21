@@ -9,7 +9,7 @@ The extractor allows to download statistics for campaigns, adsquads and ads with
 
 ## Configuration
 
-The full configuration of the Snapchat extractor can be found in the [component's repository](https://bitbucket.org/kds_consulting_team/kds-team.ex-snapchat-marketing/src/master/component_config/sample-config/).
+The full configuration of the Snapchat extractor can be found in the [component's repository](https://github.com/keboola/components/tree/main/components/ex-snapchat-marketing/component_config/sample-config).
 
 The component needs to be authorized with valid Snapchat Marketing account via OAuth. Configuration parameters will be discussed in upcoming sections.
 

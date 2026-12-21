@@ -6,11 +6,11 @@ The Time Doctor extractor for Keboola allows users to download data from Time Do
 
 ## Configuration
 
-A sample configuration, with both input and output folders can be found [in the component's repository](https://bitbucket.org/kds_consulting_team/kds-team.ex-timedoctor/src/master/component_config/sample-config/).
+A sample configuration, with both input and output folders can be found [in the component's repository](https://github.com/keboola/components/tree/main/components/ex-timedoctor/component_config/sample-config).
 
 ### Parameters
 
-To configure the extractor, a set of objects which should be downloaded needs to be specified along with the date range, for which statistics table will be downloaded. A sample `config.json` file can be found [here](https://bitbucket.org/kds_consulting_team/kds-team.ex-timedoctor/src/master/component_config/sample-config/config.json).
+To configure the extractor, a set of objects which should be downloaded needs to be specified along with the date range, for which statistics table will be downloaded. A sample `config.json` file can be found [here](https://github.com/keboola/components/blob/main/components/ex-timedoctor/component_config/sample-config/config.json).
 
 #### Objects (`endpoints`)
 

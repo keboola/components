@@ -8,4 +8,4 @@ All tables are loaded incrementally to storage.
 
 The output of the extractor are 3 tables: **business-units**. **business-units-statistics** and **reviews**. All of the tables are loaded incrementally and each has a unique primary key.
 
-The sample of output tables can be found [here](https://bitbucket.org/kds_consulting_team/kds-team.ex-trustpilot/src/master/component_config/sample-config/out/tables/). 
+The sample of output tables can be found [here](https://github.com/keboola/components/tree/main/components/ex-trustpilot/component_config/sample-config/out/tables). 

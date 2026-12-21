@@ -2,7 +2,7 @@
 
 ##### Config Description
 
-A Configuration of 3 mandatory parameters is required for base configuration. A sample configuration of the component can be found in [component's repository](https://bitbucket.org/kds_consulting_team/kds-team.ex-servicenow-tables/src/master/component_config/sample-config/config.json).
+A Configuration of 3 mandatory parameters is required for base configuration. A sample configuration of the component can be found in [component's repository](https://github.com/keboola/components/blob/main/components/ex-servicenow-tables/component_config/sample-config/config.json).
 
 - Username (`user`) - a username used to log in to ServiceNow;
 - Password (`#password`) - a password associated with username;

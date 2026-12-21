@@ -38,4 +38,4 @@ Enterprise REST API root (`https://api.SUBDOMAIN.ghe.com` for Enterprise Cloud w
 `https://HOSTNAME/api/v3` for Enterprise Server) and authenticate with a Personal Access Token
 created on that host. Leave the field empty for github.com.
 
-For full documentation see the [component repository](https://github.com/keboola/component-github).
+For full documentation see the [component repository](https://github.com/keboola/components/tree/main/components/ex-github-v2).

@@ -4,7 +4,7 @@ The component allows to download validation report from GoodData project. The va
 
 ## Configuration
 
-A sample of the configuration can be found in the [component's repository](https://bitbucket.org/kds_consulting_team/kds-team.ex-gooddata-validation/src/master/component_config/sample-config/).
+A sample of the configuration can be found in the [component's repository](https://github.com/keboola/components/tree/main/components/ex-gooddata-validation/component_config/sample-config).
 
 ### Parameters
 

@@ -19,7 +19,7 @@
     "analysis_type": {
       "type": "array",
       "title": "Analysis Type",
-      "description": "Choose the methods for NLP analysis.</br>Refer to <a href='https://bitbucket.org/kds_consulting_team/kds-team.ex-google-nlp/src/master/README.md'>component documentation</a> for more information.",
+      "description": "Choose the methods for NLP analysis.</br>Refer to <a href='https://github.com/keboola/components/blob/main/components/app-google-nlp/README.md'>component documentation</a> for more information.",
       "items": {
         "type": "string",
         "enum": [

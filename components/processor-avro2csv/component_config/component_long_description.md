@@ -6,4 +6,4 @@ The avro2csv processor allows for conversion of binary AVRO files to flat files.
 
 **The processor currently supports only avro files with attached schema.**
 
-The complete sample configuration can be found the [component repository](https://bitbucket.org/kds_consulting_team/kds-team.processor-avro2csv/src/master/component_config/sample-config/).
+The complete sample configuration can be found the [component repository](https://github.com/keboola/components/tree/main/components/processor-avro2csv/component_config/sample-config).

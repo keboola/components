@@ -16,4 +16,4 @@ for the first time, the appropriate `LUID` will be displayed for each specified 
 Look for message like `INFO - Triggering extract for: "TABLEAU_TRIGGER_TEST" with LUID: "067098d0-d160-4117-977c-b18f1051aec7""` 
 in the job log and use the displayed `LUID` to update the configuration after first run.
 
-Additional documentation [available here.](https://bitbucket.org/kds_consulting_team/kds-team.app-tableau-extract-refresh-trigger/src/master/README.md)
+Additional documentation [available here.](https://github.com/keboola/components/blob/main/components/app-tableau-extract-refresh-trigger/README.md)

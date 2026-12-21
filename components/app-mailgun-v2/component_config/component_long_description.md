@@ -17,8 +17,8 @@ Note that Mailgun is a paid service and is subject to [Mailgun's Terms Of Servic
 
 With a new version of Mailgun component, there were some changes, which make this version non-backwards compatible and hence some effort is required to migrate. Major changes include:
 
-1. A region can be specified in the configuration (see [Parameters](https://bitbucket.org/kds_consulting_team/kds-team.app-mailgun-v2/src/master/README.md#markdown-header-parameters))
-2. Changed column names for input table and support of more Mailgun features (see [Mailing list](https://bitbucket.org/kds_consulting_team/kds-team.app-mailgun-v2/src/master/README.md#markdown-header-mailing-list))
-3. Sending tabular attachments straight from Keboola storage (see [Table input mapping](https://bitbucket.org/kds_consulting_team/kds-team.app-mailgun-v2/src/master/README.md#markdown-header-table-input-mapping))
-4. Improved specification of attachments and templates and automatic selection of latest available file (see [Path specification to template or file attachment](https://bitbucket.org/kds_consulting_team/kds-team.app-mailgun-v2/src/master/README.md#markdown-header-path-specification-to-template-or-file-attachment))
-5. Subject, plain-text or html template are now customized using `{{COLUMN_NAME}}` tags, instead of `%(COLUMN_NAME)s` as before (see [Email customization](https://bitbucket.org/kds_consulting_team/kds-team.app-mailgun-v2/src/master/README.md#markdown-header-email-customization))
+1. A region can be specified in the configuration (see [Parameters](https://github.com/keboola/components/blob/main/components/app-mailgun-v2/README.md#parameters))
+2. Changed column names for input table and support of more Mailgun features (see [Mailing list](https://github.com/keboola/components/blob/main/components/app-mailgun-v2/README.md#mailing-list))
+3. Sending tabular attachments straight from Keboola storage (see [Table input mapping](https://github.com/keboola/components/blob/main/components/app-mailgun-v2/README.md#table-input-mapping))
+4. Improved specification of attachments and templates and automatic selection of latest available file (see [Path specification to template or file attachment](https://github.com/keboola/components/blob/main/components/app-mailgun-v2/README.md#path-specification-to-template-or-file-attachment))
+5. Subject, plain-text or html template are now customized using `{{COLUMN_NAME}}` tags, instead of `%(COLUMN_NAME)s` as before (see [Email customization](https://github.com/keboola/components/blob/main/components/app-mailgun-v2/README.md#email-customization))

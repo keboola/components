@@ -1,4 +1,4 @@
-The complete sample configuration can be found the [component repository](https://bitbucket.org/kds_consulting_team/kds-team.processor-avro2csv/src/master/component_config/sample-config/).
+The complete sample configuration can be found the [component repository](https://github.com/keboola/components/tree/main/components/processor-avro2csv/component_config/sample-config).
 
 The processor processes all files in `/data/in/files` folder, which match specified extension mask and outputs them to `/data/out/files` folder.
 

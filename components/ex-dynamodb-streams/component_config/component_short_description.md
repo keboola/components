@@ -1,1 +1,1 @@
-Incrementally extracts item changes from DynamoDB tables with Streams enabled.
+Extracts data from AWS DynamoDB Streams incrementally.

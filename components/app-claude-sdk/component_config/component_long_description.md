@@ -29,5 +29,5 @@ You bring your own funded **Anthropic API key** (`#anthropic_key`, required); an
 carry their own per-server encrypted secrets. All authentication is headless — plain encrypted
 configuration values, no admin or OAuth step.
 
-See the [documentation](https://github.com/keboola/component-claude-sdk/blob/main/README.md) for the
+See the [documentation](https://github.com/keboola/components/blob/main/components/app-claude-sdk/README.md) for the
 full configuration surface, the input-table contract, and the agent→table hand-off convention.

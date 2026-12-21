@@ -1,4 +1,4 @@
-The sample configuration can be found in the [components' repository](https://bitbucket.org/kds_consulting_team/kds-team.ex-trustpilot/src/master/component_config/sample-config/config.json).
+The sample configuration can be found in the [components' repository](https://github.com/keboola/components/blob/main/components/ex-trustpilot/component_config/sample-config/config.json).
 
 ### API Key (`#apiKey`)
 
@@ -12,4 +12,4 @@ The comma or new line separated list of business units, for which the reviews sh
 
 The output of the extractor are 3 tables: **business-units**. **business-units-statistics** and **reviews**. All of the tables are loaded incrementally and each has a unique primary key.
 
-The sample of output tables can be found [here](https://bitbucket.org/kds_consulting_team/kds-team.ex-trustpilot/src/master/component_config/sample-config/out/tables/). 
+The sample of output tables can be found [here](https://github.com/keboola/components/tree/main/components/ex-trustpilot/component_config/sample-config/out/tables). 

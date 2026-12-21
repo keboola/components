@@ -31,14 +31,14 @@ Example: users.csv will be creating/updating Zendesk's User endpoint.
 6. [organization_fields](https://developer.zendesk.com/rest_api/docs/support/organization_fields)
 7. [user_fields](https://developer.zendesk.com/rest_api/docs/support/user_fields)
 
-*Please visit [Endpoint Parameters](https://bitbucket.org/kds_consulting_team/kds-team.wr-zendesk/src/master/docs/endpoint_parameters.md) for list of supported parameters and required parameters*
+*Please visit [Endpoint Parameters](https://github.com/keboola/components/blob/main/components/wr-zendesk/docs/endpoint_parameters.md) for list of supported parameters and required parameters*
 
 All columns from the input mappings will be converted as a request parameter object for the API request and they need to be valid for the supported endpoint. Each combinatino of function and endpoint contains required parameters for the API request. <br>
 For `CREATE` requests, the input tables need to contain columns defined in the `CREATE_required` fields. <br>
 For `UPDATE` requests, the input tables need to contain columsn defined in the `UPDATE_required` fields.
 
 ### Supported Endpoints DataType
-The value of the Input table's column need to match with the DataType for the respective parameters defined in [Endpoint Parameters](https://bitbucket.org/kds_consulting_team/kds-team.wr-zendesk/src/master/docs/endpoint_parameters.md). The writer will not perform API requests for rows having misaligned Datatypes. All parameters that have a `ReadOnly` configured as True are not available as one of the request parameters. If `ReadOnly` parameter is configured within the input, it will be omitted from the API requests.
+The value of the Input table's column need to match with the DataType for the respective parameters defined in [Endpoint Parameters](https://github.com/keboola/components/blob/main/components/wr-zendesk/docs/endpoint_parameters.md). The writer will not perform API requests for rows having misaligned Datatypes. All parameters that have a `ReadOnly` configured as True are not available as one of the request parameters. If `ReadOnly` parameter is configured within the input, it will be omitted from the API requests.
 
 | DataType | Descriptions |
 |-|-|

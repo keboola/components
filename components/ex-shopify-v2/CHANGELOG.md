@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Links in the Developer Portal texts lead to this folder in keboola/components instead of the archived old repo (the portal gets them without a release).
 - Catch-up: the folder now holds the code of the live tag 0.3.6 (Shopify Admin API default moved to 2026-10, and timeouts with retries for API requests and bulk result downloads). Version set to the live tag; nothing new is released.
 
 ## 0.3.6 - 2026-10-26

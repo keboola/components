@@ -1,4 +1,4 @@
-A sample of the JSON configuration can be found [in the component's repository](https://bitbucket.org/kds_consulting_team/kds-team.ex-openbank-bank-branches/src/master/component_config/sample-config/config.json). By default, 4 parameters are required to run the extractor.
+A sample of the JSON configuration can be found [in the component's repository](https://github.com/keboola/components/blob/main/components/ex-openbank-bank-branches/component_config/sample-config/config.json). By default, 4 parameters are required to run the extractor.
 
 ##### Username (`username`)
 Name of the user, who will be used to authenticate the user. The user must have enough privileges to access the data in order to be able to download them. If a user is not registered, they can do so in the API section of the [OpenBank Project](https://api.openbankproject.com/oauth/authorize).

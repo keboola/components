@@ -1,4 +1,4 @@
-The sample `/data` folder can be found in the [component's repository](https://bitbucket.org/kds_consulting_team/kds-team.ex-elasticsearch/src/master/component_config/sample-config/). The [config.json](https://bitbucket.org/kds_consulting_team/kds-team.ex-elasticsearch/src/master/component_config/sample-config/config.json) file represents the configuration, that should be passed to the component in order for the component to run successfully.
+The sample `/data` folder can be found in the [component's repository](https://github.com/keboola/components/tree/main/components/ex-elasticsearch/component_config/sample-config). The [config.json](https://github.com/keboola/components/blob/main/components/ex-elasticsearch/component_config/sample-config/config.json) file represents the configuration, that should be passed to the component in order for the component to run successfully.
 
 In Keboola, the component is set up as a row-based component and thus certain parameters (SSH & DB settings) have to be configured only once, while index specific settings can be configured for each index separately.
 

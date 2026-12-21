@@ -1,1 +1,6 @@
-["genericDockerUI", "genericDockerUI-rows", "genericDockerUI-tableInput"]
+[
+  "genericDockerUI",
+  "genericDockerUI-rows",
+  "genericDockerUI-tableInput",
+  "appInfo.beta"
+]

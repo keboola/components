@@ -1,9 +1,9 @@
 {
   "verbosity": {
-    "100": "normal",
+    "100": "none",
     "200": "normal",
     "250": "normal",
-    "300": "verbose",
+    "300": "normal",
     "400": "verbose",
     "500": "camouflage",
     "550": "camouflage",

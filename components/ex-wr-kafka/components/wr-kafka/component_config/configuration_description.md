@@ -1,1 +1,1 @@
-For details on how to configure the component, please refer to the [documentation](https://github.com/keboola/component-kafka/blob/master/components/wr-kafka/README.md).
+For details on how to configure the component, please refer to the [documentation](https://github.com/keboola/components/blob/main/components/ex-wr-kafka/components/wr-kafka/README.md).

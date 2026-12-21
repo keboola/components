@@ -7,7 +7,7 @@ Additional documentation [available](https://help.keboola.com/components/extract
 
 If your attachments are in csv format you can use this combination of processors to store them in the Table Storage:
 
-- The `folder` parameter of the [first processor](https://github.com/keboola/processor-move-files) matches the resulting table name
+- The `folder` parameter of the [first processor](https://github.com/keboola/components/tree/main/components/processor-move-files) matches the resulting table name
 - The [second processor](https://components.keboola.com/components/keboola.processor-create-manifest) defines that the result will always replace the destination table and expects header in the csv file.
 - NOTE that in this setup all attachments will be stored in the same table, so they have to share the same structure.
 

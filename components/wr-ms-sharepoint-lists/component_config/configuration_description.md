@@ -24,4 +24,4 @@ When the `Create new list` section is empty, a list with the specified name is e
 **NOTE**: During each execution all existing list items are removed from the destination list prior upload.
 
 
-Additional documentation is available [here](https://bitbucket.org/kds_consulting_team/kds-team.wr-ms-sharepoint-lists/src/master/README.md).
+Additional documentation is available [here](https://github.com/keboola/components/blob/main/components/wr-ms-sharepoint-lists/README.md).

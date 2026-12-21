@@ -29,4 +29,4 @@ This ensures unique, readable column names while staying within storage constrai
 
 This mapping helps you understand which columns were shortened and how to interpret the data in your destination storage.
 
-Additional documentation is available [here](https://github.com/keboola/component-shopify/blob/main/README.md)
+Additional documentation is available [here](https://github.com/keboola/components/blob/main/components/ex-shopify/README.md)

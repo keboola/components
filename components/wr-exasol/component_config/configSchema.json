@@ -1,54 +1,105 @@
 {
-  "title": "Authorization settings",
   "type": "object",
-  "properties": {
-    "db": {
+  "$defs": {
+    "credentials": {
       "type": "object",
-      "title": "Exasol Authorization",
-      "propertyOrder": 1,
       "required": [
-        "user",
         "host",
         "port",
+        "user",
         "schema"
       ],
       "properties": {
-        "user": {
-          "type": "string",
-          "title": "Username",
-          "propertyOrder": 10
-        },
-        "#refresh_token": {
-          "type": "string",
-          "title": "Personal Access Token",
-          "description": "Enter if you are accessing SaaS version of Exasol",
-          "propertyOrder": 20
-        },
-        "#password": {
-          "type": "string",
-          "title": "Password",
-          "description": "Enter if you are accessing non-SaaS version of Exasol",
-          "propertyOrder": 25
-        },
         "host": {
-          "type": "string",
-          "title": "Host",
-          "description": "Host link eg. xyz.xyz.exasol.com ",
-          "propertyOrder": 30
+          "type": "string"
         },
         "port": {
-          "type": "string",
-          "title": "Port",
-          "default" : "8563",
-          "propertyOrder": 110
+          "type": [
+            "string",
+            "integer"
+          ],
+          "default": 8563
+        },
+        "user": {
+          "type": "string"
+        },
+        "driver": {
+          "type": "string"
         },
         "schema": {
-          "type": "string",
-          "title": "Schema",
-          "description": "Name of schema in exasol",
-          "propertyOrder": 120
+          "type": "string"
+        },
+        "database": {
+          "type": "string"
+        },
+        "#password": {
+          "type": "string"
+        },
+        "#refresh_token": {
+          "type": "string"
         }
       }
+    }
+  },
+  "title": "kds-team.wr-exasol — Root Configuration (parameters)",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "required": [
+    "db"
+  ],
+  "properties": {
+    "db": {
+      "$ref": "#/$defs/credentials"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string"
+          },
+          "dbName": {
+            "type": "string"
+          },
+          "default": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nullable": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "dbName": {
+      "type": "string"
+    },
+    "tableId": {
+      "type": "string"
+    },
+    "primaryKey": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "incremental": {
+      "type": "boolean"
+    },
+    "caseSensitive": {
+      "type": "string"
     }
   }
 }

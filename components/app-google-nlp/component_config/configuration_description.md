@@ -1,6 +1,6 @@
-The sample of the configuration, including input & output tables, can be found in the [component's repository](https://bitbucket.org/kds_consulting_team/kds-team.ex-google-nlp/src/master/component_config/sample-config/). In general, an input table and 3 parameters are required to configure the component.
+The sample of the configuration, including input & output tables, can be found in the [component's repository](https://github.com/keboola/components/tree/main/components/app-google-nlp/component_config/sample-config). In general, an input table and 3 parameters are required to configure the component.
 
-All of the parameters listed in the section are required. If any of the parameters are not provided or an invalid value is provided, the component will fail. The API key is verified against Cloud API. The sample of the configuration file can be found [here](https://bitbucket.org/kds_consulting_team/kds-team.ex-google-nlp/src/master/component_config/sample-config/config.json).
+All of the parameters listed in the section are required. If any of the parameters are not provided or an invalid value is provided, the component will fail. The API key is verified against Cloud API. The sample of the configuration file can be found [here](https://github.com/keboola/components/blob/main/components/app-google-nlp/component_config/sample-config/config.json).
 
 #### API Key (`#API_key`)
 
@@ -25,7 +25,7 @@ A string represing the type of text inputted into `text` column in the input tab
 
 ### Input table
 
-The input table must contain two required columns `id` and `text` and might contain an optional column `sourceLanguage`. All extra columns are ignored; an exception is raised if any of the required columns is missing. The sample of the table can be found in the [repository](https://bitbucket.org/kds_consulting_team/kds-team.ex-google-nlp/src/master/component_config/sample-config/in/tables/test.csv).
+The input table must contain two required columns `id` and `text` and might contain an optional column `sourceLanguage`. All extra columns are ignored; an exception is raised if any of the required columns is missing. The sample of the table can be found in the [repository](https://github.com/keboola/components/blob/main/components/app-google-nlp/component_config/sample-config/in/tables/test.csv).
 
 The column descriptions are:
 

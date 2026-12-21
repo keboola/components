@@ -1,1 +1,1 @@
-https://github.com/keboola/component-meta/blob/master/README.md
+https://github.com/keboola/components/blob/main/components/ex-meta/README.md

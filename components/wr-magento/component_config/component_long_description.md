@@ -4,7 +4,7 @@ Magento writer allows to write data from Keboola to a Magento instance. The conf
 
 ## Configuration
 
-The sample configuration of the extractor, including inputs and outputs, can be found in the [component's repository](https://bitbucket.org/kds_consulting_team/kds-team.wr-magento/src/master/component_config/sample-config/).
+The sample configuration of the extractor, including inputs and outputs, can be found in the [component's repository](https://github.com/keboola/components/tree/main/components/wr-magento/component_config/sample-config).
 
 ### Parameters
 

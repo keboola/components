@@ -1,6 +1,6 @@
 # Google NLP
 
-Full documentation is available [here](https://bitbucket.org/kds_consulting_team/kds-team.ex-google-nlp/src/master/README.md)!
+Full documentation is available [here](https://github.com/keboola/components/blob/main/components/app-google-nlp/README.md)!
 
 ## Overview
 
