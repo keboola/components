@@ -1,7 +1,13 @@
+import logging
 import time
+from urllib.parse import quote, quote_plus, urlsplit
 
 import requests
 from keboola.component.exceptions import UserException
+
+# The token URL carries the AppId in its query string. In debug mode urllib3 logs every request line with that URL,
+# so its request log stays off.
+logging.getLogger("urllib3.connectionpool").setLevel(logging.INFO)
 
 # Money S3's OAuth2 client-credentials flow only issues tokens for this fixed scope; it is not a
 # user-tunable setting, so it lives here as a constant rather than in the configuration.
@@ -35,10 +41,25 @@ class TokenManager:
                 timeout=30,
             )
         except requests.RequestException as e:
-            raise UserException(f"Cannot reach Money S3 token endpoint {url}: {e}") from e
+            # The exception text holds the full URL with the AppId; neither it nor its traceback may reach the log.
+            raise UserException(
+                f"Cannot reach the Money S3 token endpoint on {_host(url)} ({type(e).__name__})."
+            ) from None
         if resp.status_code != 200:
-            raise UserException(f"Money S3 authentication failed ({resp.status_code}): {resp.text[:300]}")
+            raise UserException(
+                f"Money S3 authentication failed ({resp.status_code}): {self._without_app_id(resp.text)[:300]}"
+            )
         body = resp.json()
         self._token = body["access_token"]
         self._expires_at = time.time() + int(body.get("expires_in") or 3600)
         return self._token
+
+    def _without_app_id(self, text: str) -> str:
+        for form in (self.app_id, quote(self.app_id, safe=""), quote_plus(self.app_id)):
+            text = text.replace(form, "***")
+        return text
+
+
+def _host(url: str) -> str:
+    parts = urlsplit(url)
+    return f"{parts.hostname}:{parts.port}" if parts.port else str(parts.hostname)

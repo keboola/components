@@ -1,3 +1,8 @@
+import logging
+import socket
+import threading
+import traceback
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest.mock import MagicMock
 
 import pytest
@@ -43,3 +48,59 @@ def test_auth_failure_raises_userexception():
     tm = TokenManager("http://h", "APP", "cid", "secret", session=session)
     with pytest.raises(UserException):
         tm.get_token()
+
+
+APP_ID = "4f1c-secret-app-id"
+
+
+class _EchoPathHandler(BaseHTTPRequestHandler):
+    """A token endpoint that rejects the request and echoes the request line, query string included."""
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))
+        body = f"invalid_client for {self.path}".encode()
+        self.send_response(401)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+@pytest.fixture
+def echo_server():
+    server = HTTPServer(("127.0.0.1", 0), _EchoPathHandler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()
+    server.server_close()
+
+
+def _closed_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def test_unreachable_endpoint_names_host_and_error_type_without_app_id():
+    port = _closed_port()
+    tm = TokenManager(f"http://127.0.0.1:{port}", APP_ID, "cid", "secret")
+    with pytest.raises(UserException) as exc_info:
+        tm.get_token()
+    message = str(exc_info.value)
+    assert f"127.0.0.1:{port}" in message
+    assert "ConnectionError" in message
+    # The job log prints the whole traceback, chained exceptions included.
+    assert APP_ID not in "".join(traceback.format_exception(exc_info.value))
+
+
+def test_rejected_token_request_keeps_app_id_out_of_error_and_debug_log(echo_server, caplog):
+    caplog.set_level(logging.DEBUG)
+    tm = TokenManager(echo_server, APP_ID, "cid", "secret")
+    with pytest.raises(UserException) as exc_info:
+        tm.get_token()
+    assert "401" in str(exc_info.value)
+    assert "invalid_client for /connect/token?AppId=***" in str(exc_info.value)
+    assert APP_ID not in "".join(traceback.format_exception(exc_info.value))
+    assert APP_ID not in caplog.text
