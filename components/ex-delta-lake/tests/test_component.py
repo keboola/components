@@ -601,6 +601,24 @@ class TestComponent(unittest.TestCase):
         for secret in ("SECRET", "OTHER", "sig=", "/results"):
             self.assertNotIn(secret, output)
 
+    def test_execute_workspace_query_hides_result_links_in_sdk_debug_log(self):
+        sdk_logger = logging.getLogger("databricks.sdk")
+        self.addCleanup(lambda filters=list(sdk_logger.filters): setattr(sdk_logger, "filters", filters))
+        self._run_two_chunk_query()
+
+        with self.assertLogs("databricks.sdk", level="DEBUG") as logs:
+            # the shape of the SDK's own debug line for a statement response
+            sdk_logger.debug(
+                'GET /api/2.0/sql/statements/s1\n< 200 OK\n<   "external_link": "%s",\n<   "row_count": 1',
+                CLOUD_FETCH_URL_1[:60] + "... (40 more bytes)",
+            )
+
+        output = "\n".join(logs.output)
+        self.assertIn('"external_link": "https://acct.blob.core.windows.net/**REDACTED**"', output)
+        self.assertIn('"row_count": 1', output)
+        for secret in ("/results", "sig=", "more bytes"):
+            self.assertNotIn(secret, output)
+
     def test_cloud_fetch_url_odd_links(self):
         for url, port, expected_url, expected_origin in (
             ("https://h:443/p?sig=S", 8443, "https://h:8443/p?sig=S", "https://h:8443"),

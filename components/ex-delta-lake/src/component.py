@@ -77,6 +77,24 @@ def _raised_by_databricks_sdk(error: BaseException) -> bool:
     return os.path.abspath(tb.tb_frame.f_code.co_filename).startswith(DATABRICKS_SDK_DIR + os.sep)
 
 
+class _ResultLinkLogFilter(logging.Filter):
+    """
+    Cuts the Cloud Fetch links in the debug log of the Databricks SDK down to scheme, host and port.
+
+    The SDK logs each API response with strings cut at 96 characters, so a result link showed its path and, when
+    short, a part of its presigned signature.
+    """
+
+    _LINK = re.compile(r'("external_link":\s*")([a-zA-Z][a-zA-Z0-9+.-]*://[^"/?#\\]*)?[^"]*')
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        message = record.getMessage()
+        if "external_link" in message:
+            record.msg = self._LINK.sub(lambda m: f"{m.group(1)}{m.group(2) or ''}/**REDACTED**", message)
+            record.args = None
+        return True
+
+
 class Component(ComponentBase):
     def __init__(self):
         super().__init__()
@@ -260,6 +278,9 @@ class Component(ComponentBase):
             raise UserException("The query must not be empty.")
 
         w = self._get_workspace_client()
+        sdk_logger = logging.getLogger("databricks.sdk")
+        if not any(isinstance(f, _ResultLinkLogFilter) for f in sdk_logger.filters):
+            sdk_logger.addFilter(_ResultLinkLogFilter())
 
         # A short limit (a sync action) counts from the submission and the first wait fits in it (Databricks
         # accepts 5-50 s), so the action stays inside its own time limit. A long limit (a job) counts from the

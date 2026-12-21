@@ -14,8 +14,9 @@
   network team knows which host to allow.
 
 ### Fixed
-- In debug mode the HTTP library no longer logs the request line of the result download, which held the path
-  and the presigned signature of the link.
+- In debug mode the presigned links of a query result no longer reach the log: the HTTP library logged the
+  request line of each download (path and signature), and the Databricks SDK the first 96 characters of each link.
+  Only scheme, host and port stay visible.
 
 ## 0.2.1
 
