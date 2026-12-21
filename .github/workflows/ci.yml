@@ -9,13 +9,15 @@ permissions:
   contents: read
   actions: read
   pull-requests: read   # for the shared workflow: its release rules will read the PR description in the merge queue
-  statuses: read        # for the shared workflow: its coming job that reads the Devin Review status of the commit
+  statuses: read        # for the shared workflow: its `devin` job reads the Devin Review status of the commit
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.event.merge_group.head_sha }}
   cancel-in-progress: true
 jobs:
   ci:
     uses: keboola/component-ci/.github/workflows/monorepo-ci.yml@master
+    with:
+      devin-review: true   # `ci-ok` is green only when Devin Review has reviewed the last commit (docs/release.md)
     secrets: inherit
 
   ci-ok:
