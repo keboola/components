@@ -45,7 +45,7 @@ checks the links of every changed folder (`tools/release ci-check`; all folders:
 every file a publish syncs, also in the configuration directories of folders with several apps. A link to
 `github.com/keboola/*`, `raw.githubusercontent.com/keboola/*` or `bitbucket.org/kds_consulting_team/*` must lead to:
 
-- this repo, branch `main`, a path that exists;
+- this repo: a file or folder on branch `main` that exists (issues, pull requests and releases are fine too);
 - a repo still maintained outside it (`ACTIVE_REPOS` in `tools/portal_links.py`, e.g. `kbc-ui-templates`);
 - in a private repo with the kit: that repo, a path that exists, only as `sourceCodeUrl` (customers cannot open it).
 

@@ -30,6 +30,10 @@ def bad(text, prop="longDescription", own="components", public=("components/ex-d
     f"See [docs]({MONO}/blob/main/components/ex-demo#setup).",
     "https://raw.githubusercontent.com/keboola/components/main/components/ex-demo",
     f"{MONO}",
+    f"See {MONO}.",
+    f"See {MONO}/issues/12, {MONO}/pull/3 and {MONO}/releases.",
+    f"**{MONO}/blob/main/components/ex-demo**",
+    f"_{MONO}/tree/main/components/ex-demo_",
     "https://github.com/keboola/kbc-ui-templates/tree/main/resources/x",
     "https://github.com/keboola/php-csvmap",
     "https://github.com/scrapinghub/dateparser",
@@ -45,6 +49,9 @@ def test_allowed_links(text):
     ("https://github.com/Keboola/Component-Demo", "old repo, archived"),
     (f"{MONO}/tree/main/components/ex-gone", "does not exist"),
     (f"{MONO}/blob/master/components/ex-demo", "branch main"),
+    (f"{MONO}/blob/main/components/ex-demo/../../x", "without `..`"),
+    (f"{MONO}/blob/main/components/%2e%2e/x", "without `..`"),
+    ("See https://github.com/keboola/component-demo.", "old repo, archived"),
 ])
 def test_bad_links(text, part):
     found = bad(text)
@@ -74,10 +81,23 @@ def test_url_escapes_and_trailing_punctuation():
     ("CFTL-123 the old repo stays until the move", True),
     ("old repo", False),
     ("CFTL-123", False),
+    ("CFTL-123 #", False),
     ("", False),
 ])
-def test_exception_value(value, ok):
+def test_exception_error(value, ok):
     assert (portal_links.exception_error(value) is None) == ok
+
+
+@pytest.mark.parametrize("line, value", [
+    ('portal_links_exception: "CFTL-1 why" # note', "CFTL-1 why"),
+    ("portal_links_exception: 'CFTL-1 why'", "CFTL-1 why"),
+    ("portal_links_exception: CFTL-1 # why", "CFTL-1"),
+    ("portal_links_exception: CFTL-1 why", "CFTL-1 why"),
+    ("portal_links_exception:", ""),
+    ("  portal_links_exception: CFTL-1 nested", None),
+])
+def test_exception_value_is_read_once_for_both_checks(line, value):
+    assert portal_links.exception_value(ONE_APP + line + "\n") == value
 
 
 # ---------------------------------------------------------------- the files of a folder (tools/release)

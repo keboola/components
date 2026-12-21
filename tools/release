@@ -1323,9 +1323,9 @@ def link_problems(folder, own=None):
     if not meta.is_file():
         return [], []
     text = meta.read_text()
-    exception = yml_tree(text).get(portal_links.EXCEPTION_KEY)
+    exception = portal_links.exception_value(text)
     if exception is not None:
-        problem = portal_links.exception_error(exception if isinstance(exception, str) else "")
+        problem = portal_links.exception_error(exception)
         if problem:
             return [f"{folder}: {problem}"], []
         return [], [f"{folder}: portal links not checked ({portal_links.EXCEPTION_KEY}: {exception})"]
