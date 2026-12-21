@@ -432,6 +432,7 @@ class TestComponent(unittest.TestCase):
     def test_databricks_authentication_failure_is_user_error(self, post):
         post.return_value = NS(
             ok=False,
+            status_code=401,
             headers={"Content-Type": "application/json"},
             json=lambda: {"error": "invalid_client", "error_description": "Client authentication failed"},
         )
