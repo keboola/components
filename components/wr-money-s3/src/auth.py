@@ -7,8 +7,9 @@ import requests
 from keboola.component.exceptions import UserException
 
 # The token URL carries the AppId in its query string. In debug mode urllib3 logs every request line with that URL,
-# so its request log stays off.
-logging.getLogger("urllib3.connectionpool").setLevel(logging.INFO)
+# so its DEBUG records are dropped. A filter, not a level: a level on this logger would bypass the root level that
+# mutes logging in sync actions.
+logging.getLogger("urllib3.connectionpool").addFilter(lambda record: record.levelno > logging.DEBUG)
 
 # Money S3's OAuth2 client-credentials flow only issues tokens for this fixed scope; it is not a
 # user-tunable setting, so it lives here as a constant rather than in the configuration.
@@ -64,7 +65,7 @@ class TokenManager:
 def _host(url: str) -> str:
     # host[:port] without scheme, path or user:password@. Plain slicing, because the URL may be malformed (that is often
     # why the request failed) and a URL parser would raise on it.
-    authority = url.split("://", 1)[-1]
+    authority = url.split("://", 1)[-1].lstrip("/")
     for sep in "/?#":
         authority = authority.split(sep, 1)[0]
     return authority.rpartition("@")[2]

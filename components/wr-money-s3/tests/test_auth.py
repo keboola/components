@@ -123,6 +123,7 @@ def test_rejected_token_request_masks_encoded_app_id(echo):
         ("http://money.example.com:280850", "money.example.com:280850"),
         ("https://money.example.com:28085O", "money.example.com:28085O"),
         ("money.example.com", "money.example.com"),
+        ("//money.example.com:28085", "money.example.com:28085"),
         ("http://[::1", "[::1"),
         ("http://user:pw@money.example.com:28085", "money.example.com:28085"),
     ],
