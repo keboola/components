@@ -774,9 +774,9 @@ class OrphanScanner:
     def _recover(self, orphans: list[int]) -> tuple[list[int], _Stop | None]:
         """Receive the page's orphans by sequence number (PEEK_LOCK on the commit client), one
         partition per call, and run them through the batch processor: their rows are written, then
-        the ``DeferSettler`` re-defers them into the new pending set. Stops before a chunk when the run
-        is terminated, out of time or at the state budget; returns the orphans it did not get to and why
-        it stopped."""
+        the ``DeferSettler`` re-defers them into the new pending set. Stops before a request when the run
+        is terminated, out of time, at the state budget or out of Max Messages; returns the orphans it did
+        not get to and why it stopped."""
         if not orphans:
             return [], None
         if self._commit_client is None:
@@ -793,43 +793,53 @@ class OrphanScanner:
         retries_enabled, unreadable.retries_enabled = unreadable.retries_enabled, False
         handled: set[int] = set()
         stop: _Stop | None = None
-        trimmed = False  # a chunk was cut to the Max Messages allowance: the rest of it is not recovered
         try:
             with _peek_lock_receiver(self._connector, self._entity, self._commit_client) as receiver:
                 for chunk in chunks:
-                    stop = self._stop_reason()
-                    if stop is None and self._max_messages > 0:
-                        allowance = self._max_messages - self._stats.orphans_recovered
-                        if allowance <= 0:
-                            stop = _Stop.MAX_MESSAGES
-                        elif len(chunk) > allowance:
-                            chunk = chunk[:allowance]
-                            trimmed = True
+                    stop = self._recover_chunk(receiver, chunk, handled)
                     if stop is not None:
                         break
-                    try:
-                        received, gone = receive_deferred_bisect(
-                            receiver, chunk, sleep=self._sleep, terminated=self._stats.terminate.is_set
-                        )
-                    except RunStopped:
-                        stop = _Stop.TERMINATED
-                        break
-                    handled.update(chunk)
-                    if gone:
-                        logger.info(
-                            "%d orphaned deferred message(s) on '%s' could no longer be received by sequence "
-                            "number (settled, expired or locked meanwhile).",
-                            len(gone),
-                            self._entity.path,
-                        )
-                    if received:
-                        self._recovered.update(message.sequence_number for message in received)
-                        self._processor.process(receiver, received, generation=0)
-                        self._stats.orphans_recovered += len(received)
         finally:
             unreadable.retries_enabled = retries_enabled
         unrecovered = [seq for chunk in chunks for seq in chunk if seq not in handled]
-        return unrecovered, (stop or _Stop.MAX_MESSAGES) if trimmed and unrecovered else stop
+        return unrecovered, stop
+
+    def _recover_chunk(self, receiver: Any, chunk: list[int], handled: set[int]) -> _Stop | None:
+        """Receive one chunk, in parts cut to the Max Messages allowance. Only the messages actually
+        returned use the allowance: an expired or settled orphan in a part frees its slot, so the next part
+        of the same chunk gets it. Before every request the stop limits are checked; returns why the
+        chunk was not finished (its unattempted numbers are then not in ``handled``)."""
+        cursor = 0
+        while cursor < len(chunk):
+            stop = self._stop_reason()
+            if stop is not None:
+                return stop
+            part = chunk[cursor:]
+            if self._max_messages > 0:
+                allowance = self._max_messages - self._stats.orphans_recovered
+                if allowance <= 0:
+                    return _Stop.MAX_MESSAGES
+                part = part[:allowance]
+            try:
+                received, gone = receive_deferred_bisect(
+                    receiver, part, sleep=self._sleep, terminated=self._stats.terminate.is_set
+                )
+            except RunStopped:
+                return _Stop.TERMINATED
+            handled.update(part)
+            cursor += len(part)
+            if gone:
+                logger.info(
+                    "%d orphaned deferred message(s) on '%s' could no longer be received by sequence "
+                    "number (settled, expired or locked meanwhile).",
+                    len(gone),
+                    self._entity.path,
+                )
+            if received:
+                self._recovered.update(message.sequence_number for message in received)
+                self._processor.process(receiver, received, generation=0)
+                self._stats.orphans_recovered += len(received)
+        return None
 
     def _warn_guarded(self) -> None:
         guarded = self._stats.orphans_guarded

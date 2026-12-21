@@ -697,3 +697,53 @@ def test_no_limit_changes_nothing(broker):
     scan, _, _, stats = scanner(broker, batch_size=10, max_messages=0)
     scan.scan()
     assert stats.orphans_recovered == 60
+
+
+def expired_then_live_orphans(broker, live=1):
+    """An expired orphan (a peek still shows it DEFERRED; Service Bus rejects it only when received by
+    number) followed by live orphans, all on the first page."""
+    q = broker.add_queue("q")
+    expired = q.send(b"expired", ttl_seconds=10)
+    q.defer_existing(expired)
+    broker.clock.advance(45)
+    seqs = [q.send(b"live") for _ in range(live)]
+    for seq in seqs:
+        q.defer_existing(seq)
+    return q, expired, seqs
+
+
+def deferred_receives(broker) -> list[str]:
+    return [op for op, _ in broker.calls if op == "receive_deferred_messages"]
+
+
+def test_an_expired_orphan_frees_its_slot_for_the_next_one_in_the_chunk(broker, caplog):
+    q, expired, [live] = expired_then_live_orphans(broker)
+    scan, pending, sink, stats = scanner(broker, batch_size=10, max_messages=1)
+    scan.scan()
+    assert [row["body"] for row in sink.rows] == ["live"] and pending.count == 1
+    assert stats.orphans_recovered == 1 and stats.orphans_left == 0 and not warnings_logged(caplog)
+    assert len(deferred_receives(broker)) == 2  # each part cut to the allowance of 1
+    assert q.state_of(expired) is None and q.state_of(live) == "DEFERRED"
+
+
+def test_the_allowance_used_up_inside_a_chunk_leaves_the_rest_with_one_warning(broker, caplog):
+    q, _, seqs = expired_then_live_orphans(broker, live=3)
+    scan, pending, _, stats = scanner(broker, batch_size=10, max_messages=2)
+    scan.scan()
+    assert stats.orphans_recovered == 2 and pending.count == 2 and stats.orphans_left == 1
+    (warning,) = warnings_logged(caplog)
+    assert warning == stats.warnings["orphan_scan_max_messages"] and "about 1 still wait in 'q'" in warning
+    assert q.delivery_count(seqs[2]) == 0  # never requested
+
+
+@pytest.mark.parametrize("stop", ["terminate", "deadline"])
+def test_a_stop_between_the_parts_of_a_chunk_sends_no_further_request(broker, monkeypatch, stop):
+    q, _, [live] = expired_then_live_orphans(broker)
+    clock = Clock()
+    stats = clocked_stats(broker, clock=clock)
+    scan, _, _, _ = scanner(broker, batch_size=10, stats=stats, max_messages=1)
+    halt = stats.terminate.set if stop == "terminate" else lambda: setattr(clock, "now", 61.0)
+    after_each_deferred_receive(broker, monkeypatch, lambda n: halt() if n == 1 else None)
+    scan.scan()
+    assert len(deferred_receives(broker)) == 1 and stats.orphans_recovered == 0
+    assert q.delivery_count(live) == 0  # the live orphan was never requested

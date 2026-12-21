@@ -507,3 +507,16 @@ def test_run_c2_the_receive_loop_gets_the_rest_of_max_messages(fake_broker, tmp_
     assert result.exit_code == 0 and summary(result)["stop"] == "max_messages"
     assert len(result.tables["q.csv"]) in range(50, 52)  # 40 recovered + 10 read (+ the prefetch exception)
     assert "orphan scan" not in result.stderr.lower().replace("orphan scan is", "")
+
+
+def test_run_c2_an_expired_orphan_leaves_its_slot_to_the_next_orphan(fake_broker, tmp_path, monkeypatch, capsys):
+    q = fake_broker.add_queue("q")
+    q.defer_existing(q.send(b"expired", ttl_seconds=10))
+    fake_broker.clock.advance(45)
+    q.defer_existing(q.send(b"live"))
+    q.send(b"a")
+    overrides = {"limits": {"max_messages": 1}}
+    result = run_case("29_run_c2_orphan_guard_delivery_count", tmp_path, monkeypatch, capsys, overrides=overrides)
+    assert result.exit_code == 0 and [row["body"] for row in result.tables["q.csv"]] == ["live"]
+    assert "orphans_left" not in summary(result) and "orphan scan" not in result.stderr.lower()
+    assert q.delivery_count(q.sequence_numbers()[-1]) == 0  # the receive loop had no allowance left
