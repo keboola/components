@@ -135,8 +135,9 @@ A secret may have copies outside GitHub (a key stored in a platform test configu
 ## 4. The item
 
 Store every credential in the standard format: `docs/testing.md`, "Where CI secrets come from", "The items" (tags,
-`ci:never`, notes, one account for several folders, links by title and item ID). Old items stay untouched until
-step 7.
+`ci:never`, notes, one account for several folders, links by title and item ID). A new item is created as in
+`agents/playbooks/add-1password-item.md`, steps 2 to 4 (the command with placeholders, the human fills it). Old items
+stay untouched until step 7.
 
 ## 5. Sources, then `set`
 

@@ -118,4 +118,5 @@ Find a component by its app ID: `grep -l "<app-id>" components/*/component.yml`;
   one PR per component, audit score must rise.
 - **Tests with recorded HTTP:** `agents/playbooks/vcr-tests.md`.
 - **CI secrets of a folder into 1Password, or renewing one:** `agents/playbooks/move-ci-secrets.md`.
+- **A new credential a human holds into 1Password:** `agents/playbooks/add-1password-item.md`.
 - **Wrong verify command detected:** set `commands.verify` in that folder's `component.yml`.

@@ -165,7 +165,13 @@ ci:
     needs it checks), `How to get / renew` (also when nothing can be stored: "each developer uses their own
     account, created like this"; every copy outside GitHub; the access a person needs first), `Whom to ask` (a team
     or a group; a person may be named next to it, but people leave), `Account / project`, and
-    `Status: unobtainable (who, date, why)` once a human decided that.
+    `Status: unobtainable (who, date, why)` once a human decided that. Write them in Markdown, which 1Password
+    renders: a bold label per part, a heading and numbered steps for `How to get / renew`, so a person can follow
+    them in the app.
+  - **A field nobody can fill yet gets a placeholder,** `REPLACE-WITH-<WHAT>` (e.g. `REPLACE-WITH-APPID`), when
+    an agent prepares the item: an empty field may not show in the 1Password app, so there is nowhere to paste the
+    value. The human overwrites it there, so the value never passes a shell. Whatever reads the field refuses the
+    placeholder.
   - **One account for several folders:** the account as one item tagged for each folder. If it must stay in a
     vault that other teams use, tag it there and link it from an item in this vault: `list` and the tools look
     only here. Name a linked item by its title and its item ID (titles change), and by its vault when it is not
