@@ -1,3 +1,4 @@
+import logging
 import unittest
 import mock
 import os
@@ -46,6 +47,10 @@ def fake_response(state, external_links=None, next_chunk_index=None, columns=Non
 
 def fake_link(url="https://presigned/chunk", headers=None):
     return NS(external_link=url, http_headers=headers)
+
+
+CLOUD_FETCH_URL_1 = "https://acct.blob.core.windows.net/results/chunk-1?sv=2021&sig=SECRET%2FSAS%3D&se=1"
+CLOUD_FETCH_URL_2 = "https://acct.blob.core.windows.net/results/chunk-2?sig=OTHER"
 
 
 def fake_column(name, type_name, precision=None, scale=None):
@@ -540,6 +545,72 @@ class TestComponent(unittest.TestCase):
         self.assertNotIn("SECRETSAS", msg)
         self.assertNotIn("sig=", msg)
         self.assertIn("HTTP 403", msg)
+
+    def _run_two_chunk_query(self, **params):
+        """Runs a two-chunk workspace query with the download mocked; returns the two `requests.get` calls."""
+        comp = make_component(
+            data_selection={"mode": "workspace_query", "query": "SELECT 1", "warehouse_id": "wh1"}, **params
+        )
+        w = mock.MagicMock()
+        comp._get_workspace_client = lambda: w
+        w.statement_execution.execute_statement.return_value = fake_response(
+            StatementState.SUCCEEDED,
+            external_links=[fake_link(url=CLOUD_FETCH_URL_1, headers={"x-ms-version": "2021-08-06"})],
+            next_chunk_index=1,
+        )
+        w.statement_execution.get_statement_result_chunk_n.return_value = NS(
+            external_links=[fake_link(url=CLOUD_FETCH_URL_2)], next_chunk_index=None
+        )
+        with (
+            mock.patch("component.pq"),
+            mock.patch("component.pa"),
+            mock.patch("component.os.makedirs"),
+            mock.patch("component.requests.get") as get,
+        ):
+            get.return_value.content = b""
+            comp._execute_workspace_query("SELECT 1")
+        return get.call_args_list
+
+    def test_execute_workspace_query_cloud_fetch_port_is_added_to_every_link(self):
+        first, second = self._run_two_chunk_query(cloud_fetch_port=8443)
+
+        self.assertEqual(
+            first.args[0], "https://acct.blob.core.windows.net:8443/results/chunk-1?sv=2021&sig=SECRET%2FSAS%3D&se=1"
+        )
+        self.assertEqual(first.kwargs["headers"], {"x-ms-version": "2021-08-06"})
+        self.assertEqual(second.args[0], "https://acct.blob.core.windows.net:8443/results/chunk-2?sig=OTHER")
+        self.assertEqual(second.kwargs["headers"], {})
+
+    def test_execute_workspace_query_without_cloud_fetch_port_keeps_links(self):
+        first, second = self._run_two_chunk_query(cloud_fetch_port="")
+
+        self.assertEqual(first.args[0], CLOUD_FETCH_URL_1)
+        self.assertEqual(second.args[0], CLOUD_FETCH_URL_2)
+
+    def test_execute_workspace_query_debug_log_has_link_host_without_signature(self):
+        urllib3_logger = logging.getLogger("urllib3.connectionpool")
+        self.addCleanup(urllib3_logger.setLevel, urllib3_logger.level)
+        with self.assertLogs(level="DEBUG") as logs:
+            self._run_two_chunk_query(cloud_fetch_port=8443)
+
+        # urllib3 logs the whole request line at DEBUG, so it must stay silent for the download
+        self.assertFalse(urllib3_logger.isEnabledFor(logging.DEBUG))
+
+        output = "\n".join(logs.output)
+        self.assertIn("'https://acct.blob.core.windows.net:8443'", output)
+        for secret in ("SECRET", "OTHER", "sig=", "/results"):
+            self.assertNotIn(secret, output)
+
+    def test_cloud_fetch_url_odd_links(self):
+        for url, port, expected_url, expected_origin in (
+            ("https://h:443/p?sig=S", 8443, "https://h:8443/p?sig=S", "https://h:8443"),
+            ("https://[::1]/p?sig=S", 8443, "https://[::1]:8443/p?sig=S", "https://[::1]:8443"),
+            ("https://u:pw@h/p?sig=S", None, "https://u:pw@h/p?sig=S", "https://h"),
+            ("https://[::1/p?sig=S", 8443, "https://[::1/p?sig=S", "<unparsable link>"),
+            (None, 8443, None, "<unparsable link>"),
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(Component._cloud_fetch_url(url, port), (expected_url, expected_origin))
 
     def test_execute_workspace_query_first_wait_fits_the_poll_timeout(self):
         for poll_timeout, expected in ((25, "25s"), (1200, "30s"), (0, "5s")):

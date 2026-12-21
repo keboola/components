@@ -39,6 +39,8 @@ In this mode, the user selects the catalog, schema, and table in the configurati
 - Selecting a **SQL Warehouse** per configuration row (in the row's data selection), so different queries can run on different warehouses (e.g. small vs large).
 - Granting the principal (PAT user or service principal) **CAN USE** on the warehouse and `SELECT` on every table referenced in the query.
 
+**Databricks SQL Result Storage Port (optional):** applies only to the *Databricks SQL Query* mode. The query result is not returned by the workspace itself: the component downloads it from Databricks storage through presigned links (Cloud Fetch). Fill in this field only if that storage is reachable from Keboola on a port other than the default HTTPS port 443, for example through your own proxy or gateway; every link is then requested on that port, with its path, query string and the link's own headers unchanged. Leave it empty otherwise. Limits: Azure Blob Storage itself answers only on port 443, so the port helps only when something of yours listens on it, and an HTTP 403 from a storage firewall is not solved by a port. The field is meant for Azure storage, where the signature of a link does not cover the host. Links to AWS S3 and Google Cloud Storage sign the `Host` header, so there your proxy or gateway must send the original host (without the port) to the storage. To find the host to allow in your network, run the configuration with the `debug` parameter: the line `Downloading the Databricks query result from ...` shows the scheme, host and port of the links.
+
 
 ### Data selection options
 The component supports the following data selection options:
