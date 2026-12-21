@@ -104,3 +104,29 @@ def test_rejected_token_request_keeps_app_id_out_of_error_and_debug_log(echo_ser
     assert "invalid_client for /connect/token?AppId=***" in str(exc_info.value)
     assert APP_ID not in "".join(traceback.format_exception(exc_info.value))
     assert APP_ID not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "echo", ["AB/CD+ef==", "AB%2FCD%2Bef%3D%3D", "AB%2fCD%2bef%3d%3d", "AB%2FCD%2Bef%3D%3D".lower()]
+)
+def test_rejected_token_request_masks_encoded_app_id(mocker, echo):
+    mocker.patch("auth.requests.post", return_value=_Resp(401, f"invalid_client for /connect/token?AppId={echo}"))
+    with pytest.raises(UserException, match=r"AppId=\*\*\*$"):
+        TokenProvider("http://h", "AB/CD+ef==", "c", "s").get_token()
+
+
+@pytest.mark.parametrize(
+    "base_url, host",
+    [
+        ("http://money.example.com:280850", "money.example.com:280850"),
+        ("https://money.example.com:28085O", "money.example.com:28085O"),
+        ("money.example.com", "money.example.com"),
+        ("http://[::1", "[::1"),
+        ("http://user:pw@money.example.com:28085", "money.example.com:28085"),
+    ],
+)
+def test_malformed_base_url_is_a_user_error_naming_the_host(base_url, host):
+    with pytest.raises(UserException) as exc_info:
+        TokenProvider(base_url, APP_ID, "c", "s").get_token()
+    assert f"on {host} (" in str(exc_info.value)
+    assert APP_ID not in "".join(traceback.format_exception(exc_info.value))
