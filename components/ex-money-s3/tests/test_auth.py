@@ -122,6 +122,7 @@ def test_rejected_token_request_masks_encoded_app_id(mocker, echo):
         ("https://money.example.com:28085O", "money.example.com:28085O"),
         ("money.example.com", "money.example.com"),
         ("//money.example.com:28085", "money.example.com:28085"),
+        ("", "(no host in the server URL)"),
         ("http://[::1", "[::1"),
         ("http://user:pw@money.example.com:28085", "money.example.com:28085"),
     ],

@@ -20,6 +20,7 @@ class TokenProvider:
 
     def __init__(self, base_url: str, app_id: str, client_id: str, client_secret: str):
         self._token_url = f"{base_url.rstrip('/')}/connect/token"
+        self._server = _host(base_url)
         self._app_id = app_id
         self._client_id = client_id
         self._client_secret = client_secret
@@ -49,7 +50,7 @@ class TokenProvider:
         except requests.RequestException as e:
             # The exception text holds the full URL with the AppId; neither it nor its traceback may reach the log.
             raise UserException(
-                f"Cannot reach the Money S3 token endpoint on {_host(self._token_url)} ({type(e).__name__})."
+                f"Cannot reach the Money S3 token endpoint on {self._server} ({type(e).__name__})."
             ) from None
         self._fetch_count += 1
         if resp.status_code != 200:
@@ -72,4 +73,4 @@ def _host(url: str) -> str:
     authority = url.split("://", 1)[-1].lstrip("/")
     for sep in "/?#":
         authority = authority.split(sep, 1)[0]
-    return authority.rpartition("@")[2]
+    return authority.rpartition("@")[2] or "(no host in the server URL)"
