@@ -45,7 +45,7 @@ class TokenManager:
         except requests.RequestException as e:
             # The exception text holds the full URL with the AppId; neither it nor its traceback may reach the log.
             raise UserException(
-                f"Cannot reach the Money S3 token endpoint on {_host(url)} ({type(e).__name__})."
+                f"Cannot reach the Money S3 token endpoint on {_host(self.base_url)} ({type(e).__name__})."
             ) from None
         if resp.status_code != 200:
             raise UserException(
@@ -68,4 +68,4 @@ def _host(url: str) -> str:
     authority = url.split("://", 1)[-1].lstrip("/")
     for sep in "/?#":
         authority = authority.split(sep, 1)[0]
-    return authority.rpartition("@")[2]
+    return authority.rpartition("@")[2] or "(no host in the server URL)"
