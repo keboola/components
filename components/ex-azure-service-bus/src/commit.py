@@ -195,6 +195,7 @@ def receive_deferred_checked(
     sleep: Callable[[float], None],
     extra: tuple[type[Exception], ...] = (),
     terminated: Callable[[], bool] | None = None,
+    should_stop: Callable[[], bool] | None = None,
 ) -> DeferredReceive:
     """Like :func:`receive_deferred_bisect` for a chunk on a plain entity (ascending ``seqs``), but a
     ``MessageNotFoundError`` is answered by one peek instead of a bisection: the numbers the peek does
@@ -212,6 +213,8 @@ def receive_deferred_checked(
     if terminated is not None and terminated():
         raise RunStopped
     present = peek_present(receiver, seqs, sleep=sleep, terminated=terminated)
+    if should_stop is not None and should_stop():
+        raise _Stopped  # no destructive request after terminate / Max Duration: the chunk stays pending
     if present is None:
         return _bisect_halves(receiver, seqs, sleep=sleep, extra=(), terminated=terminated)
     gone = [seq for seq in seqs if seq not in present]
@@ -395,7 +398,9 @@ class PendingCommitter:
         exactly what is not yet deleted. Opening the receiver and its first call also retry a session
         held by another receiver (``SessionCannotBeLockedError``)."""
         terminated = self._stats.terminate.is_set
-        receive = receive_deferred_checked if self._peek_checkable(ref, group) else receive_deferred_bisect
+        checked = self._peek_checkable(ref, group)
+        receive = receive_deferred_checked if checked else receive_deferred_bisect
+        stop_kwargs = {"should_stop": lambda: self._stop_reason() is not None} if checked else {}
         receiver = with_transient_retry(
             partial(self._open_receiver, client, ref, group.session_id),
             sleep=self._sleep,
@@ -408,7 +413,13 @@ class PendingCommitter:
                 self._stopped = self._stop_reason()
                 if self._stopped is not None:
                     raise _Stopped
-                received, gone = receive(receiver, list(chunk), sleep=self._sleep, extra=extra, terminated=terminated)
+                try:
+                    received, gone = receive(
+                        receiver, list(chunk), sleep=self._sleep, extra=extra, terminated=terminated, **stop_kwargs
+                    )
+                except _Stopped:
+                    self._stopped = self._stop_reason()
+                    raise
                 extra = ()
                 self._stats.committed += len(received)
                 self._stats.already_gone += len(gone)
@@ -424,7 +435,8 @@ class PendingCommitter:
             and not ref.is_sub_queue
             and group.session_id is None
             and not self._info.is_partitioned
-            and partition_of(next(group.iter_sequence_numbers())) == 0
+            and (first := next(group.iter_sequence_numbers(), None)) is not None  # empty ranges: nothing to check
+            and partition_of(first) == 0
         )
 
     def _open_receiver(self, client: ServiceBusClient, ref: EntityRef, session_id: str | None) -> Any:

@@ -122,3 +122,14 @@ def test_delivery_count_warnings_need_a_value_read_from_the_metadata():
         stats = RunStats(mode="defer_commit")
         warn_delivery_count(stats, EntityInfo(max_delivery_count=count, max_delivery_count_known=known), ref)
         assert list(stats.warnings) == ([expected] if expected else [])
+
+
+def test_no_delivery_count_warning_for_a_sub_queue():
+    from configuration import EntityType, SubQueue
+    from entity import EntityInfo
+    from stats import warn_delivery_count
+
+    ref = EntityRef(EntityType.QUEUE, "q", None, None, SubQueue.DEAD_LETTER)
+    stats = RunStats(mode="defer_commit")
+    warn_delivery_count(stats, EntityInfo(max_delivery_count=1, max_delivery_count_known=True), ref)
+    assert stats.warnings == {}

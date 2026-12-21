@@ -278,9 +278,9 @@ def log_effective_settings(config: Configuration, entity: EntityRef) -> None:
 
 def warn_delivery_count(stats: RunStats, info: EntityInfo, entity: EntityRef) -> None:
     """defer_commit preconditions: a max delivery count of 1 or 2 defeats the recovery of a failed run's
-    deferrals. Only a value read from the entity's metadata warns; the fallback default (10) is a guess."""
-    if not info.max_delivery_count_known:
-        return
+    deferrals. Only a value read from the entity's metadata warns (not for a sub-queue); the fallback default (10) is a guess."""
+    if not info.max_delivery_count_known or entity.is_sub_queue:
+        return  # a sub-queue's metadata is its parent's: the max delivery count moves nothing out of a DLQ
     if info.max_delivery_count <= 1:
         stats.warn(
             "max_delivery_count_1",

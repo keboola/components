@@ -657,3 +657,46 @@ def test_terminate_before_the_peek_makes_no_further_request(broker):
         with pytest.raises(RunStopped):
             commit_mod.receive_deferred_checked(r, seqs, sleep=lambda s: None, terminated=stats.terminate.is_set)
     assert not ops(broker, "peek_messages")
+
+
+def test_an_empty_range_group_is_a_no_op_with_metadata(broker):
+    broker.add_queue("q")
+    c, stats = committer(info=EntityInfo())
+    state = pending_for(Q, [1])
+    state[0].groups[0].ranges = [[10, 5]]  # a hand-edited state: nothing to delete
+    assert c.commit(state) == [] and stats.committed == 0 and not broker.calls
+
+
+def test_a_deadline_during_the_peek_sends_no_reduced_request_and_carries_the_chunk(broker, monkeypatch):
+    q, seqs = gone_in_the_middle(broker, total=6, gone=2)
+    clock = [0.0]
+    stats = RunStats(mode="defer_commit", max_duration_seconds=60.0, monotonic=lambda: clock[0])
+    original = commit_mod.peek_present
+
+    def slow_peek(*args, **kwargs):
+        result = original(*args, **kwargs)
+        clock[0] = 61.0  # Max Duration runs out during the peek
+        return result
+
+    monkeypatch.setattr(commit_mod, "peek_present", slow_peek)
+    c, _ = committer(info=EntityInfo(), stats=stats)
+    (carried,) = c.commit(pending_for(Q, seqs))
+    assert len(ops(broker, "receive_deferred_messages")) == 1  # only the whole-chunk request that failed
+    assert carried.groups[0].ranges == [[seqs[0], seqs[-1]]] and stats.committed == 0
+    assert len(q.sequence_numbers()) == 4
+
+
+def test_terminate_during_the_peek_sends_no_reduced_request_and_carries_nothing(broker, monkeypatch):
+    q, seqs = gone_in_the_middle(broker, total=6, gone=2)
+    stats = RunStats(mode="defer_commit")
+    original = commit_mod.peek_present
+
+    def terminating_peek(*args, **kwargs):
+        result = original(*args, **kwargs)
+        stats.terminate.set()
+        return result
+
+    monkeypatch.setattr(commit_mod, "peek_present", terminating_peek)
+    c, _ = committer(info=EntityInfo(), stats=stats)
+    assert c.commit(pending_for(Q, seqs)) == []
+    assert len(ops(broker, "receive_deferred_messages")) == 1 and len(q.sequence_numbers()) == 4
