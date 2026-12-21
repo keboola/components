@@ -1,1 +1,1 @@
-Heureka is a popular e-commerce and price comparison platform.
+Extracts e-shop conversion statistics from Heureka via admin-account login.

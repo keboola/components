@@ -19,3 +19,5 @@ ci:
     EX_GD_HOST: "keboola-fork-bomb.on.gooddata.com"
     EX_GD_PROJECT: "xg8jx17f446ydgdwnftilfncpv0ggujp"
     EX_GD_USERNAME: "vlado+gdtest@keboola.com"
+  secrets:
+    EX_GD_PASSWORD: EX_GD_PASSWORD

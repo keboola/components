@@ -4,6 +4,9 @@ Used by `tools/component secrets`. Reuses the scanner of `tools/component casset
 There is no allowlist. Only added lines are scanned (committed, uncommitted and untracked
 files, against the merge base), so legacy content never fails a branch that does not touch it.
 
+One line is a setting, not a secret, although its key ends in `-token`: the GitHub Actions permission
+`id-token: write` (or `none`) in a workflow file. Only that exact line is left out (`ID_TOKEN_PERMISSION_RX`).
+
 Output is `<path>:<line>: <category>`; the matched text is never printed. Categories: private-key, jwt, local-secret
 (the literal `#` values of the folder's data/config.json), auth-header and secret-key. Personal data (email) stays the
 cassette check's job. Exit 0 clean, 1 findings, 2 error.
@@ -48,6 +51,13 @@ ASSIGN_RX = re.compile(
     rf"(?P<k>{cc.KEY_NAMES}|{cc.HASH_KEY})[\"'\]]*[ \t]*(?:=>|:=|=|:)[ \t]*[rbuf]{{0,2}}([\"'])(?P<v>[^\"'\n]+)\2", re.I
 )
 HUNK_RX = re.compile(r"^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+# GitHub Actions: `id-token` under `permissions:` says whether a job may ask GitHub for an OIDC token. It is a
+# permission level, never a token; GitHub allows the values `write` and `none` for it and nothing else.
+# Exact on purpose: a workflow file of the repository, the whole line, the key as GitHub spells it, one of the two
+# values, no quotes and no comment. Any other value, a comment after it or another file stays a finding.
+# `\r?`: a file saved with CRLF line ends keeps the `\r` on each line here; a line end is not content.
+WORKFLOW_FILE_RX = re.compile(r"^\.github/workflows/[^/]+\.ya?ml$")
+ID_TOKEN_PERMISSION_RX = re.compile(r"^ +id-token: +(?:write|none) *\r?$")
 
 
 class GateError(Exception):
@@ -159,6 +169,15 @@ def is_fixture_dummy(value):
     return not looks_real(value)
 
 
+def without_id_token_permission(path, lines):
+    """`lines` with the GitHub Actions permission line `id-token: write|none` emptied, in a workflow file only.
+    The line holds nothing but the key and one of two fixed words, so emptying it hides no value. The line count
+    stays the same: findings in the other lines keep their line numbers."""
+    if not WORKFLOW_FILE_RX.match(path):
+        return lines
+    return ["" if ID_TOKEN_PERMISSION_RX.match(line) else line for line in lines]
+
+
 def parse_added(diff):
     """[(path, first_line, [added lines])], one per hunk of a `git diff -U0` text."""
     blocks, path, old_left, new_left = [], None, 0, 0
@@ -239,7 +258,7 @@ def scan_blocks(root, blocks, folders=(), scanned=None):
         if scanned is not None:
             scanned.add(path)
         redacted = cc.is_redacted if is_strict_file(path) else is_fixture_dummy
-        text = "\n".join(lines)
+        text = "\n".join(without_id_token_permission(path, lines))
         newlines = [m.start() for m in re.finditer("\n", text)]
         found = cc.scan_text(text, local.get(folder, ()), redacted)
         if redacted is is_fixture_dummy:

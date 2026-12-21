@@ -4,17 +4,20 @@
 # apps     Dev Portal apps served by this folder. publish: false means a release never changes that app's tag
 #          (the app runs another app's image, for example flow and orchestrator on the end-of-life image).
 
-version: "0.0.7"
 release: image
+# The tests of each app against a local Kafka broker (compose), as in the old CI. `down`: both use the same container name.
+commands:
+  verify: "for a in ex-kafka wr-kafka; do (export COMPOSE_PROJECT_NAME=$a-verify; cd components/$a && docker compose build --quiet test && docker compose run --rm test; rc=$?; docker compose down -v -t 1; exit $rc) || exit 1; done"
 apps:
   - id: keboola.ex-kafka
     vendor: keboola
     publish: true
+    version: "0.0.7"
     dockerfile: components/ex-kafka/Dockerfile
     config: components/ex-kafka/component_config
   - id: keboola.wr-kafka
     vendor: keboola
-    publish: false
-    liveTag: "0.0.5"  # held: the folder is ahead of this live tag (code that never ran in production); review, then publish: true
+    publish: true
+    version: "0.0.5"
     dockerfile: components/wr-kafka/Dockerfile
     config: components/wr-kafka/component_config

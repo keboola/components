@@ -1,0 +1,21 @@
+{
+  "primary_key": [
+    "URN"
+  ],
+  "columns": [
+    "actor",
+    "lastModified_actor",
+    "lastModified_impersonator",
+    "lastModified_time",
+    "URN",
+    "created_actor",
+    "created_impersonator",
+    "created_time",
+    "object",
+    "post_urn"
+  ],
+  "enclosure": "\"",
+  "delimiter": ",",
+  "metadata": [],
+  "column_metadata": {}
+}

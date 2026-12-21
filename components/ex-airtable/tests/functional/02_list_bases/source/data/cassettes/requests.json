@@ -1,0 +1,7 @@
+{
+  "_metadata": {"component_run_duration_seconds": 0.591, "component_run_ended_at": "2026-12-01T10:50:03.011297+00:00", "component_run_started_at": "2026-12-01T10:50:02.420042+00:00", "freeze_time": "2026-12-01T11:50:01", "keboola_vcr_version": "0.10.0", "recorded_at": "2026-12-01T10:50:03.011982+00:00", "recording_duration_seconds": 0.0, "recording_ended_at": "2026-12-01T10:50:03.010037+00:00", "recording_started_at": "2026-12-01T10:50:03.010037+00:00", "request_pairs": 1},
+  "interactions": [
+    {"request": {"body": null, "headers": {"Accept": ["*/*"]}, "method": "GET", "uri": "https://api.airtable.com/v0/meta/bases"}, "response": {"body": {"string": "{\"bases\": [{\"id\": \"appw7nkQsRwtZSkC8\", \"name\": \"keboola-ex-airtable-test\", \"permissionLevel\": \"create\"}]}"}, "headers": {"Content-Type": ["application/json; charset=utf-8"], "content-length": ["99"]}, "status": {"code": 200, "message": "OK"}}}
+  ],
+  "version": 1
+}

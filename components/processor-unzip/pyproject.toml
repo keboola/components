@@ -13,7 +13,7 @@ dependencies = [
 ]
 
 [tool.uv.sources]
-datadirtest = { url = "https://bitbucket.org/kds_consulting_team/datadirtest/get/1.5.1.zip" }
+datadirtest = { url = "https://github.com/keboola/datadirtest/archive/84f7e45b0bc62225108f8ec82e2e4131c8495164.zip" }
 
 [tool.ruff]
 line-length = 120

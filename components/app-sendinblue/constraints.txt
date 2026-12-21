@@ -1,0 +1,30 @@
+# Versions of the released image kds-team.app-sendinblue:0.2.9 (pip freeze --all).
+# Every pip install in the Dockerfile uses this file, so a rebuild installs exactly these.
+backports.zoneinfo==0.2.1
+certifi==2022.9.24
+charset-normalizer==2.1.1
+dateparser==1.1.4
+flake8==5.0.4
+idna==3.4
+importlib-metadata==4.2.0
+# kbc==0.2.4 comes from a URL (pip cannot constrain a URL install).
+# Keboola==2.1.0 comes from a URL (pip cannot constrain a URL install).
+logging-gelf==0.0.18
+marshmallow==3.0.0b7
+mccabe==0.7.0
+pip==19.0.3
+pycodestyle==2.9.1
+pyflakes==2.5.0
+python-dateutil==2.8.2
+pytz-deprecation-shim==0.1.0.post0
+pytz==2022.6
+regex==2022.10.31
+requests==2.28.1
+setuptools==40.8.0
+six==1.16.0
+typing-extensions==4.4.0
+tzdata==2022.7
+tzlocal==4.2
+urllib3==1.26.13
+wheel==0.33.1
+zipp==3.11.0

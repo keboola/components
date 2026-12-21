@@ -2,6 +2,7 @@ import pytest
 from keboola.component.exceptions import UserException
 
 from configuration import (
+    DEFAULT_PREFETCH_COUNT,
     AuthConfiguration,
     AuthType,
     BodyFormat,
@@ -35,7 +36,7 @@ def test_defaults():
     assert c.body.unreadable_body is UnreadablePolicy.DEAD_LETTER
     assert c.destination.load_type is LoadType.INCREMENTAL_LOAD and c.destination.incremental
     assert c.destination.primary_key is PrimaryKey.SEQUENCE_NUMBER
-    assert (c.advanced.batch_size, c.advanced.prefetch_count, c.advanced.recovery_wait_seconds) == (100, 1, 0)
+    assert (c.advanced.batch_size, c.advanced.prefetch_count, c.advanced.recovery_wait_seconds) == (100, 50, 0)
     assert c.advanced.max_duration_seconds == 3000  # below the default one-hour job timeout
 
 
@@ -87,6 +88,89 @@ def test_peek_incremental_refused_on_sessions_and_sub_queues(extra):
 def test_advanced_ignored_unless_enabled():
     assert cfg(advanced={"batch_size": 7}).advanced.batch_size == 100
     assert cfg(advanced_options=True, advanced={"batch_size": 7}).advanced.batch_size == 7
+
+
+ADVANCED_DEFAULTS = {"max_duration_seconds": 3000, "batch_size": 100, "prefetch_count": 50, "recovery_wait_seconds": 0}
+ADVANCED_LIMITS = {
+    "max_duration_seconds": (60, 43200),
+    "batch_size": (1, 5000),
+    "prefetch_count": (1, 1000),
+    "recovery_wait_seconds": (0, 330),
+}
+OUT_OF_RANGE = [(field, bound) for field, (low, high) in ADVANCED_LIMITS.items() for bound in (low - 1, high + 1)]
+
+
+def advanced_values(c: Configuration) -> dict:
+    return c.advanced.model_dump()
+
+
+@pytest.mark.parametrize(("field", "value"), OUT_OF_RANGE)
+@pytest.mark.parametrize("off", [{}, {"advanced_options": False}, {"advanced_options": "false"}])
+def test_advanced_out_of_range_ignored_while_off(field, value, off):
+    assert advanced_values(cfg(advanced={field: value}, **off)) == ADVANCED_DEFAULTS
+
+
+@pytest.mark.parametrize("advanced", [None, "abc", [1], {"batch_size": "abc"}, {"prefetch_count": None}])
+def test_advanced_malformed_ignored_while_off(advanced):
+    assert advanced_values(cfg(advanced=advanced)) == ADVANCED_DEFAULTS
+
+
+@pytest.mark.parametrize(("field", "value"), OUT_OF_RANGE)
+@pytest.mark.parametrize("on", [True, "true"])
+def test_advanced_out_of_range_fails_while_on(field, value, on):
+    with pytest.raises(UserException, match=f"Validation Error: advanced.{field}: "):
+        cfg(advanced_options=on, advanced={field: value})
+
+
+def test_advanced_in_range_applies_while_on():
+    values = {"max_duration_seconds": 61, "batch_size": 5000, "prefetch_count": 1000, "recovery_wait_seconds": 330}
+    assert advanced_values(cfg(advanced_options="true", advanced=values)) == values
+
+
+def test_receive_and_delete_unset_prefetch_is_one_even_with_advanced_on():
+    source = {**SOURCE, "settlement_mode": "receive_and_delete"}
+    c = cfg(source=source, advanced_options=True, advanced={"batch_size": 7})
+    assert c.advanced.prefetch_count == 1 and c.default_prefetch() == 1
+    assert cfg().default_prefetch() == DEFAULT_PREFETCH_COUNT
+
+
+def test_receive_and_delete_form_default_payload_reads_with_one(caplog):
+    # what the form saves once Advanced Options is on: every schema default is present
+    source = {**SOURCE, "settlement_mode": "receive_and_delete"}
+    form = {"max_duration_seconds": 3000, "batch_size": 100, "prefetch_count": 50, "recovery_wait_seconds": 0}
+    with caplog.at_level("INFO"):
+        c = cfg(source=source, advanced_options=True, advanced=form)
+    assert c.advanced.prefetch_count == 1 and c.receive_prefetch() == 1
+    assert "Prefetch Count 50 is the form default; Delete On Receive reads with 1." in caplog.text
+
+
+@pytest.mark.parametrize("value", [2, 51])
+def test_receive_and_delete_other_explicit_prefetch_refused(value):
+    source = {**SOURCE, "settlement_mode": "receive_and_delete"}
+    with pytest.raises(UserException, match="Set Prefetch Count to 1"):
+        cfg(source=source, advanced_options=True, advanced={"prefetch_count": value})
+
+
+def test_receive_and_delete_explicit_prefetch_refusal_names_the_fix():
+    source = {**SOURCE, "settlement_mode": "receive_and_delete"}
+    with pytest.raises(UserException, match="Set Prefetch Count to 1"):
+        cfg(source=source, advanced_options=True, advanced={"prefetch_count": 5})
+    assert cfg(source=source, advanced_options=True, advanced={"prefetch_count": 1}).advanced.prefetch_count == 1
+
+
+@pytest.mark.parametrize(
+    ("max_messages", "prefetch", "expected"), [(0, 50, 50), (10, 50, 10), (200, 50, 50), (1, 1000, 1)]
+)
+def test_receive_prefetch_is_capped_at_max_messages(max_messages, prefetch, expected):
+    c = cfg(limits={"max_messages": max_messages}, advanced_options=True, advanced={"prefetch_count": prefetch})
+    assert c.receive_prefetch() == expected and c.max_buffered() == expected + 1
+
+
+def test_receive_and_delete_ignores_hidden_prefetch():
+    source = {**SOURCE, "settlement_mode": "receive_and_delete"}
+    assert cfg(source=source, advanced={"prefetch_count": 5000}).advanced.prefetch_count == 1
+    with pytest.raises(UserException, match="prefetch_count 1"):
+        cfg(source=source, advanced_options=True, advanced={"prefetch_count": 5})
 
 
 def test_max_duration_is_an_advanced_option():

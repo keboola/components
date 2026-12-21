@@ -63,7 +63,7 @@ This sample configuration will download an AdGroupPerformance report with [the p
 {
     "parameters": {
         "authorization": {
-            "#developer_token": "THIS IS OPTIONAL USUALLY GET FROM THE PLATFORM IMAGE PARAMETERS",
+            "#developer_token": "OPTIONAL - YOUR OWN TOKEN; BY DEFAULT THE ENCRYPTED #developer_token IMAGE PARAMETER IS USED",
             "customer_id": 313617589,
             "account_id": 391827251
         },

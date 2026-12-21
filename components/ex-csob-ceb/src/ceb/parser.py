@@ -159,7 +159,8 @@ class CEB_txt_parser:
                 writer.writerow(SEPA_DATA_HEADER + SEPA_DATA_ADD_COLS)
                 neuc_writer.writerow(SEPA_NEUC_DATA_HEADER + SEPA_DATA_ADD_COLS)
 
-                for row in input_file:
+                wrong_records = []
+                for line_nr, row in enumerate(input_file, start=2):
                     values = row.split('|')
                     if (values[0] == KEY_HEADER_ROW):
                         # skip
@@ -170,14 +171,10 @@ class CEB_txt_parser:
                         del values[-1]
                         del values[0]
 
-                        # add additional values
                         if len(values) != len(SEPA_DATA_HEADER):
-                            missing_cols = len(SEPA_DATA_HEADER) - len(values)
-                            logging.error(
-                                'Statement %s contains incorrect number of columns at record %s. %s cols are missing',
-                                file_path, stats_pk, missing_cols)
-                            # HOTFIX: fix values len
-                            values = values + [''] * missing_cols
+                            wrong_records.append((line_nr, values[1] if len(values) > 1 else '', len(values),
+                                                  len(SEPA_DATA_HEADER)))
+                            continue
 
                         values = values + [stats_pk, date_start, date_end]
                         writer.writerow(values)
@@ -186,20 +183,24 @@ class CEB_txt_parser:
                         # col
                         del values[-1]
                         del values[0]
-                        # add additional values
                         if len(values) != len(SEPA_NEUC_DATA_HEADER):
-                            missing_cols = len(SEPA_NEUC_DATA_HEADER) - len(values)
-                            logging.error(
-                                'Statement %s contains incorrect number of columns at record %s. %s cols are missing',
-                                file_path, stats_pk, missing_cols)
-                            # HOTFIX: fix values len
-                            values = values + [''] * missing_cols
+                            wrong_records.append((line_nr, '', len(values), len(SEPA_NEUC_DATA_HEADER)))
+                            continue
 
                         values = values + [stats_pk, date_start, date_end]
                         neuc_writer.writerow(values)
                     else:
                         raise ValueError(
                             'Unsupported type: {}'.format(values[0]))
+
+                if wrong_records:
+                    for line_nr, trace_id, found, expected in wrong_records:
+                        logging.error('Statement %s, line %s (TRACE_ID %s): %s fields instead of %s.',
+                                      file_name, line_nr, trace_id or '-', found, expected)
+                    raise ValueError(
+                        'Statement {} has {} record(s) with a wrong number of fields (see the errors above), so its '
+                        'columns cannot be mapped reliably. Nothing was loaded to Storage.'.format(
+                            file_name, len(wrong_records)))
 
             stats_res = {'file_path': stats_out.name,
                          'id': SEPA_STATS_PK,

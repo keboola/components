@@ -6,6 +6,9 @@
 
 version: "0.1.3"
 release: image
+# Lint and tests in the built image.
+commands:
+  verify: "img=$(docker build -q .) && docker run --rm -w /code $img flake8 --config=flake8.cfg && docker run --rm -w /code $img python -m unittest discover"
 apps:
   - id: kds-team.ex-campaign-monitor
     vendor: kds-team

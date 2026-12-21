@@ -1,0 +1,31 @@
+# Versions of the released image kds-team.app-s3-file-cleaner:0.0.1 (pip freeze --all).
+# Every pip install in the Dockerfile uses this file, so a rebuild installs exactly these.
+boto3==1.12.39
+botocore==1.15.39
+certifi==2020.4.5.1
+chardet==3.0.4
+dateparser==0.7.4
+docutils==0.15.2
+entrypoints==0.3
+flake8==3.7.9
+freezegun==0.3.15
+idna==2.9
+jmespath==0.9.5
+# kbc==0.2.9 comes from a URL (pip cannot constrain a URL install).
+# Keboola==2.1.0 comes from a URL (pip cannot constrain a URL install).
+mccabe==0.6.1
+mock==4.0.2
+pip==19.0.3
+pycodestyle==2.5.0
+pyflakes==2.1.1
+pygelf==0.3.6
+python-dateutil==2.8.1
+pytz==2019.3
+regex==2020.4.4
+requests==2.23.0
+s3transfer==0.3.3
+setuptools==40.8.0
+six==1.14.0
+tzlocal==2.0.0
+urllib3==1.25.8
+wheel==0.33.1

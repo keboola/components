@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Copy only: shortDescription added, longDescription added from the live Developer Portal value, so the next release keeps the portal text instead of overwriting it. No code or behaviour change.
+
 - Tests: the Storage extractor tests replay recorded Storage API and S3 traffic offline through the recording
   proxy, one cassette per test method including the table clean-up in `setUp()`, so CI needs no Storage tokens. The
   export's `changedSince` (the current time in one test) is left out of request matching. Recorded against the test

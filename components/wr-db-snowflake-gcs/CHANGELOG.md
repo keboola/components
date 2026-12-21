@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Copy only: shortDescription added, longDescription added from the live Developer Portal value, so the next release keeps the portal text instead of overwriting it. No code or behaviour change.
+
 ## 1.6.0
 
 - Build: Snowflake's signing keys come from Snowflake's repository; the public keyservers are only a fallback (they often fail).

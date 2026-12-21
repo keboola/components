@@ -24,3 +24,5 @@ apps:
 ci:
   env:
     PGSQL_VERSION: "latest"
+  secrets:
+    KBC_STORAGE_TOKEN: KBC_STORAGE_TOKEN

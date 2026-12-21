@@ -45,6 +45,33 @@ def _mark_table_name(table_name: str, default_table_name: str) -> str:
     return f"{display} (default)" if table_name == default_table_name else display
 
 
+class TerminateFlag:
+    """The run's terminate signal: a plain flag, so the SIGTERM handler (which runs on the main thread,
+    possibly inside a wait) takes no lock -- a ``threading.Event`` would deadlock when the signal lands
+    while the same thread holds the Event's lock. ``wait`` polls it in short slices."""
+
+    POLL_SECONDS = 0.1
+
+    def __init__(self) -> None:
+        self._flag = False
+
+    def set(self) -> None:
+        self._flag = True
+
+    def is_set(self) -> bool:
+        return self._flag
+
+    def wait(self, timeout: float) -> bool:
+        """Wait up to ``timeout`` seconds, returning as soon as the flag is set (within one slice)."""
+        end = time.monotonic() + timeout
+        while not self._flag:
+            left = end - time.monotonic()
+            if left <= 0:
+                break
+            time.sleep(min(self.POLL_SECONDS, left))
+        return self._flag
+
+
 @dataclass
 class RunStats:
     """Per-run counters plus the two spec §6.12 log lines.
@@ -65,6 +92,7 @@ class RunStats:
     carried_forward: int = 0
     dropped_stale: int = 0
     orphans_recovered: int = 0
+    orphans_left: int = 0
     settlement_failures: int = 0
     recoveries: int = 0
     empty_receive_retries: int = 0
@@ -78,11 +106,39 @@ class RunStats:
     unreadable: Counter[str] = field(default_factory=Counter)
     stop_reason: str = ""
     warnings: dict[str, str] = field(default_factory=dict)
+    # What the run is doing (set by ``Component.run()``; the progress ticker logs it) and the terminate
+    # signal: SIGTERM only sets the flag, the loops and the batch processor poll it.
+    phase: str = "starting"
+    terminate: TerminateFlag = field(default_factory=TerminateFlag)
+    # Max Duration counts from the creation of this object (the first statement of the run). ``None``: no deadline.
+    max_duration_seconds: float | None = None
     monotonic: InitVar[Callable[[], float] | None] = None
 
     def __post_init__(self, monotonic: Callable[[], float] | None) -> None:
         self._monotonic = monotonic or time.monotonic
         self._start = self._monotonic()
+
+    def now(self) -> float:
+        """The run's monotonic clock; every deadline and ``duration_s`` read it."""
+        return self._monotonic()
+
+    def seconds_left(self) -> float:
+        """Seconds until Max Duration (counted from the start of the run), never below 0; infinite when no
+        deadline is set."""
+        if self.max_duration_seconds is None:
+            return float("inf")
+        return max(0.0, self.max_duration_seconds - (self._monotonic() - self._start))
+
+    def deadline_reached(self) -> bool:
+        return self.seconds_left() <= 0
+
+    def should_stop(self) -> bool:
+        """The one "stop now?" check of the commit and the orphan scan: terminated or out of time."""
+        return self.terminate.is_set() or self.deadline_reached()
+
+    def pause(self, seconds: float) -> None:
+        """Wait ``seconds``, but wake at once when the run is terminated (instead of ``time.sleep``)."""
+        self.terminate.wait(seconds)
 
     def warn(self, key: str, message: str) -> None:
         """Log ``message`` at WARNING and store it under ``key`` -- but only the first time ``key``
@@ -145,6 +201,7 @@ class RunStats:
             ("carried_forward", self.carried_forward),
             ("dropped_stale", self.dropped_stale),
             ("orphans_recovered", self.orphans_recovered),
+            ("orphans_left", self.orphans_left),
             ("orphans_guarded", len(self.orphans_guarded)),
             ("settlement_failures", self.settlement_failures),
             ("recoveries", self.recoveries),
@@ -161,6 +218,7 @@ class RunStats:
             f"unreadable_{key.replace(':', '_')}={count}" for key, count in sorted(self.unreadable.items()) if count
         )
         tokens.append(f"stop={self.stop_reason}")
+        tokens.append(f"msg_per_s={self.received / duration_s if duration_s > 0 else 0:.1f}")
         tokens.append(f"duration_s={duration_s}")
         return " ".join(tokens)
 
@@ -211,7 +269,7 @@ def log_effective_settings(config: Configuration, entity: EntityRef) -> None:
             "table_name=" + _mark_table_name(destination.table_name, default_destination.table_name),
             f"max_duration_seconds={_mark(advanced.max_duration_seconds, default_advanced.max_duration_seconds)}",
             f"batch_size={_mark(advanced.batch_size, default_advanced.batch_size)}",
-            f"prefetch_count={_mark(advanced.prefetch_count, default_advanced.prefetch_count)}",
+            f"prefetch_count={_mark(advanced.prefetch_count, config.default_prefetch())}",
             f"recovery_wait_seconds={_mark(advanced.recovery_wait_seconds, default_advanced.recovery_wait_seconds)}",
         ]
     )

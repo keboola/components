@@ -1,0 +1,1 @@
+This application computes levels in a table representing a tree (e.g. product categories). The tree data must be stored in a child-parent relationship. A column named **levels** will be added to the table (root nodes will have number 1). Additionally a column named **root** will be added, containing the ID of the root item.

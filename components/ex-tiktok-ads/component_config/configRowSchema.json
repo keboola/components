@@ -33,7 +33,6 @@
         "dimensions",
         "report_type",
         "date_from",
-        "service_type",
         "date_to",
         "metrics"
       ],
@@ -41,33 +40,50 @@
         "report_type": {
           "title": "Report type",
           "type": "string",
-          "required": true,
           "enum": [
             "BASIC",
             "AUDIENCE",
             "PLAYABLE_MATERIAL",
-            "CATALOG"
+            "CATALOG",
+            "GMV_MAX"
           ],
+          "options": {
+            "enum_titles": [
+              "BASIC",
+              "AUDIENCE",
+              "PLAYABLE_MATERIAL",
+              "CATALOG",
+              "GMV Max"
+            ]
+          },
           "default": "BASIC",
           "propertyOrder": 10,
-          "description": "Select one of the available report types described in the <a href='https://ads.tiktok.com/gateway/docs/index?identify_key=2b9b4278e47b275f36e7c39a4af4ba067d088e031d5f5fe45d381559ac89ba48&language=ENGLISH&doc_id=1701890951192578'>documentation</a>"
+          "description": "Select one of the available report types described in the <a href='https://ads.tiktok.com/gateway/docs/index?identify_key=2b9b4278e47b275f36e7c39a4af4ba067d088e031d5f5fe45d381559ac89ba48&language=ENGLISH&doc_id=1701890951192578'>integrated report documentation</a> or <a href='https://business-api.tiktok.com/portal/docs?id=1824721673497601'>GMV Max report documentation</a>"
         },
         "service_type": {
           "title": "Service type",
           "type": "string",
-          "required": true,
           "enum": [
             "AUCTION",
             "RESERVATION"
           ],
           "default": "AUCTION",
+          "options": {
+            "dependencies": {
+              "report_type": [
+                "BASIC",
+                "AUDIENCE",
+                "PLAYABLE_MATERIAL",
+                "CATALOG"
+              ]
+            }
+          },
           "description": "Select one of the service types described in the <a href='https://ads.tiktok.com/marketing_api/docs?id=1740302848100353'>documentation</a>",
           "propertyOrder": 20
         },
         "data_level": {
           "title": "Data level",
           "type": "string",
-          "required": true,
           "enum": [
             "NOT_DEFINED",
             "AUCTION_AD",
@@ -79,8 +95,40 @@
             "RESERVATION_ADVERTISER",
             "RESERVATION_CAMPAIGN"
           ],
+          "options": {
+            "dependencies": {
+              "report_type": [
+                "BASIC",
+                "AUDIENCE",
+                "PLAYABLE_MATERIAL",
+                "CATALOG"
+              ]
+            }
+          },
           "description": "Select one of the data level types described in the <a href='https://ads.tiktok.com/marketing_api/docs?id=1740302848100353'>documentation</a>. Use NOT_DEFINED if you do not need the data level, e.g., with the report type PLAYABLE_MATERIAL",
           "propertyOrder": 30
+        },
+        "store_ids": {
+          "title": "Store IDs",
+          "type": "array",
+          "format": "select",
+          "items": {
+            "enum": [],
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "options": {
+            "tags": true,
+            "dependencies": {
+              "report_type": "GMV_MAX"
+            },
+            "async": {
+              "label": "Load Store IDs",
+              "action": "loadStoreIds"
+            }
+          },
+          "propertyOrder": 35,
+          "description": "TikTok Shop store IDs for GMV Max reports. Leave empty to automatically load all available stores for each advertiser."
         },
         "dimensions": {
           "type": "string",
@@ -89,7 +137,7 @@
           "options": {
             "input_height": "100px"
           },
-          "description": "Comma-separated list of dimensions to use for the report, find supported dimensions for specific report types in the <a href='https://ads.tiktok.com/marketing_api/docs?id=1738864835805186'>documentation</a>",
+          "description": "Comma-separated list of dimensions to use for the report (max 3 for GMV Max). Find supported dimensions in the <a href='https://ads.tiktok.com/marketing_api/docs?id=1738864835805186'>integrated report</a> or <a href='https://business-api.tiktok.com/portal/docs?id=1824721673497601'>GMV Max</a> documentation",
           "propertyOrder": 40
         },
         "metrics": {
@@ -99,7 +147,7 @@
             "input_height": "100px"
           },
           "title": "Metrics",
-          "description": "Comma-separated list of metrics to use for the report, find supported metrics for specific report types in the <a href='https://ads.tiktok.com/marketing_api/docs?id=1738864835805186'>documentation</a>",
+          "description": "Comma-separated list of metrics to use for the report. Find supported metrics in the <a href='https://ads.tiktok.com/marketing_api/docs?id=1738864835805186'>integrated report</a> or <a href='https://business-api.tiktok.com/portal/docs?id=1824721673497601'>GMV Max</a> documentation",
           "propertyOrder": 50
         },
         "date_from": {

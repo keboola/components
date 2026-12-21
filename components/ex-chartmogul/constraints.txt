@@ -1,0 +1,40 @@
+# Versions of the released image kds-team.ex-chartmogul:1.1.1 (pip freeze --all).
+# Every pip install in the Dockerfile uses this file, so a rebuild installs exactly these.
+aiolimiter==1.1.0
+anyio==4.3.0
+backoff==2.2.1
+certifi==2024.2.2
+charset-normalizer==3.3.2
+chartmogul==3.1.2
+dateparser==1.2.0
+Deprecated==1.2.14
+flake8==7.0.0
+freezegun==1.4.0
+future==1.0.0
+h11==0.14.0
+httpcore==1.0.4
+httpx==0.27.0
+idna==3.6
+keboola.component==1.4.3
+keboola.csvwriter==1.0.1
+# keboola.http-client comes from a URL (pip cannot constrain a URL install).
+keboola.json-to-csv==0.0.12
+keboola.utils==1.1.0
+marshmallow==3.21.1
+mccabe==0.7.0
+mock==5.1.0
+packaging==24.0
+promise==2.3
+pycodestyle==2.11.1
+pyflakes==3.2.0
+pygelf==0.4.2
+python-dateutil==2.9.0.post0
+pytz==2024.1
+regex==2023.12.25
+requests==2.31.0
+six==1.16.0
+sniffio==1.3.1
+tzlocal==5.2
+uritemplate==4.1.1
+urllib3==1.26.18
+wrapt==1.16.0

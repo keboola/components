@@ -1,0 +1,1 @@
+Extracts reports from GoodData.

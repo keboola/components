@@ -1,0 +1,172 @@
+[
+  {
+    "name": "01_testConnection",
+    "description": "valid token -> success",
+    "config": {"action": "testConnection", "parameters": {"#api_key": "DUMMY_KEY"}}
+  },
+  {
+    "name": "02_list_bases",
+    "description": "valid token -> the one test base the token can see",
+    "config": {"action": "list_bases", "parameters": {"#api_key": "DUMMY_KEY"}}
+  },
+  {
+    "name": "03_list_tables",
+    "description": "test base -> Categories, Items, Empty",
+    "config": {"action": "list_tables", "parameters": {"#api_key": "DUMMY_KEY", "base_id": "appw7nkQsRwtZSkC8"}}
+  },
+  {
+    "name": "04_list_fields",
+    "description": "Items table -> all its fields with ids",
+    "config": {
+      "action": "list_fields",
+      "parameters": {"#api_key": "DUMMY_KEY", "base_id": "appw7nkQsRwtZSkC8", "table_name": "tblJRVjFDs2FNqVqe"}
+    }
+  },
+  {
+    "name": "05_list_views",
+    "description": "Items table -> its grid view",
+    "config": {
+      "action": "list_views",
+      "parameters": {"#api_key": "DUMMY_KEY", "base_id": "appw7nkQsRwtZSkC8", "table_name": "tblJRVjFDs2FNqVqe"}
+    }
+  },
+  {
+    "name": "10_run_items_full",
+    "description": "full load of Items, all fields -> 2 API pages, 130 rows in Items (Late_note only filled on page 2), child table Items__Files with redacted URLs, typed manifest, exit 0",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "#api_key": "DUMMY_KEY",
+        "base_id": "appw7nkQsRwtZSkC8",
+        "table_name": "tblJRVjFDs2FNqVqe",
+        "destination": {"incremental_loading": false}
+      }
+    }
+  },
+  {
+    "name": "11_run_items_fields",
+    "description": "field subset Name, Amount, Done -> 130 rows with only these columns (plus record_id, record_created_time), exit 0",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "#api_key": "DUMMY_KEY",
+        "base_id": "appw7nkQsRwtZSkC8",
+        "table_name": "tblJRVjFDs2FNqVqe",
+        "fields": ["Name", "Amount", "Done"],
+        "destination": {"incremental_loading": false}
+      }
+    }
+  },
+  {
+    "name": "12_run_items_view",
+    "description": "use_view with the grid view (view= in the request), small field subset -> 130 rows, exit 0",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "#api_key": "DUMMY_KEY",
+        "base_id": "appw7nkQsRwtZSkC8",
+        "table_name": "tblJRVjFDs2FNqVqe",
+        "use_view": true,
+        "view_name": "Grid view",
+        "fields": ["Name", "Quantity"],
+        "destination": {"incremental_loading": false}
+      }
+    }
+  },
+  {
+    "name": "13_run_categories_destination",
+    "description": "Categories with an explicit destination name and incremental load -> table categories_custom with 3 rows, link field as JSON list, manifest incremental true, exit 0",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "#api_key": "DUMMY_KEY",
+        "base_id": "appw7nkQsRwtZSkC8",
+        "table_name": "tblRJVfje8x2nmDam",
+        "destination": {"table_name": "categories_custom", "incremental_loading": true}
+      }
+    }
+  },
+  {
+    "name": "14_run_items_incremental_window",
+    "description": "incremental fetch with an absolute date window that contains the creation of the test data (formula in the request), field subset -> 130 rows, manifest incremental true, exit 0",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "#api_key": "DUMMY_KEY",
+        "base_id": "appw7nkQsRwtZSkC8",
+        "table_name": "tblJRVjFDs2FNqVqe",
+        "fields": ["Name", "Updated at"],
+        "sync_options": {"sync_mode": "incremental_sync", "date_from": "2026-01-01", "date_to": "2027-01-01"},
+        "destination": {"incremental_loading": true}
+      }
+    }
+  },
+  {
+    "name": "15_run_empty_table",
+    "description": "table with no records -> no output table, warning 'The result is empty!', exit 0",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "#api_key": "DUMMY_KEY",
+        "base_id": "appw7nkQsRwtZSkC8",
+        "table_name": "tblEa4WmWrteCHt83",
+        "destination": {"incremental_loading": false}
+      }
+    }
+  },
+  {
+    "name": "16_run_items_legacy_manifest",
+    "description": "project without native data types (data_type_support none) -> legacy manifest without the schema, typed fields subset, 130 rows, exit 0",
+    "config": {
+      "action": "run",
+      "storage": {"output": {"data_type_support": "none"}},
+      "parameters": {
+        "#api_key": "DUMMY_KEY",
+        "base_id": "appw7nkQsRwtZSkC8",
+        "table_name": "tblJRVjFDs2FNqVqe",
+        "fields": ["Name", "Amount", "Quantity", "Discount", "Price", "Done", "Due", "Updated at", "Rating"],
+        "destination": {"incremental_loading": false}
+      }
+    }
+  },
+  {
+    "name": "17_run_items_old_state",
+    "description": "replayed with a 1.2.0 state (tests/setup/input_states/17_run_items_old_state.json: Items__Files columns parent_id before id); recorded without it -> output equal to a fresh run (id, parent_id first), exit 0",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "#api_key": "DUMMY_KEY",
+        "base_id": "appw7nkQsRwtZSkC8",
+        "table_name": "tblJRVjFDs2FNqVqe",
+        "fields": ["Name", "Files"],
+        "destination": {"incremental_loading": false}
+      }
+    }
+  },
+  {
+    "name": "80_list_tables_no_base",
+    "description": "list_tables without a base -> must fail before any HTTP call, exit 1",
+    "config": {"action": "list_tables", "parameters": {"#api_key": "DUMMY_KEY", "base_id": ""}}
+  },
+  {
+    "name": "81_list_fields_no_table",
+    "description": "list_fields without a table -> must fail before any HTTP call, exit 1",
+    "config": {
+      "action": "list_fields",
+      "parameters": {"#api_key": "DUMMY_KEY", "base_id": "appw7nkQsRwtZSkC8", "table_name": ""}
+    }
+  },
+  {
+    "name": "82_run_unknown_table",
+    "description": "unknown table id (destination set, so the first data call hits it) -> API error turned into a user error, exit 1, no tables",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "#api_key": "DUMMY_KEY",
+        "base_id": "appw7nkQsRwtZSkC8",
+        "table_name": "tblDoesNotExist00",
+        "destination": {"table_name": "unknown_table", "incremental_loading": false}
+      }
+    }
+  }
+]

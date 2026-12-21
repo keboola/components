@@ -179,6 +179,18 @@ class TestClientAppId(unittest.TestCase):
             client = comp._get_client()
         self.assertEqual(client._tokens._app_id, "APPID")
 
+    def test_encrypted_app_id_is_used(self):
+        comp = self._comp()
+        with self._with_image_params(comp, {"#app_id": "ENCRYPTED_APPID"}):
+            client = comp._get_client()
+        self.assertEqual(client._tokens._app_id, "ENCRYPTED_APPID")
+
+    def test_encrypted_app_id_wins_over_plain(self):
+        comp = self._comp()
+        with self._with_image_params(comp, {"#app_id": "ENCRYPTED_APPID", "app_id": "PLAIN_APPID"}):
+            client = comp._get_client()
+        self.assertEqual(client._tokens._app_id, "ENCRYPTED_APPID")
+
 
 class TestEmptyTableSkipping(unittest.TestCase):
     def test_parent_with_no_rows_writes_nothing(self):

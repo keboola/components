@@ -1,0 +1,9 @@
+{
+  "parameters": {
+    "#api_key": "PLACEHOLDER",
+    "shop_id": 42,
+    "period_start": "2 days ago",
+    "period_end": "today",
+    "incremental_loading": true
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "_metadata": {"component_run_duration_seconds": 0.02, "component_run_ended_at": "2026-12-01T10:50:28.185348+00:00", "component_run_started_at": "2026-12-01T10:50:28.165419+00:00", "freeze_time": "2026-12-01T11:50:28", "keboola_vcr_version": "0.10.0", "recorded_at": "2026-12-01T10:50:28.185745+00:00", "recording_duration_seconds": null, "recording_ended_at": null, "recording_started_at": null, "request_pairs": 0},
+  "interactions": [
+
+  ],
+  "version": 1
+}

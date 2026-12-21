@@ -3,7 +3,7 @@ services:
   dev:
     build:
       context: ../../
-      dockerfile: components/ex-kafka/Dockerfile
+      dockerfile: components/wr-kafka/Dockerfile
     volumes:
         - ./:/code
         - ./data:/data
@@ -50,7 +50,7 @@ services:
     # Use to run flake8 and unittests checks
     build:
       context: ../../
-      dockerfile: components/ex-kafka/Dockerfile
+      dockerfile: components/wr-kafka/Dockerfile
     depends_on:
       schema-registry:
         condition: service_healthy

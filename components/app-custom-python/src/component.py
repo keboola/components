@@ -15,6 +15,7 @@ from keboola.component.base import ComponentBase, sync_action
 from keboola.component.exceptions import UserException
 
 from configuration import AuthEnum, Configuration, SourceEnum, VenvEnum, config_keys
+from package_index import configure_package_index
 from package_installer import PackageInstaller
 from source_file import FileHandler
 from source_git import GitHandler
@@ -68,6 +69,7 @@ class Component(ComponentBase):
 
     def run(self):
         self._remove_github_app_token_from_config_file()
+        configure_package_index(self.configuration.parameters, self.configuration.image_parameters)
 
         if self.parameters.source == SourceEnum.CODE:
             base_path = Path(self.data_folder_path)

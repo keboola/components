@@ -7,7 +7,6 @@ import json
 import logging
 import sys
 from pathlib import Path
-from typing import Optional
 
 from keboola.component import CommonInterface
 
@@ -43,7 +42,7 @@ OPERATIONS_BY_ENTITY = {
 class Component(CommonInterface):
     def __init__(self) -> None:
         super().__init__()
-        self.client: Optional[TiketoClient] = None
+        self.client: TiketoClient | None = None
 
     def run(self) -> None:
         """Main execution - orchestrates the component workflow."""
@@ -208,7 +207,7 @@ class Component(CommonInterface):
             raise ValueError("No input table provided. Please map an input table.")
         input_path = Path(input_tables[0].full_path)
         logging.info("Reading input table: %s", input_tables[0].name)
-        with open(input_path, "r", encoding="utf-8") as f:
+        with open(input_path, encoding="utf-8") as f:
             return list(csv.DictReader(f))
 
     # ── Pass actions ──────────────────────────────────────────────────────

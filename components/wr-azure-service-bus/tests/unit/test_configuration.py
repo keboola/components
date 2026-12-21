@@ -214,3 +214,12 @@ def test_typing_options_ignored_outside_row_as_json():
 def test_blank_override_column_is_rejected():
     with pytest.raises(UserException):
         Configuration(**BASE, value_typing="typed", column_types=[{"column": "", "type": "integer"}])
+
+
+def test_max_messages_per_second_default_is_off():
+    assert Configuration(**BASE).max_messages_per_second == 0
+
+
+def test_max_messages_per_second_negative_is_user_error():
+    with pytest.raises(UserException):
+        Configuration(**{**BASE, "max_messages_per_second": -1})

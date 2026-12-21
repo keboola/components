@@ -26,6 +26,9 @@ Small, local, easy-to-change choices do not need one; the PR description is enou
   old ADR's status to `Superseded by ADR-NNNN` and leave the rest of the old file unchanged. Never delete or
   rewrite an accepted ADR; history is the point. One exception: redacting an internal name without
   changing the decision is allowed.
+- **Addendum:** a narrow change to an accepted decision may go to the end of its file as `## Addendum <date>:
+  <change>`, with its own status, context, decision and rejected options. The text above it stays as it was;
+  where they differ, the addendum wins once it is Accepted.
 - **Status follows the team rule on decisions:** an agent writes `Proposed`. It becomes `Accepted` only when
   the human confirms the team agreed. The architect agent triages tasks against Accepted ADRs only.
 - Link evidence: the product spec (quote it), tickets, PRs, measurements. Mark estimates as estimates.

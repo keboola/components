@@ -1,0 +1,1 @@
+This component exports tables from Keboola Connection Storage to [Google Drive](https://www.google.com/drive/). It writes entire tables as CSV files or Google Sheets files. To write into already existing sheets, use the [Google Sheets writer](https://help.keboola.com/writers/storage/google-sheets/).

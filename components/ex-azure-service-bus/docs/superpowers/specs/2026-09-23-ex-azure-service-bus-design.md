@@ -68,9 +68,13 @@ and the body as text, base64 or flattened JSON columns.
   file. Per-mode × load-type behaviour: §6.9. (This corrects the Phase-2 research table, which
   listed C1 as at-least-once for container crashes — that only held for crashes *before* the first
   settle.)
-- **A terminated, cancelled or timed-out job uploads nothing** [inferred: output mapping does not
-  run for a terminated container]. `advanced.max_duration_seconds` (default 3000, Phase 8) keeps
-  runs well inside the job timeout, which the platform does not pass to the component; the residual loss window is listed per mode in §2.3.
+- **A terminated or cancelled job uploads nothing** [inferred: output mapping does not
+  run for a terminated container]. **A timed-out job imports only the `write_always` tables** (complete
+  and receive_and_delete; defer_commit and peek import nothing) and saves no state [live, 2026-12-10].
+  `advanced.max_duration_seconds` (default 3000) counts from the start of the run -- the commit of the
+  previous run and the orphan scan included -- and keeps runs inside the job timeout (the component's
+  `runtime.process_timeout` or 1 hour), which the platform does not pass to the component; at the limit
+  the run ends green, imports and saves its state (CFTL-1157 part 3); the residual loss window is listed per mode in §2.3.
 
 ### 2.2 Constructs
 
@@ -214,7 +218,7 @@ both versions in every receive mode tried [live]. The failure is condition-depen
 link once it happens; the probable trigger is concurrent frame dispatch from SDK background threads
 [inferred, not reproduced]. Strategy, all in scope:
 
-1. **Thread-free receiver profile** for every receiver: `prefetch_count ≥ 1` (default 1) +
+1. **Thread-free receiver profile** for every receiver: `prefetch_count ≥ 1` (default 50) +
    **receiver-level** `keep_alive=0` (client-level `keep_alive` is not forwarded to receivers
    [source]; with `prefetch_count = 0` the SDK always starts a 5 s keep-alive thread [source + live]).
    Verified: no background AMQP thread, 152/152 multi-frame byte-exact [live]. No
@@ -270,7 +274,7 @@ sign-off (approval given 2026-09-23, §15 — this spec is the sign-off artifact
 | C5. PEEK_LOCK without settlement (dry run) | **Excluded** — C4 dominates it: same non-destructive result without burning delivery counts (S5 dead-letters at MaxDeliveryCount). | Signed off 2026-09-23. |
 | C6. Unreadable-message disposition | **In scope** — default dead-letter `UnreadableBody` after a fresh-connection retry, bounded share [decided] | `body.unreadable_body`; §6.6. |
 | C7. Drain a DLQ | **In scope** | A3/A4 + C1/C2/C3. |
-| C8. `abandon_message` as an internal disposition | **In scope (internal)** | First-failure retry of an unreadable body and buffer drain at stop (§6.5–§6.6). |
+| C8. `abandon_message` as an internal disposition | **In scope (internal)** | First-failure retry of an unreadable body and abandoning the buffer when the run fails (§6.5–§6.6); a normal stop writes the buffer instead. |
 
 ### D. Stop conditions / run bounds / receiver profile
 
@@ -283,7 +287,7 @@ sign-off (approval given 2026-09-23, §15 — this spec is the sign-off artifact
 | D5. Peek end-of-log | **In scope** | C4 stops on an empty page. |
 | D6. Catch-up wait for locked stragglers after a recovery | **In scope** (bounded option) | `advanced.recovery_wait_seconds` (default 0 = leave them to the next run). |
 | D7. Receive batch size | **In scope (advanced)** | `advanced.batch_size` (default 100). |
-| D8. Prefetch count | **In scope (advanced)** | `advanced.prefetch_count` (default 1 = thread-free profile; larger → WARNING; refused with C3). |
+| D8. Prefetch count | **In scope (advanced)** | `advanced.prefetch_count` (default 50, 1 for C3 unless set explicitly; above the default → WARNING; explicit > 1 refused with C3; capped at `max_messages`). |
 | D9. AutoLockRenewer / max lock renewal duration | **Excluded** by design — renewal threads are implicated in the multi-frame defect (§3.3); the short cycle plus D10 make it unnecessary. | Signed off 2026-09-23. |
 | D10. Manual `renew_message_lock()` / session `renew_lock()` from the main thread | **In scope (internal)** | Before settling when a lock is within 10 s of expiry. |
 | D11. Receiver-level `keep_alive=0` | **In scope (internal default)** | Thread-free profile; not user-facing. |
@@ -378,7 +382,7 @@ failing (§6.9), and unused columns simply stay empty.
 | J7. Secret redaction; `azure.*` logger level control | **In scope** | §6.12. |
 | J8. Delivery-count high-water mark in the run summary | **In scope** | §6.12. |
 | J9. Run summary log | **In scope** | §6.12. |
-| J10. Refuse unsafe combinations up front | **In scope** | refused: C3 + prefetch > 1; C4 `incremental_fetch` on partitioned / session / sub-queue entities. C2 is never refused — WARNING where orphan recovery is best-effort / impossible [decided]. |
+| J10. Refuse unsafe combinations up front | **In scope** | refused: C3 + an explicit prefetch > 1 (an unset prefetch is 1 in C3); C4 `incremental_fetch` on partitioned / session / sub-queue entities. C2 is never refused — WARNING where orphan recovery is best-effort / impossible [decided]. |
 | J11. Dev-branch guard (`KBC_BRANCHID`) | **Excluded** (Phase-7 lead decision) — the platform gives no dev-branch signal (`KBC_BRANCHID` is set on default-branch jobs too); documented instead | §2.5. |
 
 ### K. Transport / client options
@@ -470,7 +474,7 @@ described here, not written as JSON.
   default one-hour job timeout and leaves time for the import; the tooltip says to keep it well
   below the configuration's job timeout, since a job killed by the timeout may import nothing.
 - `batch_size` — integer 1–5,000, default 100.
-- `prefetch_count` — integer 1–1,000, default 1.
+- `prefetch_count` — integer 1–1,000, default 50 (1 in C3 when not set).
 - `recovery_wait_seconds` — integer 0–330, default 0.
 
 No hidden parameters: the former `destructive_in_branch` override was removed with the dev-branch
@@ -557,7 +561,7 @@ guard (§2.5); a leftover key is ignored.
 | `destination.load_type` | row | no | user-facing enum | `incremental_load` | yes — visible |
 | `destination.primary_key` | row | no | user-facing enum | `sequence_number` | yes — visible |
 | `advanced_options` | row | no | user-facing checkbox | `false` | yes — visible |
-| `advanced.max_duration_seconds` / `batch_size` / `prefetch_count` / `recovery_wait_seconds` | row | no | user-facing, gated `advanced_options = true` | 3000 / 100 / 1 / 0 | only once `advanced_options` is on |
+| `advanced.max_duration_seconds` / `batch_size` / `prefetch_count` / `recovery_wait_seconds` | row | no | user-facing, gated `advanced_options = true` | 3000 / 100 / 50 (C3: 1) / 0 | only once `advanced_options` is on |
 | transport, receiver `keep_alive=0`, SDK retry, recovery cap, orphan-scan K and page cap, commit byte cap, state budget, unreadable abort share | — | — | **internal constants — not in any schema** | §6 | never |
 
 Gated fields rely on the generic UI dropping values of fields whose `options.dependencies` are
@@ -764,8 +768,7 @@ another application's deferrals.
   empty_receive_retries=22 stop=idle duration_s=1758`, ~528 messages/s, every empty receive resolved
   by its first reconnect; the output table holds 1,004,833 unique sequence numbers (77,077 + 927,756)
   and the queue 0 active]. On an empty receive of a plain entity the loop peeks one page (250, the broker's cap)
-  past the highest *processed* sequence number (the stop drain's abandoned messages sit below it and
-  redeliver; from the start in cursor mode on partitioned entities) and counts the
+  past the highest *processed* sequence number (the stop drain's messages count as processed; from the start in cursor mode on partitioned entities) and counts the
   messages a receive would still hand out: not `DEFERRED` (C2's own and foreign deferrals stay in the
   entity), not pending activation, not expired, and — with `stop_at_job_start` — enqueued before T0.
   The peek always runs on a dedicated receiver, which has its own connection (a 7.14.3 client shares
@@ -810,15 +813,37 @@ another application's deferrals.
   session handed out a second time in the same run ends the session loop (it still holds messages
   enqueued after T0); `SessionCannotBeLockedError` → skip that session. Global limits apply across
   sessions.
-- **Stop drain (C8):** at a stop other than idle, one `receive_messages(max_message_count=
-  prefetch_count + 1, max_wait_time=1)` drains the local buffer: C1/C2 **abandon** those messages
-  (immediately available again, instead of after lock expiry — 7.14.3 does not release them on
-  close [live]); **C3 writes them** (they are already deleted on the broker [source: receiver
-  docstring]), even past `max_messages`. The same drain runs **before the run raises** the
-  batch processor's own `UserException` (`fail` policy, flatten cap, abort share — §6.6, §6.10):
-  C3 writes the buffered, already-deleted messages (a further failure while processing that drained
-  batch is swallowed — its rows are already written — and never masks the original error), C1 / C2
-  abandon them; then the original exception propagates.
+- **Stop drain (C8):** at a stop other than idle, the run receives the messages already ordered from
+  the broker and orders no further one. Link credit is `prefetch_count + 1`; pyamqp sends a flow for
+  that many new messages in every `do_work` once the credit is spent
+  (`ReceiveClient._client_run`), and `_receive` loops `do_work` while its queue holds fewer than
+  `max_message_count` messages [source: azure-servicebus 7.14.3]. A drain that asked for
+  `prefetch + 1` therefore sent a flow whenever the credit was spent, and the new messages stayed
+  locked until their lock expired [live]. Asking for the whole outstanding count (queue + credit) is
+  not enough either: `_receive` first moves the queued messages into its batch, then compares the now
+  empty queue with the full count, so with queued messages and credit left it calls `do_work` with the
+  credit spent and a flow goes out. The drain therefore works in passes (`next_drain_ask` in `receiver.py`,
+  the one helper that reads the pyamqp receive client; the SDK is pinned below 7.15): while the SDK
+  queue holds messages it asks for exactly that many (returned at once, no `do_work`), otherwise for
+  exactly the unused credit (the loop ends as the credit reaches 0). A pass ends on an empty receive
+  (fewer messages may exist than credit was granted) or a terminate signal; at most `prefetch + 1`
+  messages come in all, so no deadline check is needed. The drain has two phases. First every pass is
+  received into one list and nothing is settled: an abandoned message is available at once and the same
+  link would be handed it again against its open credit (abandoned again and again, up to max delivery
+  count), and in C3 the later passes' messages are already deleted on the broker, so an error from an
+  earlier pass must not end the drain. Then the whole list is handled once. A receive that fails still
+  leaves what came before it to be handled; the failure is logged, not raised (written rows are kept,
+  unsettled messages come again and the primary key removes the duplicates). A terminate signal during
+  the receive phase settles nothing. The messages handled are written and settled like any other
+  batch, in every mode, even past `max_messages` (by at most `prefetch + 1`); they count in
+  `received`, `written`, `completed` and `taken`; unreadable bodies follow the usual policy; a
+  `UserException` from them is raised. Processing them starts no second drain. Nothing is drained after a
+  terminate signal. **Before the run raises** the batch processor's own `UserException` (`fail` policy,
+  flatten cap, abort share — §6.6, §6.10), the drain still runs without ordering more: C3 writes the
+  buffered, already-deleted messages (a further failure while processing that drained batch is
+  swallowed — its rows are already written — and never masks the original error), C1 / C2 abandon
+  them; then the original exception propagates. One INFO line: "Wrote N message(s) that were
+  already received when the run stopped."
 - **Connection recycling (J2):** any exception from receive / peek / settle that is not a config,
   auth or entity error (§6.11) closes the receiver and receive client and opens fresh ones, then
   continues. Cap **5 connection recoveries per run**; **no-progress guard:** if a connection failure

@@ -1,1 +1,1 @@
-Okta is a platform that helps organizations manage and secure user authentication and access to applications, devices, and data across various systems.
+Extracts data from Okta.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Copy only: shortDescription added, longDescription added from the live Developer Portal value, so the next release keeps the portal text instead of overwriting it. No code or behaviour change.
+
 ## 3.5.12
 
 - Writes Storage table and column descriptions as BigQuery table and field descriptions after the load (per-table

@@ -1,1 +1,1 @@
-Market Vision provides Mystery Shopping services to businesses
+Extracts form and question data from the Market Vision mystery-shopping API.

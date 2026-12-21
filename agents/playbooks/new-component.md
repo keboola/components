@@ -158,7 +158,10 @@ in the folder's `CHANGELOG.md`, `version` stays `0.0.0`):
    set or cannot see may be there, and every select stores the value, not the label. This is the only check that
    sees what a user's first configuration looks like. Without a project, say it was not done.
 
-Secrets stay in `.env` or `data/config.json`, never committed; cassettes are sanitized.
+Secrets stay in `.env` or `data/config.json`, never committed; cassettes are sanitized. In an interactive
+session, every credential the new component needs for its tests or recordings, and how to get it, goes into the
+vault in the standard format with the human (`docs/testing.md`, "Test access"): a credential only in a local
+`.env` dies with it. Autonomous: name in the report what is missing.
 
 ## 6. Review
 

@@ -5,12 +5,15 @@ Every case runs the real component against the FakeBroker (see ``conftest.py``).
 """
 
 import json
+import os
+import signal
 from datetime import timedelta
 
 import pytest
 from azure.servicebus import ServiceBusSubQueue
 from azure.servicebus.exceptions import ServiceBusAuthenticationError
 
+from tests.fakes.broker import FakeReceiver
 from tests.functional.conftest import csv_header, peek_stored, run_case, run_chain, run_twice, summary
 
 FLATTEN_KEYS = ["body_order_id", "body_order_items", "body_a_b", "body_a_b_2"]
@@ -183,9 +186,10 @@ def test_57_run_watermark_stop(fake_broker, tmp_path, monkeypatch, capsys):
         q.send(f"after{i}".encode(), enqueued_at=later)
     result = run_case("57_run_watermark_stop", tmp_path, monkeypatch, capsys)
     assert result.exit_code == 0
-    # The watermark batch is still written; the stop drain abandons the buffered rest.
-    assert [row["body"] for row in result.tables["q.csv"]] == ["before0", "before1", "after0", "after1"]
-    assert q.sequence_numbers() == [5, 6]
+    # The watermark batch is written; the stop drain writes the messages already received behind it too.
+    expected = [f"before{i}" for i in range(2)] + [f"after{i}" for i in range(4)]
+    assert [row["body"] for row in result.tables["q.csv"]] == expected
+    assert q.sequence_numbers() == []
     assert summary(result)["stop"] == "watermark"
 
 
@@ -195,7 +199,8 @@ def test_58_run_max_messages(fake_broker, tmp_path, monkeypatch, capsys):
         q.send(f"m{i}".encode())
     result = run_case("58_run_max_messages", tmp_path, monkeypatch, capsys)
     assert result.exit_code == 0
-    assert len(result.tables["q.csv"]) == 2 and len(q.sequence_numbers()) == 3
+    # max_messages 2 caps the prefetch at 2 (credit 3): the third message was already received, so it is written
+    assert len(result.tables["q.csv"]) == 3 and len(q.sequence_numbers()) == 2
 
 
 def test_59_run_empty_entity(fake_broker, tmp_path, monkeypatch, capsys):
@@ -328,9 +333,9 @@ def test_67_run_flatten_discarded_state(fake_broker, tmp_path, monkeypatch, caps
 # --- write first, fail after (spec §6.6, §6.10) ------------------------------------------------------------
 
 
-@pytest.mark.parametrize("buffered", [0, 2], ids=["one_batch", "with_buffer"])
+@pytest.mark.parametrize("buffered", [0, 1], ids=["one_batch", "with_buffer"])
 def test_68_run_unreadable_fail_writes_rest_first(fake_broker, tmp_path, monkeypatch, capsys, buffered):
-    """``with_buffer`` (beyond the brief): two more messages wait behind the failing batch of 3; the
+    """``with_buffer`` (beyond the brief): one more message waits behind the failing batch of 3; the
     C3 stop drain writes them before the error propagates (they are already deleted on the broker)."""
     q = fake_broker.add_queue("q")
     seqs = [q.send(f"m{i}".encode()) for i in range(3 + buffered)]
@@ -354,3 +359,49 @@ def test_69_run_flatten_cap_writes_rest_first(fake_broker, tmp_path, monkeypatch
     assert "distinct JSON keys" in result.stderr
     assert [json.loads(row["body_unmapped"]) for row in result.tables["q.csv"]] == [{"body_a": "1"}, {"body_b": "2"}]
     assert result.manifests["q.csv"]["write_always"] is True
+
+
+# --- terminate (SIGTERM) ----------------------------------------------------------------------------------
+
+
+def test_sigterm_mid_batch_stops_settling_and_fails_without_state(fake_broker, tmp_path, monkeypatch, capsys):
+    q = fake_broker.add_queue("q")
+    for i in range(5):
+        q.send(f"m{i}".encode())
+    handler_before = signal.getsignal(signal.SIGTERM)
+    original = FakeReceiver.complete_message
+
+    def complete_then_sigterm(self, message):
+        original(self, message)
+        os.kill(os.getpid(), signal.SIGTERM)  # the platform's terminate, after the first delete
+
+    monkeypatch.setattr(FakeReceiver, "complete_message", complete_then_sigterm)
+    overrides = {"advanced_options": True, "advanced": {"batch_size": 5}}
+    result = run_case("20_run_c1_queue", tmp_path, monkeypatch, capsys, overrides=overrides)
+    assert result.exit_code == 1 and result.state is None
+    assert len(q.sequence_numbers()) == 4  # exactly one message was completed; none after the signal
+    assert sum(op == "complete_message" for r in fake_broker.receivers for op, _ in r.operations) == 1
+    assert "1 message(s) were already completed" in result.stderr and "imports no tables" in result.stderr
+    assert "The job was terminated" in result.stderr
+    fields = summary(result)
+    assert fields["stop"] == "terminated" and fields["completed"] == "1" and "msg_per_s" in fields
+    assert signal.getsignal(signal.SIGTERM) == handler_before
+
+
+def test_sigterm_in_defer_commit_defers_nothing_more_and_writes_no_state(fake_broker, tmp_path, monkeypatch, capsys):
+    q = fake_broker.add_queue("q")
+    for i in range(5):
+        q.send(f"m{i}".encode())
+    original = FakeReceiver.defer_message
+
+    def defer_then_sigterm(self, message):
+        original(self, message)
+        os.kill(os.getpid(), signal.SIGTERM)
+
+    monkeypatch.setattr(FakeReceiver, "defer_message", defer_then_sigterm)
+    overrides = {"source": {"settlement_mode": "defer_commit"}, "advanced_options": True, "advanced": {"batch_size": 5}}
+    result = run_case("20_run_c1_queue", tmp_path, monkeypatch, capsys, overrides=overrides)
+    assert result.exit_code == 1 and result.state is None
+    assert sum(op == "defer_message" for r in fake_broker.receivers for op, _ in r.operations) == 1
+    assert "this run deferred 1 message(s); they stay in the entity" in result.stderr
+    assert summary(result)["stop"] == "terminated" and summary(result)["deferred"] == "1"

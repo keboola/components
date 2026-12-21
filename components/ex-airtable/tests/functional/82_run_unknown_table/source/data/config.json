@@ -1,0 +1,12 @@
+{
+  "action": "run",
+  "parameters": {
+    "#api_key": "DUMMY_KEY",
+    "base_id": "appw7nkQsRwtZSkC8",
+    "table_name": "tblDoesNotExist00",
+    "destination": {
+      "table_name": "unknown_table",
+      "incremental_loading": false
+    }
+  }
+}

@@ -1,1 +1,1 @@
-YourPass is a service to create and manage passes for customer mobile wallets.
+Extracts mobile wallet passes from the YourPass API.

@@ -21,7 +21,43 @@ services:
     volumes:
       - .:/code
 
+  # Apache Impala with its Hive metastore. The old test image (quay.io/keboola/impala-docker) has a format that current
+  # Docker versions cannot pull.
   impala:
-    image: quay.io/keboola/impala-docker
-    ports:
-      - "21050:21050"
+    image: apache/impala:81d5377c2-impalad_coord_exec
+    command: ["-v=1", "-redirect_stdout_stderr=false", "-logtostderr", "-mem_limit=2gb"]
+    environment:
+      - JAVA_TOOL_OPTIONS=-Xmx1g
+    depends_on: [statestored, catalogd]
+    volumes: &conf
+      - ./tests/impala-server:/opt/impala/conf:ro
+      - warehouse:/user/hive/warehouse
+  statestored:
+    image: apache/impala:81d5377c2-statestored
+    command: ["-redirect_stdout_stderr=false", "-logtostderr", "-v=1"]
+    volumes:
+      - ./tests/impala-server:/opt/impala/conf:ro
+  catalogd:
+    image: apache/impala:81d5377c2-catalogd
+    command: ["-redirect_stdout_stderr=false", "-logtostderr", "-v=1", "-hms_event_polling_interval_s=1"]
+    depends_on: [statestored, hms]
+    volumes: *conf
+  hms:
+    image: apache/impala:81d5377c2-impala_quickstart_hms
+    command: ["hms"]
+    volumes:
+      - ./tests/impala-server:/opt/hive/conf:ro
+      - warehouse:/user/hive/warehouse
+
+volumes:
+  # in memory and owned by the user the Impala images run as
+  warehouse:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: uid=1000,gid=1000
+
+# the default name has an underscore, which the metastore client refuses in a host name
+networks:
+  default:
+    name: ${COMPOSE_PROJECT_NAME}-net

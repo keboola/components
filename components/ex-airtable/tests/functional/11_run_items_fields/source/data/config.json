@@ -1,0 +1,16 @@
+{
+  "action": "run",
+  "parameters": {
+    "#api_key": "DUMMY_KEY",
+    "base_id": "appw7nkQsRwtZSkC8",
+    "table_name": "tblJRVjFDs2FNqVqe",
+    "fields": [
+      "Name",
+      "Amount",
+      "Done"
+    ],
+    "destination": {
+      "incremental_loading": false
+    }
+  }
+}

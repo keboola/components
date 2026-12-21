@@ -1,4 +1,6 @@
 FROM php:7
+# Debian 11 (bullseye) is end of life: its packages moved to archive.debian.org.
+RUN sed -i -e 's|http://deb.debian.org|http://archive.debian.org|g' -e 's|http://security.debian.org|http://archive.debian.org|g' /etc/apt/sources.list
 
 RUN apt-get update && apt-get install -y \
         git \

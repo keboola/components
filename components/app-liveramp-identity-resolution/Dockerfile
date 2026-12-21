@@ -1,4 +1,6 @@
 FROM python:3.8.1-slim
+# Debian 10 (buster) is end of life: its packages moved to archive.debian.org.
+RUN sed -i -e 's|http://deb.debian.org|http://archive.debian.org|g' -e 's|http://security.debian.org|http://archive.debian.org|g' /etc/apt/sources.list
 ENV PYTHONIOENCODING utf-8
 
 COPY . /code/

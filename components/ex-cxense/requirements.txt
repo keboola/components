@@ -1,4 +1,4 @@
-https://github.com/keboola/python-docker-application/zipball/master#egg=keboola
+https://github.com/keboola/python-docker-application/archive/2.1.1.zip#egg=keboola
 https://bitbucket.org/kds_consulting_team/keboola-python-util-lib/get/0.1.7.zip#egg=kbc
 dateparser
 pandas

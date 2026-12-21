@@ -16,6 +16,4 @@ services:
       - ./data:/data
     environment:
       - KBC_DATADIR=./data
-    command:
-      - python -m
-      - unittest
+    command: ["python", "-m", "unittest", "discover"]

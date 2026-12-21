@@ -1,0 +1,1 @@
+Flatten folders structure.

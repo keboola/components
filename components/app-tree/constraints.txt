@@ -1,0 +1,16 @@
+# Versions of the released image keboola.app-tree:3.1.0 (pip freeze --all).
+# Every pip install in the Dockerfile uses this file, so a rebuild installs exactly these.
+attrs==18.1.0
+flake8==3.5.0
+# Keboola==1.0 comes from a URL (pip cannot constrain a URL install).
+mccabe==0.6.1
+more-itertools==4.1.0
+pip==9.0.1
+pluggy==0.6.0
+py==1.5.3
+pycodestyle==2.3.1
+pyflakes==1.6.0
+pytest==3.5.1
+setuptools==39.1.0
+six==1.11.0
+wheel==0.30.0

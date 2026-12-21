@@ -1,0 +1,53 @@
+{
+  "files": {},
+  "hash_algorithm": "sha256",
+  "tables": {
+    "Items.csv": {
+      "columns": [
+        "record_id",
+        "record_created_time",
+        "Name"
+      ],
+      "hash": "sha256:c6c48b3f53404975ada3efea826f4371eeaaf68fb52138b36f0506feda5a9fa1",
+      "row_count": 131,
+      "size_bytes": 6795
+    },
+    "Items.csv.manifest": {
+      "columns": null,
+      "hash": "sha256:9bc2f508b514d54624401ab7f4c5d94589f9b620df2ad747fef3b869c678e7a3",
+      "row_count": null,
+      "size_bytes": 614
+    },
+    "Items__Files.csv": {
+      "columns": [
+        "id",
+        "parent_id",
+        "width",
+        "height",
+        "url",
+        "filename",
+        "size",
+        "type",
+        "thumbnails_small_url",
+        "thumbnails_small_width",
+        "thumbnails_small_height",
+        "thumbnails_large_url",
+        "thumbnails_large_width",
+        "thumbnails_large_height",
+        "thumbnails_full_url",
+        "thumbnails_full_width",
+        "thumbnails_full_height"
+      ],
+      "hash": "sha256:5793a9f0a6a7ef29dd88d8f0b4fe7709088ade94d11ee1443b1cf3b15eb96e64",
+      "row_count": 6,
+      "size_bytes": 837
+    },
+    "Items__Files.csv.manifest": {
+      "columns": null,
+      "hash": "sha256:a530743d7710620f7c0c8d9236483ab7448aef31223079b39e8ee85c57d02619",
+      "row_count": null,
+      "size_bytes": 2761
+    }
+  },
+  "version": "1.0"
+}

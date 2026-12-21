@@ -1,0 +1,37 @@
+# Versions of the released image kds-team.ex-dynamodb-streams:0.1.3 (pip freeze --all).
+# Every pip install in the Dockerfile uses this file, so a rebuild installs exactly these.
+backports.zoneinfo==0.2.1
+boto3==1.26.29
+botocore==1.29.29
+certifi==2022.12.7
+charset-normalizer==2.1.1
+dateparser==1.1.4
+Deprecated==1.2.13
+flake8==6.0.0
+freezegun==1.2.2
+idna==3.4
+jmespath==1.0.1
+keboola.component==1.3.7
+keboola.csvwriter==1.0.1
+keboola.http-client==1.0.0
+keboola.utils==1.1.0
+mccabe==0.7.0
+mock==4.0.3
+pip==22.3.1
+pycodestyle==2.10.0
+pyflakes==3.0.1
+pygelf==0.4.2
+pynamodb==5.3.4
+python-dateutil==2.8.2
+pytz==2022.6
+pytz-deprecation-shim==0.1.0.post0
+regex==2022.10.31
+requests==2.28.1
+s3transfer==0.6.0
+setuptools==58.1.0
+six==1.16.0
+tzdata==2022.7
+tzlocal==4.2
+urllib3==1.26.13
+wheel==0.38.4
+wrapt==1.14.1

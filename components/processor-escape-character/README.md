@@ -52,7 +52,7 @@ Clone this repository and init the workspace with following command:
 git clone https://github.com/keboola/processor-escape-character
 cd processor-escape-character
 docker-compose build
-docker-compose run php composer install
+docker run --rm -v "$PWD:/code" -w /code composer:1.6.2 install
 ```
 
 Run the test suite using this command:

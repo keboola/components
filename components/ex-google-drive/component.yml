@@ -19,3 +19,13 @@ apps:
 # `compose run` leaves the vcr proxy running, so the stack is taken down before and after.
 commands:
   verify: "docker compose down -v --remove-orphans -t 1 >/dev/null 2>&1; docker compose build --quiet && docker compose run --rm --no-deps tests-vcr sh -c 'composer phplint && composer phpcs && composer phpstan' && docker compose run --rm tests-vcr; rc=$?; docker compose down -v --remove-orphans -t 1 >/dev/null 2>&1; exit $rc"
+
+# Test settings that `tools/component verify` passes to the tests.
+# secrets: the name a test reads -> the secret's name in the ci-<folder> environment. Only the secrets named
+# here or under secret_sources reach the tests. Never put a secret value here.
+ci:
+  secrets:
+    ACCESS_TOKEN: ACCESS_TOKEN
+    CLIENT_SECRET: CLIENT_SECRET
+    REFRESH_TOKEN: REFRESH_TOKEN
+    SERVICE_ACCOUNT_JSON: SERVICE_ACCOUNT_JSON

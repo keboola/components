@@ -62,7 +62,8 @@ Root configuration (connection — shared across all rows)
 | `agenda_id`      | string | yes      | GUID of the agenda (company file) to extract from.             |
 
 `app_id` is **not** a user parameter — it is supplied through the component **image parameters**
-(`image_parameters.app_id`), since it is constant for the vendor's Money S3 application.
+as the encrypted `#app_id` (`image_parameters.#app_id`), since it is constant for the vendor's Money S3 application.
+The older plaintext image parameter `app_id` is still read as a fallback when `#app_id` is not set.
 
 Use the **list_agendas** sync action to load available agendas into the `agenda_id` dropdown.
 

@@ -109,11 +109,19 @@ dead-letter sub-queues:
   throttled namespace can briefly hand out nothing. If the run stops while messages remain (Max
   Messages, Max Duration, or repeated empty receives), a warning says how many are left; a
   throttled namespace is reported in the run summary.
+- **Progress and terminate** — a long run logs one `Progress:` line every 60 seconds. If you
+  terminate the job, the run stops settling messages at once and logs how many it already removed
+  from the entity (in `complete` and `receive_and_delete` those are gone for good); a terminated
+  job imports no tables.
 
 Limits
 ------
 
-- **Max messages** — stop after this many messages (`0` = no limit).
+- **Max messages** — stop after this many messages (`0` = no limit). Messages the client already
+  received when the limit is reached are written too, so a run can end slightly above it, by at
+  most Prefetch Count + 1 (the prefetch is lowered to Max Messages). The same holds for every
+  other stop (Stop at job start, Max Duration, the state size limit): nothing received is
+  returned to the entity.
 - **Stop at job start** — stop once a batch holds only messages enqueued after the job started,
   instead of also draining messages that arrive mid-run (approximate on partitioned and
   session-enabled entities).
@@ -150,14 +158,27 @@ Advanced
 
 Gated behind an **Advanced options** checkbox (while it is off, every value below is its default):
 
-- **Max duration** — stop reading after this many seconds (60–43,200; default 3,000). It is
-  checked between batches, so what was read is imported and the rest stays for the next run. The
-  platform does not tell the component the job timeout, so keep it well below the configuration's
-  job timeout (1 hour by default) to leave time for the import — a job killed by the timeout may
-  import nothing of what it read.
-- **Batch size** (1–5,000, default 100), **prefetch count** (1–1,000, default 1; must be 1 for
-  `receive_and_delete`), and an optional post-recovery catch-up wait in seconds. Lower the batch
-  size for entities with large message bodies, to keep memory use and lock duration in check.
+- **Max duration** — stop after this many seconds (60–43,200; default 3,000), counted from the start
+  of the run. It includes deleting the previous defer-commit run's deferrals and the orphan
+  recovery, not only the reading. At the limit the run ends successfully: what was read is
+  imported (including the messages the client had already received, see Max Messages), the rest
+  stays for the next run, and the state is saved. In `defer_commit` mode the
+  deferrals not yet deleted stay `DEFERRED` and are carried to the next run, and a recovery that
+  did not finish logs how many orphans are left (`orphans_left` in the summary); the next run
+  continues there before it reads new messages. The limit is checked between Service Bus calls,
+  so one call and its retries can run over it. Not counted: the time before the container starts
+  and the table import after the component ends. The job timeout is the configuration's
+  `runtime.process_timeout`, or the component default (1 hour by default), so the default 3,000 s
+  leaves 10 minutes. A job killed by the timeout imports only the `write_always` rows
+  (`complete` and `receive_and_delete`) and saves no state; `defer_commit` imports nothing, and
+  its next run recovers; `peek` imports nothing.
+- **Batch size** (1–5,000, default 100), **prefetch count** (1–1,000, default 50; `receive_and_delete`
+  always reads with 1: the default 50 is read as 1, any other value above 1 is refused), and an optional post-recovery catch-up wait in seconds.
+  Prefetch is the number of messages the client reads ahead while it works on the current batch; up
+  to batch size + prefetch + 1 messages are locked at once, and a prefetch above Max Messages is
+  lowered to Max Messages. When a run stops, the messages already received are written and settled
+  like any other batch; the run orders no further message. Lower both for entities with large message bodies, to keep memory use and
+  lock duration in check (see **Performance**).
 
 Settlement modes and guarantees
 ================================
@@ -168,7 +189,7 @@ Settlement modes and guarantees
 | Mode | Deleted from Service Bus | Guarantee into Storage | Notes / loss window |
 |---|---|---|---|
 | `complete` (default) | right after the batch's rows are written locally | at-least-once for failures before a batch is settled | a job that fails after deleting messages still uploads the rows written so far |
-| `defer_commit` | at the start of the **next** run, once its input state proves the previous import succeeded | at-least-once end to end | **exclusive consumer required** — no other application may defer on the same entity; best-effort orphan recovery on partitioned entities and sub-queues, impossible on session entities |
+| `defer_commit` | at the start of the **next** run, once its input state proves the previous import succeeded | at-least-once end to end | **exclusive consumer required** — no other application may defer on the same entity; best-effort orphan recovery on partitioned entities and sub-queues, impossible on session entities; **max delivery count above 1 required** — with 1, Service Bus moves every deferred message to the dead-letter queue (its row is still written) |
 | `receive_and_delete` | by the broker on delivery | at-most-once | a crash between receive and write loses that batch |
 | `peek` | never | non-destructive; a failed run is re-exported next run | messages removed by other consumers or by TTL before the peek are never seen |
 
@@ -367,9 +388,32 @@ A 1,000,000-message round trip measured on 2026-09-24:
   messages remained, and recovered each one by reconnecting (see **Idle Timeout**).
 - A Standard namespace gets [1,000 throttling credits per second](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-throttling),
   shared by every client. Each sent, received or peeked message costs one credit. Reading stays
-  below that limit, most likely because each message is settled individually and every settle is a
-  round trip across regions (inferred). Expect higher throughput from a Premium namespace, a Keboola
+  below that limit. Settling is not the bottleneck: a settle is sent without waiting for a reply.
+  What limits a default run is the receive: with prefetch 1 the client gets only a few messages per
+  round trip. Expect higher throughput from a Premium namespace, a Keboola
   stack in the namespace's region, or a namespace with no other traffic.
+
+### Default settings
+
+Settings with Advanced Options off read 12 times faster than the former default (batch 100,
+prefetch 1). Measured with `complete` mode on a Standard namespace in West Europe read from a US
+client, 40,000 small messages:
+
+| Batch size / prefetch | Messages per second | Large messages per second (240 KB) | Locked about |
+|---|---|---|---|
+| 100 / 1 (former default) | 20 | - | - |
+| 100 / 25 | 146 | 9.4 | 13 s |
+| **100 / 50 (default)** | **248** | **11.8** | **13 s** |
+| 100 / 100 | 460 | 8.3 | 24 s |
+| 250 / 250 | 384 | - | - |
+| 1,000 / 1,000 | 402 | - | - |
+
+"Locked about" is (batch + prefetch + 1) divided by the large-message rate: how long a message
+waits locked, against a lock duration of 60 s. A larger prefetch is faster but holds more messages
+locked; with large messages it can lose locks (the messages redeliver and the primary key
+deduplicates their rows). The two largest settings also reconnected after an empty receive in
+every run. If your messages are small and your namespace is far away, raise Batch Size and Prefetch
+Count in Advanced Options. Delete On Receive stays at prefetch 1.
 
 Limitations
 ===========

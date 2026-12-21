@@ -1,0 +1,21 @@
+# Versions of the released image kds-team.ex-reviewtrackers:1.0.10 (pip freeze --all), for the libraries this component installs.
+# Every pip install in the Dockerfile uses this file, so a rebuild installs exactly these.
+certifi==2024.7.4
+charset-normalizer==3.3.2
+flake8==7.1.0
+idna==3.7
+# Keboola comes from a URL (pip cannot constrain a URL install).
+logging-gelf==0.0.32
+marshmallow==3.21.3
+mccabe==0.7.0
+numpy==2.0.1
+packaging==24.1
+pandas==2.2.2
+pycodestyle==2.12.0
+pyflakes==3.2.0
+python-dateutil==2.9.0.post0
+pytz==2024.1
+requests==2.32.3
+six==1.16.0
+tzdata==2024.1
+urllib3==2.2.2

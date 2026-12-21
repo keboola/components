@@ -1,0 +1,31 @@
+# Versions of the released image kds-team.ex-bubble-io:1.0.0 (pip freeze --all, CFTL-960).
+# Every pip install in the Dockerfile uses this file, so a rebuild installs exactly these.
+backports.zoneinfo==0.2.1
+certifi==2022.12.7
+charset-normalizer==3.0.1
+dateparser==1.1.6
+flake8==5.0.4
+freezegun==1.2.2
+idna==3.4
+importlib-metadata==4.2.0
+# kbc==0.2.9 comes from the zip URL in requirements.txt (pip cannot constrain a URL install).
+# Keboola==2.1.0 comes from a URL that kbc depends on (pip cannot constrain a URL install).
+mccabe==0.7.0
+mock==5.0.1
+pip==19.0.3
+pycodestyle==2.9.1
+pyflakes==2.5.0
+pygelf==0.4.2
+python-dateutil==2.8.2
+pytz-deprecation-shim==0.1.0.post0
+pytz==2022.7
+regex==2022.10.31
+requests==2.28.2
+setuptools==40.8.0
+six==1.16.0
+typing-extensions==4.4.0
+tzdata==2022.7
+tzlocal==4.2
+urllib3==1.26.14
+wheel==0.33.1
+zipp==3.11.0

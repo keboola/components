@@ -1,0 +1,32 @@
+{
+  "primary_key": [
+    "id"
+  ],
+  "columns": [
+    "actor",
+    "commentsSummary_selectedComments",
+    "commentsSummary_totalFirstLevelComments",
+    "commentsSummary_aggregatedTotalComments",
+    "created_actor",
+    "created_impersonator",
+    "created_time",
+    "lastModified_actor",
+    "lastModified_impersonator",
+    "lastModified_time",
+    "id",
+    "URN",
+    "message_attributes",
+    "message_text",
+    "likesSummary_selectedLikes",
+    "likesSummary_aggregatedTotalLikes",
+    "likesSummary_likedByCurrentUser",
+    "likesSummary_totalLikes",
+    "object",
+    "post_urn"
+  ],
+  "incremental": true,
+  "enclosure": "\"",
+  "delimiter": ",",
+  "metadata": [],
+  "column_metadata": {}
+}

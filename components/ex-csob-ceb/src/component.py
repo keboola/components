@@ -75,38 +75,39 @@ class Component(KBCEnvHandler):
         with open(cert_path, "w+", encoding="utf-8") as cert_file:
             cert_file.write(params[PAR_CERT])
 
-        service_url = Client.TEST_SERVICE_URL if params.get(
-            PAR_TEST_SRV) else Client.PRODUCTION_SERVICE_URL
+        try:
+            service_url = Client.TEST_SERVICE_URL if params.get(
+                PAR_TEST_SRV) else Client.PRODUCTION_SERVICE_URL
 
-        ceb_client = Client(params.get(
-            PAR_CONTRACTNR), cert_path, base_url=service_url, debug=self._debug)
+            ceb_client = Client(params.get(
+                PAR_CONTRACTNR), cert_path, base_url=service_url, debug=self._debug)
 
-        now_dt = datetime.now(pytz.timezone(DEFAULT_TZ))
+            now_dt = datetime.now(pytz.timezone(DEFAULT_TZ))
 
-        # support only vypis
-        file_types = ['VYPIS']  # params.get(PAR_FILE_TYPES)
+            # support only vypis
+            file_types = ['VYPIS']  # params.get(PAR_FILE_TYPES)
 
-        res_files = ceb_client.download_all_files(since_date, now_dt, os.path.join(self.data_path, 'tmp'), file_types,
-                                                  DEFAULT_FORMAT)
+            res_files = ceb_client.download_all_files(since_date, now_dt, os.path.join(self.data_path, 'tmp'),
+                                                      file_types, DEFAULT_FORMAT)
 
-        if not res_files:
-            logging.info('No files downloaded!')
+            if not res_files:
+                logging.info('No files downloaded!')
 
-        # parse results
-        res_folders = {}
-        for res in res_files:
-            parsed_res = CEB_txt_parser.parse(
-                res['file_path'], self.tables_out_path, res['type'])
+            # parse results
+            res_folders = {}
+            for res in res_files:
+                parsed_res = CEB_txt_parser.parse(
+                    res['file_path'], self.tables_out_path, res['type'])
 
-            for f in parsed_res:
-                res_folders[f['type']] = f['id']
+                for f in parsed_res:
+                    res_folders[f['type']] = f['id']
 
-        for folder in res_folders:
-            self.create_sliced_tables(
-                folder_name=folder, pkey=res_folders[folder], incremental=True, src_delimiter=",", src_enclosure='"')
+            for folder in res_folders:
+                self.create_sliced_tables(folder_name=folder, pkey=res_folders[folder], incremental=True,
+                                          src_delimiter=",", src_enclosure='"')
 
-        # delete cert
-        os.remove(cert_path)
+        finally:
+            os.remove(cert_path)
         logging.info('Extraction finished!')
 
 

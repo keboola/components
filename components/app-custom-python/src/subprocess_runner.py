@@ -58,13 +58,29 @@ class LogBuffer:
 
 
 class SubprocessRunner:
+    _secrets: set[str] = set()
+
+    @classmethod
+    def add_secret(cls, secret: str) -> None:
+        """Mask this value (and the password of a user:password value) in everything a command prints."""
+        cls._secrets.add(secret)
+        _, _, password = secret.partition(":")
+        if password:
+            cls._secrets.add(password)
+
+    @classmethod
+    def mask(cls, text: str) -> str:
+        for secret in sorted(cls._secrets, key=len, reverse=True):
+            text = text.replace(secret, "****")
+        return text
+
     @staticmethod
     def run(
         args: list[str],
         ok_message: str = "Command finished successfully.",
         err_message: str = "Command failed.",
     ):
-        logging.debug("Running command: %s", " ".join(args))
+        logging.debug("Running command: %s", SubprocessRunner.mask(" ".join(args)))
         process = subprocess.Popen(
             args,
             stdout=subprocess.PIPE,
@@ -79,7 +95,7 @@ class SubprocessRunner:
         def read_stderr():
             if process.stderr:
                 for line in iter(process.stderr.readline, ""):
-                    stripped = line.strip()
+                    stripped = SubprocessRunner.mask(line.strip())
                     stderr_output.append(stripped)
                     stderr_buffer.add_line(stripped)
                 process.stderr.close()
@@ -90,7 +106,7 @@ class SubprocessRunner:
 
         if process.stdout:
             for line in iter(process.stdout.readline, ""):
-                stdout_buffer.add_line(line.strip())
+                stdout_buffer.add_line(SubprocessRunner.mask(line.strip()))
             process.stdout.close()
         stdout_buffer.flush()
         stderr_thread.join()

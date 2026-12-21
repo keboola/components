@@ -13,8 +13,9 @@ class WriterConfiguration(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
 
     # connection (config-level)
-    # NOTE: app_id is NOT here — it is a component-level image parameter (set in the Developer
-    # Portal), read in Component._build_client, and is intentionally not user-configurable.
+    # NOTE: the AppId is NOT here — it is a component-level image parameter ('#app_id', with the
+    # plaintext 'app_id' as fallback), read in Component._build_client, and is intentionally not
+    # user-configurable.
     base_url: str
     client_id: str
     client_secret: str = Field(alias="#client_secret")

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Copy only: shortDescription added, longDescription added, configurationDescription added from the live Developer Portal value, so the next release keeps the portal text instead of overwriting it. No code or behaviour change.
+
 - Tests: the two mailbox tests are wired to replay recorded Gmail traffic offline through the recording proxy, one
   cassette per test. Their expected output (message ids, headers, text parts) moved from the test code to
   `tests/fixtures`, which record mode writes from the mailbox it records. The tests read only two seed emails

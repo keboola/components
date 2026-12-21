@@ -1,11 +1,11 @@
-FROM python:3.12-slim
+FROM python:3.12.4-slim-bookworm
 ENV PYTHONIOENCODING utf-8
 
 COPY . /code/
 
-RUN pip install flake8
+RUN pip install -c /code/constraints.txt flake8
 
-RUN pip install -r /code/requirements.txt
+RUN pip install -c /code/constraints.txt -r /code/requirements.txt
 
 
 

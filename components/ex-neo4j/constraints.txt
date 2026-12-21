@@ -1,0 +1,35 @@
+# Versions of the released image kds-team.ex-neo4j:0.0.1 (pip freeze --all).
+# Every pip install in the Dockerfile uses this file, so a rebuild installs exactly these.
+certifi==2020.12.5
+chardet==4.0.0
+dateparser==1.0.0
+Deprecated==1.2.10
+flake8==3.8.4
+freezegun==1.0.0
+idna==2.10
+importlib-metadata==3.3.0
+# kbc comes from a URL (pip cannot constrain a URL install).
+# Keboola comes from a URL (pip cannot constrain a URL install).
+logging-gelf==0.0.18
+marshmallow==3.0.0b7
+mccabe==0.6.1
+mock==4.0.3
+neo4j==4.2.1
+numpy==1.19.5
+pandas==1.2.0
+pip==20.3.3
+pycodestyle==2.6.0
+pyflakes==2.2.0
+pygelf==0.3.6
+python-dateutil==2.8.1
+pytz==2020.5
+regex==2020.11.13
+requests==2.25.1
+setuptools==40.8.0
+six==1.15.0
+typing-extensions==3.7.4.3
+tzlocal==2.1
+urllib3==1.26.2
+wheel==0.33.1
+wrapt==1.12.1
+zipp==3.4.0

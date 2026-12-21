@@ -29,6 +29,7 @@ from client import ServiceBusConnector, configure_logging, redact_secrets, throt
 from columns import format_timestamp, metadata_column_names, render_preview, utc_now
 from commit import ForeignDeferralProbe, OrphanScanner, PendingCommitter
 from configuration import (
+    DEFAULT_PREFETCH_COUNT,
     AuthConfiguration,
     AuthType,
     BodyFormat,
@@ -50,10 +51,11 @@ from entity import (
 )
 from output import OutputTable
 from peek import PeekPager
-from receiver import SESSION_ACCEPT_WAIT_SECONDS, ReceiveLoop
+from progress import ProgressTicker, install_sigterm
+from receiver import SESSION_ACCEPT_WAIT_SECONDS, ReceiveLoop, StopReason
 from settlement import BatchProcessor, UnreadableHandler, make_settler
-from state import ExtractorState, PeekCursor, PendingSetBuilder
-from stats import RunStats, log_effective_settings
+from state import ExtractorState, PeekCursor, PendingEntity, PendingSetBuilder
+from stats import RunStats, TerminateFlag, log_effective_settings
 
 logger = logging.getLogger(__name__)
 
@@ -97,6 +99,19 @@ SYNC_ACTION_TIMEOUT_MESSAGE = (
 
 # The modes that arm write_always (spec §6.9): the legacy job queue drops that safety net for them.
 _WRITE_ALWAYS_MODES = frozenset({SettlementMode.COMPLETE, SettlementMode.RECEIVE_AND_DELETE})
+
+
+def _owned_by(pending: list[PendingEntity], entity: EntityRef) -> Callable[[int], bool]:
+    """Whether a sequence number is in the stored pending set of ``entity``: a commit cut short by Max
+    Duration leaves those messages DEFERRED, owned by the next pending set, so they are not orphans."""
+    ranges = [
+        (start, end)
+        for pending_entity in pending
+        if pending_entity.entity_ref() == entity
+        for group in pending_entity.groups
+        for start, end in group.ranges
+    ]
+    return lambda seq: any(start <= seq <= end for start, end in ranges)
 
 
 def _within_deadline[**P, R](action: Callable[P, R]) -> Callable[P, R]:
@@ -164,17 +179,39 @@ class Component(ComponentBase):
         return connector
 
     def run(self) -> None:
-        """Extract one Service Bus entity per row into one Storage table (spec §6.1)."""
+        """Extract one Service Bus entity per row into one Storage table (spec §6.1). SIGTERM only sets
+        the run's terminate Event (installed here, never for a sync action); the progress ticker logs
+        the phase set before each step."""
         config = self._load_run_config()
-        run = self._start_run(config)
+        terminate = TerminateFlag()
+        restore_sigterm = install_sigterm(terminate)
+        ticker: ProgressTicker | None = None
+        try:
+            run = self._start_run(config, terminate)
+            ticker = ProgressTicker(run.stats)
+            ticker.start()
+            self._run_steps(config, run)
+        finally:
+            if ticker is not None:
+                ticker.stop()
+            restore_sigterm()
+
+    def _run_steps(self, config: Configuration, run: RunContext) -> None:
+        stats = run.stats
         with self._open_output(config, run) as output:
             processor = self._build_processor(config, run, output)
             if config.source.settlement_mode.is_destructive:
+                stats.phase = "commit of the previous run"
                 self._commit_pending(config, run)
-                self._reconcile_deferrals(config, run, processor)
+                if not stats.terminate.is_set():
+                    stats.phase = "orphan scan"
+                    self._reconcile_deferrals(config, run, processor)
+                stats.phase = "receive"
                 self._consume(config, run, processor)
             else:
+                stats.phase = "peek"
                 self._peek(config, run, processor)
+        stats.phase = "finish"
         self._finish(config, run)
 
     # --- run steps ------------------------------------------------------------------------------------
@@ -191,13 +228,18 @@ class Component(ComponentBase):
         _ = self._connector
         return Configuration(**self.configuration.parameters)
 
-    def _start_run(self, config: Configuration) -> RunContext:
+    def _start_run(self, config: Configuration, terminate: TerminateFlag | None = None) -> RunContext:
         """T0, the row state, the metadata pre-check with its counts line and the effective-settings
         line (spec §6.1 steps 2-3)."""
+        # First: Max Duration counts from here (the state load and the metadata call are part of the run).
+        stats = RunStats(
+            mode=config.source.settlement_mode.value,
+            terminate=terminate or TerminateFlag(),
+            max_duration_seconds=config.advanced.max_duration_seconds,
+        )
         t0 = utc_now()
         entity = EntityRef.from_source(config.source)
         state = ExtractorState.load(self.get_state_file())
-        stats = RunStats(mode=config.source.settlement_mode.value)
         info = load_entity_info(self._connector, entity)
         log_entity_counts(info, entity)
         self._check_sessions(config, entity, info)
@@ -283,10 +325,11 @@ class Component(ComponentBase):
                 info=run.info,
                 session_enabled=source.session_enabled,
                 batch_size=config.advanced.batch_size,
-                prefetch_count=config.advanced.prefetch_count,
+                buffered=config.max_buffered(),
                 processor=processor,
                 stats=run.stats,
                 clock=utc_now,
+                owned=_owned_by(run.state.pending_commit, run.entity),
             ).scan()
         else:
             ForeignDeferralProbe(
@@ -307,14 +350,15 @@ class Component(ComponentBase):
                 "at_most_once",
                 "receive_and_delete deletes messages on delivery: a failure before the rows reach Storage loses them.",
             )
-        prefetch = config.advanced.prefetch_count
-        if prefetch > 1:
+        prefetch = config.receive_prefetch()
+        if prefetch > DEFAULT_PREFETCH_COUNT:
             run.stats.warn(
                 "prefetch",
-                f"prefetch_count is {prefetch}: up to {prefetch} messages wait in the local buffer with their locks "
-                "already running, so a slow batch can lose locks (those messages redeliver and the primary key "
-                "deduplicates their rows) and an interrupted connection leaves more messages locked until their locks "
-                "expire. The default of 1 is recommended.",
+                f"prefetch_count is {prefetch}: up to {config.max_buffered()} messages wait in the local buffer with "
+                "their locks already running, so a slow batch or large messages can lose locks (those messages "
+                "redeliver and the primary key deduplicates their rows) and an interrupted connection leaves more "
+                f"messages locked until their locks expire. The default of {DEFAULT_PREFETCH_COUNT} is enough for "
+                "full speed.",
             )
         ReceiveLoop(
             connector=self._connector,
@@ -367,7 +411,17 @@ class Component(ComponentBase):
         return state
 
     def _finish(self, config: Configuration, run: RunContext) -> None:
-        """Write the new row state once, at the end (spec §6.8), and log the run summary (§6.12)."""
+        """Write the new row state once, at the end (spec §6.8), and log the run summary (§6.12). A
+        terminated run writes no state (the platform imports no tables of a terminated job), logs the
+        summary with ``stop=terminated`` and fails."""
+        if run.stats.terminate.is_set():
+            run.stats.stop_reason = StopReason.TERMINATED.value
+            run.stats.note_throttled(throttled_requests())
+            run.stats.log_summary()
+            raise UserException(
+                "The job was terminated; no state was saved and the output table is not imported. "
+                "Messages already removed from the entity are listed in the log."
+            )
         self.write_state_file(self._projected_state(run).to_dict())
         run.stats.note_throttled(throttled_requests())
         run.stats.log_summary()

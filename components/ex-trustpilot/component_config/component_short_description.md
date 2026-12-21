@@ -1,1 +1,1 @@
-Trustpilot is one of the largest review publishers for online businesses.
+Extracts Trustpilot reviews, business-unit profiles, and statistics.

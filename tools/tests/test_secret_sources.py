@@ -90,6 +90,15 @@ def test_empty_value_writes_nothing():
     assert "empty" in output
 
 
+def test_a_placeholder_value_writes_nothing_and_is_never_shown():
+    for value in (b"REPLACE-WITH-APPID", b"REPLACE-WITH-TOKEN\n", b" REPLACE-WITH-KEY", b"\xef\xbb\xbfREPLACE-WITH-KEY"):
+        runner = Runner(read=answer(stdout=value))
+        code, output = run(runner)
+        assert code == 1 and runner.writes() == []
+        assert "still holds a placeholder" in output and "REPLACE-WITH-APPID" not in output
+        assert "REPLACE-WITH-TOKEN" not in output and "REPLACE-WITH-KEY" not in output
+
+
 def test_failed_write_fails_the_run():
     code, output = run(Runner(write=answer(1, stderr=b"HTTP 403: forbidden")))
     assert code == 1 and "HTTP 403" in output
@@ -438,6 +447,11 @@ def test_an_item_that_is_not_the_folders_is_never_opened():
     runner.items = [{"id": "item5678", "title": "admin", "tags": ["component:ex-thing", "ci:never"]}]
     code, output = run(runner)
     assert code == 1 and "is tagged ci:never" in output and opened(runner) == [] and runner.writes() == []
+    # a value customers use (a stack parameter): found by the tag, never copied to CI
+    runner = Runner()
+    runner.items = [{"id": "item5678", "title": "app id", "tags": ["component:ex-thing", "production"]}]
+    code, output = run(runner)
+    assert code == 1 and "is tagged production" in output and opened(runner) == [] and runner.writes() == []
     for case, items in cases.items():
         runner = Runner()
         runner.items = items
@@ -516,6 +530,14 @@ def test_check_passes_only_when_every_secret_of_the_environment_has_a_source():
     assert code == 1 and "not started" in output and "API_TOKEN, DB_KEY" in output
     code, output, _ = checked({"API_TOKEN": REF, "DB_KEY": "op://othervault/item5678/field"})
     assert code == 1 and "DB_KEY" in output
+
+
+def test_check_vault_flags_a_source_in_an_item_ci_must_never_copy():
+    for tag in ("production", "ci:never"):
+        runner = CheckRunner()
+        runner.items = [{"id": "item5678", "title": "x", "tags": ["component:ex-thing", tag]}]
+        code, output, runner = checked({"API_TOKEN": REF, "DB_KEY": REF}, runner, vault=True)
+        assert code == 1 and f"is tagged {tag}" in output and opened(runner) == []
 
 
 def test_check_reads_no_value_and_looks_into_the_vault_only_when_asked():
@@ -631,3 +653,113 @@ def test_sources_can_come_from_another_ref_than_the_checkout(tmp_path, monkeypat
     text = f"ci:\n  secret_sources:\n    API_TOKEN: {REF}\n"
     assert component.read_ci_settings("not-on-disk", text)["secret_sources"] == {"API_TOKEN": REF}
     assert component.read_ci_settings("not-on-disk")["secret_sources"] == {}
+
+
+class ItemRunner(Runner):
+    """Also answers `op item get` with a full item: fields with values, as the real `op` returns them."""
+
+    def __init__(self, notes, password="fake-password-value"):
+        super().__init__()
+        self.items = [{"id": "item5678", "title": "ex-thing - CI credentials", "tags": ["component:ex-thing"]},
+                      {"id": "other1", "title": "ex-thing-v2", "tags": ["component:ex-thing-v2"]}]
+        self.full = {"id": "item5678", "fields": [
+            {"id": "password", "label": "password", "type": "CONCEALED", "value": password},
+            {"id": "account", "label": "account", "type": "STRING", "value": "acme-test-account"},
+            {"id": "spare", "label": "spare key", "type": "CONCEALED", "value": ""},
+            {"id": "notesPlain", "label": "notesPlain", "type": "STRING", "purpose": "NOTES", "value": notes}]}
+
+    def __call__(self, cmd, cwd, stdin=None):
+        if cmd[:3] == ["op", "item", "get"]:
+            self.calls.append((cmd, stdin))
+            return answer(stdout=json.dumps(self.full).encode())
+        return super().__call__(cmd, cwd, stdin)
+
+
+def listed(runner):
+    lines = []
+    code = ss.list_items(Path("."), "ex-thing", runner=runner, out=lines.append)
+    return code, "\n".join(lines)
+
+
+def test_list_shows_titles_ids_labels_and_notes_never_a_value():
+    runner = ItemRunner("Used by: ex-thing\nHow to get / renew: ask the team, jane.doe@example.com")
+    code, text = listed(runner)
+    assert code == 0
+    assert "ex-thing - CI credentials (item ID item5678)" in text
+    assert "password (concealed)" in text and "account (string)" in text and "How to get / renew" in text and "jane.doe@example.com" in text
+    assert "fake-password-value" not in text
+    assert "ex-thing-v2" not in text  # only exact tags: another folder's item is never opened
+    assert [c for c, _ in runner.calls if c[:3] == ["op", "item", "get"]] == [
+        ["op", "item", "get", "item5678", "--vault", ss.VAULT_ID, "--format", "json"]]
+
+
+PROSE_PW = "Xy7kq9" + "Lm2Pw"  # split, so the repo's own secret scan does not flag this made-up value
+
+
+def test_list_withholds_notes_that_hold_a_secret():
+    # a value of the item's own field, and what the cassette check knows; a best effort, not a guarantee: the rule
+    # is still that notes hold no secret
+    for notes in ("old one: fake-password-value", "token: abcdef1234567890abcdef",
+                  f"tok{'en'}: abcdef1234567890abcdef (old one, rotated)", f"pass{'word'}: {PROSE_PW} (ask before use)"):
+        code, text = listed(ItemRunner(notes))
+        assert code == 1 and "withheld" in text
+        assert "fake-password-value" not in text and "abcdef1234567890abcdef" not in text and PROSE_PW not in text
+
+
+def test_list_says_when_the_vault_has_nothing_for_the_folder():
+    runner = ItemRunner("")
+    runner.items = []
+    code, text = listed(runner)
+    assert code == 0 and "no item in the vault" in text
+
+
+def test_environment_state_tells_missing_from_unknown():
+    assert ss.environment_state(Path("."), "acme/widgets", "ci-ex-thing", Runner(environment=1))[0] == "none"
+    assert ss.environment_state(Path("."), "acme/widgets", "ci-ex-thing", Runner()) == ("exists", None)
+    assert ss.environment_state(Path("."), "acme/widgets", "ci-ex-thing",
+                                lambda cmd, cwd, stdin=None: answer(1, stderr=b"HTTP 403: Forbidden"))[0] == "unknown"
+
+
+def test_list_runs_only_with_the_tool_as_it_is_on_main():
+    source = (TOOLS / "component").read_text()
+    assert 'if args.action != "check" and not args.changed_tool:' in source  # `list` opens items: never exempt it
+    assert "cassette_check.py" in ss.TOOL_FILES  # list hides secret-looking notes with it
+
+
+def test_list_shows_notes_that_name_a_plain_field_value_and_marks_empty_fields():
+    code, text = listed(ItemRunner("Account / project: acme-test-account"))
+    assert code == 0 and "acme-test-account" in text and "spare key (concealed, empty)" in text
+
+
+def test_list_marks_a_placeholder_field_without_showing_it():
+    runner = ItemRunner("Used by: ex-thing", password="REPLACE-WITH-PASSWORD")
+    code, text = listed(runner)
+    assert code == 0 and "password (concealed, placeholder, not filled)" in text
+    assert "REPLACE-WITH-PASSWORD" not in text and "account (string)" in text
+
+
+def test_list_withholds_an_item_whose_label_shows_a_secret():
+    runner = ItemRunner("Used by: ex-thing")
+    runner.full["fields"][1]["label"] = "fake-password-value"
+    code, text = listed(runner)
+    assert code == 1 and "withheld" in text and "fake-password-value" not in text
+
+
+def test_list_shows_a_guide_that_names_a_key_in_prose():
+    code, text = listed(ItemRunner("Token: See the item LinkedIn - developer apps (general)\npassword: ask the team"))
+    assert code == 0 and "Token: See the item" in text and "password: ask the team" in text
+
+
+def test_info_names_the_folder_without_a_relative_prefix(tmp_path, monkeypatch):
+    loader = importlib.machinery.SourceFileLoader("component_tool3", str(TOOLS / "component"))
+    component = importlib.util.module_from_spec(importlib.util.spec_from_loader("component_tool3", loader))
+    loader.exec_module(component)
+    (tmp_path / "ex-thing").mkdir()
+    monkeypatch.setattr(component, "COMPONENTS", tmp_path)
+    import test_access
+
+    seen = []
+    monkeypatch.setattr(test_access, "access_facts", lambda root, folder, path, sources: seen.append(folder) or {})
+    monkeypatch.setattr(test_access, "describe", lambda folder, facts: folder)
+    assert component.test_access_line("./ex-thing") == "ex-thing" and seen == ["ex-thing"]
+    assert component.test_access_line("ex-thing/") == "ex-thing"

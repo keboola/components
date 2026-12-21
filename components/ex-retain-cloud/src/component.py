@@ -285,7 +285,7 @@ class Component(ComponentBase):
         logger.info(
             "Table %s: wrote %d row(s) to the output table (%s load, primary key: %s).",
             cfg.table,
-            result.row_count,
+            result.written_rows,
             "incremental" if incremental_for_table else "full",
             ", ".join(output_schema.primary_keys) if output_schema.primary_keys else "none",
         )

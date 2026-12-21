@@ -3,6 +3,7 @@ import logging
 import datetime
 import requests
 import backoff
+import dateparser
 import json
 
 from mapping import Mapping
@@ -25,7 +26,10 @@ KEY_START_DATE = "start_date"
 KEY_END_DATE = "end_date"
 KEY_GROUP_DESTINATION = "destination"
 KEY_LOAD_TYPE = "load_type"
+KEY_REPLACE_REPORT_TABLES = "replace_report_tables"
 KEY_SUMMARIZE_COLUMN_BY = "summarize_column_by"
+KEY_INCLUDE_CLASS = "include_class"
+KEY_INCLUDE_HOME_CURRENCY = "include_home_currency"
 
 # list of mandatory parameters => if some is missing,
 # component will fail with readable message on initialization.
@@ -79,6 +83,9 @@ class Component(ComponentBase):
         else:
             self.incremental = False
         logging.info(f"Load type incremental set to: {self.incremental}")
+        # Report tables are loaded incrementally (per period) unless the user opts in to replacing them.
+        reports_incremental = not bool(destination_params.get(KEY_REPLACE_REPORT_TABLES, False))
+        logging.info(f"Report tables loaded incrementally: {reports_incremental}")
 
         self.summarize_column_by = (
             params.get(KEY_SUMMARIZE_COLUMN_BY) if params.get(KEY_SUMMARIZE_COLUMN_BY) else self.summarize_column_by
@@ -91,6 +98,8 @@ class Component(ComponentBase):
             oauth=oauth,
             sandbox=sandbox,
             on_token_refresh=self._on_token_refresh,
+            include_class=bool(params.get(KEY_INCLUDE_CLASS, False)),
+            include_home_currency=bool(params.get(KEY_INCLUDE_HOME_CURRENCY, False)),
         )
 
         self.process_oauth_tokens(quickbooks_param)
@@ -122,14 +131,29 @@ class Component(ComponentBase):
                 else:
                     logging.info("Report API Template Enable: True")
                     if endpoint == "CustomQuery":
-                        ReportMapping(endpoint=endpoint, data=input_data, query=self.start_date)
+                        ReportMapping(
+                            endpoint=endpoint,
+                            data=input_data,
+                            query=self.start_date,
+                            incremental=reports_incremental,
+                        )
                     else:
                         if endpoint in quickbooks_param.reports_required_accounting_type:
                             input_data_2 = quickbooks_param.data_2
-                            ReportMapping(endpoint=endpoint, data=input_data, accounting_type="accrual")
-                            ReportMapping(endpoint=endpoint, data=input_data_2, accounting_type="cash")
+                            ReportMapping(
+                                endpoint=endpoint,
+                                data=input_data,
+                                accounting_type="accrual",
+                                incremental=reports_incremental,
+                            )
+                            ReportMapping(
+                                endpoint=endpoint,
+                                data=input_data_2,
+                                accounting_type="cash",
+                                incremental=reports_incremental,
+                            )
                         else:
-                            ReportMapping(endpoint=endpoint, data=input_data)
+                            ReportMapping(endpoint=endpoint, data=input_data, incremental=reports_incremental)
             else:
                 # Data endpoints: stream page-by-page to keep memory constant
                 if quickbooks_param.count == 0:
@@ -272,7 +296,7 @@ class Component(ComponentBase):
 
     @staticmethod
     def process_date(dt):
-        """Checks if date is in valid format. If not, raises UserException. If None, returns None"""
+        """Returns the date as YYYY-MM-DD (relative dates resolved to today's date). Raises UserException if invalid."""
         if not dt:
             return None
 
@@ -285,11 +309,17 @@ class Component(ComponentBase):
         else:
             try:
                 date.fromisoformat(dt)
+                return dt
             except ValueError:
+                pass
+            # relative dates such as "40 days ago" or "today"; a numeric value must be a valid YYYY-MM-DD
+            parsed = dateparser.parse(dt) if any(c.isalpha() for c in dt) else None
+            if parsed is None:
                 raise UserException(
-                    f"Date {dt} is invalid. Valid types are: PrevMonthStart, PrevMonthEnd or YYYY-MM-DD"
+                    f"Date {dt} is invalid. Valid types are: PrevMonthStart, PrevMonthEnd, YYYY-MM-DD "
+                    f"or a relative date such as '40 days ago' or 'today'"
                 )
-            return dt
+            result = parsed.date()
         return result.strftime(dt_format)
 
 

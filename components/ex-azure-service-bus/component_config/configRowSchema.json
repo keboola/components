@@ -255,7 +255,7 @@
           "description": "Maximum messages per run, 0 = no limit",
           "minimum": 0,
           "options": {
-            "tooltip": "The run stops after this many messages; the rest stay in Service Bus for the next run. 0 = no limit.",
+            "tooltip": "The run stops after this many messages; the rest stay in Service Bus for the next run. 0 = no limit. Messages the client already received when the limit is reached are written too, so a run can end slightly above the limit (by at most Prefetch Count + 1).",
             "grid_columns": 6
           },
           "default": 0,
@@ -413,7 +413,7 @@
           "minimum": 60,
           "maximum": 43200,
           "options": {
-            "tooltip": "The run stops reading after this many seconds. It is checked between batches, so the rows already read are imported normally and the remaining messages stay in Service Bus for the next run.\n\nThe platform does not tell the component the job timeout, so keep this well below the configuration's job timeout (1 hour by default) to leave time for the import: a job killed by the timeout may import nothing of what it read.",
+            "tooltip": "The run stops after this many seconds counted from the start of the run, including deleting the messages the previous defer_commit run deferred and recovering orphaned deferred messages. At the limit the run ends successfully: the rows already read are imported normally, the remaining messages stay in Service Bus for the next run, and in defer_commit mode what was not yet deleted or recovered is carried to the next run, which continues there first.\n\nThe limit is checked between Service Bus calls, so one call and its retries can run over it. Not counted: the time before the container starts and the table import after the component ends.\n\nThe job timeout is the configuration's runtime.process_timeout, or the component default (1 hour by default); the default of 3000 s leaves 10 minutes for the import. A job killed by the timeout imports only the write_always rows (complete and receive_and_delete mode) and saves no state; defer_commit imports nothing, and the next run recovers; peek imports nothing. Keep this value below the job timeout.",
             "grid_columns": 12
           },
           "default": 3000,
@@ -426,7 +426,7 @@
           "minimum": 1,
           "maximum": 5000,
           "options": {
-            "tooltip": "Messages are received, written and settled in batches of this size. Memory use grows with batch size × body size — lower it for large message bodies.",
+            "tooltip": "Messages are received, written and settled in batches of this size. Memory use grows with batch size × body size — lower it for large message bodies. Default 100.",
             "grid_columns": 4
           },
           "default": 100,
@@ -439,10 +439,10 @@
           "minimum": 1,
           "maximum": 1000,
           "options": {
-            "tooltip": "1 (default) keeps the client's local buffer minimal; higher values log a warning. **Delete On Receive** requires 1 — buffered messages are already deleted on the broker.",
+            "tooltip": "Default 50: the client reads ahead without waiting for each round trip, about 12 times faster than 1 on a distant namespace. Up to this many messages wait locked in the local buffer; higher values log a warning. **Delete On Receive** always reads with 1 (the default 50 is read as 1; any other value above 1 is refused) — buffered messages are already deleted on the broker.",
             "grid_columns": 4
           },
-          "default": 1,
+          "default": 50,
           "propertyOrder": 3
         },
         "recovery_wait_seconds": {

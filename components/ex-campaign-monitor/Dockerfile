@@ -1,11 +1,12 @@
-FROM quay.io/keboola/docker-custom-python:latest
+# The old base image is gone; it was built on this one.
+FROM python:3.6.4-jessie
 
 COPY . /code/
 #COPY /data/ /data/
 
-RUN pip install flake8
+RUN pip install -c /code/constraints.txt flake8
 
-RUN pip install -r /code/requirements.txt
+RUN pip install -c /code/constraints.txt -r /code/requirements.txt
 
 WORKDIR /code/
 

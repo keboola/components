@@ -1,0 +1,23 @@
+# Developer Portal drift check (docs/release.md): once a week, the live tag of every published app against `version`
+# on main. The steps live once in keboola/component-ci (monorepo-drift.yml); this file only says when it runs.
+# Read only. Not a required check: a red run blocks no PR and no release. A red run asks Component Factory Bot for the
+# CFTL ticket `Developer Portal drift: keboola/components`; the report is also in the run summary.
+# Keep the file name (the bot checks it) and only these two triggers. GitHub mails a failed scheduled run to whoever
+# last changed the `cron` line. The `id-token` permission lets the job prove to the bot which run it is (GitHub Actions
+# OIDC); nothing confidential is shared with the bot.
+name: drift
+on:
+  schedule:
+    - cron: "17 6 * * 1" # Monday 06:17 UTC; off the full hour, when GitHub delays scheduled runs most
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+concurrency:
+  group: drift
+  cancel-in-progress: false
+jobs:
+  drift:
+    uses: keboola/component-ci/.github/workflows/monorepo-drift.yml@master
+    secrets: inherit

@@ -1,5 +1,5 @@
 #!/bin/sh
 set -e
 
-flake8 --config=flake8.cfg
+ruff check --no-cache .
 python -m unittest discover

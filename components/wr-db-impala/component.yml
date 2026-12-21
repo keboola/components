@@ -6,6 +6,10 @@
 
 version: "1.3.0"
 release: image
+# Lint, static analysis and tests of the old CI, against a local Impala; its own compose project, so the cleanup never
+# touches services a developer runs from this folder.
+commands:
+  verify: "export COMPOSE_PROJECT_NAME=wr-db-impala-verify; docker compose build --quiet app && docker compose run --rm app composer ci; rc=$?; docker compose down --volumes --remove-orphans >/dev/null 2>&1; exit $rc"
 apps:
   - id: keboola.wr-db-impala
     vendor: keboola

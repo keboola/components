@@ -25,6 +25,15 @@ from writer import (
     parent_schema,
 )
 
+# keboola.vcr records HTTP traffic in platform debug runs; this sanitizer keeps the AppId (query parameter of the token
+# URL) out of that recording, also when it comes from the plaintext image parameter 'app_id'.
+try:
+    from keboola.vcr import DefaultSanitizer
+
+    VCR_SANITIZERS = [DefaultSanitizer(additional_sensitive_fields=["app_id", "AppId"])]
+except ImportError:
+    VCR_SANITIZERS = []
+
 # Money S3 rejects fields that belong to the other legislation (e.g. an `Sk`-only member
 # queried against a `Cz` company) with a per-item error like:
 #   Cannot access member 'vatIdentificationNumberSk' on path '/issuedInvoices/items[0]...'.
@@ -66,7 +75,9 @@ class Component(ComponentBase):
     def _get_client(self) -> MoneyS3Client:
         if self._client is None:
             c = self._config()
-            app_id = self.configuration.image_parameters.get("app_id")
+            image_parameters = self.configuration.image_parameters
+            # "#app_id" is the encrypted image parameter; "app_id" is the older plaintext one, read as a fallback.
+            app_id = image_parameters.get("#app_id") or image_parameters.get("app_id")
             if not app_id:
                 raise UserException("App ID is not configured; it must be provided via the component image parameters.")
             tokens = TokenProvider(c.base_url, app_id, c.client_id, c.client_secret)

@@ -16,6 +16,17 @@ services:
       - ./data:/data
     environment:
       - KBC_DATADIR=./data
-    command:
-      - /bin/sh
-      - /code/scripts/build_n_test.sh
+    # pyexasol 0.24: the 0.20 of the component closes its upload connection in a way current Exasol versions reject
+    command: ["sh", "-c", "pip install -q pyexasol==0.24.0 && sh /code/scripts/build_n_test.sh"]
+    depends_on:
+      - exasol
+  # Exasol's small test database; unlike exasol/docker-db it needs no privileged container.
+  # It sizes its memory by the limit and does not start without one.
+  exasol:
+    image: exasol/nano:2026.2.0-nano.9
+    # Exasol 2025.1 and newer also reject the self-signed certificate the component uploads data with.
+    # Until the component is fixed, the test database accepts it, as older versions did.
+    command: ["init", "params=etlCheckCertsDefault=0"]
+    mem_limit: 4g
+    shm_size: 512mb
+    pids_limit: -1

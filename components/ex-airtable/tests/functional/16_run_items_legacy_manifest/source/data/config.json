@@ -1,0 +1,27 @@
+{
+  "action": "run",
+  "storage": {
+    "output": {
+      "data_type_support": "none"
+    }
+  },
+  "parameters": {
+    "#api_key": "DUMMY_KEY",
+    "base_id": "appw7nkQsRwtZSkC8",
+    "table_name": "tblJRVjFDs2FNqVqe",
+    "fields": [
+      "Name",
+      "Amount",
+      "Quantity",
+      "Discount",
+      "Price",
+      "Done",
+      "Due",
+      "Updated at",
+      "Rating"
+    ],
+    "destination": {
+      "incremental_loading": false
+    }
+  }
+}

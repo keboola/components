@@ -10,3 +10,6 @@ apps:
   - id: kds-team.ex-azure-blob-storage-v2
     vendor: kds-team
     publish: true
+ci:
+  secret_sources:
+    KBC_STORAGE_TOKEN: op://aunaey3g5isrfynnjn77khwpa4/nvyns5tnd735ace6m2xtzqnn3a/kbc_storage_token  # this folder's token in the test project

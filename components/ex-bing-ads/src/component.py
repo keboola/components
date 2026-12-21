@@ -184,8 +184,10 @@ class BingAdsExtractor(ComponentBase):
     def _init_authorization(self, account_id=None, customer_id=None):
         # Copy, so the developer token is not written back into the live configuration.
         authorization_dict = dict(self.configuration.parameters.get(KEY_AUTHORIZATION) or {})
-        authorization_dict['#developer_token'] = authorization_dict.get(
-            '#developer_token') or self.configuration.image_parameters.get('developer_token')
+        image_parameters = self.configuration.image_parameters
+        authorization_dict['#developer_token'] = (authorization_dict.get('#developer_token')
+                                                  or image_parameters.get('#developer_token')
+                                                  or image_parameters.get('developer_token'))
         try:
             self.authorization = Authorization(config_dict=authorization_dict,
                                                oauth_credentials=self.get_oauth_credentials(),

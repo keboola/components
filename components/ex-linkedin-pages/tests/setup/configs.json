@@ -1,0 +1,116 @@
+[
+  {
+    "name": "01_get_organizations",
+    "description": "sync action get_organizations with a valid authorization -> success, lists the test page",
+    "config": {
+      "action": "get_organizations",
+      "parameters": {},
+      "authorization": {
+        "oauth_api": {
+          "credentials": {
+            "#data": "{\"access_token\": \"DUMMY_TOKEN\"}",
+            "oauthVersion": "2.0"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "10_organizations",
+    "description": "Organizations row for the test page -> one row in organizations, exit 0",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "organizations_array": [
+          "999990001"
+        ],
+        "endpoints": "organizations",
+        "destination": {
+          "load_type": "full_load"
+        }
+      },
+      "authorization": {
+        "oauth_api": {
+          "credentials": {
+            "#data": "{\"access_token\": \"DUMMY_TOKEN\"}",
+            "oauthVersion": "2.0"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "20_posts_without_statistics",
+    "description": "Posts row, Download Post Statistics off, full load -> non-empty posts, comments and likes, no post_statistics table and no share statistics request, exit 0",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "organizations_array": [
+          "999990001"
+        ],
+        "endpoints": "posts",
+        "post_statistics": false,
+        "destination": {
+          "load_type": "full_load"
+        }
+      },
+      "authorization": {
+        "oauth_api": {
+          "credentials": {
+            "#data": "{\"access_token\": \"DUMMY_TOKEN\"}",
+            "oauthVersion": "2.0"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "21_posts_with_statistics",
+    "description": "Posts row, Download Post Statistics on, incremental load -> post_statistics has rows for a share and for a UGC post (one statistics request with shares=List(...), one with ugcPosts=List(...)), exit 0",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "organizations_array": [
+          "999990001"
+        ],
+        "endpoints": "posts",
+        "post_statistics": true,
+        "destination": {
+          "load_type": "incremental_load"
+        }
+      },
+      "authorization": {
+        "oauth_api": {
+          "credentials": {
+            "#data": "{\"access_token\": \"DUMMY_TOKEN\"}",
+            "oauthVersion": "2.0"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "90_time_bound_without_sync_options",
+    "description": "time-bound statistics without Sync Options -> must fail with a user error, exit 1, no HTTP request, no tables",
+    "config": {
+      "action": "run",
+      "parameters": {
+        "organizations_array": [
+          "999990001"
+        ],
+        "endpoints": "share_statistics_time_bound",
+        "destination": {
+          "load_type": "incremental_load"
+        }
+      },
+      "authorization": {
+        "oauth_api": {
+          "credentials": {
+            "#data": "{\"access_token\": \"DUMMY_TOKEN\"}",
+            "oauthVersion": "2.0"
+          }
+        }
+      }
+    }
+  }
+]

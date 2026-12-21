@@ -6,6 +6,10 @@
 
 version: "1.3.3"
 release: image
+# Lint, static analysis and the 38 tests that need no server. The other 21 tests of ApiTest and the functional tests call
+# a live Sisense server, which we do not have.
+commands:
+  verify: "docker build -q -t wr-sisense-verify . && docker run --rm wr-sisense-verify sh -c 'composer phplint && composer phpcs && composer phpstan' && docker run --rm -e SISENSE_HOST=unused -e SISENSE_PORT=30845 -e SISENSE_USERNAME=unused -e SISENSE_PASSWORD=unused -e SISENSE_DATAMODEL=unused wr-sisense-verify vendor/bin/phpunit --filter 'ApiHelperTest|ConfigTest|testInvalidAddress' tests/phpunit"
 apps:
   - id: keboola.wr-sisense
     vendor: keboola

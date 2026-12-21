@@ -1,0 +1,31 @@
+{
+  "files": {},
+  "hash_algorithm": "sha256",
+  "tables": {
+    "Items.csv": {
+      "columns": [
+        "record_id",
+        "record_created_time",
+        "Amount",
+        "Updated_at",
+        "Price",
+        "Done",
+        "Rating",
+        "Due",
+        "Quantity",
+        "Name",
+        "Discount"
+      ],
+      "hash": "sha256:75778096eb8f401dbd7fd797e97fd01137f72ea10b601cc43b1134507d6c59da",
+      "row_count": 131,
+      "size_bytes": 14404
+    },
+    "Items.csv.manifest": {
+      "columns": null,
+      "hash": "sha256:d95cead8a1139633664e67525339dc73ed4556c02eeb8d6df1ee2084112034f0",
+      "row_count": null,
+      "size_bytes": 133
+    }
+  },
+  "version": "1.0"
+}

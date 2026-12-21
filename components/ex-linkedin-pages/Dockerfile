@@ -1,4 +1,4 @@
-FROM python:3.10-slim
+FROM python:3.10-slim AS base
 ENV PYTHONIOENCODING utf-8
 
 COPY . /code/
@@ -14,5 +14,11 @@ RUN pip install -r /code/requirements.txt
 
 WORKDIR /code/
 
+# Test tooling (recorded HTTP tests) is installed only here, never in the image that runs in the platform.
+FROM base AS test
+RUN pip install -r /code/requirements-test.txt
+CMD ["/bin/sh", "/code/scripts/build_n_test.sh"]
 
+# The last stage is the default build: the image that is published.
+FROM base AS production
 CMD ["python", "-u", "/code/src/component.py"]

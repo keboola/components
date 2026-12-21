@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Copy only: shortDescription added, longDescription added from the live Developer Portal value, so the next release keeps the portal text instead of overwriting it. No code or behaviour change.
+
 ## 1.5.0
 
 - Write Storage table and column descriptions as Redshift comments, per-table toggle `propagateDescriptions` (default on) (DMD-2778).

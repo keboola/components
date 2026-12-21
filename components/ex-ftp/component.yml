@@ -6,6 +6,9 @@
 
 version: "3.1.3"
 release: image
+# Build only app: the tests service builds FROM keboola/ex-ftp, so building all services at once races.
+commands:
+  verify: "docker compose down -v --remove-orphans -t 1 >/dev/null 2>&1; docker compose build --quiet app && docker compose run --rm app sh -c 'composer ci'; rc=$?; docker compose down -v --remove-orphans -t 1 >/dev/null 2>&1; exit $rc"
 apps:
   - id: keboola.ex-ftp
     vendor: keboola

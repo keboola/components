@@ -1,4 +1,5 @@
-https://github.com/keboola/python-docker-application/zipball/master#egg=keboola
+https://github.com/keboola/python-docker-application/archive/764b79d8779f6fd65e9eecef617a7c51cd05eb85.zip#egg=keboola
 requests
 pandas
 logging_gelf
+pytz
