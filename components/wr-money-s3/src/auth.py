@@ -1,6 +1,7 @@
 import logging
+import re
 import time
-from urllib.parse import quote, quote_plus, urlsplit
+from urllib.parse import quote, quote_plus
 
 import requests
 from keboola.component.exceptions import UserException
@@ -55,11 +56,15 @@ class TokenManager:
         return self._token
 
     def _without_app_id(self, text: str) -> str:
-        for form in (self.app_id, quote(self.app_id, safe=""), quote_plus(self.app_id)):
-            text = text.replace(form, "***")
-        return text
+        # Servers may echo the AppId URL-encoded, with lowercase hex digits (.NET does).
+        forms = {self.app_id, quote(self.app_id, safe=""), quote_plus(self.app_id)}
+        return re.sub("|".join(re.escape(f) for f in forms), "***", text, flags=re.IGNORECASE)
 
 
 def _host(url: str) -> str:
-    parts = urlsplit(url)
-    return f"{parts.hostname}:{parts.port}" if parts.port else str(parts.hostname)
+    # host[:port] without scheme, path or user:password@. Plain slicing, because the URL may be malformed (that is often
+    # why the request failed) and a URL parser would raise on it.
+    authority = url.split("://", 1)[-1]
+    for sep in "/?#":
+        authority = authority.split(sep, 1)[0]
+    return authority.rpartition("@")[2]
