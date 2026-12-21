@@ -91,11 +91,12 @@ def test_empty_value_writes_nothing():
 
 
 def test_a_placeholder_value_writes_nothing_and_is_never_shown():
-    for value in (b"REPLACE-WITH-APPID", b"REPLACE-WITH-TOKEN\n"):
+    for value in (b"REPLACE-WITH-APPID", b"REPLACE-WITH-TOKEN\n", b" REPLACE-WITH-KEY", b"\xef\xbb\xbfREPLACE-WITH-KEY"):
         runner = Runner(read=answer(stdout=value))
         code, output = run(runner)
         assert code == 1 and runner.writes() == []
-        assert "still holds a placeholder" in output and value.decode().strip() not in output
+        assert "still holds a placeholder" in output and "REPLACE-WITH-APPID" not in output
+        assert "REPLACE-WITH-TOKEN" not in output and "REPLACE-WITH-KEY" not in output
 
 
 def test_failed_write_fails_the_run():
@@ -529,6 +530,14 @@ def test_check_passes_only_when_every_secret_of_the_environment_has_a_source():
     assert code == 1 and "not started" in output and "API_TOKEN, DB_KEY" in output
     code, output, _ = checked({"API_TOKEN": REF, "DB_KEY": "op://othervault/item5678/field"})
     assert code == 1 and "DB_KEY" in output
+
+
+def test_check_vault_flags_a_source_in_an_item_ci_must_never_copy():
+    for tag in ("production", "ci:never"):
+        runner = CheckRunner()
+        runner.items = [{"id": "item5678", "title": "x", "tags": ["component:ex-thing", tag]}]
+        code, output, runner = checked({"API_TOKEN": REF, "DB_KEY": REF}, runner, vault=True)
+        assert code == 1 and f"is tagged {tag}" in output and opened(runner) == []
 
 
 def test_check_reads_no_value_and_looks_into_the_vault_only_when_asked():

@@ -162,8 +162,8 @@ ci:
     used only to record cassettes, a guide without a stored credential. It still belongs in this vault: without
     it nobody can record or renew again. `set` copies no field of it.
   - **`production`** on an item whose value the platform uses for customers (a stack parameter, for example), so
-    anyone can find a component's production credentials. `set` copies no field of it, so keep test values in
-    another item.
+    anyone can find a component's production credentials. `set` copies no field of it and `check --vault` reports
+    a source that points at it, so keep test values in another item.
   - **A field nobody can fill yet** holds `REPLACE-WITH-<WHAT>` (`REPLACE-WITH-APPID`), never stays empty: `list`
     shows it as "placeholder, not filled", and `set` refuses to copy it.
   - **Notes, in plain words:** `Used by:` (the folders; `Potentially used by:` while nobody has checked; whoever
@@ -181,7 +181,8 @@ ci:
   - `op item edit --tags` replaces the whole tag list: read the tags first and pass all of them.
 - **Renew a secret:** change the value in 1Password, then `tools/component secret-sources set <folder> [<SECRET>...]`.
   It copies the value from 1Password into `ci-<folder>` of the repository it runs in, and prints only names. It
-  writes nothing when the read fails, the value is empty or still a `REPLACE-WITH-` placeholder. It refuses a reference into any other vault, an item
+  writes nothing when the read fails, the value is empty or still a `REPLACE-WITH-` placeholder. It
+  refuses a reference into any other vault, an item
   without the tag `component:<folder>` (another folder's credentials; it lists the folder's items by tag and
   never opens any other), an item tagged `ci:never` or `production` and a name that is not upper case (the form
   GitHub stores). Needs

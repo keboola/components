@@ -129,7 +129,7 @@ def set_secrets(root, folder, sources, names, runner=_run, out=print, need_backu
             out(f"{folder}: {name}: {ref} is empty, nothing written")
             failed += 1
             continue
-        if read.stdout.startswith(PLACEHOLDER.encode()):
+        if read.stdout.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(PLACEHOLDER.encode()):
             out(f"{folder}: {name}: {ref} still holds a placeholder ({PLACEHOLDER}...), nothing written; paste the "
                 f"value into the item first")
             failed += 1
@@ -256,7 +256,7 @@ def _state(value):
     """How `list` marks a field next to its type: empty, a placeholder a human has not replaced yet, or filled."""
     if not value:
         return ", empty"
-    return ", placeholder, not filled" if str(value).startswith(PLACEHOLDER) else ""
+    return ", placeholder, not filled" if str(value).lstrip("\ufeff \t\r\n").startswith(PLACEHOLDER) else ""
 
 
 def _secret_in(text, values):
