@@ -1,7 +1,13 @@
+import logging
 import time
+from urllib.parse import quote, quote_plus, urlsplit
 
 import requests
 from keboola.component.exceptions import UserException
+
+# The token URL carries the AppId in its query string. In debug mode urllib3 logs every request line with that URL,
+# so its request log stays off.
+logging.getLogger("urllib3.connectionpool").setLevel(logging.INFO)
 
 _EXPIRY_SKEW_SECONDS = 60
 _SCOPE = "s3api"
@@ -26,20 +32,38 @@ class TokenProvider:
         return self._token  # type: ignore[return-value]
 
     def _fetch(self) -> None:
-        resp = requests.post(
-            self._token_url,
-            params={"AppId": self._app_id},
-            data={
-                "grant_type": "client_credentials",
-                "client_id": self._client_id,
-                "client_secret": self._client_secret,
-                "scope": _SCOPE,
-            },
-            timeout=30,
-        )
+        try:
+            resp = requests.post(
+                self._token_url,
+                params={"AppId": self._app_id},
+                data={
+                    "grant_type": "client_credentials",
+                    "client_id": self._client_id,
+                    "client_secret": self._client_secret,
+                    "scope": _SCOPE,
+                },
+                timeout=30,
+            )
+        except requests.RequestException as e:
+            # The exception text holds the full URL with the AppId; neither it nor its traceback may reach the log.
+            raise UserException(
+                f"Cannot reach the Money S3 token endpoint on {_host(self._token_url)} ({type(e).__name__})."
+            ) from None
         self._fetch_count += 1
         if resp.status_code != 200:
-            raise UserException(f"Failed to obtain access token ({resp.status_code}): {resp.text}")
+            raise UserException(
+                f"Failed to obtain access token ({resp.status_code}): {self._without_app_id(resp.text)}"
+            )
         body = resp.json()
         self._token = body["access_token"]
         self._expires_at = time.time() + float(body.get("expires_in", 3600))
+
+    def _without_app_id(self, text: str) -> str:
+        for form in (self._app_id, quote(self._app_id, safe=""), quote_plus(self._app_id)):
+            text = text.replace(form, "***")
+        return text
+
+
+def _host(url: str) -> str:
+    parts = urlsplit(url)
+    return f"{parts.hostname}:{parts.port}" if parts.port else str(parts.hostname)
