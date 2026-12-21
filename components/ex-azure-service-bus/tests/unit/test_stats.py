@@ -104,3 +104,21 @@ def test_busy_namespace_warning(throttled, empty, expected):
     line = stats.summary_line()
     assert (f"throttled={throttled}" in line) is bool(throttled)
     assert (f"empty_receive_retries={empty}" in line) is bool(empty)
+
+
+def test_delivery_count_warnings_need_a_value_read_from_the_metadata():
+    from configuration import EntityType, SubQueue
+    from entity import EntityInfo
+    from stats import warn_delivery_count
+
+    ref = EntityRef(EntityType.QUEUE, "q", None, None, SubQueue.NONE)
+    for count, known, expected in [
+        (1, True, "max_delivery_count_1"),
+        (2, True, "max_delivery_count_2"),
+        (3, True, None),
+        (1, False, None),
+        (2, False, None),
+    ]:
+        stats = RunStats(mode="defer_commit")
+        warn_delivery_count(stats, EntityInfo(max_delivery_count=count, max_delivery_count_known=known), ref)
+        assert list(stats.warnings) == ([expected] if expected else [])

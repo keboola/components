@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `defer_commit` is more robust after a terminated, failed or not-imported run. The next run deletes the previous run's already-gone deferrals in a few calls instead of one call per message (plain entities; partitioned entities, sub-queues and sessions keep the old way). The orphan recovery no longer stops at 5,000 messages: it recovers all orphans up to Max Duration and the state budget and stops only after 20 pages in a row without an orphan. Whenever the recovery stops early, one warning says how many were recovered and how many are left (or after which sequence number it did not look), and `orphans_left` is set. A run warns when the entity's max delivery count (read from its metadata) is 1 or 2, because recovery cannot work then. The saved state is unchanged and still readable by 0.2.0 and 0.3.0. `complete`, `receive_and_delete` and `peek` do not change.
+
 ## 0.3.0
 
 - Max Duration now counts from the start of the run, not from the start of reading: it includes deleting the previous defer_commit run's deferrals and the orphan recovery. In complete, receive_and_delete and peek mode the effect is a few seconds less read time. In defer_commit mode a long recovery now ends successfully at Max Duration, imports what it recovered and saves the state, instead of running into the job timeout (which imports nothing and saves nothing, so the next run repeated the work). What the commit did not delete stays DEFERRED and is carried to the next run, which deletes it first; the orphan scan logs how many orphans are left (`orphans_left` in the run summary).

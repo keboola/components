@@ -4,6 +4,7 @@ from azure.servicebus.exceptions import (
     MessageNotFoundError,
     MessagingEntityNotFoundError,
     ServiceBusConnectionError,
+    ServiceBusError,
     ServiceBusServerBusyError,
     SessionCannotBeLockedError,
 )
@@ -19,7 +20,7 @@ from commit import (
     with_transient_retry,
 )
 from configuration import AuthConfiguration, EntityType, SubQueue
-from entity import EntityRef
+from entity import EntityInfo, EntityRef
 from state import PendingSetBuilder
 from stats import RunStats
 from tests.fakes.broker import FakeReceiver
@@ -46,10 +47,14 @@ def pending_for(ref, seqs, session_id=None, body_bytes=10):
     return b.build("2026-09-23 10:00:00.000000")  # an earlier run's pre-P4-17 form: carried as stored
 
 
-def committer(sleeps=None, configured=Q, stats=None):
+def committer(sleeps=None, configured=Q, stats=None, info=None):
     stats = stats or RunStats(mode="complete")
     return PendingCommitter(
-        connector(), configured=configured, stats=stats, sleep=(sleeps.append if sleeps is not None else lambda s: None)
+        connector(),
+        configured=configured,
+        stats=stats,
+        info=info,
+        sleep=(sleeps.append if sleeps is not None else lambda s: None),
     ), stats
 
 
@@ -512,3 +517,143 @@ def test_terminate_during_a_bisect_makes_no_further_request(broker):
         with pytest.raises(RunStopped):
             receive_deferred_bisect(r, [seqs[0], 777, seqs[1]], sleep=lambda s: None, terminated=stats.terminate.is_set)
     assert len(calls) == 1  # no split request after the terminate
+
+
+# --- gone sequence numbers: one peek instead of a bisection (CFTL-1157 part 4) ----------------------
+
+
+def ops(broker, name):
+    return [op for op, _ in broker.calls if op == name]
+
+
+def gone_in_the_middle(broker, total=250, gone=100):
+    """A queue with ``total`` deferred messages of which the first ``gone`` are settled meanwhile (an
+    earlier commit that lost its state); returns every number, the stored set of the next run."""
+    q = broker.add_queue("q")
+    seqs = deferred(q, total)
+    first, _ = committer()
+    first.commit(pending_for(Q, seqs[:gone]))
+    broker.calls.clear()
+    return q, seqs
+
+
+def test_gone_numbers_on_a_plain_entity_cost_one_peek_and_one_more_request(broker):
+    q, seqs = gone_in_the_middle(broker)
+    c, stats = committer(info=EntityInfo())
+    assert c.commit(pending_for(Q, seqs)) == []
+    assert stats.committed == 150 and stats.already_gone == 100 and q.sequence_numbers() == []
+    assert [op for op, _ in broker.calls] == ["receive_deferred_messages", "peek_messages", "receive_deferred_messages"]
+    (peek,) = [details for op, details in broker.receivers[-1].operations if op == "peek_messages"]
+    assert peek["sequence_number"] == seqs[0]
+    requested = [
+        d["sequence_numbers"] for op, d in broker.receivers[-1].operations if op == "receive_deferred_messages"
+    ]
+    assert requested == [seqs, seqs[100:]]  # the second request holds only what the peek still saw
+
+
+def test_nothing_gone_stays_one_call_per_chunk(broker):
+    q = broker.add_queue("q")
+    c, stats = committer(info=EntityInfo())
+    c.commit(pending_for(Q, deferred(q, 600)))
+    assert len(ops(broker, "receive_deferred_messages")) == 3 and not ops(broker, "peek_messages")
+    assert stats.already_gone == 0
+
+
+def test_everything_gone_needs_no_second_request(broker):
+    _, seqs = gone_in_the_middle(broker, total=20, gone=20)
+    c, stats = committer(info=EntityInfo())
+    c.commit(pending_for(Q, seqs))
+    assert stats.already_gone == 20 and stats.committed == 0
+    assert len(ops(broker, "receive_deferred_messages")) == 1 and len(ops(broker, "peek_messages")) == 1
+
+
+def test_the_peek_check_falls_back_to_bisection_when_the_reduced_request_still_fails(broker, monkeypatch):
+    q, seqs = gone_in_the_middle(broker, total=8, gone=2)
+    # call 1: the whole chunk (real not found); call 2: the reduced request (made to fail once more)
+    _fail_deferred_call(monkeypatch, 2, MessageNotFoundError(message="expired between the peek and the request"))
+    c, stats = committer(info=EntityInfo())
+    c.commit(pending_for(Q, seqs))
+    assert stats.committed == 6 and stats.already_gone == 2 and q.sequence_numbers() == []
+    assert len(ops(broker, "peek_messages")) == 1 and len(ops(broker, "receive_deferred_messages")) == 3
+    # recorded by the broker: the whole chunk, then the two halves (the injected failure never reached it)
+
+
+def test_a_peek_that_cannot_say_falls_back_to_bisection(broker, monkeypatch):
+    q, seqs = gone_in_the_middle(broker, total=5, gone=1)
+    monkeypatch.setattr(commit_mod, "ORPHAN_PAGE_SIZE", 2)
+    monkeypatch.setattr(commit_mod, "PEEK_CHECK_PAGES", 1)  # two messages seen: not past the last number
+    c, stats = committer(info=EntityInfo())
+    c.commit(pending_for(Q, seqs))
+    assert stats.committed == 4 and stats.already_gone == 1 and q.sequence_numbers() == []
+    assert len(ops(broker, "peek_messages")) == 1
+
+
+def test_a_peek_error_falls_back_to_bisection(broker, monkeypatch):
+    q, seqs = gone_in_the_middle(broker, total=5, gone=1)
+    broker.inject_peek_error(ServiceBusError("peek refused"), on_call=1)
+    c, stats = committer(info=EntityInfo())
+    c.commit(pending_for(Q, seqs))
+    assert stats.committed == 4 and stats.already_gone == 1 and q.sequence_numbers() == []
+
+
+def test_partitioned_entities_still_bisect(broker):
+    p = broker.add_queue("p", partitioned=True)
+    ref = EntityRef(EntityType.QUEUE, "p", None, None, SubQueue.NONE)
+    seqs = [p.send(b"x", partition=0) for _ in range(6)]
+    for s in seqs:
+        p.defer_existing(s)
+    c, _ = committer(configured=ref)
+    c.commit(pending_for(ref, seqs[:2]))
+    broker.calls.clear()
+    c, stats = committer(configured=ref, info=EntityInfo(partitioned=True))
+    c.commit(pending_for(ref, seqs))
+    assert stats.committed == 4 and stats.already_gone == 2 and not ops(broker, "peek_messages")
+
+
+def test_unknown_partitioning_is_told_by_the_stored_numbers(broker):
+    p = broker.add_queue("p", partitioned=True)
+    ref = EntityRef(EntityType.QUEUE, "p", None, None, SubQueue.NONE)
+    seqs = [p.send(b"x", partition=2) for _ in range(4)]
+    for s in seqs:
+        p.defer_existing(s)
+    c, stats = committer(configured=ref, info=EntityInfo())  # partitioned is None: unknown
+    c.commit(pending_for(ref, seqs + [seqs[-1] + 1]))
+    assert stats.committed == 4 and stats.already_gone == 1 and not ops(broker, "peek_messages")
+
+
+def test_sub_queues_and_other_entities_still_bisect(broker):
+    s = broker.add_queue("s")
+    seq = s.send(b"x")
+    s.dead_letter_existing(seq, "r", "d")
+    s.dead_letter.defer_existing(seq)
+    ref = EntityRef(EntityType.QUEUE, "s", None, None, SubQueue.DEAD_LETTER)
+    c, stats = committer(configured=ref, info=EntityInfo())
+    c.commit(pending_for(ref, [seq, seq + 5]))
+    assert stats.committed == 1 and stats.already_gone == 1 and not ops(broker, "peek_messages")
+    q = broker.add_queue("q")
+    seqs = deferred(q, 3)
+    c, stats = committer(configured=ref, info=EntityInfo())  # `q` is not the configured entity
+    c.commit(pending_for(Q, seqs + [seqs[-1] + 1]))
+    assert stats.already_gone == 1 and not ops(broker, "peek_messages")
+
+
+def test_sessions_still_bisect(broker):
+    s = broker.add_queue("s", sessions=True)
+    ref = EntityRef(EntityType.QUEUE, "s", None, None, SubQueue.NONE)
+    seqs = deferred(s, 3, session_id="A")
+    c, stats = committer(configured=ref, info=EntityInfo())
+    c.commit(pending_for(ref, seqs + [seqs[-1] + 1], session_id="A"))
+    assert stats.committed == 3 and stats.already_gone == 1 and not ops(broker, "peek_messages")
+
+
+def test_terminate_before_the_peek_makes_no_further_request(broker):
+    _, seqs = gone_in_the_middle(broker, total=6, gone=2)
+    stats = RunStats(mode="complete")
+    client = connector().commit_client()
+    with client.get_queue_receiver(
+        "q", receive_mode=ServiceBusReceiveMode.RECEIVE_AND_DELETE, prefetch_count=1, keep_alive=0
+    ) as r:
+        stats.terminate.set()
+        with pytest.raises(RunStopped):
+            commit_mod.receive_deferred_checked(r, seqs, sleep=lambda s: None, terminated=stats.terminate.is_set)
+    assert not ops(broker, "peek_messages")

@@ -110,6 +110,8 @@ and the body as text, base64 or flattened JSON columns.
 | **C3 `receive_and_delete`** | RECEIVE_AND_DELETE receive → write rows | by the broker on delivery | **at-most-once**; `write_always` is switched on when the first receive returns messages | everything in C1 plus: a crash between receive and write loses that batch; the local receive buffer at close (drained best-effort) |
 | **C4 `peek`** | `peek_messages` pages, nothing locked or settled | never | non-destructive; a failed run is re-exported next run | messages removed by other consumers or TTL before the peek are never seen; the entity grows unless someone else consumes it |
 
+Per-mode delivery semantics, loss windows and when to use each mode: ADR-0012 (`docs/adr/0012-*.md` of the repository).
+
 C5 (lock without settlement) is excluded (§4). Why C2 exists — the Kafka comparison
 (`keboola.ex-kafka`, public Keboola repo [source]): Kafka's extractor never commits broker offsets;
 start offsets come from `state.json`, so a failed import leaves state unadvanced and the next run
@@ -639,9 +641,19 @@ client** with `retry_total=0` (client level — `get_*_receiver(retry_total=…)
   chunks are generated lazily from the stored ranges, one at a time — a range can cover millions of
   sequence numbers, so it is never expanded into a list (nor when a group is carried forward). The
   returned messages are discarded (their rows were imported by the run that deferred them).
-- **Not found:** a `MessageNotFoundError` fails the whole call [live] → bisect the chunk; a sequence
-  number that fails alone is treated as already committed (settled earlier, or expired — a deferred
-  message's TTL is checked only when it is received by sequence number [docs + live]).
+- **Not found:** a `MessageNotFoundError` fails the whole call [live]. On the configured **plain**
+  entity (not partitioned, not a sub-queue, no session) the chunk is then checked by **one peek** on
+  the same receiver, from the chunk's first sequence number until past its last one or the end of
+  the entity (at most 8 pages of 250): the numbers the peek does not return are counted as already
+  committed, and only the rest is requested again. If that request still fails (a message expired or
+  settled between the peek and the request), or the peek cannot say (an error, more than 8 pages),
+  the list is **bisected**: a sequence number that fails alone is treated as already committed
+  (settled earlier, or expired — a deferred message's TTL is checked only when it is received by
+  sequence number [docs + live]). Partitioned entities (explicit-sequence peek is unreliable there
+  [live], §6.4), sub-queues and sessions always bisect. Why: a run that lost its state (terminate,
+  timeout, failed import) leaves the next run a stored set that is already gone; bisection costs
+  2n − 1 calls per chunk of n (499 per 250), the peek check costs 2 calls plus the peek. The commit
+  still requests only numbers of the stored set: the peek only removes numbers from the request.
 - **Transient errors (J3/J4, carried item 3):** the commit client has no SDK retries, so the
   component retries `ServiceBusServerBusyError`, `ServiceBusConnectionError`,
   `ServiceBusCommunicationError` and `OperationTimeoutError` itself — each call is retried up to 3
@@ -700,23 +712,37 @@ after H5, on the main thread:
    [inferred from in-order delivery on a non-partitioned entity with a single consumer]: every
    deferral was made on a message delivered earlier, so K never-delivered messages lie after every
    deferral.
-5. **Page cap: 20 pages (5,000 messages)** → WARNING "orphan scan incomplete" — never a silent pass.
-   Steady-state cost: 1–2 peek calls.
+5. **Page cap: 20 consecutive pages (5,000 messages) without a recoverable orphan** → the scan stops
+   with one WARNING "orphan scan incomplete" that names how many were recovered and the sequence
+   number after which nothing was checked — never a silent pass. A page whose `DEFERRED` messages
+   are all owned or guarded counts as a page without an orphan; a page with a recoverable orphan
+   resets the count, so any number of orphans is recovered across pages. The scan is bounded by
+   Max Duration, by the state budget (before each recovery chunk the projected state must be below
+   `STATE_BUDGET_BYTES`; the orphans not yet recovered stay `DEFERRED`) and by terminate. Every
+   incomplete stop but terminate logs one WARNING with "recovered X" and either "about / at least Y
+   still wait" (Max Duration, state budget: the count-only peek continuation, ≤ 15 s) or "not
+   checked after sequence number S" (the cap), and sets `orphans_left`. Steady-state cost: 1–2
+   peek calls. Recovery runs at about 8–10 messages per second (one settle request per message on
+   the management link, SDK 7.14.3 [live, one namespace]) before any new message is read.
 
 **H3 on other entity types (C2 allowed everywhere [decided]):**
 
 | Entity type | H5 commit | H3 orphan scan | Run WARNING |
 |---|---|---|---|
-| plain queue / subscription | ✅ | bounded scan above | only if the page cap is hit |
-| partitioned | ✅ grouped by partition [live] | **best-effort capped full scan** in cursor mode (no explicit sequence number — explicit paging missed partitions, cursor mode visited all 16 [live]); K rule not used (valid only per partition) | every run: "orphan recovery is best-effort on partitioned entities"; plus "incomplete" on the cap |
-| DLQ / transfer-DLQ sub-queue | ✅ via the sub-queue receiver [live] | **best-effort capped full scan** — DLQ messages keep their original sequence numbers and arrive with any `delivery_count` [live], so the K rule is invalid | every run: best-effort notice; plus "incomplete" on the cap |
+| plain queue / subscription | ✅ | bounded scan above | only if the scan stops early (cap, Max Duration, state budget) |
+| partitioned | ✅ grouped by partition [live] | **best-effort full scan** (cap: 20 pages in a row without an orphan) in cursor mode (no explicit sequence number — explicit paging missed partitions, cursor mode visited all 16 [live]); K rule not used (valid only per partition) | every run: "orphan recovery is best-effort on partitioned entities"; plus "incomplete" when it stops early |
+| DLQ / transfer-DLQ sub-queue | ✅ via the sub-queue receiver [live] | **best-effort full scan** (same cap) — DLQ messages keep their original sequence numbers and arrive with any `delivery_count` [live], so the K rule is invalid | every run: best-effort notice; plus "incomplete" when it stops early |
 | session entity | ✅ per stored `session_id` | **impossible on 7.14.3** — sessions holding only deferred messages are not handed out by `NEXT_AVAILABLE_SESSION` and cannot be enumerated [live] | every run: "orphan recovery is not available for session entities; deferrals of a failed run stay DEFERRED until recovered manually" |
 
 **Orphan recovery guard:** an orphan whose peeked `delivery_count ≥ max_delivery_count − 1` (from L2
 metadata; 9 when unknown) is not recovered and is listed (first 20 sequence numbers) in a WARNING.
 The guard uses the broker's delivery count because it survives failed runs (state does not);
 deferred receives count toward MaxDeliveryCount, and a deferred message received by sequence number
-often enough is dead-lettered [live, Phase 7] (§10 risk 7) — the reason the guard exists.
+often enough is dead-lettered [live, Phase 7] (§10 risk 7) — the reason the guard exists. A fresh orphan
+already has delivery count 1, so with a max delivery count of 2 **every** orphan is guarded and never
+recovered, and with 1 Service Bus dead-letters every deferral: a defer-commit run logs a WARNING when
+the max delivery count read from the metadata is 1 or 2 (not when the metadata is unavailable and the
+default 10 is assumed). At least 3 is needed for recovery.
 
 **Explicit C2 limits (spec + UI tooltip + README):** (1) **exclusive consumer** — one defer-commit
 config per entity path and no other application deferring there (a foreign deferral looks like an

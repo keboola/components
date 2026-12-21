@@ -55,7 +55,7 @@ from progress import ProgressTicker, install_sigterm
 from receiver import SESSION_ACCEPT_WAIT_SECONDS, ReceiveLoop, StopReason
 from settlement import BatchProcessor, UnreadableHandler, make_settler
 from state import ExtractorState, PeekCursor, PendingEntity, PendingSetBuilder
-from stats import RunStats, TerminateFlag, log_effective_settings
+from stats import RunStats, TerminateFlag, log_effective_settings, warn_delivery_count
 
 logger = logging.getLogger(__name__)
 
@@ -244,6 +244,8 @@ class Component(ComponentBase):
         log_entity_counts(info, entity)
         self._check_sessions(config, entity, info)
         log_effective_settings(config, entity)
+        if config.source.settlement_mode is SettlementMode.DEFER_COMMIT:
+            warn_delivery_count(stats, info, entity)
         if config.source.settlement_mode in _WRITE_ALWAYS_MODES and self.is_legacy_queue:
             # Amendment 3: keboola-component omits write_always on the legacy queue on purpose; respect it.
             stats.warn("legacy_queue_write_always", LEGACY_QUEUE_WARNING)
@@ -312,7 +314,7 @@ class Component(ComponentBase):
     def _commit_pending(self, config: Configuration, run: RunContext) -> None:
         """H5: delete the previous defer-commit run's pending set before any receive (spec §6.3); the
         session-locked groups it could not delete are carried into this run's pending set."""
-        committer = PendingCommitter(self._connector, configured=run.entity, stats=run.stats)
+        committer = PendingCommitter(self._connector, configured=run.entity, stats=run.stats, info=run.info)
         run.pending.carry(committer.commit(run.state.pending_commit))
 
     def _reconcile_deferrals(self, config: Configuration, run: RunContext, processor: BatchProcessor) -> None:
@@ -330,6 +332,7 @@ class Component(ComponentBase):
                 stats=run.stats,
                 clock=utc_now,
                 owned=_owned_by(run.state.pending_commit, run.entity),
+                state_size=lambda: self._projected_state(run).size_bytes(),
             ).scan()
         else:
             ForeignDeferralProbe(

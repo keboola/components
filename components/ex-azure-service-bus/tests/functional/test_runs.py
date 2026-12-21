@@ -427,13 +427,18 @@ def test_run_c2_deadline_in_the_commit_ends_green_and_saves_the_rest(fake_broker
     seqs = [q.send(b"d") for _ in range(600)]
     for seq in seqs:
         q.defer_existing(seq)
-    original = commit_mod.receive_deferred_bisect
 
-    def slow(*args, **kwargs):
-        fake_broker.clock.advance(40)  # each chunk takes 40 s of the 60 s Max Duration
-        return original(*args, **kwargs)
+    def slow_down(original):
+        def slow(*args, **kwargs):
+            fake_broker.clock.advance(40)  # each chunk takes 40 s of the 60 s Max Duration
+            return original(*args, **kwargs)
 
-    monkeypatch.setattr(commit_mod, "receive_deferred_bisect", slow)
+        return slow
+
+    # The commit of a plain entity goes through the peek-checked receive, other groups through the bisecting one.
+    originals = {fn: getattr(commit_mod, fn) for fn in ("receive_deferred_bisect", "receive_deferred_checked")}
+    for fn, original in originals.items():
+        monkeypatch.setattr(commit_mod, fn, slow_down(original))
     overrides = {"advanced_options": True, "advanced": {"max_duration_seconds": 60}}
     name = "24_run_c2_commit_not_found_bisection"
     first = run_case(name, tmp_path / "run1", monkeypatch, capsys, state=pending_state([[1, 600]]), overrides=overrides)
@@ -441,7 +446,36 @@ def test_run_c2_deadline_in_the_commit_ends_green_and_saves_the_rest(fake_broker
     assert summary(first)["committed"] == "500" and summary(first)["carried_forward"] == "100"
     assert "Max Duration (60 s, counted from the start of the run)" in first.stderr
     assert pending_seqs(first.state) == seqs[500:]  # the state was saved with the undeleted rest
-    monkeypatch.setattr(commit_mod, "receive_deferred_bisect", original)
+    for fn, original in originals.items():
+        monkeypatch.setattr(commit_mod, fn, original)
     second = run_case(name, tmp_path / "run2", monkeypatch, capsys, state=first.state)
     assert second.exit_code == 0 and summary(second)["committed"] == "100"
     assert q.sequence_numbers() == [] and pending_seqs(second.state) == []
+
+
+def test_run_c2_warns_when_the_max_delivery_count_is_one(fake_broker, tmp_path, monkeypatch, capsys):
+    fake_broker.add_queue("q", max_delivery_count=1)
+    result = run_case("29_run_c2_orphan_guard_delivery_count", tmp_path, monkeypatch, capsys)
+    assert result.exit_code == 0
+    assert "every deferred message is moved to the dead-letter queue by Service Bus" in result.stderr
+    assert "orphans of a failed run can never be recovered" not in result.stderr
+
+
+def test_run_c2_warns_when_the_max_delivery_count_is_two(fake_broker, tmp_path, monkeypatch, capsys):
+    fake_broker.add_queue("q", max_delivery_count=2)
+    result = run_case("29_run_c2_orphan_guard_delivery_count", tmp_path, monkeypatch, capsys)
+    assert result.exit_code == 0
+    assert "orphans of a failed run can never be recovered" in result.stderr
+    assert "moved to the dead-letter queue by Service Bus" not in result.stderr
+
+
+def test_run_c2_is_silent_about_a_max_delivery_count_of_three_or_more(fake_broker, tmp_path, monkeypatch, capsys):
+    fake_broker.add_queue("q", max_delivery_count=3)
+    result = run_case("29_run_c2_orphan_guard_delivery_count", tmp_path, monkeypatch, capsys)
+    assert "max delivery count" not in result.stderr
+
+
+def test_other_modes_do_not_warn_about_a_low_max_delivery_count(fake_broker, tmp_path, monkeypatch, capsys):
+    fake_broker.add_queue("q", max_delivery_count=2).send(b"x")
+    result = run_case("20_run_c1_queue", tmp_path, monkeypatch, capsys)
+    assert result.exit_code == 0 and "max delivery count" not in result.stderr
