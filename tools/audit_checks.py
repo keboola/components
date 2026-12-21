@@ -12,6 +12,8 @@ import warnings
 from functools import lru_cache
 from pathlib import Path
 
+import portal_links
+
 SCHEMAS = ("configSchema.json", "configRowSchema.json")
 
 # files the sync reads (docs/developer-portal.md) plus the sample configs
@@ -234,6 +236,10 @@ def config_urls(path, t):
     if not (Path(path) / "component_config").is_dir():
         return True
     empty = [n for n in ("documentationUrl.md", "licenseUrl.md") if not read(path, f"component_config/{n}")]
+    # no documentation that customers can open exists yet; the exception names the issue that adds it
+    exception = re.search(rf"^{portal_links.EXCEPTION_KEY}:\s*[\"']?(.*?)[\"']?\s*$", read(path, "component.yml"), re.M)
+    if empty == ["documentationUrl.md"] and exception and not portal_links.exception_error(exception.group(1)):
+        return True
     return not empty or fail(f"empty: {', '.join(empty)}")
 
 

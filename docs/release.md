@@ -224,7 +224,8 @@ PR targets `main`. The merge queue always checks it.
   the secrets its `ci:` block names as environment variables; public test settings come from `ci:` ([testing](testing.md)). `ci-ok` also enforces the
   release rules (`tools/release ci-check`): a CHANGELOG line, a CHANGELOG section for a released version, a version
   higher than live, an audit score that does not drop, no release of only some apps of a folder
-  ([several apps, own versions](#several-apps-own-versions)); it warns when a PR changes more than one component.
+  ([several apps, own versions](#several-apps-own-versions)), no Developer Portal link to an archived old repo or a
+  missing path ([links](developer-portal.md#links)); it warns when a PR changes more than one component.
 - **`publish`** (push to `main`, only with `PUBLISH_ENABLED=true`): per app, checks the live tag and ECR, builds,
   pushes, sets the tag, checks it is live, syncs `component_config/`. Started by hand from `main` with a folder, it is
   a dry run: it logs in, checks the version and ECR, builds and lists the properties, but pushes and writes nothing.

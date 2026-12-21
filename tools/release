@@ -7,6 +7,8 @@
     tools/release publish-check <vendor> <app-id> <version>  image tag to push; fails if the version is not
                                                             higher than the live tag
     tools/release properties <folder> <app-id>              component_config/ files a publish syncs (TSV)
+    tools/release links-check [folder ...]                  links to old repos or missing paths in the synced
+                                                            files (default: all folders; exit 1 on a bad link)
     tools/release live-tag <vendor> <app-id>                the app's live tag in the Developer Portal
     tools/release drift --vendor V                          published apps whose live tag differs from main
                                                             (markdown); exit 1 on a difference or an unreadable app,
@@ -24,7 +26,7 @@
     tools/release ci-check --base SHA [--head SHA]          release rules of ci-ok: CHANGELOG line, a CHANGELOG
                                                             section for a released version, version higher than
                                                             live, audit score not lower, no release of only
-                                                            some apps of a folder
+                                                            some apps of a folder, portal links (links-check)
     tools/release description-check --base SHA --body-file F [--level warn|error]
                                                             the `After release` section of the PR description
                                                             and, for a release, the answers of the release
@@ -58,6 +60,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import portal_links
 import pr_description
 import release_summary
 
@@ -1182,6 +1185,11 @@ def cmd_ci_check(args):
         elif res.returncode:
             errors.append(message)
     folder_list = sorted(f for f in changed if (COMPONENTS / f).is_dir())
+    own = own_repo()
+    for folder in folder_list:
+        link_errors, link_warnings = link_problems(folder, own)
+        errors.extend(link_errors)
+        warnings.extend(link_warnings)
     if folder_list:
         with tempfile.TemporaryDirectory() as tmp:
             subprocess.run(["git", "-C", str(ROOT), "worktree", "add", "--detach", "--quiet", tmp, args.base],
@@ -1290,6 +1298,64 @@ def cmd_properties(args):
     for prop, path in property_files(args.folder, app):
         print(f"{prop}\t{path.relative_to(ROOT)}")
     return 0
+
+
+# ---------------------------------------------------------------- portal links
+
+KIT = Path(__file__).resolve().parents[1]  # the public repo: this repo, or `public/` in the private one
+
+
+def own_repo():
+    """Name of the repo the check runs in: GITHUB_REPOSITORY in CI, else the origin remote."""
+    full = os.environ.get("GITHUB_REPOSITORY", "")
+    if not full:
+        res = subprocess.run(["git", "-C", str(ROOT), "remote", "get-url", "origin"], capture_output=True, text=True)
+        full = re.sub(r"\.git$", "", res.stdout.strip())
+    return full.rstrip("/").rsplit("/", 1)[-1].rsplit(":", 1)[-1].lower() or portal_links.PUBLIC_REPO
+
+
+def link_problems(folder, own=None):
+    """(errors, warnings) of the portal links of one folder: every synced file in each app's config directory and in
+    `component_config/`, also of apps that do not publish it yet (tools/portal_links.py)."""
+    own = own or own_repo()
+    base = COMPONENTS / folder
+    meta = base / "component.yml"
+    if not meta.is_file():
+        return [], []
+    text = meta.read_text()
+    exception = yml_tree(text).get(portal_links.EXCEPTION_KEY)
+    if exception is not None:
+        problem = portal_links.exception_error(exception if isinstance(exception, str) else "")
+        if problem:
+            return [f"{folder}: {problem}"], []
+        return [], [f"{folder}: portal links not checked ({portal_links.EXCEPTION_KEY}: {exception})"]
+    dirs = {a["config"] for a in component(folder, text)["apps"] if a.get("config")}
+    if (base / "component_config").is_dir():
+        dirs.add("component_config")
+    errors = []
+    for d in sorted(dirs):
+        for prop, name in PROPERTY_FILES:
+            path = base / d / name
+            if not path.is_file():
+                continue
+            found = portal_links.bad_links(prop, path.read_text(errors="replace"), own,
+                                           lambda rel: (KIT / rel).exists(), lambda rel: (ROOT / rel).exists())
+            errors.extend(f"components/{folder}/{d}/{name}: {e}" for e in found)
+    return errors, []
+
+
+def cmd_links_check(args):
+    folders = args.folders or sorted(p.name for p in COMPONENTS.iterdir() if (p / "component.yml").is_file())
+    own, total = own_repo(), 0
+    for folder in folders:
+        errors, warnings = link_problems(folder, own)
+        total += len(errors)
+        for w in warnings:
+            print(f"warning: {w}")
+        for e in errors:
+            print(e)
+    print(f"portal links: {total} errors in {len(folders)} folders")
+    return 1 if total else 0
 
 
 # ---------------------------------------------------------------- portal copy
@@ -1483,6 +1549,8 @@ def main():
     p = sub.add_parser("properties")
     p.add_argument("folder")
     p.add_argument("app")
+    p = sub.add_parser("links-check")
+    p.add_argument("folders", nargs="*", help="component folders (default: all)")
     p = sub.add_parser("live-tag")
     p.add_argument("vendor")
     p.add_argument("app")
@@ -1516,7 +1584,7 @@ def main():
                "live-tag": cmd_live_tag, "ci-plan": cmd_ci_plan, "image-plan": cmd_image_plan,
                "ci-check": cmd_ci_check, "build": cmd_build, "drift": cmd_drift,
                "description-check": cmd_description_check, "summary": cmd_summary,
-               "secret-names": cmd_secret_names, "portal-copy": cmd_portal_copy}[args.cmd]
+               "secret-names": cmd_secret_names, "portal-copy": cmd_portal_copy, "links-check": cmd_links_check}[args.cmd]
     sys.exit(handler(args))
 
 
