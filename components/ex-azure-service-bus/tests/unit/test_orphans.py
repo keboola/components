@@ -35,6 +35,7 @@ def scanner(
     owned=None,
     clock=None,
     state_size=None,
+    max_messages=0,
 ):
     stats = stats or RunStats(mode="defer_commit")
     pending = PendingSetBuilder()
@@ -66,6 +67,7 @@ def scanner(
         sleep=lambda s: None,
         owned=owned,
         state_size=state_size,
+        max_messages=max_messages,
     )
     return scan, pending, sink, stats
 
@@ -669,3 +671,29 @@ def test_the_deadline_summary_is_the_only_warning(broker, monkeypatch, caplog):
     scan.scan()
     (warning,) = warnings_logged(caplog)
     assert "recovered 10" in warning and stats.orphans_left == 590
+
+
+def test_recovery_counts_against_max_messages_and_stops_with_one_warning(broker, caplog):
+    q, seqs = orphans_on(broker, 100)
+    scan, pending, _, stats = scanner(broker, batch_size=30, max_messages=45)
+    scan.scan()
+    assert stats.orphans_recovered == 45 and pending.count == 45  # the second chunk was cut to 15
+    assert stats.orphans_left == 55
+    (warning,) = warnings_logged(caplog)
+    assert warning == stats.warnings["orphan_scan_max_messages"]
+    assert "Max Messages (45)" in warning and "recovered 45" in warning and "about 55 still wait in 'q'" in warning
+    assert all(q.state_of(s) == "DEFERRED" for s in seqs)
+
+
+def test_an_allowance_that_covers_the_orphans_is_not_a_warning(broker, caplog):
+    orphans_on(broker, 30)
+    scan, _, _, stats = scanner(broker, batch_size=10, max_messages=30)
+    scan.scan()
+    assert stats.orphans_recovered == 30 and stats.orphans_left == 0 and not warnings_logged(caplog)
+
+
+def test_no_limit_changes_nothing(broker):
+    orphans_on(broker, 60)
+    scan, _, _, stats = scanner(broker, batch_size=10, max_messages=0)
+    scan.scan()
+    assert stats.orphans_recovered == 60

@@ -479,3 +479,31 @@ def test_other_modes_do_not_warn_about_a_low_max_delivery_count(fake_broker, tmp
     fake_broker.add_queue("q", max_delivery_count=2).send(b"x")
     result = run_case("20_run_c1_queue", tmp_path, monkeypatch, capsys)
     assert result.exit_code == 0 and "max delivery count" not in result.stderr
+
+
+def _orphans_and_active(fake_broker, orphans, active):
+    q = fake_broker.add_queue("q")
+    for _ in range(orphans):
+        q.defer_existing(q.send(b"o"))
+    for _ in range(active):
+        q.send(b"a")
+    return q
+
+
+def test_run_c2_recovered_orphans_use_up_max_messages(fake_broker, tmp_path, monkeypatch, capsys):
+    q = _orphans_and_active(fake_broker, 40, 20)
+    overrides = {"limits": {"max_messages": 25}}
+    result = run_case("29_run_c2_orphan_guard_delivery_count", tmp_path, monkeypatch, capsys, overrides=overrides)
+    assert result.exit_code == 0 and len(result.tables["q.csv"]) == 25
+    assert summary(result)["stop"] == "max_messages" and summary(result)["orphans_left"] == "15"
+    assert "Max Messages (25) was reached during the orphan scan" in result.stderr
+    assert len(q.sequence_numbers()) == 60  # nothing deleted yet: 25 deferred, 15 orphans left, 20 active
+
+
+def test_run_c2_the_receive_loop_gets_the_rest_of_max_messages(fake_broker, tmp_path, monkeypatch, capsys):
+    _orphans_and_active(fake_broker, 40, 20)
+    overrides = {"limits": {"max_messages": 50}, "advanced_options": True, "advanced": {"prefetch_count": 1}}
+    result = run_case("29_run_c2_orphan_guard_delivery_count", tmp_path, monkeypatch, capsys, overrides=overrides)
+    assert result.exit_code == 0 and summary(result)["stop"] == "max_messages"
+    assert len(result.tables["q.csv"]) in range(50, 52)  # 40 recovered + 10 read (+ the prefetch exception)
+    assert "orphan scan" not in result.stderr.lower().replace("orphan scan is", "")

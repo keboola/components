@@ -122,6 +122,9 @@ Limits
   most Prefetch Count + 1 (the prefetch is lowered to Max Messages). The same holds for every
   other stop (Stop at job start, Max Duration, the state size limit): nothing received is
   returned to the entity.
+  In `defer_commit` mode the orphans recovered at the start of a run count against Max Messages:
+  when they use it up, the run reads no new message and the recovery stops with a warning that says
+  how many orphans are left.
 - **Stop at job start** — stop once a batch holds only messages enqueued after the job started,
   instead of also draining messages that arrive mid-run (approximate on partitioned and
   session-enabled entities).

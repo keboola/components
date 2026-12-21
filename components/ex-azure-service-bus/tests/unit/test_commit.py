@@ -700,3 +700,58 @@ def test_terminate_during_the_peek_sends_no_reduced_request_and_carries_nothing(
     c, _ = committer(info=EntityInfo(), stats=stats)
     assert c.commit(pending_for(Q, seqs)) == []
     assert len(ops(broker, "receive_deferred_messages")) == 1 and len(q.sequence_numbers()) == 4
+
+
+def test_unknown_metadata_with_partition_zero_and_other_partitions_bisects_every_group(broker):
+    p = broker.add_queue("p", partitioned=True)
+    ref = EntityRef(EntityType.QUEUE, "p", None, None, SubQueue.NONE)
+    zero = [p.send(b"x", partition=0) for _ in range(4)]
+    three = [p.send(b"x", partition=3) for _ in range(2)]
+    for s in zero + three:
+        p.defer_existing(s)
+    c, _ = committer(configured=ref)
+    c.commit(pending_for(ref, zero[:1]))
+    broker.calls.clear()
+    c, stats = committer(configured=ref, info=EntityInfo())  # partitioned is None: unknown
+    c.commit(pending_for(ref, zero + three))
+    assert stats.committed == 5 and stats.already_gone == 1 and not ops(broker, "peek_messages")
+
+
+def test_unknown_metadata_with_only_partition_zero_numbers_uses_the_peek_check(broker):
+    _, seqs = gone_in_the_middle(broker, total=6, gone=2)
+    c, stats = committer(info=EntityInfo())
+    c.commit(pending_for(Q, seqs))
+    assert stats.already_gone == 2 and len(ops(broker, "peek_messages")) == 1
+
+
+def test_a_stop_after_the_first_peek_page_sends_no_second_peek_and_no_request(broker, monkeypatch):
+    q, seqs = gone_in_the_middle(broker, total=6, gone=1)
+    monkeypatch.setattr(commit_mod, "ORPHAN_PAGE_SIZE", 2)  # three pages for the chunk
+    stats = RunStats(mode="defer_commit")
+    original = FakeReceiver.peek_messages
+
+    def terminating(self, *args, **kwargs):
+        result = original(self, *args, **kwargs)
+        stats.terminate.set()
+        return result
+
+    monkeypatch.setattr(FakeReceiver, "peek_messages", terminating)
+    c, _ = committer(info=EntityInfo(), stats=stats)
+    assert c.commit(pending_for(Q, seqs)) == []
+    assert len(ops(broker, "peek_messages")) == 1 and len(ops(broker, "receive_deferred_messages")) == 1
+    assert len(q.sequence_numbers()) == 5
+
+
+def test_a_stop_before_the_first_peek_page_sends_no_peek(broker):
+    _, seqs = gone_in_the_middle(broker, total=6, gone=1)
+    stats = RunStats(mode="defer_commit")
+    stats.terminate.set()
+    client = connector().commit_client()
+    with (
+        client.get_queue_receiver(
+            "q", receive_mode=ServiceBusReceiveMode.RECEIVE_AND_DELETE, prefetch_count=1, keep_alive=0
+        ) as r,
+        pytest.raises(commit_mod._Stopped),
+    ):
+        commit_mod.peek_present(r, seqs, sleep=lambda s: None, should_stop=stats.terminate.is_set)
+    assert not ops(broker, "peek_messages")

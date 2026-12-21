@@ -333,6 +333,7 @@ class Component(ComponentBase):
                 clock=utc_now,
                 owned=_owned_by(run.state.pending_commit, run.entity),
                 state_size=lambda: self._projected_state(run).size_bytes(),
+                max_messages=config.limits.max_messages,
             ).scan()
         else:
             ForeignDeferralProbe(
@@ -374,6 +375,7 @@ class Component(ComponentBase):
             state_size=lambda: self._projected_state(run).size_bytes(),
             arm_write_always=output.arm_write_always,
             clock=utc_now,
+            taken=run.stats.orphans_recovered,  # recovered orphans count against Max Messages
         ).run()
 
     def _peek(self, config: Configuration, run: RunContext, processor: BatchProcessor) -> None:

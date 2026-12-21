@@ -272,6 +272,7 @@ class ReceiveLoop:
         arm_write_always: Callable[[], None],
         clock: Callable[[], datetime] | None = None,
         sleep: Callable[[float], None] | None = None,
+        taken: int = 0,
     ) -> None:
         mode = config.source.settlement_mode
         if mode not in _RECEIVE_MODES:
@@ -297,7 +298,9 @@ class ReceiveLoop:
         self._received_on_receiver = False
         self._session_id: str | None = None  # the session the open receiver holds
         self._seen_sessions: set[str] = set()
-        self._taken = 0  # messages handled for max_messages; a retried body counts once it comes back
+        # Messages handled for max_messages; a retried body counts once it comes back. ``taken`` starts it
+        # with what the orphan recovery already used of the allowance.
+        self._taken = taken
         self._armed = False
         self._wait: float = config.source.idle_timeout_seconds  # 1 s while catching up
         self._highest_processed: int | None = None  # the drain check peeks past it on non-partitioned entities

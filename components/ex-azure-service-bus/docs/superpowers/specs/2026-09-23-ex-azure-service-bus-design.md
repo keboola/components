@@ -282,7 +282,7 @@ sign-off (approval given 2026-09-23, §15 — this spec is the sign-off artifact
 
 | Capability | Verdict | Rationale / where |
 |---|---|---|
-| D1. Max messages per run | **In scope** | `limits.max_messages` (0 = no limit). |
+| D1. Max messages per run | **In scope** | `limits.max_messages` (0 = no limit). In C2 the orphans recovered by the scan (§6.4) count against it: each recovery chunk is limited to the rest of the allowance, an used-up allowance ends the scan as an incomplete outcome (WARNING, `orphans_left`) and the receive loop starts with it already consumed. |
 | D2. Max run duration | **In scope** | `advanced.max_duration_seconds` (default 3000; Phase 8 moved it from `limits` and lowered it from 3600, below the default one-hour job timeout). |
 | D3. Idle timeout | **In scope** | `source.idle_timeout_seconds` (default 10; destructive modes). |
 | D4. Watermark: backlog as of job start | **In scope** | `limits.stop_at_job_start` (default on); approximate + WARNING on partitioned entities (§6.5). |
