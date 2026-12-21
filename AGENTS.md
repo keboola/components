@@ -117,6 +117,6 @@ Find a component by its app ID: `grep -l "<app-id>" components/*/component.yml`;
 - **Upgrade a component** (uv, ruff, Python 3.14, tests): `tools/component upgrade <folder>` (`--dry-run` first);
   one PR per component, audit score must rise.
 - **Tests with recorded HTTP:** `agents/playbooks/vcr-tests.md`.
-- **CI secrets of a folder into 1Password, or renewing one:** `agents/playbooks/move-ci-secrets.md`.
-- **A new credential a human holds into 1Password:** `agents/playbooks/add-1password-item.md`.
+- **Credentials:** new test access you were handed goes to 1Password (`agents/playbooks/store-in-1password.md`);
+  a folder's CI secrets: `move-ci-secrets.md`, `set-ci-secret.md`; replacing one: `rotate-credential.md`.
 - **Wrong verify command detected:** set `commands.verify` in that folder's `component.yml`.

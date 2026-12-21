@@ -48,7 +48,8 @@ do, the PR goes the normal way. The rest of this section is only for a change th
   human unlocks 1Password, and reads what the items say: a guide, a linked shared account, a credential that may
   have expired. The human does what needs 1Password or the vendor: opens a linked item in another vault, gets or
   renews the credential, saves it and the notes the agent drafts in the [standard
-  format](#where-ci-secrets-come-from-cisecret_sources); recording uses it as `agents/playbooks/vcr-tests.md` says.
+  format](#where-ci-secrets-come-from-cisecret_sources) (`agents/playbooks/store-in-1password.md`; also for access
+  the human hands over during other work, as soon as it works); recording uses it as `agents/playbooks/vcr-tests.md` says.
   Only the human may decide that it cannot be obtained; the agent drafts `Status: unobtainable (who, date, why)`
   for the folder's item, so the next agent reads it first (a human may revisit it). The change goes on only if the
   human wants it untested: the PR says "not tested" and how to test it (record cassettes with credentials, or run
@@ -167,7 +168,7 @@ ci:
     or a group; a person may be named next to it, but people leave; also whoever gives the access a person needs:
     a shared admin login, a colleague with access to a restricted resource), `Created by` (who issued the
     credential and when, if known: while they are still in the company, they can tell what nobody wrote down),
-    `Account / project`, and
+    `Account / project`, `History` (date, what changed, why: a rotation, a new field), and
     `Status: unobtainable (who, date, why)` once a human decided that. Write them in Markdown, which 1Password
     renders: a bold label per part, a heading and numbered steps for `How to get / renew`, so a person can follow
     them in the app.
@@ -183,7 +184,8 @@ ci:
     what a developer needs in a local `.env` to test by hand, what recording needs. No `secret_sources` line
     points at them; the folder's tag finds them.
   - `op item edit --tags` replaces the whole tag list: read the tags first and pass all of them.
-- **Renew a secret:** change the value in 1Password, then `tools/component secret-sources set <folder> [<SECRET>...]`.
+- **Renew a secret:** change the value in 1Password, then `tools/component secret-sources set <folder> [<SECRET>...]`
+  (`agents/playbooks/set-ci-secret.md`; replacing a credential at its source: `agents/playbooks/rotate-credential.md`).
   It copies the value from 1Password into `ci-<folder>` of the repository it runs in, and prints only names. It
   writes nothing when the read fails or the value is empty. It refuses a reference into any other vault, an item
   without the tag `component:<folder>` (another folder's credentials; it lists the folder's items by tag and

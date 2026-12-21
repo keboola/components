@@ -62,7 +62,8 @@ Settle, in this order:
    values) count as blockers; contract facts do not.
 
 A live call is optional and only with a credential the human handed you (sandbox, from `.env` or the component's
-`data/config.json`, never committed). Sample payloads go into research only when sanitized.
+`data/config.json`, never committed); once it works, `store-in-1password` keeps it for the next person. Sample
+payloads go into research only when sanitized.
 
 ## 3. Decide, then write the spec
 

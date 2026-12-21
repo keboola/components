@@ -148,7 +148,7 @@ uv run python -m keboola.datadirtest scaffold --no-record
 It creates the case folders from `configs.json` and records nothing. Delete `tests/functional/` again (it is
 generated; do not commit a skeleton). Where recording credentials come from, and what the vault says about them:
 `docs/testing.md`, "Test access" (in an interactive session look there with the human first; if the vault does
-not say how to get them, the human writes it there after the recording). Without credentials, do not record: hand the human the exact recording command
+not hold them or does not say how to get them: `store-in-1password` after the first good recording). Without credentials, do not record: hand the human the exact recording command
 (step 7) with the list of keys `secrets.json` needs, and say that nothing was recorded. The change itself still goes on
 to its PR, marked untested, with this command as how a human records it (`docs/testing.md`, "Test access").
 
