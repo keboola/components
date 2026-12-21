@@ -90,6 +90,14 @@ def test_empty_value_writes_nothing():
     assert "empty" in output
 
 
+def test_a_placeholder_value_writes_nothing_and_is_never_shown():
+    for value in (b"REPLACE-WITH-APPID", b"REPLACE-WITH-TOKEN\n"):
+        runner = Runner(read=answer(stdout=value))
+        code, output = run(runner)
+        assert code == 1 and runner.writes() == []
+        assert "still holds a placeholder" in output and value.decode().strip() not in output
+
+
 def test_failed_write_fails_the_run():
     code, output = run(Runner(write=answer(1, stderr=b"HTTP 403: forbidden")))
     assert code == 1 and "HTTP 403" in output
@@ -438,6 +446,11 @@ def test_an_item_that_is_not_the_folders_is_never_opened():
     runner.items = [{"id": "item5678", "title": "admin", "tags": ["component:ex-thing", "ci:never"]}]
     code, output = run(runner)
     assert code == 1 and "is tagged ci:never" in output and opened(runner) == [] and runner.writes() == []
+    # a value customers use (a stack parameter): found by the tag, never copied to CI
+    runner = Runner()
+    runner.items = [{"id": "item5678", "title": "app id", "tags": ["component:ex-thing", "production"]}]
+    code, output = run(runner)
+    assert code == 1 and "is tagged production" in output and opened(runner) == [] and runner.writes() == []
     for case, items in cases.items():
         runner = Runner()
         runner.items = items
@@ -707,6 +720,13 @@ def test_list_runs_only_with_the_tool_as_it_is_on_main():
 def test_list_shows_notes_that_name_a_plain_field_value_and_marks_empty_fields():
     code, text = listed(ItemRunner("Account / project: acme-test-account"))
     assert code == 0 and "acme-test-account" in text and "spare key (concealed, empty)" in text
+
+
+def test_list_marks_a_placeholder_field_without_showing_it():
+    runner = ItemRunner("Used by: ex-thing", password="REPLACE-WITH-PASSWORD")
+    code, text = listed(runner)
+    assert code == 0 and "password (concealed, placeholder, not filled)" in text
+    assert "REPLACE-WITH-PASSWORD" not in text and "account (string)" in text
 
 
 def test_list_withholds_an_item_whose_label_shows_a_secret():
