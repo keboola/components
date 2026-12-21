@@ -247,10 +247,14 @@ which is a separate thing); the steps they share are composite actions in its `a
 monorepo calls the same files with `kit-path: public`, so a CI change is one PR there and reaches both repos on merge
 (callers use `@master`, decided 2026-11-12, no tag or SHA pin, as `public/` follows this repo's `main`).
 
-`devin-rerun.yml` belongs to the `devin` job of `ci`, which is off until `ci.yml` sets `devin-review: true`: that job
-fails until Devin Review has reviewed the last commit of the pull request, and reads Devin's state only once. When
-Devin reports `success` after the job has failed, `devin-rerun.yml` runs the failed jobs of that `ci` run again 2
-minutes later, so `ci-ok` turns green without anyone's click. While the job is off, it runs nothing again.
+`ci.yml` sets `devin-review: true`, so `ci` has the job `devin`: it fails until Devin Review has reviewed the last
+commit of the pull request, and `ci-ok` is red with it. The job reads Devin's state once and does not wait. On a
+small pull request it is often red at first: Devin is not done yet, or its `success` is less than 2 minutes old.
+`devin-rerun.yml` then runs the failed jobs of that `ci` run again 2 minutes after Devin's `success`, and `ci-ok`
+turns green without anyone's click. When it stays red, the job's line says why (`scripts/devin-status.sh` wrote
+it): at Devin's spend limit or a skipped review a human puts Devin right; there is no label or other way round.
+A pull request from a fork is not run again by the workflow: someone runs its failed jobs again by hand. Open
+findings are not this job's matter: the ruleset of `main` requires resolved conversations.
 
 - `ci-ok` stays a job in the caller (`needs: ci`); a job of a called workflow reports as `ci / <job>`, so the
   required check of the merge-queue ruleset keeps its name.
