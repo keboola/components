@@ -164,7 +164,10 @@ ci:
   - **Notes, in plain words:** `Used by:` (the folders; `Potentially used by:` while nobody has checked; whoever
     needs it checks), `How to get / renew` (also when nothing can be stored: "each developer uses their own
     account, created like this"; every copy outside GitHub; the access a person needs first), `Whom to ask` (a team
-    or a group; a person may be named next to it, but people leave), `Account / project`, and
+    or a group; a person may be named next to it, but people leave; also whoever gives the access a person needs:
+    a shared admin login, a colleague with access to a restricted resource), `Created by` (who issued the
+    credential and when, if known: while they are still in the company, they can tell what nobody wrote down),
+    `Account / project`, and
     `Status: unobtainable (who, date, why)` once a human decided that. Write them in Markdown, which 1Password
     renders: a bold label per part, a heading and numbered steps for `How to get / renew`, so a person can follow
     them in the app.
