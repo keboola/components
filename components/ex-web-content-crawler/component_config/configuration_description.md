@@ -1,1 +1,1 @@
-Full documentation is available [here](https://bitbucket.org/kds_consulting_team/kds-team.ex-web-content-crawler/src/master/README.md)
+Full documentation is available [here](https://github.com/keboola/components/blob/main/components/ex-web-content-crawler/README.md)

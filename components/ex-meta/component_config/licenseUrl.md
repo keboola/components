@@ -1,1 +1,1 @@
-https://github.com/keboola/component-meta/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/ex-meta/LICENSE.md

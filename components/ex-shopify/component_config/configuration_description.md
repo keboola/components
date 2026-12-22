@@ -21,4 +21,4 @@ custom [application](https://help.shopify.com/en/manual/apps/custom-apps) :
 - use this Admin API access token to authorize the app in the "Admin API access token" field
 
 Additional documentation
-is [available here](https://bitbucket.org/kds_consulting_team/kds-team.ex-shopify/src/master/README.md).
+is [available here](https://github.com/keboola/components/blob/main/components/ex-shopify/README.md).

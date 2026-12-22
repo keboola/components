@@ -54,7 +54,7 @@
           "default": false,
           "description": "Get Products data using bulk operations",
           "options": {
-            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/BulkProducts.graphql)"
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/components/blob/main/components/ex-shopify-v2/src/shopify_cli/queries/BulkProducts.graphql)"
           },
           "propertyOrder": 40
         },
@@ -106,7 +106,7 @@
             "dependencies": {
               "products": true
             },
-            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/BulkProducts.graphql) and [the replacement fragment](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/fragments/ProductMetafields.graphql)"
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/components/blob/main/components/ex-shopify-v2/src/shopify_cli/queries/BulkProducts.graphql) and [the replacement fragment](https://github.com/keboola/components/blob/main/components/ex-shopify-v2/src/shopify_cli/queries/fragments/ProductMetafields.graphql)"
           },
           "description": "Include product metafields",
           "propertyOrder": 70
@@ -120,7 +120,7 @@
             "dependencies": {
               "products": true
             },
-            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/BulkProducts.graphql) and [the replacement fragment](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/fragments/VariantMetafields.graphql)"
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/components/blob/main/components/ex-shopify-v2/src/shopify_cli/queries/BulkProducts.graphql) and [the replacement fragment](https://github.com/keboola/components/blob/main/components/ex-shopify-v2/src/shopify_cli/queries/fragments/VariantMetafields.graphql)"
           },
           "description": "Include variant metafields",
           "propertyOrder": 80
@@ -132,7 +132,7 @@
           "default": false,
           "description": "Get Customers data using bulk operations",
           "options": {
-            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/BulkCustomers.graphql)"
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/components/blob/main/components/ex-shopify-v2/src/shopify_cli/queries/BulkCustomers.graphql)"
           },
           "propertyOrder": 90
         },
@@ -143,7 +143,7 @@
           "default": false,
           "description": "Get Orders data using bulk operations",
           "options": {
-            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/BulkOrders.graphql)"
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/components/blob/main/components/ex-shopify-v2/src/shopify_cli/queries/BulkOrders.graphql)"
           },
           "propertyOrder": 100
 
@@ -157,7 +157,7 @@
             "dependencies": {
               "orders": true
             },
-            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/BulkOrders.graphql) and [the replacement fragment](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/fragments/OrderTransactions.graphql)"
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/components/blob/main/components/ex-shopify-v2/src/shopify_cli/queries/BulkOrders.graphql) and [the replacement fragment](https://github.com/keboola/components/blob/main/components/ex-shopify-v2/src/shopify_cli/queries/fragments/OrderTransactions.graphql)"
           },
           "description": "Include order transactions",
           "propertyOrder": 110
@@ -168,7 +168,7 @@
           "format": "checkbox",
           "default": false,
           "options": {
-            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/GetOrderRefunds.graphql)"
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/components/blob/main/components/ex-shopify-v2/src/shopify_cli/queries/GetOrderRefunds.graphql)"
           },
           "description": "Include order refunds (refund line items, order adjustments, shipping refunds). Standalone endpoint — does not require the Orders endpoint.",
           "propertyOrder": 115
@@ -182,7 +182,7 @@
             "dependencies": {
               "orders": true
             },
-            "tooltip": "Paginated GraphQL pass producing the `order_shipping_lines` and `order_discount_codes` tables. These come from `Order.shippingLines` and `Order.discountApplications`, which cannot be fetched via bulk operations. See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/GetOrderShippingDiscounts.graphql)."
+            "tooltip": "Paginated GraphQL pass producing the `order_shipping_lines` and `order_discount_codes` tables. These come from `Order.shippingLines` and `Order.discountApplications`, which cannot be fetched via bulk operations. See [the GraphQL query](https://github.com/keboola/components/blob/main/components/ex-shopify-v2/src/shopify_cli/queries/GetOrderShippingDiscounts.graphql)."
           },
           "description": "Include order shipping lines and discount codes (order_shipping_lines and order_discount_codes tables)",
           "propertyOrder": 116
@@ -194,7 +194,7 @@
           "default": false,
           "description": "Get inventory levels",
           "options": {
-            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/BulkInventory.graphql)"
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/components/blob/main/components/ex-shopify-v2/src/shopify_cli/queries/BulkInventory.graphql)"
           },
           "propertyOrder": 120
         },
@@ -205,7 +205,7 @@
           "default": false,
           "description": "Get product collections (both custom and smart collections)",
           "options": {
-            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/BulkCollections.graphql)"
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/components/blob/main/components/ex-shopify-v2/src/shopify_cli/queries/BulkCollections.graphql)"
           },
           "propertyOrder": 125
         },
@@ -218,7 +218,7 @@
             "dependencies": {
               "collections": true
             },
-            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/BulkCollections.graphql) and [the replacement fragment](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/fragments/CollectionMetafields.graphql)"
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/components/blob/main/components/ex-shopify-v2/src/shopify_cli/queries/BulkCollections.graphql) and [the replacement fragment](https://github.com/keboola/components/blob/main/components/ex-shopify-v2/src/shopify_cli/queries/fragments/CollectionMetafields.graphql)"
           },
           "description": "Include collection metafields",
           "propertyOrder": 127
@@ -230,7 +230,7 @@
           "default": false,
           "description": "Get store locations",
           "options": {
-            "tooltip": "See [the GraphQL query](https://github.com/keboola/component-shopify-v2/blob/main/src/shopify_cli/queries/BulkLocations.graphql)"
+            "tooltip": "See [the GraphQL query](https://github.com/keboola/components/blob/main/components/ex-shopify-v2/src/shopify_cli/queries/BulkLocations.graphql)"
           },
           "propertyOrder": 130
         }
@@ -321,7 +321,7 @@
     "loading_options": {
       "type": "object",
       "title": "Loading Options",
-      "description": "Data is fetched incrementally based on the last updated datetime. NOTE: Column names longer than 64 characters will be automatically shortened, more in <a href=\"https://github.com/keboola/component-shopify/blob/main/README.md\">documenation.</a>",
+      "description": "Data is fetched incrementally based on the last updated datetime. NOTE: Column names longer than 64 characters will be automatically shortened, more in <a href=\"https://github.com/keboola/components/blob/main/components/ex-shopify/README.md\">documenation.</a>",
       "propertyOrder": 200,
       "format": "grid",
       "required": [

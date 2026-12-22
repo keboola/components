@@ -1,1 +1,1 @@
-https://github.com/keboola/component-email-content
+https://github.com/keboola/components/tree/main/components/ex-email-content

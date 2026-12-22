@@ -2,15 +2,15 @@
 
 With a new version of Mailgun component, there were some changes, which make this version non-backwards compatible and hence some effort is required to migrate. Major changes include:
 
-1. A region can be specified in the configuration (see [Parameters](https://bitbucket.org/kds_consulting_team/kds-team.app-mailgun-v2/src/master/README.md#markdown-header-parameters))
-2. Changed column names for input table and support of more Mailgun features (see [Mailing list](https://bitbucket.org/kds_consulting_team/kds-team.app-mailgun-v2/src/master/README.md#markdown-header-mailing-list))
-3. Sending tabular attachments straight from Keboola storage (see [Table input mapping](https://bitbucket.org/kds_consulting_team/kds-team.app-mailgun-v2/src/master/README.md#markdown-header-table-input-mapping))
-4. Improved specification of attachments and templates and automatic selection of latest available file (see [Path specification to template or file attachment](https://bitbucket.org/kds_consulting_team/kds-team.app-mailgun-v2/src/master/README.md#markdown-header-path-specification-to-template-or-file-attachment))
-5. Subject, plain-text or html template are now customized using `{{COLUMN_NAME}}` tags, instead of `%(COLUMN_NAME)s` as before (see [Email customization](https://bitbucket.org/kds_consulting_team/kds-team.app-mailgun-v2/src/master/README.md#markdown-header-email-customization))
+1. A region can be specified in the configuration (see [Parameters](https://github.com/keboola/components/blob/main/components/app-mailgun-v2/README.md#parameters))
+2. Changed column names for input table and support of more Mailgun features (see [Mailing list](https://github.com/keboola/components/blob/main/components/app-mailgun-v2/README.md#mailing-list))
+3. Sending tabular attachments straight from Keboola storage (see [Table input mapping](https://github.com/keboola/components/blob/main/components/app-mailgun-v2/README.md#table-input-mapping))
+4. Improved specification of attachments and templates and automatic selection of latest available file (see [Path specification to template or file attachment](https://github.com/keboola/components/blob/main/components/app-mailgun-v2/README.md#path-specification-to-template-or-file-attachment))
+5. Subject, plain-text or html template are now customized using `{{COLUMN_NAME}}` tags, instead of `%(COLUMN_NAME)s` as before (see [Email customization](https://github.com/keboola/components/blob/main/components/app-mailgun-v2/README.md#email-customization))
 
 ### Configuration
 
-The configuration of the component is done via a set of parameters, an input table and optional files. This, and all of the functionalities of the component, will be covered in this section. The documentation will extensively use the provided [sample configuration](https://bitbucket.org/kds_consulting_team/kds-team.app-mailgun-v2/src/master/component_config/sample-config/) to showcase the behavior of the application and how to cover special cases.
+The configuration of the component is done via a set of parameters, an input table and optional files. This, and all of the functionalities of the component, will be covered in this section. The documentation will extensively use the provided [sample configuration](https://github.com/keboola/components/tree/main/components/app-mailgun-v2/component_config/sample-config) to showcase the behavior of the application and how to cover special cases.
 
 #### Parameters
 
@@ -99,7 +99,7 @@ Besides all of the columns mentioned above, it is possible to specify additional
 
 Non-tabular files, such as html files, images, json, etc. can be used as attachments, or in case of html files as templates. In Keboola, all of these files must be properly mapped in *File input mapping* section, specifying the correct tags.
 
-![](https://bitbucket.org/kds_consulting_team/kds-team.app-mailgun-v2/raw/master/docs/file-input-mapping.png)
+![](https://raw.githubusercontent.com/keboola/components/main/components/app-mailgun-v2/docs/file-input-mapping.png)
 
 All of the files are automatically stored in `/data/in/files/` folder.
 
@@ -107,7 +107,7 @@ All of the files are automatically stored in `/data/in/files/` folder.
 
 All tabular files from Keboola storage can be specified directly from Keboola's UI in the table input mapping section and must have a prefix `_tableattachment_`, otherwise they will be used as a mailing list; table without `_tableattachment_` prefix is not recognized as an attachment.
 
-![](https://bitbucket.org/kds_consulting_team/kds-team.app-mailgun-v2/raw/master/docs/table-input-mapping.png)
+![](https://raw.githubusercontent.com/keboola/components/main/components/app-mailgun-v2/docs/table-input-mapping.png)
 
 All of the tables are automatically stored in `/data/in/tables/` folder.
 

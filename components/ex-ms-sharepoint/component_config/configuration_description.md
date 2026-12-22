@@ -1,1 +1,1 @@
-Additional documentation is [available](https://bitbucket.org/kds_consulting_team/kds-team.ex-ms-sharepoint/src/master/README.md).
+Additional documentation is [available](https://github.com/keboola/components/blob/main/components/ex-ms-sharepoint/README.md).

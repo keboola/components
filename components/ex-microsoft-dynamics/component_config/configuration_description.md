@@ -2,7 +2,7 @@
 
 The URL of Dynamics 365 instance, where all API calls will be made. The URL can be discovered using [Global Discovery Service](https://docs.microsoft.com/en-us/powerapps/developer/common-data-service/webapi/discover-url-organization-web-api) or from the URL of web instance:
 
-![organization_url](https://bitbucket.org/kds_consulting_team/kds-team.ex-microsoft-dynamics/raw/master/docs/images/organization_url.png)
+![organization_url](https://raw.githubusercontent.com/keboola/components/main/components/ex-microsoft-dynamics/docs/images/organization_url.png)
 
 
 ### API Version (`api_version`)

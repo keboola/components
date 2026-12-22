@@ -1,4 +1,4 @@
-A sample of the configuration can be found in the [component's repository](https://bitbucket.org/kds_consulting_team/kds-team.app-dateio-tapix/src/master/component_config/sample-config).
+A sample of the configuration can be found in the [component's repository](https://github.com/keboola/components/tree/main/components/app-dateio-tapix/component_config/sample-config).
 
 ### Parameters
 

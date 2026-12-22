@@ -9,4 +9,4 @@ The value of delimiter will be the character you want to nest on - ie. if you ha
 
 ## Sample Config
 
-For sample config please refer to here: https://bitbucket.org/kds_consulting_team/kds-team.processor-csv-to-json/src/master/README.md
+For sample config please refer to here: https://github.com/keboola/components/blob/main/components/processor-csv-to-json/README.md

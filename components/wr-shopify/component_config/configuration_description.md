@@ -39,4 +39,4 @@ the specified endpoint.
 **NOTE:** It is possible to include one extra column that serves as a reference to your source data row and is then excluded from the payload.  
 You can set this column by setting the `source_id` parameter.
 
-Additional documentation is available [here](https://bitbucket.org/kds_consulting_team/kds-team.wr-shopify/src/master/README.md).
+Additional documentation is available [here](https://github.com/keboola/components/blob/main/components/wr-shopify/README.md).

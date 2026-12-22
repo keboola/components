@@ -1,1 +1,1 @@
-https://github.com/keboola/component-embeddings-v2/blob/master/LICENSE.md
+https://github.com/keboola/components/blob/main/components/wr-embeddings-v2/LICENSE.md

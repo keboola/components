@@ -8,7 +8,7 @@ but for simplicity reasons, the user is not required to provide full query, but 
 
 ### Parameters
 
-In the following section, each parameter will be dissected one-by-one and its role in the query explained. A sample version of the configuration file can be found [here](https://bitbucket.org/kds_consulting_team/kds-team.ex-cj-affiliate/src/master/component_config/sample-config/config.json).
+In the following section, each parameter will be dissected one-by-one and its role in the query explained. A sample version of the configuration file can be found [here](https://github.com/keboola/components/blob/main/components/ex-cj-affiliate/component_config/sample-config/config.json).
 
 ##### Note on date ranges
 

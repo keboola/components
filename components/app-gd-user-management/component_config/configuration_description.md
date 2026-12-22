@@ -1,16 +1,16 @@
 ##### Note
 
-A more detailed documentation is available in [component's repository](https://bitbucket.org/kds_consulting_team/kds-team.app-gd-user-management/src/master/README.md).
+A more detailed documentation is available in [component's repository](https://github.com/keboola/components/blob/main/components/app-gd-user-management/README.md).
 
 ## Input mapping
 
-The application accepts 4 parameters and a table of users. In addition to the 4 parameters, the component automatically uses [Storage API Token](https://help.keboola.com/management/project/tokens/) to access available GoodData projects within the project and provision users. A sample configuration can be found [in the repository](https://bitbucket.org/kds_consulting_team/kds-team.app-gd-user-management/src/master/component_config/sample-config/).
+The application accepts 4 parameters and a table of users. In addition to the 4 parameters, the component automatically uses [Storage API Token](https://help.keboola.com/management/project/tokens/) to access available GoodData projects within the project and provision users. A sample configuration can be found [in the repository](https://github.com/keboola/components/tree/main/components/app-gd-user-management/component_config/sample-config).
 
 ### 1 Parameters
 
 Following 4 parameters are accepted: `GD Login`, `GD Password`, `GD Project ID` and `GD Custom Domain`. More detailed description of all parameters is provided in the upcoming subsections.
 
-A sample of the configuration file can be [found here](https://bitbucket.org/kds_consulting_team/kds-team.app-gd-user-management/src/master/component_config/sample-config/config.json).
+A sample of the configuration file can be [found here](https://github.com/keboola/components/blob/main/components/app-gd-user-management/component_config/sample-config/config.json).
 
 #### 1.1 GD Login
 
@@ -40,7 +40,7 @@ If the GoodData project is not white labeled, the field should be left blank and
 
 ### 2 User table
 
-The user table **must** contain following columns: `login`, `action`, `role`, `muf`, `first_name` and `last_name`. If any of the columns is missing, the application will fail. Sample of the table can be [found here](https://bitbucket.org/kds_consulting_team/kds-team.app-gd-user-management/src/master/component_config/sample-config/in/tables/test.csv).
+The user table **must** contain following columns: `login`, `action`, `role`, `muf`, `first_name` and `last_name`. If any of the columns is missing, the application will fail. Sample of the table can be [found here](https://github.com/keboola/components/blob/main/components/app-gd-user-management/component_config/sample-config/in/tables/test.csv).
 
 Below is the detailed description of each column.
 
@@ -160,7 +160,7 @@ Last name of the user. The usage is same as `first_name`.
 
 ## 3 Output mapping
 
-The output of the application is the status file, which is loaded incrementally to `out.c-GDUserManagement.status` table automatically. Sample of the status file can be [found here](https://bitbucket.org/kds_consulting_team/kds-team.app-gd-user-management/src/master/component_config/sample-config/out/tables/test.csv).
+The output of the application is the status file, which is loaded incrementally to `out.c-GDUserManagement.status` table automatically. Sample of the status file can be [found here](https://github.com/keboola/components/blob/main/components/app-gd-user-management/component_config/sample-config/out/tables/test.csv).
 
 The file contains following columns:
 
@@ -172,7 +172,7 @@ The file contains following columns:
 * `details` - any additional details related to the action
 * `muf` - muf assigned to the user from the table
 
-See [documentaion](https://bitbucket.org/kds_consulting_team/kds-team.app-gd-user-management/src/master/README.md) for more detailed information about execution plans and output mapping.
+See [documentaion](https://github.com/keboola/components/blob/main/components/app-gd-user-management/README.md) for more detailed information about execution plans and output mapping.
 
 ## 4 See also
 

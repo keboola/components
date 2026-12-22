@@ -22,4 +22,4 @@ To enable this application, you need to:
     
     
 
-Additional documentation is available [here](https://bitbucket.org/kds_consulting_team/kds-team.wr-shopify/src/master/README.md)
+Additional documentation is available [here](https://github.com/keboola/components/blob/main/components/wr-shopify/README.md)

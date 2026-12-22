@@ -1,6 +1,6 @@
 #### Input
 
-A configuration of 3 mandatory parameters is required. A sample configuration of the component can be found in [component's repository](https://bitbucket.org/kds_consulting_team/kds-team.ex-2performant/src/master/component_config/sample-config/).
+A configuration of 3 mandatory parameters is required. A sample configuration of the component can be found in [component's repository](https://github.com/keboola/components/tree/main/components/ex-2performant/component_config/sample-config).
 
 - username (`username`) - a username used to login to 2performant;
 - password (`#password`) - a password associated with username;

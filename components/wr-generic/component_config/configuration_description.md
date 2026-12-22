@@ -11,17 +11,17 @@ The data can be sent in two ways:
 ### Supported Content Types
 
 - `JSON` - The input table is converted into JSON (see `json_mapping`) and sent as `application/json`.
-  See [example 001](https://bitbucket.org/kds_consulting_team/kds-team.wr-generic/src/master/docs/examples/001-simple-json/).
+  See [example 001](https://github.com/keboola/components/tree/main/components/wr-generic/docs/examples/001-simple-json).
 - `JSON_URL_ENCODED` - The input table is converted into JSON and sent as `application/x-www-form-urlencoded`.
-  See [example 021](https://bitbucket.org/kds_consulting_team/kds-team.wr-generic/src/master/docs/examples/021-simple-json-url-encoded-form/).
+  See [example 021](https://github.com/keboola/components/tree/main/components/wr-generic/docs/examples/021-simple-json-url-encoded-form).
 - `BINARY` - The input table is sent as binary data (similar to `curl --data-binary`).
-  See an [example](https://bitbucket.org/kds_consulting_team/kds-team.wr-generic/src/master/tests/functional/binary_simple/).
+  See an [example](https://github.com/keboola/components/tree/main/components/wr-generic/tests/functional/binary_simple).
 - `BINARY-GZ` - The input is sent as gzipped binary data.
-  See an [example](https://bitbucket.org/kds_consulting_team/kds-team.wr-generic/src/master/tests/functional/binary_gz/).
+  See an [example](https://github.com/keboola/components/tree/main/components/wr-generic/tests/functional/binary_gz).
 - `EMPTY_REQUEST` - Sends empty requests, usefull for triggerring webhooks, DELETE calls, etc.
     - The number of requests matches the number of rows in the input.
     - Works well with `iterate_by_columns` enabled to trigger multiple endpoints.
-    - See [example 022](https://bitbucket.org/kds_consulting_team/kds-team.wr-generic/src/master/docs/examples/022-empty-request-iterations-delete/).
+    - See [example 022](https://github.com/keboola/components/tree/main/components/wr-generic/docs/examples/022-empty-request-iterations-delete).
 
 ### Example Configuration
 

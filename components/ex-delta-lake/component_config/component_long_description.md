@@ -6,4 +6,4 @@ Component supports downloading entire tables, selecting specific columns, or exe
 
 When loading data as Keboola Table the Full Load, Incremental Load, and Append Load modes are supported. You can also choose to store the extracted data as Parquet files in the file storage.
 
-Complete documentation is available in the [README](https://github.com/keboola/component-delta-lake-extractor/blob/main/README.md)
+Complete documentation is available in the [README](https://github.com/keboola/components/blob/main/components/ex-delta-lake/README.md)

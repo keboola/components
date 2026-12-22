@@ -1,4 +1,4 @@
-A sample configuration can be found in [component's repository](https://bitbucket.org/kds_consulting_team/kds-team.ex-google-translation/src/master/component_config/sample-config/) including table inputs and outputs. Output table is loaded incrementally with `id` column used as a primary key.
+A sample configuration can be found in [component's repository](https://github.com/keboola/components/tree/main/components/app-google-translation/component_config/sample-config) including table inputs and outputs. Output table is loaded incrementally with `id` column used as a primary key.
 
 ### Input table
 

@@ -15,7 +15,7 @@ The component uses [send a transaction email](https://developers.sendinblue.com/
 
 ## Configuration
 
-The sample of the configuration, including input and output tables, can be found in [component's repository](https://bitbucket.org/kds_consulting_team/kds-team.app-sendinblue/src/master/component_config/sample-config/). In general, an API token and at least one input table is needed to successfully run the component.
+The sample of the configuration, including input and output tables, can be found in [component's repository](https://github.com/keboola/components/tree/main/components/app-sendinblue/component_config/sample-config). In general, an API token and at least one input table is needed to successfully run the component.
 
 ### API Key (`#apiKey`)
 
