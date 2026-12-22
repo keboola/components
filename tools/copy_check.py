@@ -56,7 +56,8 @@ def parse_table(text: str) -> list[tuple[str, ...]] | None:
             for row in lines[i + 2:]:
                 if not row.strip().startswith("|"):
                     break
-                rows.append(tuple(_cells(row)))
+                cells = _cells(row)
+                rows.append(tuple(cells + [""] * (3 - len(cells))))  # Markdown fills missing cells too
             return rows
     return None
 
@@ -78,7 +79,7 @@ def check_table(rows: list[tuple[str, ...]], where: str) -> list[str]:
         return problems
     bad = [r[0] for r in rows if len(r) != 3]
     if bad:
-        return [f"{where}: {', '.join(bad)}: a row needs exactly three cells (write a pipe inside a cell as '\\|')"]
+        return [f"{where}: {', '.join(bad)}: a row has more than three cells (write a pipe inside a cell as '\\|')"]
     for name, value, note in rows:
         if value not in VALUES:
             problems.append(f"{where}: {name}: Supported must be one of {', '.join(sorted(VALUES))}, not '{value}'")

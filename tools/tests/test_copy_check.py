@@ -105,7 +105,16 @@ def test_pipes_in_cells(tmp_path):
     folder = make(tmp_path, left, f"## Features\n\n{right}\n\n{PREREQ}")
     assert "README: the Features table differs from the one in the long description" in cc.check_folder(folder)[1]
     rows = cc.parse_table(TABLE.replace("API token.", "A | B"))
-    assert any("exactly three cells" in p for p in cc.check_table(rows, "x"))
+    assert any("more than three cells" in p for p in cc.check_table(rows, "x"))
+
+
+def test_missing_last_cell_is_an_empty_note(tmp_path):
+    short = TABLE.replace("| Typed tables | No | |", "| Typed tables | No |")
+    assert short != TABLE
+    folder = make(tmp_path, TABLE, f"## Features\n\n{short}\n\n{PREREQ}")
+    assert cc.check_folder(folder) == ("ok", [])
+    rows = cc.parse_table(TABLE.replace("| Authentication | — | API token. |", "| Authentication | — |"))
+    assert any("Authentication: needs a note" in p for p in cc.check_table(rows, "x"))
 
 
 def test_prerequisites_order(tmp_path):
