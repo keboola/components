@@ -37,19 +37,26 @@ HEADER = "| Feature | Supported | Notes |"
 LONG = "component_config/component_long_description.md"
 
 
-def parse_table(text: str) -> list[tuple[str, str, str]] | None:
-    """The Features table in `text` as (feature, supported, notes) rows, or None when there is none."""
+def _cells(line: str) -> list[str]:
+    """Cells of a table line, split on unescaped pipes only."""
+    line = re.sub(r"(?<!\\)\|$", "", line.strip().removeprefix("|"))
+    return [c.strip() for c in re.split(r"(?<!\\)\|", line)]
+
+
+def parse_table(text: str) -> list[tuple[str, ...]] | None:
+    """Rows of the Features table in `text`, or None when there is none. Empty when the line under the header is not a
+    separator with three cells, because Markdown then renders no table."""
     lines = text.replace("\r\n", "\n").split("\n")
     for i, line in enumerate(lines):
-        if line.strip() == HEADER:
+        if line.strip().startswith("|") and _cells(line) == _cells(HEADER):
+            separator = _cells(lines[i + 1]) if i + 1 < len(lines) else []
+            if len(separator) != 3 or not all(re.fullmatch(r":?-+:?", c) for c in separator):
+                return []
             rows = []
             for row in lines[i + 2:]:
-                row = row.strip()
-                if not row.startswith("|"):
+                if not row.strip().startswith("|"):
                     break
-                cells = [c.strip() for c in row.strip("|").split("|")]
-                cells += [""] * (3 - len(cells))
-                rows.append((cells[0], cells[1], cells[2]))
+                rows.append(tuple(_cells(row)))
             return rows
     return None
 
@@ -61,12 +68,17 @@ def section(text: str, heading: str) -> str | None:
     return m.group(1) if m else None
 
 
-def check_table(rows: list[tuple[str, str, str]], where: str) -> list[str]:
+def check_table(rows: list[tuple[str, ...]], where: str) -> list[str]:
     problems = []
+    if not rows:
+        return [f"{where}: the Features table has no rows or no '|---|---|---|' line under the header"]
     names = [r[0] for r in rows]
     if tuple(names) != ROWS:
         problems.append(f"{where}: rows must be exactly, in order: {', '.join(ROWS)} (found: {', '.join(names)})")
         return problems
+    bad = [r[0] for r in rows if len(r) != 3]
+    if bad:
+        return [f"{where}: {', '.join(bad)}: a row needs exactly three cells (write a pipe inside a cell as '\\|')"]
     for name, value, note in rows:
         if value not in VALUES:
             problems.append(f"{where}: {name}: Supported must be one of {', '.join(sorted(VALUES))}, not '{value}'")
@@ -74,7 +86,7 @@ def check_table(rows: list[tuple[str, str, str]], where: str) -> list[str]:
             problems.append(f"{where}: {name}: Supported is '—'; the answer goes into Notes")
         if (name in TEXT_ROWS or value == "Partly") and not note:
             problems.append(f"{where}: {name}: needs a note")
-        if "?" in value or note.strip() == "?":
+        if "?" in value or note.startswith("?"):
             problems.append(f"{where}: {name}: still a draft ('?')")
     return problems
 
@@ -141,7 +153,7 @@ def draft(folder: Path) -> str:
         "Custom data": ("?", ""),
         "Authentication": ("—", auth),
         "Network": ("—", network),
-        "Typed tables": ("?", "Developer Portal `dataTypeSupport`"),
+        "Typed tables": ("?", "? (Developer Portal `dataTypeSupport`)"),
         "Development branches": ("?", ""),
     }
     out = [HEADER, "|---|---|---|"]

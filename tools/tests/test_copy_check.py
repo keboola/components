@@ -81,6 +81,33 @@ def test_readme_table_must_match(tmp_path):
     assert "README: the Features table differs from the one in the long description" in cc.check_folder(folder)[1]
 
 
+def test_hints_of_a_draft_fail_in_notes(tmp_path):
+    for hint in ("? (secret field `#token`)", "? (Developer Portal `dataTypeSupport`)"):
+        rows = cc.parse_table(TABLE.replace("API token.", hint))
+        assert any("Authentication: still a draft" in p for p in cc.check_table(rows, "x"))
+
+
+def test_header_spacing_is_still_adopted(tmp_path):
+    table = TABLE.replace("| Feature | Supported | Notes |", "|Feature   | Supported |  Notes|")
+    folder = make(tmp_path, table, f"## Features\n\n{TABLE}\n\n{PREREQ}")
+    assert cc.check_folder(folder) == ("ok", [])
+
+
+def test_table_without_separator_fails(tmp_path):
+    for broken in ("", "|---|---|"):
+        table = TABLE.replace("|---|---|---|", broken)
+        folder = make(tmp_path / str(len(broken)), table, f"## Features\n\n{table}\n\n{PREREQ}")
+        assert any("line under the header" in p for p in cc.check_folder(folder)[1])
+
+
+def test_pipes_in_cells(tmp_path):
+    left, right = TABLE.replace("API token.", r"A \| B"), TABLE.replace("API token.", r"A \| C")
+    folder = make(tmp_path, left, f"## Features\n\n{right}\n\n{PREREQ}")
+    assert "README: the Features table differs from the one in the long description" in cc.check_folder(folder)[1]
+    rows = cc.parse_table(TABLE.replace("API token.", "A | B"))
+    assert any("exactly three cells" in p for p in cc.check_table(rows, "x"))
+
+
 def test_prerequisites_order(tmp_path):
     prereq = PREREQ.replace("- Permissions: Read.\n", "").replace("- Set up first: Nothing.\n", "- Set up first: Nothing.\n- Permissions: Read.\n")
     folder = make(tmp_path, TABLE, f"## Features\n\n{TABLE}\n\n{prereq}")

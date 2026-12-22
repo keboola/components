@@ -12,9 +12,9 @@ This component uses the HubSpot API to extract data of the CRM and Marketing obj
 
 | Feature | Supported | Notes |
 |---|---|---|
-| Incremental fetch | Yes | From a date: exact, relative (`5 days ago`) or `last run`, through HubSpot's search API, which returns at most 10,000 results per search. |
+| Incremental fetch | Partly | CRM objects, engagements, custom objects and marketing email statistics, from a date: exact, relative (`5 days ago`) or `last run`. An object with about 10,000 or more changed records is fetched in full. Other data is always fetched in full. |
 | Incremental load | Yes | The default. Tables with a primary key get their rows updated, tables without one get rows appended. Full load overwrites the table. |
-| Deleted records | Partly | Archived objects only, and only with full fetch. |
+| Deleted records | Partly | Archived companies, contacts, deals, line items, products, tickets, owners and custom objects, with full fetch only. |
 | Custom data | Yes | Custom objects (Enterprise licence), all, base or your own list of properties, and associations between objects. |
 | Authentication | — | Private app token. |
 | Network | — | No setup needed. |
@@ -52,15 +52,19 @@ This component uses the HubSpot API to extract data of the CRM and Marketing obj
 
 ## Sync overview
 
-- **First run and full fetch:** every run reads all records of the selected objects. Full fetch is the only mode
-  that can include archived objects (`archived`).
+- **Full fetch** (the default): every run reads all records of the selected objects. It is the only mode that can
+  include archived records (`archived`), and only for companies, contacts, deals, line items, products, tickets,
+  owners and custom objects.
 - **Incremental fetch:** reads records changed since `date_from`: an exact date, a relative one such as
-  `5 days ago`, or `last run`, kept in the component's state. It uses HubSpot's search API, which returns at most
-  10,000 results per search.
+  `5 days ago`, or `last run`, kept in the component's state. The first run with `last run` reads all records. It
+  works for CRM objects, engagements, custom objects and marketing email statistics; campaigns, contact lists,
+  forms, email events, owners and pipelines are always read in full.
+- **Limit of incremental fetch:** HubSpot's search API returns at most 10,000 results per search. When about that
+  many records of an object changed, the component fetches that object in full instead.
 - **Loading into Storage:** incremental by default (`incremental_load`): tables with a primary key get their rows
   updated, tables without one get rows appended. `full_load` overwrites the table.
 - **Deletes:** there is no delete marker. A record deleted in HubSpot leaves Storage only when a full fetch is
-  loaded with `full_load`; archived objects come only with full fetch.
+  loaded with `full_load`.
 
 ## Supported Endpoints
 
