@@ -9,7 +9,7 @@ dependencies = [
     "keboola-component>=1.6.13",
     "keboola-utils>=1.1.0",
     "mock>=5.2.0",
-    "snowflake-connector-python>=3.17.4",
+    "snowflake-connector-python>=4.8.1",
 ]
 
 [tool.uv.sources]
