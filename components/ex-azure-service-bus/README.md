@@ -122,6 +122,9 @@ Limits
   most Prefetch Count + 1 (the prefetch is lowered to Max Messages). The same holds for every
   other stop (Stop at job start, Max Duration, the state size limit): nothing received is
   returned to the entity.
+  In `defer_commit` mode the orphans recovered at the start of a run count against Max Messages:
+  when they use it up, the run reads no new message and the recovery stops with a warning that says
+  how many orphans are left.
 - **Stop at job start** — stop once a batch holds only messages enqueued after the job started,
   instead of also draining messages that arrive mid-run (approximate on partitioned and
   session-enabled entities).
@@ -189,7 +192,7 @@ Settlement modes and guarantees
 | Mode | Deleted from Service Bus | Guarantee into Storage | Notes / loss window |
 |---|---|---|---|
 | `complete` (default) | right after the batch's rows are written locally | at-least-once for failures before a batch is settled | a job that fails after deleting messages still uploads the rows written so far |
-| `defer_commit` | at the start of the **next** run, once its input state proves the previous import succeeded | at-least-once end to end | **exclusive consumer required** — no other application may defer on the same entity; best-effort orphan recovery on partitioned entities and sub-queues, impossible on session entities; **max delivery count above 1 required** — with 1, Service Bus moves every deferred message to the dead-letter queue (its row is still written) |
+| `defer_commit` | at the start of the **next** run, once its input state proves the previous import succeeded | at-least-once end to end | **exclusive consumer required** — no other application may defer on the same entity; best-effort orphan recovery on partitioned entities and sub-queues, impossible on session entities; **max delivery count of at least 3 required** — with 1, Service Bus moves every deferred message to the dead-letter queue (its row is still written); with 2, orphans of a failed run are never recovered (see Limitations); a run warns about both |
 | `receive_and_delete` | by the broker on delivery | at-most-once | a crash between receive and write loses that batch |
 | `peek` | never | non-destructive; a failed run is re-exported next run | messages removed by other consumers or by TTL before the peek are never seen |
 
@@ -423,6 +426,20 @@ Limitations
   deleted.
 - Orphan recovery after a failed `defer_commit` run is best-effort on partitioned entities and
   sub-queues, and impossible on session entities (deferrals stay pending until recovered manually).
+- `defer_commit` recovery of a failed, timed-out or terminated run (the "orphans") has these limits:
+  - **Time to live:** an orphan received after its message time to live is dropped, or dead-lettered if
+    dead-lettering on expiration is on, so its row is never written.
+  - **Delivery count:** each recovery attempt that does not finish (a terminate, a failure) costs the
+    orphan one delivery. An orphan whose delivery count reached the max delivery count minus 1 is not
+    recovered any more and stays DEFERRED (the run lists it in a warning). A fresh orphan already has
+    delivery count 1, so a **max delivery count of at least 3** is needed for recovery; the run warns
+    when it is 1 or 2.
+  - **Speed:** recovery runs at about 8-10 messages per second (measured once on a test namespace) and
+    before new messages are read. A large terminated run therefore delays new reads over several runs.
+  - **No fixed cap:** the scan recovers as many orphans as Max Duration and the state size allow, and
+    stops after 20 pages of 250 messages in a row without a recoverable orphan. Whenever it stops
+    early, one warning says how many were recovered and how many are left (or after which sequence
+    number it did not look), and the run summary shows `orphans_left`.
 - AMQP over WebSockets is not supported (see below); the extractor connects over AMQP/TLS 5671
   only.
 

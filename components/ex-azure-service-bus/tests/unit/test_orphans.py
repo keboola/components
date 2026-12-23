@@ -24,7 +24,19 @@ def connector() -> ServiceBusConnector:
     return ServiceBusConnector(AuthConfiguration(**{"#connection_string": SAS}), "kbc-test")
 
 
-def scanner(broker, *, entity=Q, info=None, session_enabled=False, batch_size=100, stats=None, owned=None, clock=None):
+def scanner(
+    broker,
+    *,
+    entity=Q,
+    info=None,
+    session_enabled=False,
+    batch_size=100,
+    stats=None,
+    owned=None,
+    clock=None,
+    state_size=None,
+    max_messages=0,
+):
     stats = stats or RunStats(mode="defer_commit")
     pending = PendingSetBuilder()
     sink = RecordingSink()
@@ -54,6 +66,8 @@ def scanner(broker, *, entity=Q, info=None, session_enabled=False, batch_size=10
         clock=clock or broker.clock.now,
         sleep=lambda s: None,
         owned=owned,
+        state_size=state_size,
+        max_messages=max_messages,
     )
     return scan, pending, sink, stats
 
@@ -576,3 +590,160 @@ def test_the_scan_never_recovers_what_a_state_owns(broker):
     assert sorted(int(r["sequence_number"]) for r in sink.rows) == seqs[30:]
     assert all(q.state_of(s) == "DEFERRED" for s in seqs)
     assert q.delivery_count(seqs[0]) == 0  # the owned ones were never received
+
+
+# --- no fixed cap, state budget, one honest summary (CFTL-1157 part 4) ------------------------------
+
+
+def warnings_logged(caplog):
+    return [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+
+
+def test_more_than_twenty_pages_of_orphans_are_all_recovered(broker, caplog):
+    q, seqs = orphans_on(broker, 22 * 250 + 40)
+    scan, pending, _, stats = scanner(broker, batch_size=250)
+    scan.scan()
+    assert stats.orphans_recovered == len(seqs) and pending.count == len(seqs)
+    assert stats.orphans_left == 0 and not warnings_logged(caplog)
+    assert all(q.state_of(s) == "DEFERRED" for s in seqs)
+
+
+def test_twenty_pages_in_a_row_without_an_orphan_stop_the_scan_and_name_the_sequence_number(broker, caplog):
+    q = broker.add_queue("q")
+    q.defer_existing(q.send(b"o"))
+    for _ in range(20 * 250 + 300):
+        q.send(b"r", delivery_count=1)  # redelivered stragglers never count toward K
+    scan, _, _, stats = scanner(broker)
+    scan.scan()
+    assert peeks(broker) == 21  # the page with the orphan does not count: 20 empty pages follow it
+    (warning,) = warnings_logged(caplog)
+    assert warning == stats.warnings["orphan_scan_incomplete"]
+    assert "recovered 1 orphaned deferred message(s)" in warning
+    assert "not checked after sequence number 5250" in warning
+    assert stats.orphans_left == 0 and stats.orphans_recovered == 1
+
+
+def test_a_page_with_only_owned_or_guarded_deferrals_counts_as_a_page_without_an_orphan(broker):
+    q = broker.add_queue("q")
+    owned = [q.send(b"o") for _ in range(250)]
+    for seq in owned:
+        q.defer_existing(seq)
+    guarded = q.send(b"g", delivery_count=9)
+    q.defer_existing(guarded)
+    for _ in range(19 * 250):
+        q.send(b"r", delivery_count=1)
+    scan, _, _, stats = scanner(broker, owned=set(owned).__contains__)
+    scan.scan()
+    assert peeks(broker) == 20 and "orphan_scan_incomplete" in stats.warnings
+
+
+def test_the_state_budget_stops_recovery_before_a_chunk_and_warns_once(broker, monkeypatch, caplog):
+    q, seqs = orphans_on(broker, 600)
+    monkeypatch.setattr(commit_mod, "STATE_BUDGET_BYTES", 1500)
+    holder = {}
+    scan, pending, _, stats = scanner(broker, batch_size=10, state_size=lambda: holder["pending"].count * 100)
+    holder["pending"] = pending
+    scan.scan()
+    assert stats.orphans_recovered == 20 and pending.count == 20  # the third chunk was not started
+    assert stats.orphans_left == 580
+    (warning,) = warnings_logged(caplog)
+    assert warning == stats.warnings["orphan_scan_state_budget"]
+    assert "state budget" in warning and "recovered 20" in warning and "about 580 still wait in 'q'" in warning
+    assert all(q.state_of(s) == "DEFERRED" for s in seqs)
+    assert len([op for op, _ in broker.calls if op == "receive_deferred_messages"]) == 2
+
+
+def test_a_state_already_at_the_budget_recovers_nothing(broker, monkeypatch):
+    orphans_on(broker, 30)
+    monkeypatch.setattr(commit_mod, "STATE_BUDGET_BYTES", 1)
+    scan, _, _, stats = scanner(broker, state_size=lambda: 5)
+    scan.scan()
+    assert stats.orphans_recovered == 0 and stats.orphans_left == 30
+    assert not [op for op, _ in broker.calls if op == "receive_deferred_messages"]
+
+
+def test_the_deadline_summary_is_the_only_warning(broker, monkeypatch, caplog):
+    orphans_on(broker, 600)
+    clock = Clock()
+    stats = clocked_stats(broker, clock=clock)
+    scan, _, _, _ = scanner(broker, batch_size=10, stats=stats)
+    after_each_deferred_receive(broker, monkeypatch, lambda n: setattr(clock, "now", 61.0) if n == 1 else None)
+    scan.scan()
+    (warning,) = warnings_logged(caplog)
+    assert "recovered 10" in warning and stats.orphans_left == 590
+
+
+def test_recovery_counts_against_max_messages_and_stops_with_one_warning(broker, caplog):
+    q, seqs = orphans_on(broker, 100)
+    scan, pending, _, stats = scanner(broker, batch_size=30, max_messages=45)
+    scan.scan()
+    assert stats.orphans_recovered == 45 and pending.count == 45  # the second chunk was cut to 15
+    assert stats.orphans_left == 55
+    (warning,) = warnings_logged(caplog)
+    assert warning == stats.warnings["orphan_scan_max_messages"]
+    assert "Max Messages (45)" in warning and "recovered 45" in warning and "about 55 still wait in 'q'" in warning
+    assert all(q.state_of(s) == "DEFERRED" for s in seqs)
+
+
+def test_an_allowance_that_covers_the_orphans_is_not_a_warning(broker, caplog):
+    orphans_on(broker, 30)
+    scan, _, _, stats = scanner(broker, batch_size=10, max_messages=30)
+    scan.scan()
+    assert stats.orphans_recovered == 30 and stats.orphans_left == 0 and not warnings_logged(caplog)
+
+
+def test_no_limit_changes_nothing(broker):
+    orphans_on(broker, 60)
+    scan, _, _, stats = scanner(broker, batch_size=10, max_messages=0)
+    scan.scan()
+    assert stats.orphans_recovered == 60
+
+
+def expired_then_live_orphans(broker, live=1):
+    """An expired orphan (a peek still shows it DEFERRED; Service Bus rejects it only when received by
+    number) followed by live orphans, all on the first page."""
+    q = broker.add_queue("q")
+    expired = q.send(b"expired", ttl_seconds=10)
+    q.defer_existing(expired)
+    broker.clock.advance(45)
+    seqs = [q.send(b"live") for _ in range(live)]
+    for seq in seqs:
+        q.defer_existing(seq)
+    return q, expired, seqs
+
+
+def deferred_receives(broker) -> list[str]:
+    return [op for op, _ in broker.calls if op == "receive_deferred_messages"]
+
+
+def test_an_expired_orphan_frees_its_slot_for_the_next_one_in_the_chunk(broker, caplog):
+    q, expired, [live] = expired_then_live_orphans(broker)
+    scan, pending, sink, stats = scanner(broker, batch_size=10, max_messages=1)
+    scan.scan()
+    assert [row["body"] for row in sink.rows] == ["live"] and pending.count == 1
+    assert stats.orphans_recovered == 1 and stats.orphans_left == 0 and not warnings_logged(caplog)
+    assert len(deferred_receives(broker)) == 2  # each part cut to the allowance of 1
+    assert q.state_of(expired) is None and q.state_of(live) == "DEFERRED"
+
+
+def test_the_allowance_used_up_inside_a_chunk_leaves_the_rest_with_one_warning(broker, caplog):
+    q, _, seqs = expired_then_live_orphans(broker, live=3)
+    scan, pending, _, stats = scanner(broker, batch_size=10, max_messages=2)
+    scan.scan()
+    assert stats.orphans_recovered == 2 and pending.count == 2 and stats.orphans_left == 1
+    (warning,) = warnings_logged(caplog)
+    assert warning == stats.warnings["orphan_scan_max_messages"] and "about 1 still wait in 'q'" in warning
+    assert q.delivery_count(seqs[2]) == 0  # never requested
+
+
+@pytest.mark.parametrize("stop", ["terminate", "deadline"])
+def test_a_stop_between_the_parts_of_a_chunk_sends_no_further_request(broker, monkeypatch, stop):
+    q, _, [live] = expired_then_live_orphans(broker)
+    clock = Clock()
+    stats = clocked_stats(broker, clock=clock)
+    scan, _, _, _ = scanner(broker, batch_size=10, stats=stats, max_messages=1)
+    halt = stats.terminate.set if stop == "terminate" else lambda: setattr(clock, "now", 61.0)
+    after_each_deferred_receive(broker, monkeypatch, lambda n: halt() if n == 1 else None)
+    scan.scan()
+    assert len(deferred_receives(broker)) == 1 and stats.orphans_recovered == 0
+    assert q.delivery_count(live) == 0  # the live orphan was never requested
