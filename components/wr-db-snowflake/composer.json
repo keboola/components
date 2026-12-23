@@ -14,7 +14,7 @@
         "ext-PDO": "*",
         "ext-json": "*",
         "ext-mbstring": "*",
-        "keboola/db-adapter-snowflake": "^1.5",
+        "keboola/db-adapter-snowflake": "^1.7.1",
         "keboola/db-writer-adapter": "^0.1.1",
         "keboola/db-writer-common": "^6.3",
         "keboola/db-writer-config": "^0.1.4",
