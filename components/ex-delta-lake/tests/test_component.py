@@ -1,4 +1,6 @@
+import json
 import logging
+import sys
 import unittest
 import mock
 import os
@@ -11,11 +13,13 @@ import databricks.sdk.errors as dbx_errors
 import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
+import requests
+from databricks.sdk.logger.round_trip_logger import RoundTrip
 from databricks.sdk.service.sql import StatementState
 from keboola.component.dao import SupportedDataTypes
 from keboola.component.exceptions import UserException
 
-from component import Component
+from component import Component, _SdkSecretsLogFilter
 from configuration import Configuration
 
 
@@ -57,7 +61,16 @@ def fake_column(name, type_name, precision=None, scale=None):
     return NS(name=name, type_name=NS(value=type_name), type_precision=precision, type_scale=scale)
 
 
+def keep_log_filters(test: unittest.TestCase):
+    """Puts the log filters back after the test: the real `_get_workspace_client` adds one for the whole process."""
+    for target in (logging.getLogger("databricks.sdk"), *logging.getLogger().handlers):
+        test.addCleanup(setattr, target, "filters", list(target.filters))
+
+
 class TestComponent(unittest.TestCase):
+    def setUp(self):
+        keep_log_filters(self)
+
     # set global time to 2010-10-10 - affects functions like datetime.now()
     @freeze_time("2010-10-10")
     # set KBC_DATADIR env to non-existing dir
@@ -582,24 +595,6 @@ class TestComponent(unittest.TestCase):
         self.assertEqual((first.args[0], second.args[0]), (CLOUD_FETCH_URL_1, CLOUD_FETCH_URL_2))
         self.assertEqual(first.kwargs["headers"], {"x-ms-version": "2021-08-06"})
 
-    def test_execute_workspace_query_hides_result_links_in_sdk_debug_log(self):
-        sdk_logger = logging.getLogger("databricks.sdk")
-        self.addCleanup(lambda filters=list(sdk_logger.filters): setattr(sdk_logger, "filters", filters))
-        self._run_two_chunk_query()
-
-        with self.assertLogs("databricks.sdk", level="DEBUG") as logs:
-            # the shape of the SDK's own debug line for a statement response
-            sdk_logger.debug(
-                'GET /api/2.0/sql/statements/s1\n< 200 OK\n<   "external_link": "%s",\n<   "row_count": 1',
-                CLOUD_FETCH_URL_1[:60] + "... (40 more bytes)",
-            )
-
-        output = "\n".join(logs.output)
-        self.assertIn('"external_link": "https://acct.blob.core.windows.net/**REDACTED**"', output)
-        self.assertIn('"row_count": 1', output)
-        for secret in ("/results", "sig=", "more bytes"):
-            self.assertNotIn(secret, output)
-
     def test_execute_workspace_query_first_wait_fits_the_poll_timeout(self):
         for poll_timeout, expected in ((25, "25s"), (1200, "30s"), (0, "5s")):
             comp = make_component(
@@ -956,6 +951,160 @@ class TestComponent(unittest.TestCase):
         with self.assertRaises(UserException):
             Component.list_columns.__wrapped__(comp)
         comp._execute_workspace_query.assert_not_called()
+
+
+
+def sdk_debug_dump(body: dict) -> str:
+    """The text the Databricks SDK logs at DEBUG for an API answer, made by the SDK's own formatter."""
+    response = requests.Response()
+    response.status_code = 200
+    response.reason = "OK"
+    response._content = json.dumps(body).encode()
+    response.request = requests.Request("POST", "https://dbx.example/api", data='{"operation": "READ"}').prepare()
+    return RoundTrip(response, False, 96).generate()
+
+
+class TestSdkSecretsLogFilter(unittest.TestCase):
+    LONG = "x" * 300
+
+    def setUp(self):
+        keep_log_filters(self)
+
+    @staticmethod
+    def _filtered(message, args=None, name="databricks.sdk"):
+        record = logging.LogRecord(name, logging.DEBUG, __file__, 1, message, args, None)
+        _SdkSecretsLogFilter().filter(record)
+        return record.getMessage()
+
+    def test_temporary_table_credentials_of_every_cloud_are_hidden(self):
+        answers = {
+            "azure": {"azure_user_delegation_sas": {"sas_token": "sv=2026&sig=SECRET" + self.LONG}},
+            "azure_aad": {"azure_aad": {"aad_token": "SECRET" + self.LONG}},
+            "aws": {
+                "aws_temp_credentials": {
+                    "access_key_id": "SECRET-ID",
+                    "secret_access_key": "SECRET-KEY",
+                    "session_token": "SECRET" + self.LONG,
+                    "access_point": "SECRET-POINT",
+                }
+            },
+            "gcp": {"gcp_oauth_token": {"oauth_token": "SECRET" + self.LONG}},
+            "r2": {"r2_temp_credentials": {"access_key_id": "SECRET-ID", "secret_access_key": "SECRET-KEY"}},
+            "quotes": {"azure_user_delegation_sas": {"sas_token": 'a"b SECRET \\ c'}},
+        }
+        for cloud, credentials in answers.items():
+            with self.subTest(cloud=cloud):
+                dump = sdk_debug_dump({**credentials, "expiration_time": 1767000000000, "url": "abfss://c@a/t"})
+                self.assertIn("SECRET", dump)
+
+                output = self._filtered(dump)
+
+                self.assertNotIn("SECRET", output)
+                self.assertNotIn("more bytes", output)
+                self.assertIn("**REDACTED**", output)
+                for kept in ('"operation": "READ"', "< 200 OK", '"expiration_time": 1767000000000', "abfss://c@a/t"):
+                    self.assertIn(kept, output)
+
+    def test_result_link_and_its_headers_are_hidden(self):
+        link = {
+            "external_link": CLOUD_FETCH_URL_1,
+            "http_headers": {"x-amz-server-side-encryption-customer-key": "SECRET", "x-odd": 'SECRET } "q"'},
+            "row_count": 5,
+        }
+        output = self._filtered(sdk_debug_dump({"result": {"external_links": [link]}, "status": {"state": "OK"}}))
+
+        self.assertIn('"external_link": "https://acct.blob.core.windows.net/**REDACTED**"', output)
+        self.assertIn('"http_headers": "**REDACTED**"', output)
+        self.assertNotIn("x-amz-server-side-encryption-customer-key", output)
+        for kept in ('"row_count": 5', '"state": "OK"'):
+            self.assertIn(kept, output)
+        for secret in ("SECRET", "/results", "sig=", "more bytes"):
+            self.assertNotIn(secret, output)
+
+    def test_bodies_the_sdk_could_not_read_as_json_and_odd_shapes_are_hidden(self):
+        cut = "... (279 more bytes)"
+        for message in (
+            '< {"azure_user_delegation_sas": {"sas_token": "sv=2026&sig=SECRET' + cut,
+            '< {"access_key_id": "SECRET-ID", "secret_access_key": "SECRET' + cut,
+            '< {"external_link": "https://h/p?sig=SECRET", "http_headers": {"k": "SECRET"}} trailing',
+            '< {"http_headers": {"a": {"b": "SECRET"}, "c": ["SECRET"], "k:": "SECRET"}, "row_count": 5}',
+            '< {"http_headers": [{"name": "x", "value": "SECRET"}], "row_count": 5}',
+            '< {"http_headers": {"k": "SECRET' + cut,
+            '< {"sas_token" : "SECRET", "id_token": "SECRET"}',
+            '< {"external_link": "https://user:SECRET@h.example/p"}',
+            "GET /api\n> * Authorization: Bearer SECRET\n> * Accept: application/json\n< 200 OK",
+        ):
+            with self.subTest(message=message):
+                output = self._filtered(message)
+
+                self.assertNotIn("SECRET", output)
+                self.assertIn("**REDACTED**", output)
+        self.assertIn('"row_count": 5', self._filtered('< {"http_headers": {"a": {"b": "x"}}, "row_count": 5}'))
+        accept = "> * Accept: application/json"
+        self.assertIn(accept, self._filtered("> * Authorization: x\n" + accept))
+        self.assertEqual(
+            self._filtered('"external_link": "https://u:p@h:8443/p"'), '"external_link": "https://h:8443/**REDACTED**"'
+        )
+
+    def test_exception_text_of_a_record_is_checked(self):
+        try:
+            raise ValueError('boom "sas_token": "SECRET"')
+        except ValueError:
+            record = logging.getLogger("databricks.sdk").makeRecord(
+                "databricks.sdk", logging.DEBUG, __file__, 1, "skipping", None, sys.exc_info()
+            )
+        _SdkSecretsLogFilter().filter(record)
+
+        formatted = logging.Formatter().format(record)
+        self.assertIn("ValueError", formatted)
+        self.assertNotIn("SECRET", formatted)
+
+    def test_message_with_arguments_is_checked_after_formatting(self):
+        output = self._filtered('< "external_link": "%s",\n<   "row_count": 1', (CLOUD_FETCH_URL_1[:60] + "... (40",))
+
+        self.assertEqual(
+            output, '< "external_link": "https://acct.blob.core.windows.net/**REDACTED**",\n<   "row_count": 1'
+        )
+
+    def test_message_that_cannot_be_formatted_is_replaced_and_does_not_raise(self):
+        for message, args in (("two %s %s", ("one",)), ('"sas_token": "%s" %d', ("SECRET", "x")), (object(), ("a",))):
+            with self.subTest(message=message):
+                self.assertEqual(self._filtered(message, args), _SdkSecretsLogFilter.UNREADABLE)
+
+    def test_other_messages_and_other_loggers_pass_untouched(self):
+        plain = "GET /api/2.1/unity-catalog/tables/c.s.t\n< 200 OK"
+        self.assertEqual(self._filtered(plain), plain)
+        self.assertEqual(self._filtered('"sas_token": "SECRET"', name="urllib3"), '"sas_token": "SECRET"')
+
+        for name in ("root", "databricksish"):
+            record = logging.LogRecord(name, logging.INFO, __file__, 1, "bad %s %s", ("one",), None)
+            self.assertTrue(_SdkSecretsLogFilter().filter(record))
+            self.assertEqual((record.msg, record.args), ("bad %s %s", ("one",)))
+
+    def test_workspace_client_puts_the_filter_on_the_sdk_logger_and_the_root_handlers(self):
+        handler = logging.Handler()
+        handler.emit = mock.MagicMock()
+        logging.getLogger().addHandler(handler)
+        self.addCleanup(logging.getLogger().removeHandler, handler)
+        comp = make_component()
+
+        with mock.patch("component.WorkspaceClient"):
+            comp._get_workspace_client()
+            comp._get_workspace_client()
+
+        for target in (logging.getLogger("databricks.sdk"), handler):
+            self.assertEqual(sum(isinstance(f, _SdkSecretsLogFilter) for f in target.filters), 1)
+
+        # a logger the SDK may use tomorrow: its records reach the handlers without passing the filter of
+        # `databricks.sdk`
+        child = logging.getLogger("databricks.sdk.some.new.module")
+        self.addCleanup(child.setLevel, child.level)
+        child.setLevel(logging.DEBUG)
+        child.debug(sdk_debug_dump({"azure_user_delegation_sas": {"sas_token": "sig=SECRET"}}))
+
+        logged = handler.emit.call_args.args[0].getMessage()
+        self.assertIn('"sas_token": "**REDACTED**"', logged)
+        self.assertNotIn("SECRET", logged)
 
 
 if __name__ == "__main__":
