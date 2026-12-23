@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Keboola\TelemetryData;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception\DriverException;
 use Keboola\Component\UserException;
-use Keboola\TableBackendUtils\Connection\Snowflake\SnowflakeConnectionFactory;
 use Keboola\TableBackendUtils\Escaping\Snowflake\SnowflakeQuote;
 use Keboola\TelemetryData\ValueObject\Column;
 use Keboola\TelemetryData\ValueObject\Table;
@@ -30,31 +30,25 @@ class DbConnector
     private function createConnection(): Connection
     {
         try {
+            // The credential is checked first, as before: without the image settings the job ends with this
+            // user error, not with an application error while reading the host.
             if ($this->config->getPrivateKey()) {
-                $connection = SnowflakeConnectionFactory::getConnectionWithCert(
-                    $this->config->getDbHost(),
-                    $this->config->getDbUser(),
-                    $this->config->getPrivateKey(),
-                    [
-                        'port' => $this->config->getDbPort(),
-                        'warehouse' => $this->config->getDbWarehouse(),
-                        'database' => $this->config->getDbDatabase(),
-                    ],
-                );
+                $credential = ['privateKey' => $this->config->getPrivateKey()];
             } elseif ($this->config->getDbPassword()) {
-                $connection = SnowflakeConnectionFactory::getConnection(
-                    $this->config->getDbHost(),
-                    $this->config->getDbUser(),
-                    $this->config->getDbPassword(),
-                    [
-                        'port' => $this->config->getDbPort(),
-                        'warehouse' => $this->config->getDbWarehouse(),
-                        'database' => $this->config->getDbDatabase(),
-                    ],
-                );
+                $credential = ['password' => $this->config->getDbPassword()];
             } else {
                 throw new UserException('Either "dbPassword" or "privateKeyPath" must be set.');
             }
+            $params = [
+                'driverClass' => SnowflakeUnderscoreDriver::class,
+                'host' => $this->config->getDbHost(),
+                'user' => $this->config->getDbUser(),
+                'port' => $this->config->getDbPort(),
+                'warehouse' => $this->config->getDbWarehouse(),
+                'database' => $this->config->getDbDatabase(),
+            ] + $credential;
+            /** @phpstan-ignore argument.type (custom driver params are not in Doctrine's shape) */
+            $connection = DriverManager::getConnection($params);
 
             $connection->executeStatement(
                 sprintf(
