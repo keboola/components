@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Keboola\DbWriter\Writer;
 
 use Keboola\DbWriter\Configuration\ValueObject\SnowflakeDatabaseConfig;
+use Keboola\DbWriter\Configuration\ValueObject\SnowflakeExportConfig;
 use Keboola\DbWriter\Configuration\ValueObject\SnowflakeItemConfig;
 use Keboola\DbWriter\Exception\UserException;
 use Keboola\DbWriterAdapter\Connection\Connection;
@@ -70,8 +71,28 @@ class Snowflake extends BaseWriter
         }
     }
 
+    protected function writeIncremental(ExportConfig $exportConfig): void
+    {
+        if (!$exportConfig instanceof SnowflakeExportConfig || !$exportConfig->isIceberg()) {
+            parent::writeIncremental($exportConfig);
+            return;
+        }
+
+        $stageTableName = $this->adapter->generateTmpName($exportConfig->getDbName());
+        $this->adapter->drop($stageTableName);
+        $this->adapter->createIcebergStage($stageTableName, $exportConfig);
+        $this->adapter->writeData($stageTableName, $exportConfig);
+        $this->createIcebergTableIfMissing($exportConfig);
+        $this->adapter->upsert($exportConfig, $stageTableName);
+    }
+
     protected function writeFull(ExportConfig $exportConfig): void
     {
+        if ($exportConfig instanceof SnowflakeExportConfig && $exportConfig->isIceberg()) {
+            $this->writeFullIceberg($exportConfig);
+            return;
+        }
+
         $stagingName = $this->adapter->generateTmpName($exportConfig->getDbName());
 
         $this->adapter->create(
@@ -93,6 +114,39 @@ class Snowflake extends BaseWriter
             $this->adapter->swapTable($this->connection, $exportConfig->getDbName(), $stagingName);
         } finally {
             $this->adapter->drop($stagingName);
+        }
+    }
+
+    /**
+     * Snowflake cannot swap Iceberg tables, so a full load replaces the rows and keeps the table.
+     */
+    private function writeFullIceberg(SnowflakeExportConfig $exportConfig): void
+    {
+        $stagingName = $this->adapter->generateTmpName($exportConfig->getDbName());
+        $this->adapter->createIcebergStage($stagingName, $exportConfig);
+
+        try {
+            $this->createIcebergTableIfMissing($exportConfig);
+            $this->adapter->writeData($stagingName, $exportConfig);
+            $this->adapter->insertOverwrite($exportConfig->getDbName(), $stagingName, $exportConfig->getItems());
+        } finally {
+            $this->adapter->drop($stagingName);
+        }
+    }
+
+    private function createIcebergTableIfMissing(SnowflakeExportConfig $exportConfig): void
+    {
+        $tableName = $exportConfig->getDbName();
+        if (!$this->adapter->tableExists($tableName)) {
+            $this->adapter->createIceberg($tableName, $exportConfig);
+            return;
+        }
+        if (!$this->adapter->isIcebergTable($tableName)) {
+            throw new UserException(sprintf(
+                'Table "%s" exists as a native table, but the table type in the configuration is "iceberg". '
+                . 'Drop the table, or set the table type to "native".',
+                $tableName,
+            ));
         }
     }
 
