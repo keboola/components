@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Added
+- **Option "DuckDB Version" (1.2 or 1.3).** With 1.3 the load types that read the table directly can read Delta
+  tables with V2 checkpoints, which Databricks now creates by default. On 1.2 they fail with `Unsupported
+  ReaderFeatures ["V2Checkpoint"]` or `Invalid Checkpoint`. A configuration without the option stays on 1.2, so
+  existing configurations run as before. The result of the load type "Databricks SQL Query" is the same on both versions.
+- With 1.3, a Custom Query that uses a column named `at`, `lambda` or `unpack` must write it in double quotes
+  (`"at"`): DuckDB 1.3 reads these words as keywords. The error of such a query says so. The load type "Select Columns"
+  quotes them itself.
+- With 1.3, CSV output of columns of type list, struct, map and union keeps the text that 1.2 writes (for example
+  `[ACME, Inc., Widgets]`). DuckDB 1.3 alone would add quotes around some of the strings.
+- Clearer errors: a table with V2 checkpoints read on 1.2 says to set "DuckDB Version" to 1.3. A table with catalog
+  commits (Delta feature `catalogManaged`) says that it cannot be read directly and to use "Databricks SQL Query".
+
+### Fixed
+- **Columns to extract: a column named as a SQL keyword can be selected.** Names such as `order` or `left` failed
+  with a syntax error. They are now quoted in the query. Other entries of the list are used as before.
+
 ## 0.2.2
 
 ### Fixed

@@ -16,6 +16,13 @@ In this mode, the Delta Table path is defined by specifying the bucket/container
 
 When a port is set, the component passes it as an explicit `BlobEndpoint` (`https://<account>.blob.<suffix>:<port>`) in the storage credentials and reads Unity Catalog tables over the blob endpoint (`az://<container>/<path>`) instead of the `abfss://` URL from Databricks. The ADLS/DFS route cannot use a non-default port: the Azure SDK for C++ derives its DataLake endpoint from the account name and dials port 443 ([duckdb-azure#77](https://github.com/duckdb/duckdb-azure/issues/77)). Without a port, nothing changes.
 
+**DuckDB Version:** the version of DuckDB that reads the table in the load types "All Data", "Select Columns" and "Custom Query" (the result of "Databricks SQL Query", which runs in Databricks, is the same on both versions).
+
+- **1.2** is the version used so far. A configuration without this option runs on it, so nothing changes for existing configurations. It cannot read Delta tables with V2 checkpoints and will be removed in the future.
+- **1.3** reads Delta tables with V2 checkpoints. The words `at`, `lambda` and `unpack` are keywords in it: a Custom Query that uses a column of that name must write it in double quotes (`"at"`). The output is otherwise the same as on 1.2.
+
+Tables with catalog commits (Delta feature `catalogManaged`) cannot be read directly on either version; use "Databricks SQL Query" for them.
+
 Set the `debug` parameter to `true` to log what Unity Catalog returned (storage URL, credential type), the source URI of the read, and the `BlobEndpoint` in use. The SAS token is never logged.
 
 ### 2. Unity Catalog
@@ -84,7 +91,9 @@ docker-compose run --rm test
 
 The Azure non-default-port test (`tests/test_azurite_port.py`) needs an Azurite container and is skipped in the
 run above. The root CI runs it (`commands.verify` in `component.yml`) for every pull request that changes this
-folder, and again in the merge queue. Run it locally after any DuckDB or extension upgrade:
+folder, and again in the merge queue, on both DuckDB versions of the image, followed by
+`scripts/duckdb_switch_test.sh`, which checks that the option "DuckDB Version" starts the right DuckDB.
+Run it locally after any DuckDB or extension upgrade:
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 docker build -t delta-lake-test .
