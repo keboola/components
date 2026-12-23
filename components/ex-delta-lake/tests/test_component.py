@@ -1,3 +1,4 @@
+import logging
 import unittest
 import mock
 import os
@@ -46,6 +47,10 @@ def fake_response(state, external_links=None, next_chunk_index=None, columns=Non
 
 def fake_link(url="https://presigned/chunk", headers=None):
     return NS(external_link=url, http_headers=headers)
+
+
+CLOUD_FETCH_URL_1 = "https://acct.blob.core.windows.net/results/chunk-1?sv=2021&sig=SECRET%2FSAS%3D&se=1"
+CLOUD_FETCH_URL_2 = "https://acct.blob.core.windows.net/results/chunk-2?sig=OTHER"
 
 
 def fake_column(name, type_name, precision=None, scale=None):
@@ -427,6 +432,7 @@ class TestComponent(unittest.TestCase):
     def test_databricks_authentication_failure_is_user_error(self, post):
         post.return_value = NS(
             ok=False,
+            status_code=401,
             headers={"Content-Type": "application/json"},
             json=lambda: {"error": "invalid_client", "error_description": "Client authentication failed"},
         )
@@ -540,6 +546,59 @@ class TestComponent(unittest.TestCase):
         self.assertNotIn("SECRETSAS", msg)
         self.assertNotIn("sig=", msg)
         self.assertIn("HTTP 403", msg)
+
+    def _run_two_chunk_query(self):
+        """Runs a two-chunk workspace query with the download mocked; returns the two `requests.get` calls."""
+        comp = make_component(data_selection={"mode": "workspace_query", "query": "SELECT 1", "warehouse_id": "wh1"})
+        w = mock.MagicMock()
+        comp._get_workspace_client = lambda: w
+        w.statement_execution.execute_statement.return_value = fake_response(
+            StatementState.SUCCEEDED,
+            external_links=[fake_link(url=CLOUD_FETCH_URL_1, headers={"x-ms-version": "2021-08-06"})],
+            next_chunk_index=1,
+        )
+        w.statement_execution.get_statement_result_chunk_n.return_value = NS(
+            external_links=[fake_link(url=CLOUD_FETCH_URL_2)], next_chunk_index=None
+        )
+        with (
+            mock.patch("component.pq"),
+            mock.patch("component.pa"),
+            mock.patch("component.os.makedirs"),
+            mock.patch("component.requests.get") as get,
+        ):
+            get.return_value.content = b""
+            comp._execute_workspace_query("SELECT 1")
+        return get.call_args_list
+
+    def test_execute_workspace_query_keeps_urllib3_request_lines_out_of_the_debug_log(self):
+        urllib3_logger = logging.getLogger("urllib3.connectionpool")
+        self.addCleanup(urllib3_logger.setLevel, urllib3_logger.level)
+        # debug mode: urllib3 logs the whole request line of each download, the signature included
+        urllib3_logger.setLevel(logging.DEBUG)
+
+        first, second = self._run_two_chunk_query()
+
+        self.assertFalse(urllib3_logger.isEnabledFor(logging.DEBUG))
+        self.assertEqual((first.args[0], second.args[0]), (CLOUD_FETCH_URL_1, CLOUD_FETCH_URL_2))
+        self.assertEqual(first.kwargs["headers"], {"x-ms-version": "2021-08-06"})
+
+    def test_execute_workspace_query_hides_result_links_in_sdk_debug_log(self):
+        sdk_logger = logging.getLogger("databricks.sdk")
+        self.addCleanup(lambda filters=list(sdk_logger.filters): setattr(sdk_logger, "filters", filters))
+        self._run_two_chunk_query()
+
+        with self.assertLogs("databricks.sdk", level="DEBUG") as logs:
+            # the shape of the SDK's own debug line for a statement response
+            sdk_logger.debug(
+                'GET /api/2.0/sql/statements/s1\n< 200 OK\n<   "external_link": "%s",\n<   "row_count": 1',
+                CLOUD_FETCH_URL_1[:60] + "... (40 more bytes)",
+            )
+
+        output = "\n".join(logs.output)
+        self.assertIn('"external_link": "https://acct.blob.core.windows.net/**REDACTED**"', output)
+        self.assertIn('"row_count": 1', output)
+        for secret in ("/results", "sig=", "more bytes"):
+            self.assertNotIn(secret, output)
 
     def test_execute_workspace_query_first_wait_fits_the_poll_timeout(self):
         for poll_timeout, expected in ((25, "25s"), (1200, "30s"), (0, "5s")):
