@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.2.3
+
+### Fixed
+- In debug mode the temporary storage credentials of a table no longer reach the job log. With Unity Catalog the
+  Databricks SDK logged the answer that carries them, each value up to its first 96 characters: the start of the
+  Azure SAS token, and for AWS the whole access key id and secret key and the start of the session token. The
+  values are now replaced in the SDK's debug output, and so are the headers that come with a result link of a
+  "Databricks SQL Query". A log message of the SDK that cannot be checked is left out, with one line saying so.
+
 ## 0.2.2
 
 ### Fixed

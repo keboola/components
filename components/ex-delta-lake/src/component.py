@@ -77,22 +77,114 @@ def _raised_by_databricks_sdk(error: BaseException) -> bool:
     return os.path.abspath(tb.tb_frame.f_code.co_filename).startswith(DATABRICKS_SDK_DIR + os.sep)
 
 
-class _ResultLinkLogFilter(logging.Filter):
+class _SdkSecretsLogFilter(logging.Filter):
     """
-    Cuts the Cloud Fetch links in the debug log of the Databricks SDK down to scheme, host and port.
+    Keeps credentials out of the debug log of the Databricks SDK.
 
-    The SDK logs each API response with strings cut at 96 characters, so a result link showed its path and, when
-    short, a part of its presigned signature.
+    In debug mode the SDK logs every API answer as JSON with strings cut at 96 characters. That showed the
+    temporary storage credentials of a table (short values whole, of a long one the start) and the path of a Cloud
+    Fetch link. Here the credential values are replaced, a link is cut down to scheme, host and port, and the
+    headers that come with a link are replaced as a whole. Only the JSON shape `"key": "value"` is recognised.
+    Records of other loggers pass untouched.
     """
 
-    _LINK = re.compile(r'("external_link":\s*")([a-zA-Z][a-zA-Z0-9+.-]*://[^"/?#\\]*)?[^"]*')
+    REDACTED = "**REDACTED**"
+    UNREADABLE = "A Databricks SDK log message could not be checked for credentials and was left out."
+    # Every string field of the SDK's temporary credential classes, and the token fields of an OAuth answer.
+    SECRET_KEYS = (
+        "aad_token",
+        "access_key_id",
+        "access_point",
+        "access_token",
+        "client_secret",
+        "id_token",
+        "oauth_token",
+        "refresh_token",
+        "sas_token",
+        "secret_access_key",
+        "session_token",
+    )
+    # A JSON string; a value the SDK cut in a body that is not JSON has no closing quote.
+    _SECRET = re.compile(r'("(?:%s)"\s*:\s*)"(?:[^"\\]|\\.)*(?:"|\Z)' % "|".join(SECRET_KEYS))
+    _LINK = re.compile(
+        r'("external_link"\s*:\s*")(?:([a-zA-Z][a-zA-Z0-9+.-]*://)(?:[^"/?#\\@]*@)*([^"/?#\\@]*))?(?:[^"\\]|\\.)*'
+    )
+    _HEADERS = re.compile(r'"http_headers"\s*:\s*(?=[{\[])')
+    _AUTH_HEADER = re.compile(r"(?im)^(> \* (?:proxy-)?authorization:\s*).*$")
+    _MARKERS = SECRET_KEYS + ("external_link", "http_headers", "uthorization:")
 
     def filter(self, record: logging.LogRecord) -> bool:
-        message = record.getMessage()
-        if "external_link" in message:
-            record.msg = self._LINK.sub(lambda m: f"{m.group(1)}{m.group(2) or ''}/**REDACTED**", message)
-            record.args = None
+        if record.name != "databricks" and not record.name.startswith("databricks."):
+            return True
+        try:
+            message = record.getMessage()
+            if record.exc_info and not record.exc_text:
+                record.exc_text = logging.Formatter().formatException(record.exc_info)
+            if record.exc_text:
+                record.exc_text = self._redact(record.exc_text)
+            if not any(marker in message for marker in self._MARKERS):
+                return True
+            message = self._redact(message)
+        except Exception:
+            # Never let a log message fail the job, and never pass a message on that was not checked.
+            message = self.UNREADABLE
+            record.exc_info = record.exc_text = None
+        record.msg = message
+        record.args = None
         return True
+
+    def _redact(self, message: str) -> str:
+        if not any(marker in message for marker in self._MARKERS):
+            return message
+        message = self._redact_headers(message)
+        message = self._SECRET.sub(lambda m: f'{m.group(1)}"{self.REDACTED}"', message)
+        message = self._LINK.sub(lambda m: f"{m.group(1)}{m.group(2) or ''}{m.group(3) or ''}/{self.REDACTED}", message)
+        return self._AUTH_HEADER.sub(lambda m: m.group(1) + self.REDACTED, message)
+
+    def _redact_headers(self, message: str) -> str:
+        """Replaces the whole value of every `http_headers` key; one that is not closed goes up to the end."""
+        parts = []
+        position = 0
+        while match := self._HEADERS.search(message, position):
+            end = self._end_of_json_value(message, match.end())
+            parts += [message[position:match.end()], f'"{self.REDACTED}"']
+            position = end
+        return "".join(parts) + message[position:]
+
+    @staticmethod
+    def _end_of_json_value(text: str, start: int) -> int:
+        depth = 0
+        in_string = False
+        index = start
+        while index < len(text):
+            char = text[index]
+            if in_string:
+                if char == "\\":
+                    index += 1
+                elif char == '"':
+                    in_string = False
+            elif char == '"':
+                in_string = True
+            elif char in "{[":
+                depth += 1
+            elif char in "}]":
+                depth -= 1
+                if depth == 0:
+                    return index + 1
+            index += 1
+        return len(text)
+
+    @classmethod
+    def install(cls):
+        """
+        Puts the filter on the SDK's logger and on every handler of the root logger.
+
+        A filter of a logger sees only the records logged on that very logger, so the handlers are covered too:
+        they get the records of every `databricks.*` logger, whatever the SDK names them.
+        """
+        for target in (logging.getLogger("databricks.sdk"), *logging.getLogger().handlers):
+            if not any(isinstance(f, cls) for f in target.filters):
+                target.addFilter(cls())
 
 
 class Component(ComponentBase):
@@ -215,6 +307,7 @@ class Component(ComponentBase):
         Returns a Databricks WorkspaceClient authenticated either with a personal access token (PAT)
         or with service principal (OAuth M2M) credentials, depending on the selected auth type.
         """
+        _SdkSecretsLogFilter.install()
         host = self.params.unity_catalog_url
         # The SDK adds https:// to a host without a scheme; without it urlsplit finds no port.
         with_scheme = host if not host or "://" in host else f"https://{host}"
@@ -278,9 +371,6 @@ class Component(ComponentBase):
             raise UserException("The query must not be empty.")
 
         w = self._get_workspace_client()
-        sdk_logger = logging.getLogger("databricks.sdk")
-        if not any(isinstance(f, _ResultLinkLogFilter) for f in sdk_logger.filters):
-            sdk_logger.addFilter(_ResultLinkLogFilter())
 
         # A short limit (a sync action) counts from the submission and the first wait fits in it (Databricks
         # accepts 5-50 s), so the action stays inside its own time limit. A long limit (a job) counts from the
