@@ -142,6 +142,19 @@
       "maximum": 65535,
       "propertyOrder": 10
     },
+    "cloud_fetch_port": {
+      "type": "integer",
+      "title": "Databricks SQL Result Storage Port (optional)",
+      "description": "Applies only to the \"Databricks SQL Query\" data selection mode, to the download of the query result from Databricks storage. Set it only when that storage is reachable on a port other than the default HTTPS port 443 (e.g. through your own proxy or gateway in front of Azure storage). Leave empty otherwise.",
+      "minimum": 1,
+      "maximum": 65535,
+      "propertyOrder": 11,
+      "options": {
+        "dependencies": {
+          "access_method": "unity_catalog"
+        }
+      }
+    },
     "aws_region": {
       "type": "string",
       "title": "AWS Region",

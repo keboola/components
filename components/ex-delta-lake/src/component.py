@@ -324,15 +324,19 @@ class Component(ComponentBase):
         logging.getLogger("urllib3.connectionpool").setLevel(logging.INFO)
 
         chunk_index = 0
+        logged_origins = set()
         result = resp.result
         try:
             while result is not None:
                 for link in result.external_links or []:
+                    url, origin = self._cloud_fetch_url(link.external_link, self.params.cloud_fetch_port)
+                    if origin not in logged_origins:
+                        # Only scheme, host and port: the path and the query string hold the presigned signature.
+                        logging.debug("Downloading the Databricks query result from '%s'.", origin)
+                        logged_origins.add(origin)
                     # Presigned URL - fetched WITHOUT an Authorization header, but any headers the link
                     # requires (e.g. Azure blob headers) must be forwarded as-is.
-                    r = requests.get(
-                        link.external_link, headers=link.http_headers or {}, timeout=CLOUD_FETCH_TIMEOUT
-                    )
+                    r = requests.get(url, headers=link.http_headers or {}, timeout=CLOUD_FETCH_TIMEOUT)
                     r.raise_for_status()
                     table = pa.ipc.open_stream(io.BytesIO(r.content)).read_all()
                     pq.write_table(table, os.path.join(result_dir, f"chunk_{chunk_index}.parquet"))
@@ -364,6 +368,31 @@ class Component(ComponentBase):
             pq.write_table(empty, os.path.join(result_dir, "chunk_0.parquet"))
 
         return os.path.join(result_dir, "*.parquet")
+
+    @staticmethod
+    def _cloud_fetch_url(url: str, port: int | None) -> tuple[str, str]:
+        """
+        Returns the download URL of a Cloud Fetch link and its origin (scheme, host and port) for logging.
+
+        With a port, the host part gets that port (a port already in the link is replaced); the path and the
+        query string stay byte-for-byte. Without a port the URL is returned unchanged. A link that cannot be
+        parsed is returned unchanged too, so `requests` reports it as before.
+        """
+        try:
+            parts = urlsplit(url)
+        except (ValueError, TypeError, AttributeError):
+            return url, "<unparsable link>"
+        prefix_length = len(parts.scheme) + len("://")
+        if not parts.netloc or url[prefix_length:prefix_length + len(parts.netloc)] != parts.netloc:
+            return url, "<unparsable link>"
+        userinfo, at, host = parts.netloc.rpartition("@")
+        if port is None:
+            return url, f"{parts.scheme}://{host}"
+        if not host.endswith("]") and ":" in host:
+            host = host.rpartition(":")[0]
+        host = f"{host}:{port}"
+        rest = url[prefix_length + len(parts.netloc):]
+        return f"{url[:prefix_length]}{userinfo}{at}{host}{rest}", f"{parts.scheme}://{host}"
 
     @staticmethod
     def _cancel_statement(w: WorkspaceClient, statement_id: str):

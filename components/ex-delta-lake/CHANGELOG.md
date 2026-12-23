@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Added
+- **Databricks SQL Result Storage Port** (`cloud_fetch_port`, optional), for the "Databricks SQL Query" mode only.
+  The query result is downloaded from Databricks storage through presigned links; with this field set, every link
+  is requested on that port instead of 443 (path, query string and the link's own headers unchanged). It helps only
+  when your own proxy or gateway in front of that storage listens on the port: Azure Blob Storage itself answers
+  only on 443, and an HTTP 403 from a storage firewall is not solved by a port. Meant for Azure storage; links to
+  AWS S3 and Google Cloud Storage sign the `Host` header, so there the proxy must send the original host to the
+  storage. Empty (default): nothing changes.
+- **Debug logging** of the host the query result is downloaded from (one line with scheme, host and port), so a
+  network team knows which host to allow.
+
 ## 0.2.2
 
 ### Fixed
