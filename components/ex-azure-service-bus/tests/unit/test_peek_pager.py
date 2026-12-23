@@ -47,7 +47,11 @@ def pager(
         params |= {"advanced_options": True, "advanced": advanced}
     config = Configuration(**params)
     entity = EntityRef.from_source(config.source)
-    stats = RunStats(mode="peek")
+    stats = RunStats(
+        mode="peek",
+        monotonic=lambda: broker.clock.now().timestamp(),
+        max_duration_seconds=config.advanced.max_duration_seconds,
+    )
     sink = RecordingSink()
     proc = BatchProcessor(
         entity=entity,
@@ -72,7 +76,6 @@ def pager(
         cursor=cursor,
         t0=t0 or broker.clock.now() + timedelta(hours=1),
         clock=broker.clock.now,
-        monotonic=lambda: broker.clock.now().timestamp(),
     )
     return p, sink, stats
 
@@ -321,6 +324,7 @@ def test_peek_only_peeks_and_pages_explicitly(broker, monkeypatch):
     (only,) = broker.receivers
     assert {op for op, _ in only.operations} == {"peek_messages"}
     assert [(d["max_message_count"], d["sequence_number"]) for d in peek_ops(only)] == [(2, 1), (2, 3), (2, 5), (2, 6)]
+    assert only.kwargs["prefetch_count"] == 1  # defaults give prefetch 50 elsewhere; a peek receiver stays at 1
     assert only.kwargs["keep_alive"] == 0 and only.kwargs["client_identifier"] == "kbc-test" and only.closed
     assert stats.stop_reason == "end_of_entity" and q.sequence_numbers() == seqs
 
@@ -520,3 +524,12 @@ def test_session_mismatch_in_peek_is_user_exception(broker):
     p, _, _ = pager(broker, fetch_mode="full_fetch", queue="s")
     with pytest.raises(UserException, match="Sessions"):
         p.run()
+
+
+def test_peek_max_duration_counts_from_the_start_of_the_run(broker):
+    q = broker.add_queue("q")
+    q.send(b"a")
+    p, sink, stats = pager(broker, advanced={"max_duration_seconds": 60})
+    broker.clock.advance(61)
+    p.run()
+    assert sink.rows == [] and stats.stop_reason == "max_duration"

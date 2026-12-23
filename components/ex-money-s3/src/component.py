@@ -25,6 +25,15 @@ from writer import (
     parent_schema,
 )
 
+# keboola.vcr records HTTP traffic in platform debug runs; this sanitizer keeps the AppId (query parameter of the token
+# URL) out of that recording, also when it comes from the plaintext image parameter 'app_id'.
+try:
+    from keboola.vcr import DefaultSanitizer
+
+    VCR_SANITIZERS = [DefaultSanitizer(additional_sensitive_fields=["app_id", "AppId"])]
+except ImportError:
+    VCR_SANITIZERS = []
+
 # Money S3 rejects fields that belong to the other legislation (e.g. an `Sk`-only member
 # queried against a `Cz` company) with a per-item error like:
 #   Cannot access member 'vatIdentificationNumberSk' on path '/issuedInvoices/items[0]...'.

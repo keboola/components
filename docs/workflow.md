@@ -47,7 +47,8 @@ queue: GitHub issues are not used for component work, and agents never open them
   approves. What it reports is in `REVIEW.md`; why: [ADR-0008](adr/0008-devin-review-finds-bugs-bot-approves.md).
   It reports on the commit status `Devin Review` (`pending`, then `success`, also with findings) and posts findings
   as review threads. `scripts/devin-status.sh <pr>` says whether Devin is done with the head commit and what to do
-  (wait, act, or hand to a human). At its spend limit (per PR, or the organization's credits) Devin skips the
+  (wait, act, or hand to a human). Only a status written by Devin's own account counts: anyone with write
+  access can post a status of that name. At its spend limit (per PR, or the organization's credits) Devin skips the
   review: a human decides; never comment `/devin review` then. Devin never answers a reply: rebut with evidence,
   then resolve the thread yourself.
 - **Ready for review starts the bot.** When those reviews are done: `scripts/ready-pr.sh <n> <worktree>`. It refuses
@@ -63,7 +64,9 @@ queue: GitHub issues are not used for component work, and agents never open them
 - **One approval merges it.** The org ruleset requires one approving review on every PR; the bot's approval is that
   review. When the bot does not approve, a human does. Do not turn on auto-merge: it did not enqueue the PR after a
   later approval. After the approval, run `scripts/merge-pr.sh <n> <worktree>`: it checks the approval, clears a
-  stale auto-merge, enqueues, waits for MERGED and removes the worktree. Never `--admin`, never push main, never
+  stale auto-merge, enqueues, waits for MERGED and removes the worktree. With `SHIP_KEEP_WORKTREE=1` in the
+  environment it leaves the worktree and the local branch: something else on that machine removes them later,
+  because sessions may still run inside, so do not remove them yourself. Never `--admin`, never push main, never
   weaken a test.
 - **Releases need a human's request.** Open a PR that changes `version` in `components/*/component.yml` only when a
   human asks ([release](release.md)). It needs the same one approval as every PR; say what it releases.

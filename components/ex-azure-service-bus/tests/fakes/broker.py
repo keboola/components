@@ -59,7 +59,9 @@ Modelling notes beyond the Task-4 table:
 import copy
 import itertools
 import logging
+import queue
 import threading
+import types
 import warnings
 from collections import defaultdict, deque
 from collections.abc import Callable, Iterator
@@ -626,6 +628,11 @@ class FakeEntity:
     def delivery_count(self, seq: int) -> int:
         return self._get(seq).delivery_count
 
+    def locked_sequence_numbers(self) -> list[int]:
+        """The messages some receiver (its link or its SDK queue) still holds under a lock."""
+        self._sweep()
+        return sorted(self._locked)
+
     def add_rule(self, name: str, sql_expression: str) -> None:
         """Add a SQL rule; the first one replaces the implicit ``$Default`` (``1=1``) rule."""
         if self.kind != "subscription" or self._parent is not None:
@@ -1018,6 +1025,14 @@ class FakeReceiver:
         self._broker = client._broker
         self._entity: FakeEntity | None = None
         self._cursor = 0  # last received or peeked sequence number: the SDK's peek cursor
+        # The prefetch model (7.14.3, read in the source): link credit is prefetch_count + 1, sent as a flow
+        # whenever a receive needs more and the credit is spent; messages sent against it are locked (or, in
+        # RECEIVE_AND_DELETE, deleted) at once and wait in the SDK queue. ``_handler`` exposes the two
+        # values ``receiver.next_drain_ask`` reads: ``_link.current_link_credit`` and ``_received_messages``.
+        self._queue: queue.Queue[FakeReceivedMessage] = queue.Queue()
+        self.flows: list[int] = []  # the credit of every flow frame this receiver sent
+        self._link = types.SimpleNamespace(current_link_credit=0)
+        self._handler = types.SimpleNamespace(_link=self._link, _received_messages=self._queue)
         self._client_identifier: str = kwargs.get("client_identifier") or f"receiver-{len(self._broker.receivers)}"
         self._broker.receivers.append(self)
         client._receivers.append(self)
@@ -1059,9 +1074,42 @@ class FakeReceiver:
         self._broker._raise_injected("receive")
         if self._broker._take_empty_receive():
             return []
-        messages = entity._receive(self, max_message_count or self.prefetch_count)
+        count = max_message_count or self.prefetch_count
+        messages = entity._receive(self, count) if self.prefetch_count <= 0 else self._receive_prefetched(entity, count)
         self._cursor = messages[-1].sequence_number if messages else self._cursor
         return messages
+
+    def _receive_prefetched(self, entity: FakeEntity, count: int) -> list[FakeReceivedMessage]:
+        """The SDK's ``ServiceBusReceiver._receive`` with a prefetch (7.14.3), step for step: move the queued
+        messages into the batch; return if that is enough; otherwise run ``do_work`` steps while the queue
+        holds fewer than the FULL ``count`` (the batch already took the queued ones, so this compares with
+        more than is still missing). A step first sends a flow for ``prefetch_count + 1`` when the credit is
+        spent, then takes what the broker sends against the credit. A step that brings nothing is the wait
+        timing out."""
+        q, link, broker = self._queue, self._link, self._broker
+        batch: list[FakeReceivedMessage] = []
+        while not q.empty() and len(batch) < count:
+            batch.append(q.get())
+        if len(batch) >= count:
+            return batch
+        receiving = True
+        while receiving and len(batch) < count:
+            while receiving and q.qsize() < count:
+                if link.current_link_credit <= 0:
+                    link.current_link_credit = self.prefetch_count + 1  # the flow frame
+                    self.flows.append(link.current_link_credit)
+                step = link.current_link_credit
+                if broker.arrival_per_step is not None:
+                    step = min(step, broker.arrival_per_step)
+                sent = entity._receive(self, step)
+                link.current_link_credit -= len(sent)
+                for message in sent:
+                    q.put(message)
+                if not sent or broker.single_step_receives:
+                    receiving = False
+            while not q.empty() and len(batch) < count:
+                batch.append(q.get())
+        return batch
 
     def peek_messages(
         self, max_message_count: int = 1, *, sequence_number: int = 0, timeout: float | None = None, **kwargs: Any
@@ -1480,6 +1528,12 @@ class FakeBroker:
         self.credential_failure: str | None = None  # Entra ID error text: SP token requests fail (see module doc)
         self.management_error: Exception | None = None  # admin calls raise this
         self.unresponsive: threading.Event | None = None  # while unset: opens and admin calls block (module doc)
+        # Partial arrival on a receive link with a prefetch: the broker sends at most this many messages per
+        # SDK ``do_work`` step (None = all the credit at once) ...
+        self.arrival_per_step: int | None = None
+        # ... and a receive call ends after its first step that brought messages (the SDK's 0.2 s further-pull
+        # wait ran out) instead of looping until it has ``max_message_count``.
+        self.single_step_receives = False
         self.calls: list[tuple[str, str]] = []  # (data-plane operation, entity path)
         self.admin_calls: list[tuple[str, str]] = []
         self.clients: list[FakeServiceBusClient] = []

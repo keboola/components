@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Squash-merges one PR once GitHub knows it is mergeable and its checks pass, confirms it is MERGED and only then
-# removes its worktree and local branch. Stops when CI never started on the head commit (ship_ci_not_started in
-# ship.config.sh). Run it from any checkout of this repo; the rebase and local gates come first.
+# removes its worktree and local branch (SHIP_KEEP_WORKTREE=1 leaves both, see ship.config.sh). Stops when CI never
+# started on the head commit (ship_ci_not_started in ship.config.sh). Run it from any checkout of this repo; the
+# rebase and local gates come first.
 #
 # Usage: scripts/merge-pr.sh <pr> [worktree-path]
 set -euo pipefail
@@ -87,9 +88,12 @@ else
   # The squash body is the branch's commit messages without co-author trailers.
   body=$(gh api "repos/{owner}/{repo}/pulls/$pr/commits" --paginate --jq '.[].commit.message + "\n"' \
     | grep -viE '^co-authored-by:' || true)
-  # --delete-branch can exit non-zero after a successful merge (e.g. the local branch is checked out in a worktree);
-  # the state check below decides.
-  gh pr merge "$pr" --squash --delete-branch --body "$body" \
+  # --delete-branch also removes the local worktree and branch, so not with SHIP_KEEP_WORKTREE=1 (the remote branch is
+  # deleted below either way). It can exit non-zero after a successful merge (e.g. the local branch is checked out in
+  # a worktree); the state check below decides.
+  delete_branch=--delete-branch
+  [[ $SHIP_KEEP_WORKTREE != 0 ]] && delete_branch=""
+  gh pr merge "$pr" --squash $delete_branch --body "$body" \
     || echo "gh pr merge exited non-zero; checking the PR state" >&2
   tries=12
 fi
@@ -109,6 +113,12 @@ echo "PR $pr merged"
 
 if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
   git push -q origin --delete "$branch"
+fi
+if [[ $SHIP_KEEP_WORKTREE != 0 ]]; then
+  if [[ -n $wt ]]; then
+    echo "SHIP_KEEP_WORKTREE=$SHIP_KEEP_WORKTREE: left the worktree $wt and the local branch $branch; removing them is someone else's step"
+  fi
+  exit 0
 fi
 # Newer gh already removes the local worktree and branch on --delete-branch; clean up whatever is left.
 if [[ -n $wt ]] && git -C "$main" worktree list --porcelain | grep -qx "worktree $wt"; then

@@ -9,7 +9,7 @@ Categories (output is `<path>:<line>: <category>`, the matched text is never pri
                 (JSON body, query string)
   private-key   a PEM or PGP private key block with a body (an armor line alone, as in an error message, is not)
   jwt           a JWT-shaped string
-  email         an email address outside the reserved example domains
+  email         an email address outside the reserved example domains (git@github.com of an SSH clone URL is not one)
   local-secret  the literal value of a `#` key from the folder's data/config.json or secrets.json (compared only)
   local-path    an absolute home directory with the OS user name (`/home/<user>/`, `/Users/<user>/`, `C:\\Users\\<user>\\`),
                 as a recorded traceback holds. Reported only in files that differ from the base (new, changed or
@@ -87,6 +87,8 @@ JWT_RX = re.compile(r"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8
 EMAIL_RX = re.compile(r"(?<![\w.%+-])[\w.%+-]+@(?P<domain>[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})")
 RESERVED_TLDS = {"test", "example", "invalid", "localhost"}
 RESERVED_DOMAINS = {"example.com", "example.org", "example.net"}
+# GitHub's SSH user in a clone URL (`"ssh_url": "git@github.com:owner/repo.git"`), not a mailbox; only this exact address
+NOT_ADDRESSES = {"git@github.com"}
 FILE_TLDS = {"png", "jpg", "jpeg", "gif", "svg", "webp", "ico", "css", "js", "json", "html", "txt", "csv", "woff", "woff2"}
 # OData annotation keys such as `Prop@odata.type` look like addresses but are not
 ODATA_ANNOTATIONS = {
@@ -252,7 +254,7 @@ def scan_text(text, secrets=(), redacted=is_redacted):
             yield m.start(), "jwt"
     if "@" in text:
         for m in EMAIL_RX.finditer(text):
-            if not email_is_example(m["domain"]):
+            if not email_is_example(m["domain"]) and m[0] not in NOT_ADDRESSES:
                 yield m.start(), "email"
     for secret in secrets:
         for variant in {secret, json.dumps(secret)[1:-1]}:

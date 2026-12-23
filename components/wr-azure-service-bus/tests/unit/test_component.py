@@ -400,3 +400,44 @@ def test_test_connection_with_root_credentials_but_no_entity_asks_for_a_row(tmp_
     err = _run_test_connection_expecting_exit(tmp_path, root_only, capsys)
     assert "Run it from a configuration row" in err
     assert NO_CREDENTIALS_TEXT not in err
+
+
+def test_run_passes_the_retry_budget(tmp_path):
+    from sender import SEND_RETRY
+
+    params = {**BASE_PARAMS, "#row_connection_string": ROW_KEY}
+    _write_datadir(tmp_path, params, [{"a": "1", "b": "x"}])
+    with (
+        mock.patch.dict(os.environ, {"KBC_DATADIR": str(tmp_path)}),
+        mock.patch.object(component_mod, "build_service_bus_client", return_value=FakeClient()) as build,
+    ):
+        Component().run()
+    assert build.call_args.kwargs == {"retry": SEND_RETRY}
+
+
+def test_test_connection_keeps_the_sdk_default_retries(tmp_path):
+    _write_datadir(
+        tmp_path,
+        {"destination_type": "queue", "entity_name": "q1", "#row_connection_string": ROW_KEY},
+        [],
+        with_table=False,
+        action="testConnection",
+    )
+    with (
+        mock.patch.dict(os.environ, {"KBC_DATADIR": str(tmp_path)}),
+        mock.patch.object(component_mod, "build_service_bus_client", return_value=FakeClient()) as build,
+    ):
+        Component().test_connection()
+    assert build.call_args.kwargs == {}
+
+
+def test_run_logs_the_rate_limit_line_only_when_on(tmp_path, caplog):
+    caplog.set_level("INFO")
+    params = {**BASE_PARAMS, "max_messages_per_second": 500, "batch_size": 1000}
+    _write_datadir(tmp_path, params, [{"a": "1", "b": "x"}])
+    with (
+        mock.patch.dict(os.environ, {"KBC_DATADIR": str(tmp_path)}),
+        mock.patch.object(component_mod, "build_service_bus_client", return_value=FakeClient()),
+    ):
+        Component().run()
+    assert "Rate limit: at most 500 message(s) per second; batches of at most 500 message(s)." in caplog.text

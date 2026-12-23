@@ -19,6 +19,13 @@
 - **Columns to extract: a column named as a SQL keyword can be selected.** Names such as `order` or `left` failed
   with a syntax error. They are now quoted in the query. Other entries of the list are used as before.
 
+## 0.2.2
+
+### Fixed
+- In debug mode the presigned links of a "Databricks SQL Query" result no longer reach the job log: the HTTP
+  library logged the request line of each download (path and signature), and the Databricks SDK the first 96
+  characters of each link. In the SDK's debug output only scheme, host and port of a link stay visible.
+
 ## 0.2.1
 
 ### Fixed

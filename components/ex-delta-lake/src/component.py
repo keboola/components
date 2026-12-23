@@ -218,6 +218,24 @@ def _text_as_duckdb_1_2(expr: str, dtype, depth: int = 0, nested: bool = False) 
     return f"COALESCE({body}, 'NULL')" if nested else body
 
 
+class _ResultLinkLogFilter(logging.Filter):
+    """
+    Cuts the Cloud Fetch links in the debug log of the Databricks SDK down to scheme, host and port.
+
+    The SDK logs each API response with strings cut at 96 characters, so a result link showed its path and, when
+    short, a part of its presigned signature.
+    """
+
+    _LINK = re.compile(r'("external_link":\s*")([a-zA-Z][a-zA-Z0-9+.-]*://[^"/?#\\]*)?[^"]*')
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        message = record.getMessage()
+        if "external_link" in message:
+            record.msg = self._LINK.sub(lambda m: f"{m.group(1)}{m.group(2) or ''}/**REDACTED**", message)
+            record.args = None
+        return True
+
+
 class Component(ComponentBase):
     def __init__(self):
         super().__init__()
@@ -436,6 +454,9 @@ class Component(ComponentBase):
             raise UserException("The query must not be empty.")
 
         w = self._get_workspace_client()
+        sdk_logger = logging.getLogger("databricks.sdk")
+        if not any(isinstance(f, _ResultLinkLogFilter) for f in sdk_logger.filters):
+            sdk_logger.addFilter(_ResultLinkLogFilter())
 
         # A short limit (a sync action) counts from the submission and the first wait fits in it (Databricks
         # accepts 5-50 s), so the action stays inside its own time limit. A long limit (a job) counts from the
@@ -474,6 +495,9 @@ class Component(ComponentBase):
 
         result_dir = os.path.join(DUCK_DB_DIR, "dbx_result")
         os.makedirs(result_dir, exist_ok=True)
+
+        # In debug mode urllib3 would log the request line of every download: the path and the presigned signature.
+        logging.getLogger("urllib3.connectionpool").setLevel(logging.INFO)
 
         chunk_index = 0
         result = resp.result

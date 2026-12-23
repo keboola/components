@@ -7,13 +7,17 @@ SHIP_WT_SUFFIX=-wt                               # worktrees live in ../<repo-na
 SHIP_PORT_BASE=8101                              # first port handed to a worktree (parallel dev servers)
 SHIP_AUTOMERGE=0                                 # the org ruleset requires one approval on every PR, so
                                                  # ship-pr.sh stops at the open PR
-SHIP_DEVIN_REPOS="keboola/components"            # repositories where Devin Review runs on drafts: ready-pr.sh
+SHIP_DEVIN_REPOS=${SHIP_DEVIN_REPOS:-"keboola/components"}  # repositories where Devin Review runs on drafts: ready-pr.sh
                                                  # waits for it (docs/adr/0008-devin-review-finds-bugs-bot-approves.md)
+SHIP_DEVIN_USER_ID=158243242                     # the account devin-ai-integration[bot]: only its statuses count
 SHIP_PUBLIC_REPOS="keboola/components"           # public repositories: ship-pr.sh runs tools/public-check --text
                                                  # on the PR title and body
 SHIP_AFTER_RELEASE_LEVEL=error                   # ship-pr.sh: a component PR without the `After release` section
                                                  # stops (error) or only shows (warn); CI has its own level variable
 SHIP_MERGE_WAIT_MIN=60                           # minutes merge-pr.sh waits for the merge queue to land a PR
+SHIP_KEEP_WORKTREE=${SHIP_KEEP_WORKTREE:-0}      # 1 (set it in your environment; 0 or empty is off): merge-pr.sh leaves
+                                                 # the worktree and the local branch, for a machine where something
+                                                 # else removes them (agent sessions may still run inside)
 
 SHIP_SETUP=""                                    # nothing to install: each component builds in its own container
 SHIP_FORMAT="tools/component format --changed"   # autofix where a stack has one (ruff on uv components)

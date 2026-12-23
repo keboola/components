@@ -11,6 +11,7 @@ from pathlib import Path
 from azure.servicebus.exceptions import ServiceBusServerBusyError
 
 from state import iter_ranges
+from stats import RunStats
 from tests.functional.conftest import receive_deferred, run_case, run_twice, summary
 
 EXPECTED = Path(__file__).resolve().parent / "expected"
@@ -78,7 +79,7 @@ def test_20_run_c1_queue_hidden_advanced_values_ignored(fake_broker, tmp_path, m
     assert result.exit_code == 0
     assert (result.out_dir / "tables" / "q.csv").exists()
     assert q.sequence_numbers() == []
-    assert "prefetch_count=1 (default) recovery_wait_seconds=0 (default)" in result.log
+    assert "prefetch_count=50 (default) recovery_wait_seconds=0 (default)" in result.log
 
 
 def test_20_run_c1_queue_amqp_timestamp_out_of_range(fake_broker, tmp_path, monkeypatch, capsys):
@@ -170,7 +171,7 @@ def test_25_run_c2_commit_transient_retry_exhausted(fake_broker, tmp_path, monke
     active = q.send(b"active")
     fake_broker.inject_commit_errors([ServiceBusServerBusyError(message="busy") for _ in range(4)])
     sleeps: list[float] = []
-    monkeypatch.setattr("time.sleep", sleeps.append)  # the backoffs happen without waiting
+    monkeypatch.setattr(RunStats, "pause", lambda self, seconds: sleeps.append(seconds))  # no real waiting
     result = run_case(
         "25_run_c2_commit_transient_retry_exhausted", tmp_path, monkeypatch, capsys, state=pending_state([[1, 1]])
     )
@@ -215,7 +216,7 @@ def test_28_run_c2_orphan_scan_cap_warning(fake_broker, tmp_path, monkeypatch, c
     result = run_case("28_run_c2_orphan_scan_cap_warning", tmp_path, monkeypatch, capsys)
     assert result.exit_code == 0
     assert "orphan scan incomplete" in result.stderr
-    assert len(result.tables["q.csv"]) == 1
+    assert len(result.tables["q.csv"]) == 2  # max_messages 1: prefetch 1, credit 2: the second was already received
 
 
 def test_29_run_c2_orphan_guard_delivery_count(fake_broker, tmp_path, monkeypatch, capsys):
@@ -290,10 +291,10 @@ def test_34_run_c3_receive_and_delete(fake_broker, tmp_path, monkeypatch, capsys
         q.send(f"m{i}".encode())
     result = run_case("34_run_c3_receive_and_delete", tmp_path, monkeypatch, capsys)
     assert result.exit_code == 0
-    assert [row["body"] for row in result.tables["q.csv"]] == ["m0", "m1", "m2"]  # 1 + the drained buffer of 2
+    assert [row["body"] for row in result.tables["q.csv"]] == ["m0", "m1"]  # 1 + the one already received (credit 2)
+    assert q.sequence_numbers() == [3]  # the drain orders no further message
     assert "deletes messages on delivery" in result.stderr  # the at-most-once WARNING
     assert result.manifests["q.csv"]["write_always"] is True
-    assert q.sequence_numbers() == []
 
 
 def test_35_run_c3_prefetch_refused(fake_broker, tmp_path, monkeypatch, capsys):
@@ -417,3 +418,30 @@ def test_45_run_tdlq_c1(fake_broker, tmp_path, monkeypatch, capsys):
     (row,) = result.tables["q_transfer_dead_letter.csv"]
     assert row["source_entity"] == "q/$Transfer/$DeadLetterQueue"
     assert q.transfer_dead_letter.sequence_numbers() == []
+
+
+def test_run_c2_deadline_in_the_commit_ends_green_and_saves_the_rest(fake_broker, tmp_path, monkeypatch, capsys):
+    import commit as commit_mod
+
+    q = fake_broker.add_queue("q")
+    seqs = [q.send(b"d") for _ in range(600)]
+    for seq in seqs:
+        q.defer_existing(seq)
+    original = commit_mod.receive_deferred_bisect
+
+    def slow(*args, **kwargs):
+        fake_broker.clock.advance(40)  # each chunk takes 40 s of the 60 s Max Duration
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(commit_mod, "receive_deferred_bisect", slow)
+    overrides = {"advanced_options": True, "advanced": {"max_duration_seconds": 60}}
+    name = "24_run_c2_commit_not_found_bisection"
+    first = run_case(name, tmp_path / "run1", monkeypatch, capsys, state=pending_state([[1, 600]]), overrides=overrides)
+    assert first.exit_code == 0 and summary(first)["stop"] == "max_duration"
+    assert summary(first)["committed"] == "500" and summary(first)["carried_forward"] == "100"
+    assert "Max Duration (60 s, counted from the start of the run)" in first.stderr
+    assert pending_seqs(first.state) == seqs[500:]  # the state was saved with the undeleted rest
+    monkeypatch.setattr(commit_mod, "receive_deferred_bisect", original)
+    second = run_case(name, tmp_path / "run2", monkeypatch, capsys, state=first.state)
+    assert second.exit_code == 0 and summary(second)["committed"] == "100"
+    assert q.sequence_numbers() == [] and pending_seqs(second.state) == []

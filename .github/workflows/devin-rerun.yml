@@ -1,0 +1,16 @@
+# Runs the failed jobs of a pull request's `ci` again when Devin Review reports `success` on its last commit and the
+# `devin` job of that run has failed (docs/release.md). The steps live once in keboola/component-ci
+# (monorepo-devin-rerun.yml); this file only says when it runs. GitHub runs a `status` workflow from the default
+# branch only. While `ci.yml` does not set `devin-review: true`, the `devin` job is skipped and nothing is run again.
+name: devin-rerun
+on:
+  status:
+permissions: {}
+jobs:
+  rerun:
+    if: github.event.context == 'Devin Review' && github.event.state == 'success'
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    uses: keboola/component-ci/.github/workflows/monorepo-devin-rerun.yml@master
