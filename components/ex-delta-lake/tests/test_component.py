@@ -432,6 +432,21 @@ class TestComponent(unittest.TestCase):
             with self.assertRaisesRegex(UserException, f"asks for DuckDB {other}"):
                 Component()
 
+    @unittest.skipUnless(ON_DUCKDB_1_2, "at, lambda and unpack are keywords from DuckDB 1.3")
+    def test_saved_custom_query_with_unquoted_at_lambda_unpack_runs_on_the_default_version(self):
+        query = "SELECT at, lambda, unpack FROM in_table WHERE at > 0"
+        comp = make_component(data_selection={"mode": "custom_query", "query": query})
+        self.assertEqual(comp.params.duckdb_version, DuckDBVersion.v1_2)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "t.parquet")
+            pq.write_table(pa.table({"at": [1], "lambda": [2], "unpack": [3]}), path)
+            comp.source_uri = path
+            sql = comp.get_query().replace("delta_scan(", "read_parquet(")
+            with comp._custom_query_errors():
+                rows = duckdb.connect().execute(sql).fetchall()
+
+        self.assertEqual(rows, [(1, 2, 3)])
+
     @unittest.skipIf(ON_DUCKDB_1_2, "at is a keyword only from DuckDB 1.3")
     def test_custom_query_error_without_a_new_keyword_as_column_has_no_keyword_note(self):
         query = "SELECT ts AT TIME ZONE 'UTC', list_transform(l, lambda x: x + 1) FROM in_table WHERE"
