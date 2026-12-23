@@ -12,6 +12,7 @@ from keboola.component.exceptions import UserException
 
 from configuration import UnreadablePolicy
 from receiver import StopReason, next_drain_ask
+from state import PendingEntity, PendingGroup
 from tests.fakes.broker import FakeReceiver
 from tests.unit.test_receive_loop import build
 
@@ -451,3 +452,20 @@ def test_receive_and_delete_writes_the_second_pass_when_the_first_has_an_unreada
     # the batch (seq 1); pass 1 = the queued seq 2 (unreadable); pass 2 = seqs 3-6, already deleted: written
     assert [r["sequence_number"] for r in sink.rows] == [str(seqs[0]), *(str(s) for s in seqs[2:6])]
     assert q.sequence_numbers() == seqs[6:]
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_max_duration_with_received_messages_writes_them_and_keeps_the_carried_remainder(broker, mode):
+    # The deadline has passed when the drain runs (the first batch took 61 s): only terminate stops a drain.
+    q, seqs, loop, sink, stats, pending = partial_arrival_run(broker, mode)
+    if mode == "defer_commit":  # what a commit cut short by Max Duration carried into this run's pending set
+        carried = PendingEntity(
+            entity=loop._entity.to_dict(), groups=[PendingGroup(max_body_bytes=9, ranges=[[500, 502]])]
+        )
+        pending.carry([carried])
+    assert loop.run() is StopReason.MAX_DURATION
+    assert stats.deadline_reached() and len(sink.rows) == 11 and settled(stats, mode) == 11
+    if mode == "defer_commit":
+        (group,) = pending.build("t")[0].groups
+        assert group.ranges == [[seqs[0], seqs[10]], [500, 502]] and pending.count == 11 + 3
+    assert_nothing_stranded(broker, q, seqs[11:])

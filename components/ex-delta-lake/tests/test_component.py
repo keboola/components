@@ -602,6 +602,18 @@ class TestComponent(unittest.TestCase):
         for secret in ("SECRET", "OTHER", "sig=", "/results"):
             self.assertNotIn(secret, output)
 
+    def test_execute_workspace_query_keeps_urllib3_request_lines_out_of_the_debug_log(self):
+        urllib3_logger = logging.getLogger("urllib3.connectionpool")
+        self.addCleanup(urllib3_logger.setLevel, urllib3_logger.level)
+        # debug mode: urllib3 logs the whole request line of each download, the signature included
+        urllib3_logger.setLevel(logging.DEBUG)
+
+        first, second = self._run_two_chunk_query()
+
+        self.assertFalse(urllib3_logger.isEnabledFor(logging.DEBUG))
+        self.assertEqual((first.args[0], second.args[0]), (CLOUD_FETCH_URL_1, CLOUD_FETCH_URL_2))
+        self.assertEqual(first.kwargs["headers"], {"x-ms-version": "2021-08-06"})
+
     def test_execute_workspace_query_hides_result_links_in_sdk_debug_log(self):
         sdk_logger = logging.getLogger("databricks.sdk")
         self.addCleanup(lambda filters=list(sdk_logger.filters): setattr(sdk_logger, "filters", filters))

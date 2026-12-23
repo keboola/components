@@ -39,6 +39,8 @@ BACKUP_KEY = f"op://{VAULT_ID}/{BACKUP_ITEM}/private key"
 BACKUP_CERTIFICATE = f"op://{VAULT_ID}/{BACKUP_ITEM}/certificate"
 SECRET_TYPES = ("CONCEALED", "SSHKEY", "OTP")  # field types whose value is a secret; `list` never prints a value
 NEVER_IN_CI = "ci:never"  # tag of an item that a folder uses but whose values must not be copied to CI
+PRODUCTION = "production"  # tag of an item whose value the platform uses for customers: never copied to CI
+PLACEHOLDER = "REPLACE-WITH-"  # start of the value a field gets until a human pastes the real one
 BACKUP_DIR = Path(".dev") / "secret-backups"  # .dev/ is git-ignored
 BACKUP_BRANCH = "secrets-backup/"
 BACKUP_WORKFLOW = ".github/workflows/secrets-backup-temporary.yml"
@@ -125,6 +127,11 @@ def set_secrets(root, folder, sources, names, runner=_run, out=print, need_backu
             continue
         if not read.stdout.strip():
             out(f"{folder}: {name}: {ref} is empty, nothing written")
+            failed += 1
+            continue
+        if read.stdout.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(PLACEHOLDER.encode()):
+            out(f"{folder}: {name}: {ref} still holds a placeholder ({PLACEHOLDER}...), nothing written; paste the "
+                f"value into the item first")
             failed += 1
             continue
         if seen is not None:
@@ -228,7 +235,7 @@ def list_items(root, folder, runner=_run, out=print):
         notes = [f for f in fields if f.get("purpose") == "NOTES"]
         secrets = [str(f["value"]) for f in fields if f.get("value") and
                    (f.get("type") in SECRET_TYPES or f.get("purpose") == "PASSWORD")]
-        labels = [f"{f.get('label')} ({str(f.get('type', '')).lower()}{'' if f.get('value') else ', empty'})"
+        labels = [f"{f.get('label')} ({str(f.get('type', '')).lower()}{_state(f.get('value'))})"
                   for f in fields if f not in notes]
         text = str(notes[0].get("value") or "").strip() if notes else ""
         shown = [head, f"   fields: {', '.join(labels) if labels else 'none'}"]
@@ -243,6 +250,13 @@ def list_items(root, folder, runner=_run, out=print):
         for line in shown:
             out(line)
     return failed
+
+
+def _state(value):
+    """How `list` marks a field next to its type: empty, a placeholder a human has not replaced yet, or filled."""
+    if not value:
+        return ", empty"
+    return ", placeholder, not filled" if str(value).lstrip("\ufeff \t\r\n").startswith(PLACEHOLDER) else ""
 
 
 def _secret_in(text, values):
@@ -267,13 +281,15 @@ def _foreign_items(root, folder, selected, runner):
     credentials, or at the key that opens the backups. The folder's items come from `op item list`, which returns
     IDs, titles and tags and no field: an item that is not the folder's is never opened. A reference must name the
     item by its ID. An item also tagged `ci:never` belongs to the folder (it is found by the folder's tag) but only
-    renews other credentials, an admin login for example: none of its fields may reach CI."""
+    renews other credentials, an admin login for example: none of its fields may reach CI. Neither may an item
+    tagged `production`: its value is the one the platform uses for customers."""
     tag = f"component:{folder}"
     items, why = _folder_items(root, folder, runner)
     if items is None:
         return why
     own = {item.get("id") for item in items}
     never = {item.get("id") for item in items if NEVER_IN_CI in (item.get("tags") or [])}
+    production = {item.get("id") for item in items if PRODUCTION in (item.get("tags") or [])}
     own.discard(BACKUP_ITEM)
     for name, ref in selected.items():
         item = ref.split("/")[3]
@@ -281,6 +297,8 @@ def _foreign_items(root, folder, selected, runner):
             return f"{name}: the backup key is never a source"
         if item in own and item in never:
             return f"{name}: the item {item} is tagged {NEVER_IN_CI} (it renews credentials, it is not for CI)"
+        if item in own and item in production:
+            return f"{name}: the item {item} is tagged {PRODUCTION} (a value customers use, never copied to CI)"
         if item not in own:
             return f"{name}: the item {item} is not one of this folder's (no item with that ID has the tag {tag})"
     return None

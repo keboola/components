@@ -1,0 +1,7 @@
+# Code owners of keboola/components.
+#
+# No owners for now. A code owner is asked to review every pull request that changes their files, and the team does
+# not review every pull request. Owners will be added later only for high-risk components, where code-owner review
+# will be required.
+#
+# * @keboola/component-factory
