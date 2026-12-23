@@ -1,8 +1,10 @@
 import glob
 import io
+import json
 import logging
 import os
 import re
+import sys
 import tempfile
 import time
 from collections import OrderedDict
@@ -32,11 +34,26 @@ from keboola.component.dao import SupportedDataTypes, BaseType, ColumnDefinition
 from keboola.component.exceptions import UserException
 from keboola.component.sync_actions import SelectElement, ValidationResult, MessageType
 
-from configuration import Configuration, AccessMethod, DataSelectionMode, AuthType
+from configuration import Configuration, AccessMethod, DataSelectionMode, AuthType, DuckDBVersion
 
 DUCK_DB_DIR = os.path.join(os.environ.get("TMPDIR", "/tmp"), "duckdb")
 # Extensions the component needs, installed in the image by the Dockerfile: some stacks have no internet access.
 BUNDLED_EXTENSION_DIR = "/opt/duckdb/extensions"
+
+# Python of the second environment in the image (see the Dockerfile). One process can load one DuckDB, so a
+# configuration that asks for the other version is run again with this interpreter.
+DUCKDB_1_3_PYTHON = "/opt/duckdb-1.3/bin/python"
+ENGINE_SWITCHED_ENV = "EX_DELTA_LAKE_ENGINE_SWITCHED"
+# From 1.3 these words are keywords: as a bare column name in a Custom Query they are a syntax error.
+# Not "at time zone" and not the "lambda x:" syntax, which are valid uses of the words.
+KEYWORDS_NEW_IN_DUCKDB_1_3 = re.compile(r"\bat\b(?!\s+time\s+zone\b)|\blambda\b(?!\s+\w+\s*:)|\bunpack\b")
+# The delta kernel's own wording (lowercased). The kernel lists every unknown feature in one sentence.
+CATALOG_COMMITS_ERROR = re.compile(r'(?:unknown|unsupported) readerfeatures:? [^.]*"catalog(?:managed|owned)')
+V2_CHECKPOINT_FEATURE_ERROR = re.compile(r'unsupported readerfeatures:? [^.]*"v2checkpoint"')
+# Also the error of a damaged log of any table, so the hint for it is conditional.
+CHECKPOINT_NOT_FOUND_ERROR = re.compile(r"invalid checkpoint: had a _last_checkpoint hint")
+# DuckDB 1.2 puts the table path in front of the kernel's message; the path must not be searched.
+KERNEL_MESSAGE_START = "with message ("
 
 # (connect, read) timeout for Cloud Fetch presigned-link downloads, in seconds.
 CLOUD_FETCH_TIMEOUT = (10, 300)
@@ -79,6 +96,67 @@ def _raised_by_databricks_sdk(error: BaseException) -> bool:
 
 
 NESTED_TYPE_IDS = ("list", "array", "map", "struct", "union")
+
+
+def _running_duckdb_line() -> str:
+    """'1.2' or '1.3': the release line of the DuckDB loaded in this process."""
+    return ".".join(duckdb.__version__.split(".")[:2])
+
+
+def _interpreter_for(requested: DuckDBVersion, running: str) -> str | None:
+    """The interpreter that has the requested DuckDB, or None when this process already runs it."""
+    if requested.value == running:
+        return None
+    if requested == DuckDBVersion.v1_3:
+        return DUCKDB_1_3_PYTHON
+    # 1.2 is the image's own interpreter, where every run starts; reached only outside the image.
+    raise UserException(f"DuckDB {requested.value} is not available here; this environment runs DuckDB {running}.")
+
+
+def _run_with_configured_duckdb():
+    """Starts the component again with the interpreter of the configured DuckDB version, when it is not this one."""
+    config_path = os.path.join(os.environ.get("KBC_DATADIR", "/data"), "config.json")
+    try:
+        with open(config_path) as f:
+            requested = (json.load(f).get("parameters") or {}).get("duckdb_version")
+    except (OSError, ValueError):
+        return
+    if requested in (None, ""):
+        return
+    try:
+        version = DuckDBVersion(requested)
+    except ValueError:
+        return  # reported with the other validation errors when the configuration is loaded
+    python = _interpreter_for(version, _running_duckdb_line())
+    if python is None:
+        return
+    if os.environ.get(ENGINE_SWITCHED_ENV) or not os.path.exists(python):
+        raise UserException(f"DuckDB {version.value} is not available in this image.")
+    # No log line here: a sync action must print nothing but its result.
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os.execve(python, [python, "-u", *sys.argv], {**os.environ, ENGINE_SWITCHED_ENV: "1"})
+
+
+def _direct_read_hint(error: BaseException) -> str | None:
+    """What the user can do about a table that this DuckDB cannot read directly, or None for any other error."""
+    message = str(error).lower()
+    message = message[message.find(KERNEL_MESSAGE_START) + 1:] if KERNEL_MESSAGE_START in message else message
+    if CATALOG_COMMITS_ERROR.search(message):
+        return (
+            "The table uses catalog commits (Delta feature catalogManaged), so it cannot be read directly from the"
+            " storage. Use the load type 'Databricks SQL Query', or drop the feature from the table in Databricks."
+        )
+    if _running_duckdb_line() != DuckDBVersion.v1_2.value:
+        return None
+    if V2_CHECKPOINT_FEATURE_ERROR.search(message):
+        return "The table has V2 checkpoints, which DuckDB 1.2 cannot read. Set 'DuckDB Version' to 1.3."
+    if CHECKPOINT_NOT_FOUND_ERROR.search(message):
+        return (
+            "DuckDB 1.2 did not find the checkpoint of this table. If the table uses V2 checkpoints, set"
+            " 'DuckDB Version' to 1.3."
+        )
+    return None
 
 
 @lru_cache(maxsize=1)
@@ -144,11 +222,18 @@ class Component(ComponentBase):
     def __init__(self):
         super().__init__()
         self.params = Configuration(**self.configuration.parameters)
+        if self.params.duckdb_version.value != _running_duckdb_line():
+            # The start-up switch did not happen: never run silently on another version than the configured one.
+            raise UserException(
+                f"The configuration asks for DuckDB {self.params.duckdb_version.value}, but DuckDB"
+                f" {duckdb.__version__} is running."
+            )
         self._connection = None
         self._workspace_result_glob = None
         self.source_uri = self.build_source_uri()
 
     def run(self):
+        logging.info("Using DuckDB %s.", duckdb.__version__)
         with self._databricks_errors():
             if self.params.data_selection.mode == DataSelectionMode.workspace_query:
                 self._workspace_result_glob = self._execute_workspace_query(self.params.data_selection.query)
@@ -157,7 +242,7 @@ class Component(ComponentBase):
         table_name = self.get_table_name()
         query = self.get_query()
 
-        with self._custom_query_errors():
+        with self._custom_query_errors(), self._direct_read_errors():
             self._export(query, table_name)
         self._connection.close()
 
@@ -187,7 +272,9 @@ class Component(ComponentBase):
             try:
                 # The types are known from DESCRIBE: a query without nested columns is not planned once more.
                 has_nested = any(self._is_complex_duckdb_type(c[1].strip().upper()) for c in table_meta)
-                csv_query = self._with_nested_columns_as_duckdb_1_2_text(query) if has_nested else query
+                # DuckDB 1.2 writes that text itself; from 1.3 the query has to rebuild it.
+                convert = has_nested and _running_duckdb_line() != DuckDBVersion.v1_2.value
+                csv_query = self._with_nested_columns_as_duckdb_1_2_text(query) if convert else query
                 q = f"COPY ({csv_query}) TO '{out_table.full_path}' (HEADER, DELIMITER ',', FORCE_QUOTE *)"
                 logging.debug(f"Running query: {q}; ")
                 start = time.time()
@@ -207,6 +294,15 @@ class Component(ComponentBase):
             if self.params.data_selection.mode != DataSelectionMode.custom_query:
                 raise
             message = f"The custom query failed: {e}"
+            if (
+                isinstance(e, duckdb.ParserException)
+                and _running_duckdb_line() != DuckDBVersion.v1_2.value
+                and KEYWORDS_NEW_IN_DUCKDB_1_3.search(self.params.data_selection.query.lower())
+            ):
+                message += (
+                    ' Note: in DuckDB 1.3 the words at, lambda and unpack are keywords. If one of them is a column'
+                    ' name in the query, write it in double quotes, e.g. "at".'
+                )
             if not IN_TABLE_PATTERN.search(self.params.data_selection.query.lower()):
                 message += (
                     " In 'Custom Query' mode, reference the selected source table as in_table,"
@@ -214,6 +310,18 @@ class Component(ComponentBase):
                     " use the 'Databricks SQL Query' load type."
                 )
             raise UserException(message) from e
+
+    @staticmethod
+    @contextmanager
+    def _direct_read_errors():
+        """Reports a table that this DuckDB cannot read directly as a user error that says what to do."""
+        try:
+            yield
+        except duckdb.IOException as e:
+            hint = _direct_read_hint(e)
+            if hint is None:
+                raise
+            raise UserException(f"{hint} DuckDB reported: {e}") from e
 
     @staticmethod
     @contextmanager
@@ -245,7 +353,9 @@ class Component(ComponentBase):
         conn = duckdb.connect(config=config)
         # Loaded before any query, so DuckDB does not download them. Other extensions (a function in a Custom
         # Query) still autoinstall into extension_directory, as before.
-        for path in sorted(glob.glob(os.path.join(BUNDLED_EXTENSION_DIR, "**", "*.duckdb_extension"), recursive=True)):
+        # The image holds the extensions of both DuckDB versions; DuckDB keeps each version in its own folder.
+        own_extensions = os.path.join(BUNDLED_EXTENSION_DIR, f"v{duckdb.__version__}", "**", "*.duckdb_extension")
+        for path in sorted(glob.glob(own_extensions, recursive=True)):
             conn.execute(f"LOAD '{path}'")
 
         # In workspace_query mode the query is executed on the Databricks warehouse and only the staged
@@ -780,10 +890,11 @@ class Component(ComponentBase):
             out = [(name, c[1]) for name, c in zip(names, out)]
         else:
             self._connection = self.init_connection(needs_source=True)
-            out = self._connection.execute(f"""
-            DESCRIBE
-            FROM delta_scan('{self.source_uri}');
-            """).fetchall()
+            with self._direct_read_errors():
+                out = self._connection.execute(f"""
+                DESCRIBE
+                FROM delta_scan('{self.source_uri}');
+                """).fetchall()
 
         column_names = [SelectElement(c[0], f"{c[0]} ({c[1]})") for c in out]
 
@@ -793,11 +904,12 @@ class Component(ComponentBase):
     def table_preview(self):
         self._connection = self.init_connection(needs_source=True)
 
-        out = self._connection.execute(f"""
-                SELECT *
-                FROM delta_scan('{self.source_uri}')
-                LIMIT 10;
-                """).pl()
+        with self._direct_read_errors():
+            out = self._connection.execute(f"""
+                    SELECT *
+                    FROM delta_scan('{self.source_uri}')
+                    LIMIT 10;
+                    """).pl()
 
         formatted_output = self.to_markdown(out)
 
@@ -818,7 +930,7 @@ class Component(ComponentBase):
         if "limit" not in query.lower():
             query = f"{query} LIMIT 10;"
 
-        with self._custom_query_errors():
+        with self._custom_query_errors(), self._direct_read_errors():
             out = self._connection.execute(query).pl()
 
         formatted_output = self.to_markdown(out)
@@ -863,6 +975,7 @@ class Component(ComponentBase):
 """
 if __name__ == "__main__":
     try:
+        _run_with_configured_duckdb()
         comp = Component()
         # this triggers the run method by default and is controlled by the configuration.action parameter
         comp.execute_action()

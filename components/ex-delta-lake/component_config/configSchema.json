@@ -142,6 +142,24 @@
       "maximum": 65535,
       "propertyOrder": 10
     },
+    "duckdb_version": {
+      "type": "string",
+      "title": "DuckDB Version",
+      "format": "radio",
+      "enum": [
+        "1.2",
+        "1.3"
+      ],
+      "default": "",
+      "options": {
+        "enum_titles": [
+          "1.2 (used so far)",
+          "1.3 (reads V2 checkpoints)"
+        ],
+        "tooltip": "Matters for the load types that read the table directly. The result of 'Databricks SQL Query' is the same on both versions.\n\n- **1.2** is used when nothing is selected, so existing configurations run as before. It will be removed in the future.\n- **1.3** reads tables with V2 checkpoints, which Databricks now creates by default.\n- With 1.3 the words `at`, `lambda` and `unpack` are SQL keywords. A **Custom Query** that uses a column of that name must write it in double quotes, e.g. `\"at\"`. Other queries need no change."
+      },
+      "propertyOrder": 11
+    },
     "aws_region": {
       "type": "string",
       "title": "AWS Region",

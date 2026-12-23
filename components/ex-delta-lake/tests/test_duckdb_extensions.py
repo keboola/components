@@ -13,6 +13,8 @@ import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+import component
+from keboola.component.exceptions import UserException
 from component import Component
 from configuration import Configuration
 
@@ -66,9 +68,32 @@ class TestDuckDBExtensionsFromImage(unittest.TestCase):
         with tempfile.TemporaryDirectory() as table_dir:
             _write_delta_table_with_v2_checkpoint(table_dir, pa.table({"id": pa.array([1, 2], pa.int64())}))
 
-            rows = conn.execute(f"SELECT id FROM delta_scan('{table_dir}') ORDER BY id").fetchall()
+            query = f"SELECT id FROM delta_scan('{table_dir}') ORDER BY id"
+            if component._running_duckdb_line() == "1.2":
+                # DuckDB 1.2 cannot read it: the error tells the user which option to change.
+                with self.assertRaisesRegex(UserException, "'DuckDB Version' to 1.3"):
+                    with Component._direct_read_errors():
+                        conn.execute(query)
+                return
+            rows = conn.execute(query).fetchall()
 
         self.assertEqual(rows, [(1,), (2,)])
+
+    def test_table_with_catalog_commits_says_to_read_it_through_databricks(self, _connect):
+        comp = make_component(access_method="direct_storage", provider="abs", **PROVIDERS["abs"])
+        conn = comp.init_connection()
+        protocol = {"minReaderVersion": 3, "minWriterVersion": 7,
+                    "readerFeatures": ["catalogManaged"], "writerFeatures": ["catalogManaged"]}
+
+        with tempfile.TemporaryDirectory() as table_dir:
+            actions = _table_actions(table_dir, pa.table({"id": pa.array([1], pa.int64())}), protocol, {})
+            os.makedirs(os.path.join(table_dir, "_delta_log"))
+            with open(os.path.join(table_dir, "_delta_log", "00000000000000000000.json"), "w") as log:
+                log.write("\n".join(json.dumps(action) for action in actions))
+
+            with self.assertRaisesRegex(UserException, "Databricks SQL Query"):
+                with Component._direct_read_errors():
+                    conn.execute(f"SELECT id FROM delta_scan('{table_dir}')")
 
 
 def _table_actions(table_dir: str, rows: pa.Table, protocol: dict, configuration: dict) -> list[dict]:
