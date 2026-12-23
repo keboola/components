@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.2
+
 ### Fixed
 - In debug mode the presigned links of a "Databricks SQL Query" result no longer reach the job log: the HTTP
   library logged the request line of each download (path and signature), and the Databricks SDK the first 96
