@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.3
+
 ### Fixed
 - In debug mode the temporary storage credentials of a table no longer reach the job log. With Unity Catalog the
   Databricks SDK logged the answer that carries them, each value up to its first 96 characters: the start of the
