@@ -6,6 +6,9 @@
 
 version: "2.0.2"
 release: image
+# Lint and tests of the old CI, in the built image.
+commands:
+  verify: "docker build -q -t wr-fakturoid-verify . && docker run --rm wr-fakturoid-verify ./vendor/bin/phpcs --standard=psr2 -n --ignore=vendor --extensions=php . && docker run --rm wr-fakturoid-verify ./vendor/bin/phpunit"
 apps:
   - id: keboola.fakturoid-writer
     vendor: keboola
