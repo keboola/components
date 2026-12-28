@@ -20,6 +20,11 @@ class DataSelectionMode(str, Enum):
     workspace_query = "workspace_query"
 
 
+class DuckDBVersion(str, Enum):
+    v1_2 = "1.2"
+    v1_3 = "1.3"
+
+
 class LoadType(str, Enum):
     full_load = "full_load"
     incremental_load = "incremental_load"
@@ -68,6 +73,8 @@ class Configuration(BaseModel):
     # Non-standard port of the Azure storage endpoint (private endpoint / gateway / emulator).
     # Left unset for the default 443 - no port is then injected anywhere.
     abs_port: int | None = Field(default=None, ge=1, le=65535)
+    # A configuration saved before this option existed has no value and stays on the version it always ran on.
+    duckdb_version: DuckDBVersion = Field(default=DuckDBVersion.v1_2)
     aws_region: str = None
     aws_key_id: str = None
     aws_key_secret: str = Field(alias="#aws_key_secret", default=None)
@@ -86,6 +93,13 @@ class Configuration(BaseModel):
         # The UI submits an empty string when the (optional) port field is left blank.
         if value == "" or value is None:
             return None
+        return value
+
+    @field_validator("duckdb_version", mode="before")
+    @classmethod
+    def _empty_duckdb_version_to_default(cls, value):
+        if value == "" or value is None:
+            return DuckDBVersion.v1_2
         return value
 
     def __init__(self, **data):

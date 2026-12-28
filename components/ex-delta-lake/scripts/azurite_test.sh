@@ -1,9 +1,11 @@
 #!/bin/sh
 # Runs tests/test_azurite_port.py: a real delta_scan against Azurite on a non-default port over HTTPS.
-# Usage: scripts/azurite_test.sh <component-image>
+# Usage: scripts/azurite_test.sh <component-image> [python]
+# python: the interpreter in the image that runs the test (default: python)
 set -e
 
 IMAGE="$1"
+PYTHON="${2:-python}"
 # Unique names: the cleanup below must never remove a container or network the test did not create.
 NETWORK="azurite-port-test-$$"
 CONTAINER="azurite-port-test-$$"
@@ -50,4 +52,4 @@ docker run --rm --network "$NETWORK" -v "$WORKDIR/ca.crt:/usr/local/share/ca-cer
     -e AZURITE_ACCOUNT_KEY="$ACCOUNT_KEY" \
     -e REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt \
     "$IMAGE" \
-    sh -c "update-ca-certificates >/dev/null 2>&1 && python -m unittest tests.test_azurite_port -v"
+    sh -c "update-ca-certificates >/dev/null 2>&1 && $PYTHON -m unittest tests.test_azurite_port -v"
