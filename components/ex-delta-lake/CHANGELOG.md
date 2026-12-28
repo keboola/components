@@ -5,9 +5,10 @@
 ### Changed
 - In debug mode the Databricks SDK no longer writes its API requests and answers into the job log. Version 0.2.3
   replaced the credentials it found in them; now the SDK's debug output is left out as a whole, so nothing in it can
-  be missed. The log of a debug run no longer shows the table description from Unity Catalog, the text and id of a
-  statement or the workspace settings. The component's own debug lines, the request lines of the HTTP library and the
-  SDK's warnings and errors stay.
+  be missed. No longer in the log of a debug run: the table description from Unity Catalog, the text and id of a
+  statement, the host of a result link of a "Databricks SQL Query", the workspace metadata, and the SDK's lines about
+  authentication and retries. What stays: the component's own debug lines, the request lines of the HTTP library for
+  the calls to Databricks (method, path and status), and the SDK's records of info level and above.
 
 ## 0.2.3
 
