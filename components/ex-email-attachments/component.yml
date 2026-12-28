@@ -6,6 +6,10 @@
 
 version: "1.7.4"
 release: image
+# Lint, static analysis and unit tests of the old CI. Its 3 functional tests need an AWS test account (S3, DynamoDB,
+# SES), which CI does not have.
+commands:
+  verify: "docker build -q -t ex-email-attachments-verify . && docker run --rm ex-email-attachments-verify ./vendor/bin/phpcs --standard=psr2 -n --ignore=vendor --extensions=php . && docker run --rm ex-email-attachments-verify ./vendor/bin/phpstan analyse --level=7 ./src && docker run --rm ex-email-attachments-verify ./vendor/bin/phpunit tests/Keboola/ExEmailAttachments/Unit"
 apps:
   - id: keboola.ex-email-attachments
     vendor: keboola
