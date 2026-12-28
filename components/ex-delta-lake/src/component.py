@@ -79,13 +79,17 @@ def _raised_by_databricks_sdk(error: BaseException) -> bool:
 
 class _SdkSecretsLogFilter(logging.Filter):
     """
-    Keeps credentials out of the debug log of the Databricks SDK.
+    Keeps credentials out of the log of the Databricks SDK.
 
-    In debug mode the SDK logs every API answer as JSON with strings cut at 96 characters. That showed the
-    temporary storage credentials of a table (short values whole, of a long one the start) and the path of a Cloud
-    Fetch link. Here the credential values are replaced, a link is cut down to scheme, host and port, and the
-    headers that come with a link are replaced as a whole. Only the JSON shape `"key": "value"` is recognised.
-    Records of other loggers pass untouched.
+    In debug mode the SDK logs every API request and answer as JSON with strings cut at 96 characters. That showed
+    the temporary storage credentials of a table (short values whole, of a long one the start) and the path of a
+    Cloud Fetch link. The SDK's debug records are therefore dropped as a whole: what is not logged cannot leak, in
+    whatever shape the SDK writes it. A record counts as the SDK's by the name of its logger (`databricks.*`) or by
+    the file that logged it (inside the installed `databricks` package), so a renamed logger changes nothing.
+
+    The SDK's records of info level and above stay. In them the credential values are replaced, a link is cut down to
+    scheme, host and port, and the headers that come with a link are replaced as a whole; only the JSON shape
+    `"key": "value"` is recognised there. Other records pass untouched.
     """
 
     REDACTED = "**REDACTED**"
@@ -112,10 +116,14 @@ class _SdkSecretsLogFilter(logging.Filter):
     _HEADERS = re.compile(r'"http_headers"\s*:\s*(?=[{\[])')
     _AUTH_HEADER = re.compile(r"(?im)^(> \* (?:proxy-)?authorization:\s*).*$")
     _MARKERS = SECRET_KEYS + ("external_link", "http_headers", "uthorization:")
+    # The directory of the `databricks` packages (the SDK lives in its `sdk` folder), with a trailing separator.
+    _PACKAGE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(databricks.sdk.__file__))), "")
 
     def filter(self, record: logging.LogRecord) -> bool:
-        if record.name != "databricks" and not record.name.startswith("databricks."):
+        if not self._is_from_databricks(record):
             return True
+        if record.levelno < logging.INFO:
+            return False
         try:
             message = record.getMessage()
             if record.exc_info and not record.exc_text:
@@ -132,6 +140,16 @@ class _SdkSecretsLogFilter(logging.Filter):
         record.msg = message
         record.args = None
         return True
+
+    @classmethod
+    def _is_from_databricks(cls, record: logging.LogRecord) -> bool:
+        """By the logger's name, or by the file that logged it, which does not depend on how the SDK names loggers."""
+        if record.name == "databricks" or record.name.startswith("databricks."):
+            return True
+        try:
+            return os.path.abspath(record.pathname).startswith(cls._PACKAGE_DIR)
+        except (AttributeError, TypeError, ValueError):
+            return False
 
     def _redact(self, message: str) -> str:
         if not any(marker in message for marker in self._MARKERS):
@@ -180,7 +198,9 @@ class _SdkSecretsLogFilter(logging.Filter):
         Puts the filter on the SDK's logger and on every handler of the root logger.
 
         A filter of a logger sees only the records logged on that very logger, so the handlers are covered too:
-        they get the records of every `databricks.*` logger, whatever the SDK names them.
+        they get the records of every logger, and only there a record of the SDK under another logger name can be
+        told by its source file. A handler added to the root logger later is not covered. No log level is changed:
+        a sync action mutes the root logger, and a level set on the SDK's logger would let its records through.
         """
         for target in (logging.getLogger("databricks.sdk"), *logging.getLogger().handlers):
             if not any(isinstance(f, cls) for f in target.filters):
