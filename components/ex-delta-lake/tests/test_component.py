@@ -1111,6 +1111,24 @@ class TestSdkSecretsLogFilter(unittest.TestCase):
             with self.subTest(message=message):
                 self.assertEqual(self._filtered(message, args), _SdkSecretsLogFilter.UNREADABLE)
 
+    def test_sdk_records_are_known_by_their_source_file_whatever_the_logger_is_called(self):
+        import databricks.sdk.config as sdk_module
+
+        dump = sdk_debug_dump({"azure_user_delegation_sas": {"sas_token": "SECRET"}})
+        for name in ("root", "sdk", "some.new.name"):
+            with self.subTest(name=name):
+                record = logging.LogRecord(name, logging.DEBUG, sdk_module.__file__, 1, dump, None, None)
+                self.assertFalse(_SdkSecretsLogFilter().filter(record))
+                record = logging.LogRecord(name, logging.WARNING, sdk_module.__file__, 1, dump, None, None)
+                self.assertTrue(_SdkSecretsLogFilter().filter(record))
+                self.assertNotIn("SECRET", record.getMessage())
+        # the same text logged by any other file under another name is not the SDK's
+        for path in (__file__, "relative/databricks/sdk/config.py", ""):
+            with self.subTest(path=path):
+                record = logging.LogRecord("some.new.name", logging.DEBUG, path, 1, dump, None, None)
+                self.assertTrue(_SdkSecretsLogFilter().filter(record))
+                self.assertEqual(record.getMessage(), dump)
+
     def test_other_messages_and_other_loggers_pass_untouched(self):
         plain = "GET /api/2.1/unity-catalog/tables/c.s.t\n< 200 OK"
         self.assertEqual(self._filtered(plain), plain)
