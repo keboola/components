@@ -68,6 +68,8 @@ class Configuration(BaseModel):
     # Non-standard port of the Azure storage endpoint (private endpoint / gateway / emulator).
     # Left unset for the default 443 - no port is then injected anywhere.
     abs_port: int | None = Field(default=None, ge=1, le=65535)
+    # Port for the download of a Databricks SQL Query result (Cloud Fetch links). Unset = links are used as returned.
+    cloud_fetch_port: int | None = Field(default=None, ge=1, le=65535)
     aws_region: str = None
     aws_key_id: str = None
     aws_key_secret: str = Field(alias="#aws_key_secret", default=None)
@@ -80,7 +82,7 @@ class Configuration(BaseModel):
     threads: int = 1
     max_memory: int = 256
 
-    @field_validator("abs_port", mode="before")
+    @field_validator("abs_port", "cloud_fetch_port", mode="before")
     @classmethod
     def _empty_port_to_none(cls, value):
         # The UI submits an empty string when the (optional) port field is left blank.
