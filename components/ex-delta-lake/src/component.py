@@ -79,13 +79,16 @@ def _raised_by_databricks_sdk(error: BaseException) -> bool:
 
 class _SdkSecretsLogFilter(logging.Filter):
     """
-    Keeps credentials out of the debug log of the Databricks SDK.
+    Keeps credentials out of the log of the Databricks SDK.
 
-    In debug mode the SDK logs every API answer as JSON with strings cut at 96 characters. That showed the
-    temporary storage credentials of a table (short values whole, of a long one the start) and the path of a Cloud
-    Fetch link. Here the credential values are replaced, a link is cut down to scheme, host and port, and the
-    headers that come with a link are replaced as a whole. Only the JSON shape `"key": "value"` is recognised.
-    Records of other loggers pass untouched.
+    In debug mode the SDK logs every API request and answer as JSON with strings cut at 96 characters. That showed
+    the temporary storage credentials of a table (short values whole, of a long one the start) and the path of a
+    Cloud Fetch link. The SDK's debug records are therefore dropped as a whole: what is not logged cannot leak, in
+    whatever shape the SDK writes it.
+
+    The SDK's records of info level and above stay. In them the credential values are replaced, a link is cut down to
+    scheme, host and port, and the headers that come with a link are replaced as a whole; only the JSON shape
+    `"key": "value"` is recognised there. Records of other loggers pass untouched.
     """
 
     REDACTED = "**REDACTED**"
@@ -116,6 +119,8 @@ class _SdkSecretsLogFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         if record.name != "databricks" and not record.name.startswith("databricks."):
             return True
+        if record.levelno < logging.INFO:
+            return False
         try:
             message = record.getMessage()
             if record.exc_info and not record.exc_text:
@@ -180,7 +185,8 @@ class _SdkSecretsLogFilter(logging.Filter):
         Puts the filter on the SDK's logger and on every handler of the root logger.
 
         A filter of a logger sees only the records logged on that very logger, so the handlers are covered too:
-        they get the records of every `databricks.*` logger, whatever the SDK names them.
+        they get the records of every `databricks.*` logger, whatever the SDK names them. No log level is changed:
+        a sync action mutes the root logger, and a level set on the SDK's logger would let its records through.
         """
         for target in (logging.getLogger("databricks.sdk"), *logging.getLogger().handlers):
             if not any(isinstance(f, cls) for f in target.filters):

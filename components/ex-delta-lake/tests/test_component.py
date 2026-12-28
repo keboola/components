@@ -971,10 +971,50 @@ class TestSdkSecretsLogFilter(unittest.TestCase):
         keep_log_filters(self)
 
     @staticmethod
-    def _filtered(message, args=None, name="databricks.sdk"):
-        record = logging.LogRecord(name, logging.DEBUG, __file__, 1, message, args, None)
+    def _filtered(message, args=None, name="databricks.sdk", level=logging.WARNING):
+        record = logging.LogRecord(name, level, __file__, 1, message, args, None)
         _SdkSecretsLogFilter().filter(record)
         return record.getMessage()
+
+    def test_debug_records_of_the_sdk_are_dropped_and_the_others_stay(self):
+        dump = sdk_debug_dump({"azure_user_delegation_sas": {"sas_token": "SECRET"}, "new_secret_field": "SECRET"})
+        for name in ("databricks", "databricks.sdk", "databricks.sdk.oauth"):
+            with self.subTest(name=name):
+                record = logging.LogRecord(name, logging.DEBUG, __file__, 1, dump, None, None)
+                self.assertFalse(_SdkSecretsLogFilter().filter(record))
+                # a debug message that cannot even be formatted is dropped too, without an error
+                broken = logging.LogRecord(name, logging.DEBUG, __file__, 1, "%s %s", ("one",), None)
+                self.assertFalse(_SdkSecretsLogFilter().filter(broken))
+                for level in (logging.INFO, logging.WARNING, logging.ERROR):
+                    kept = logging.LogRecord(name, level, __file__, 1, "Configured %s authentication", ("pat",), None)
+                    self.assertTrue(_SdkSecretsLogFilter().filter(kept))
+                    self.assertEqual(kept.getMessage(), "Configured pat authentication")
+        for name in ("root", "component", "urllib3.connectionpool", "databricksx"):
+            with self.subTest(name=name):
+                record = logging.LogRecord(name, logging.DEBUG, __file__, 1, dump, None, None)
+                self.assertTrue(_SdkSecretsLogFilter().filter(record))
+                self.assertEqual(record.getMessage(), dump)
+
+    def test_installed_filter_keeps_the_sdk_debug_output_out_of_the_log(self):
+        root = logging.getLogger()
+        handler = logging.Handler()
+        handler.emit = mock.Mock()
+        root.addHandler(handler)
+        self.addCleanup(root.removeHandler, handler)
+        for name in ("databricks.sdk", "databricks.sdk.oauth", "component"):
+            logger = logging.getLogger(name)
+            self.addCleanup(logger.setLevel, logger.level)
+            logger.setLevel(logging.DEBUG)
+        self.addCleanup(setattr, logging.getLogger("databricks.sdk"), "filters", list(logging.getLogger("databricks.sdk").filters))
+        _SdkSecretsLogFilter.install()
+
+        logging.getLogger("databricks.sdk").debug(sdk_debug_dump({"sas_token": "SECRET", "other": "SECRET"}))
+        logging.getLogger("databricks.sdk.oauth").debug("token answer SECRET")
+        logging.getLogger("databricks.sdk").warning('retrying, "sas_token": "SECRET"')
+        logging.getLogger("component").debug("own debug line")
+
+        messages = [call.args[0].getMessage() for call in handler.emit.call_args_list]
+        self.assertEqual(messages, ['retrying, "sas_token": "**REDACTED**"', "own debug line"])
 
     def test_temporary_table_credentials_of_every_cloud_are_hidden(self):
         answers = {
@@ -1051,7 +1091,7 @@ class TestSdkSecretsLogFilter(unittest.TestCase):
             raise ValueError('boom "sas_token": "SECRET"')
         except ValueError:
             record = logging.getLogger("databricks.sdk").makeRecord(
-                "databricks.sdk", logging.DEBUG, __file__, 1, "skipping", None, sys.exc_info()
+                "databricks.sdk", logging.WARNING, __file__, 1, "skipping", None, sys.exc_info()
             )
         _SdkSecretsLogFilter().filter(record)
 
@@ -1101,7 +1141,9 @@ class TestSdkSecretsLogFilter(unittest.TestCase):
         self.addCleanup(child.setLevel, child.level)
         child.setLevel(logging.DEBUG)
         child.debug(sdk_debug_dump({"azure_user_delegation_sas": {"sas_token": "sig=SECRET"}}))
+        handler.emit.assert_not_called()
 
+        child.warning(sdk_debug_dump({"azure_user_delegation_sas": {"sas_token": "sig=SECRET"}}))
         logged = handler.emit.call_args.args[0].getMessage()
         self.assertIn('"sas_token": "**REDACTED**"', logged)
         self.assertNotIn("SECRET", logged)
