@@ -127,7 +127,11 @@ class ClaudeRunner:
 
     @staticmethod
     def _build_mcp_servers(config: Configuration) -> dict[str, dict[str, Any]]:
-        """Translate the typed MCP server list into the SDK's dict shape."""
+        """Translate the typed MCP server list into the SDK's dict shape.
+
+        This is the agent's own MCP configuration, so a ``#``-marked env var or
+        header (a secret the Advocate broker injects server-side) is left out.
+        """
         servers: dict[str, dict[str, Any]] = {}
         for server in config.mcp_servers:
             if isinstance(server, McpStdioServer):
@@ -135,13 +139,13 @@ class ClaudeRunner:
                     "type": "stdio",
                     "command": server.command,
                     "args": list(server.args),
-                    "env": dict(server.env),
+                    "env": server.agent_env,
                 }
             elif isinstance(server, McpRemoteServer):
                 servers[server.name] = {
                     "type": server.type,
                     "url": server.url,
-                    "headers": dict(server.headers),
+                    "headers": server.agent_headers,
                 }
         return servers
 

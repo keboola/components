@@ -18,6 +18,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    PrivateAttr,
     ValidationError,
     field_validator,
     model_validator,
@@ -55,6 +56,32 @@ _SECTION_WRAPPERS = frozenset(
         "advanced",
     }
 )
+
+
+def _strip_hash_keys(mapping: dict[str, str], where: str) -> tuple[dict[str, str], frozenset[str]]:
+    """Rename ``#KEY`` -> ``KEY`` in an env/header map; return (clean map, clean names of the ``#`` keys).
+
+    Keboola decrypts the VALUE of a ``#``-prefixed key but keeps the key NAME
+    verbatim, so passing the map through unchanged would give the agent an env
+    var (or header) literally named ``#FOO`` — unreachable as ``$FOO``. The
+    ``#`` is a storage-encryption marker only; strip it here and remember
+    which keys the user thereby declared secret (for output scrubbing and so MCP
+    secrets can be kept out of the agent's own MCP configuration).
+    """
+    normalized: dict[str, str] = {}
+    secret_keys: set[str] = set()
+    for key, value in mapping.items():
+        target = key
+        if isinstance(key, str) and key.startswith("#"):
+            target = key[1:]
+            secret_keys.add(target)
+        if target in normalized:
+            raise UserException(
+                f"{where}: keys '#{target}' and '{target}' collide after the encryption "
+                f"prefix is stripped — keep only one of them."
+            )
+        normalized[target] = value
+    return normalized, frozenset(secret_keys)
 
 
 def _coerce_empty_object(v):
@@ -133,6 +160,22 @@ class McpStdioServer(BaseModel):
 
     _coerce_env = field_validator("env", mode="before")(_coerce_empty_object)
 
+    _secret_env_keys: frozenset[str] = PrivateAttr(default_factory=frozenset)
+
+    @model_validator(mode="after")
+    def _normalize_hash_env_keys(self) -> McpStdioServer:
+        self.env, self._secret_env_keys = _strip_hash_keys(self.env, where=f"mcp server '{self.name}' env")
+        return self
+
+    @property
+    def secret_values(self) -> list[str]:
+        return [self.env[key] for key in self._secret_env_keys]
+
+    @property
+    def agent_env(self) -> dict[str, str]:
+        """Env for the agent's own MCP configuration: never a ``#``-marked (secret) variable."""
+        return {key: value for key, value in self.env.items() if key not in self._secret_env_keys}
+
 
 class McpRemoteServer(BaseModel):
     """An HTTP or SSE MCP server. Secrets live in ``headers`` (Bearer token)."""
@@ -145,6 +188,24 @@ class McpRemoteServer(BaseModel):
     headers: dict[str, str] = Field(default_factory=dict)
 
     _coerce_headers = field_validator("headers", mode="before")(_coerce_empty_object)
+
+    _secret_header_keys: frozenset[str] = PrivateAttr(default_factory=frozenset)
+
+    @model_validator(mode="after")
+    def _normalize_hash_header_keys(self) -> McpRemoteServer:
+        self.headers, self._secret_header_keys = _strip_hash_keys(
+            self.headers, where=f"mcp server '{self.name}' headers"
+        )
+        return self
+
+    @property
+    def secret_values(self) -> list[str]:
+        return [self.headers[key] for key in self._secret_header_keys]
+
+    @property
+    def agent_headers(self) -> dict[str, str]:
+        """Headers for the agent's own MCP configuration: never a ``#``-marked (secret) header."""
+        return {key: value for key, value in self.headers.items() if key not in self._secret_header_keys}
 
 
 # Discriminated union on ``type`` so a config entry is parsed into the right shape.
@@ -261,6 +322,34 @@ class Configuration(BaseModel):
             raise UserException(f"Configuration validation error: {', '.join(error_messages)}") from e
 
     _coerce_settings_json = field_validator("settings_json", mode="before")(_coerce_empty_object)
+
+    _settings_secret_keys: frozenset[str] = PrivateAttr(default_factory=frozenset)
+
+    @model_validator(mode="after")
+    def _normalize_settings_env_hash_keys(self) -> Configuration:
+        """Strip the ``#`` encryption marker from ``settings_json.env`` key names.
+
+        Only the object form is processed; the raw-string escape hatch stays
+        verbatim (documented limitation — ``#`` keys need the object form).
+        """
+        sj = self.settings_json
+        if isinstance(sj, dict) and isinstance(sj.get("env"), dict):
+            sj["env"], self._settings_secret_keys = _strip_hash_keys(sj["env"], where="settings_json env")
+        return self
+
+    @property
+    def declared_secret_values(self) -> list[str]:
+        """Values the user marked secret via a ``#`` key (settings env, MCP env/headers).
+
+        Used by the component to scrub captured output — only values explicitly
+        declared secret are scrubbed, so an innocuous ``"1"`` in a plain env var
+        never mangles the transcript.
+        """
+        sj = self.settings_json
+        values = [sj["env"][key] for key in self._settings_secret_keys] if isinstance(sj, dict) else []
+        for server in self.mcp_servers:
+            values.extend(server.secret_values)
+        return values
 
     @model_validator(mode="before")
     @classmethod
