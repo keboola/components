@@ -32,6 +32,11 @@ class SnowflakeQueryFactory extends DefaultQueryFactory
         return $this;
     }
 
+    public function getIncrementalFetchingColType(): ?string
+    {
+        return $this->incrementalFetchingColType;
+    }
+
     protected function createSelect(ExportConfig $exportConfig, DbConnection $connection): Generator
     {
         // Create query without casting to get columns metadata
@@ -80,6 +85,11 @@ class SnowflakeQueryFactory extends DefaultQueryFactory
         if ($exportConfig->isIncrementalFetching() && isset($this->state['lastFetchedRow'])) {
             if ($this->incrementalFetchingColType === Snowflake::INCREMENT_TYPE_NUMERIC) {
                 $lastFetchedRow = $this->state['lastFetchedRow'];
+            } elseif ($this->incrementalFetchingColType === Snowflake::INCREMENT_TYPE_TIMESTAMP_TZ) {
+                $lastFetchedRow = $this->formatTimestampTzBound(
+                    (string) $this->state['lastFetchedRow'],
+                    $connection,
+                );
             } else {
                 $lastFetchedRow = $connection->quote((string) $this->state['lastFetchedRow']);
             }
@@ -90,5 +100,49 @@ class SnowflakeQueryFactory extends DefaultQueryFactory
                 $lastFetchedRow,
             );
         }
+    }
+
+    private function formatTimestampTzBound(string $value, DbConnection $connection): string
+    {
+        $trimmed = trim($value);
+
+        // Canonical format written by this extractor (UTC with explicit offset and nanosecond precision)
+        if (preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{1,9} [+-]\d{2}:\d{2}$/', $trimmed) === 1) {
+            return sprintf(
+                "TO_TIMESTAMP_TZ(%s, 'YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM')",
+                $connection->quote($trimmed),
+            );
+        }
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [+-]\d{2}:\d{2}$/', $trimmed) === 1) {
+            return sprintf(
+                "TO_TIMESTAMP_TZ(%s, 'YYYY-MM-DD HH24:MI:SS TZH:TZM')",
+                $connection->quote($trimmed),
+            );
+        }
+
+        // Any other state value that already includes a timezone offset or Z
+        if (preg_match('/(?:[Zz]|[+-]\d{2}:?\d{2})$/', $trimmed) === 1) {
+            return sprintf('TO_TIMESTAMP_TZ(%s)', $connection->quote($trimmed));
+        }
+
+        // Legacy offset-less state written by previous versions (ODBC driver returned UTC wall-clock time)
+        if (preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}\.\d{1,9}$/', $trimmed) === 1) {
+            $normalized = str_replace('T', ' ', $trimmed) . ' +00:00';
+            return sprintf(
+                "TO_TIMESTAMP_TZ(%s, 'YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM')",
+                $connection->quote($normalized),
+            );
+        }
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}$/', $trimmed) === 1) {
+            $normalized = str_replace('T', ' ', $trimmed) . ' +00:00';
+            return sprintf(
+                "TO_TIMESTAMP_TZ(%s, 'YYYY-MM-DD HH24:MI:SS TZH:TZM')",
+                $connection->quote($normalized),
+            );
+        }
+
+        return $connection->quote($trimmed);
     }
 }
