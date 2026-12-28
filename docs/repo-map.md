@@ -9,7 +9,8 @@ One line per directory: what it does. Updated in the same PR as the directory.
 | `REVIEW.md` | what automated PR reviewers (Devin Review) report as a bug or a suggestion ([ADR-0008](adr/0008-devin-review-finds-bugs-bot-approves.md)) |
 | `catalog.json` | migration record: folder -> source repo, commit, app IDs ([migration](migration.md)) |
 | `tools/component` | runs a component's own checks, audit (with schema checks), `secrets` check, test-image tag, `new`, `upgrade`, `cassettes`, `api-versions`, `secret-sources`, `metrics` ([testing](testing.md), [metrics](metrics.md)) |
-| `tools/release` | steps of the root CI (`ci-plan`, `ci-check`), the test images (`image-plan`), the publish job ([release](release.md)) and the portal-to-repo description copy (`portal-copy`, [Developer Portal](developer-portal.md)) |
+| `tools/release` | steps of the root CI (`ci-plan`, `ci-check`), the test images (`image-plan`), the publish job ([release](release.md)), the portal-to-repo description copy (`portal-copy`) and the link check (`links-check`, [Developer Portal](developer-portal.md)) |
+| `tools/portal_links.py` | the rule behind `links-check`: no Developer Portal link to an archived old repo or a missing path ([Developer Portal](developer-portal.md#links)) |
 | `tools/cassette_check.py` | the recordings check behind `tools/component cassettes` |
 | `tools/diff_secrets.py` | the secret scan of added lines behind `tools/component secrets` ([testing](testing.md#secret-scan-of-added-lines)) |
 | `tools/secret_sources.py` | copies CI secrets from 1Password into `ci-<folder>`, backs them up and restores them, behind `tools/component secret-sources` ([testing](testing.md#where-ci-secrets-come-from-cisecret_sources)) |

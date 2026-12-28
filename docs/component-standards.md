@@ -74,7 +74,7 @@ After it runs: `tools/component verify <folder>`, check the audit score rose, th
   array `autoload`), `schema-row-keys` (root and row schema share no key), `schema-tooltips` (no bare `<x>`),
   `schema-actions` (each async action name appears in the source).
 - `component_config/`: `config-descriptions` (filled, not the old scaffold text), `config-urls` (documentation and
-  license URL filled), `config-files` (only files the sync reads, [developer-portal](developer-portal.md)).
+  license URL filled; a missing documentation URL passes with `portal_links_exception`), `config-files` (only files the sync reads, [developer-portal](developer-portal.md)).
 - Image and source: `docker-no-secrets`, `python-consistent` (Dockerfile minor fits `requires-python`),
   `fixtures-tracked` (`.gitignore` does not hide cassettes), `no-legacy-typing`, `no-print` (both in `src/`),
   `ruff-up` (ruff selects `UP`).
