@@ -1,126 +1,175 @@
-'''
-Template Component main class.
-
-'''
+"""ARES open data extractor: the public register from the Ministry of Justice open data plus ARES change lists."""
 
 import csv
 import logging
-import os
 import sys
-from datetime import datetime
+import tempfile
+import time
+from contextlib import ExitStack
+from datetime import date, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
-from kbc.env_handler import KBCEnvHandler
+from keboola.component.base import ComponentBase
+from keboola.component.exceptions import UserException
 
-from ares import opendata
-from ares import parser
+from client import Client
+from configuration import Configuration
+from legal_forms import REJSTRIK_BY_FORM
+from parser import TABLE_COLUMNS, Stats, parse_gz
 
-# configuration variables
-KEY_URL_CFG = 'ares_url'
+logger = logging.getLogger(__name__)
 
-# #### Keep for debug
-KEY_DEBUG = 'debug'
-
-MANDATORY_PARS = []
-MANDATORY_IMAGE_PARS = []
-
-APP_VERSION = '0.0.1'
+TZ = ZoneInfo("Europe/Prague")
+CHANGE_SET_COLUMNS = ["ICO", "CHANGE_DT", "DATASET_UPDATED"]
 
 
-class Component(KBCEnvHandler):
+def today() -> date:
+    return datetime.now(TZ).date()
 
-    def __init__(self, debug=False):
-        # for easier local project setup
-        default_data_dir = Path(__file__).resolve().parent.parent.joinpath('data').as_posix() \
-            if not os.environ.get('KBC_DATADIR') else None
 
-        KBCEnvHandler.__init__(self, MANDATORY_PARS, data_path=default_data_dir,
-                               log_level=logging.DEBUG if debug else logging.INFO)
-        # override debug from config
-        if self.cfg_params.get(KEY_DEBUG):
-            debug = True
-        if debug:
+NEW_SOURCE_MESSAGE = (
+    "The old ARES data source no longer exists. The component now loads the public register from the "
+    "Ministry of Justice open data (https://dataor.justice.cz/), and some columns changed: "
+    "`aktualizace_db` and `datum_vypisu` hold the day of the run, `cas_vypisu` is empty, `rejstrik` is derived "
+    "from the legal form, the address JSON (`sidlo`, `adresa`, `bydliste`) no longer has `ruianKod`, `mop`, "
+    "`dorucovaciCislo` and `skrytyUdaj` and `stat` may hold a country name, branches no longer have their own rows, "
+    "`CHANGE_DT` of `ico_change_set` is the release date of the ARES batch, and the data refreshes daily. "
+    'To continue, open the configuration, tick the checkbox "I understand that the data source and some columns '
+    'changed" (parameter `confirm_new_source`), save the configuration and run the component again.'
+)
+
+
+class Component(ComponentBase):
+    def __init__(self, client: Client | None = None, tmp_dir: str | None = None):
+        super().__init__()
+        self.client = client or Client()
+        self.tmp_dir = tmp_dir
+
+    @staticmethod
+    def _should_vcr_record() -> bool:
+        # The SDK records every HTTP response of a platform debug job into a cassette. Here that would hold the
+        # whole register (0.5 GB, personal data) in memory and in the job's files, so debug jobs do not record.
+        return False
+
+    def run(self) -> None:
+        params = Configuration(**self.configuration.parameters)
+        if not params.confirm_new_source:
+            raise UserException(NEW_SOURCE_MESSAGE)
+        if params.debug:
             logging.getLogger().setLevel(logging.DEBUG)
-        logging.info('Running version %s', APP_VERSION)
-        logging.info('Loading configuration...')
+        if params.ares_url:
+            logger.info("ares_url is no longer used; data comes from the public register open data")
 
-        try:
-            self.validate_config(MANDATORY_PARS)
-            self.validate_image_parameters(MANDATORY_IMAGE_PARS)
-        except ValueError as e:
-            logging.exception(e)
-            exit(1)
-
-    def run(self):
-        '''
-        Main execution code
-        '''
-        params = self.cfg_params  # noqa
-        ares_url = params.get(KEY_URL_CFG, opendata.ARES_SET_URL)
-
-        logging.info('Getting last update date of the ARES dataset.')
-        last_update_date = opendata.get_current_export_date()
-        get_new_file = True
-        if self.get_state_file() and self.get_state_file().get('last_update'):
-            last_dt_str = self.get_state_file().get('last_update')
-            last_downloaded = datetime.strptime(last_dt_str, '%Y-%m-%d').date()
-            get_new_file = last_update_date > last_downloaded
-
-        if get_new_file:
-            logging.info('Downloading last version of the ARES dataset..')
-            root_folder = Path(self.data_path).parent
-            result_file = root_folder.joinpath('tmp/ares_vreo_all.tar.gz')
-            tar_file = opendata.download_ares_file(result_file, url=ares_url)
-            logging.info('Parsing data..')
-            parser.process_data(tar_file, self.tables_out_path)
+        Path(self.tables_out_path).mkdir(parents=True, exist_ok=True)  # the platform creates it; a local run may not
+        run_date = today()
+        if self._loaded_on(run_date):
+            logger.info("snapshot of %s already loaded today", run_date.isoformat())
         else:
-            logging.warning(f"There's no new ARES dataset since last download, last update was on {last_update_date}")
+            self._load_snapshot(run_date)
+        self._write_change_set(run_date)
+        self.write_state_file({"last_update": run_date.isoformat()})
+        logger.info("Finished")
 
-        logging.info("Downloading the change set.")
-        ico_change_set_path = Path(self.tables_out_path).joinpath('ico_change_set')
-        opendata.download_ico_change_set(ico_change_set_path)
-        self._add_change_date(ico_change_set_path, last_update_date)
-        self.configuration.write_table_manifest(file_name=str(ico_change_set_path),
-                                                primary_key=['ICO', 'CHANGE_DT'],
-                                                columns=['ICO', 'CHANGE_DT', 'DATASET_UPDATED'])
+    def _loaded_on(self, run_date: date) -> bool:
+        raw = self.get_state_file().get("last_update")
+        try:
+            return date.fromisoformat(str(raw)) >= run_date
+        except ValueError:
+            return False
 
-        self.write_state_file({'last_update': str(last_update_date)})
+    def _load_snapshot(self, run_date: date) -> None:
+        snapshot_date = run_date.isoformat()
+        datasets = self.client.list_datasets()
+        logger.info("Catalog: %d datasets of the year %d", len(datasets), datasets[0].year)
+        tables = {name: self.create_out_table_definition(f"{name}.csv", schema=cols, incremental=False)
+                  for name, cols in TABLE_COLUMNS.items()}  # fmt: skip
+        totals = Stats()
+        started = time.monotonic()
+        try:
+            with ExitStack() as stack, tempfile.TemporaryDirectory(dir=self.tmp_dir) as tmp:
+                writers = {
+                    name: csv.writer(stack.enter_context(open(t.full_path, "w", encoding="utf-8", newline="")))
+                    for name, t in tables.items()
+                }
+                total_bytes = 0
+                for dataset in datasets:
+                    rejstrik = REJSTRIK_BY_FORM.get(dataset.form)
+                    if rejstrik is None:
+                        logger.warning("Skipping dataset %s: legal form %s is not mapped", dataset.name, dataset.form)
+                        continue
+                    path = Path(tmp) / f"{dataset.name}.xml.gz"
+                    size = self.client.download(dataset, path)
+                    stats = Stats()
+                    for table, row in parse_gz(str(path), rejstrik, snapshot_date, stats):
+                        writers[table].writerow(row)
+                    path.unlink()
+                    total_bytes += size
+                    totals.subjects += stats.subjects
+                    totals.skipped_no_ico += stats.skipped_no_ico
+                    totals.firmy += stats.firmy
+                    totals.fosoby += stats.fosoby
+                    totals.posoby += stats.posoby
+                    logger.info(
+                        "%s: %d bytes, %d subjects, rows: firmy %d, fosoby %d, posoby %d",
+                        dataset.name,
+                        size,
+                        stats.subjects,
+                        stats.firmy,
+                        stats.fosoby,
+                        stats.posoby,
+                    )
+        except BaseException:
+            for t in tables.values():  # never leave a partial table behind
+                Path(t.full_path).unlink(missing_ok=True)
+            raise
+        for t in tables.values():
+            self.write_manifest(t)
+        logger.info(
+            "Total: %d bytes, %d subjects (%d without ICO skipped), rows: firmy %d, fosoby %d, posoby %d, in %.0f s",
+            total_bytes,
+            totals.subjects,
+            totals.skipped_no_ico,
+            totals.firmy,
+            totals.fosoby,
+            totals.posoby,
+            time.monotonic() - started,
+        )
 
-        logging.info('Finished!')
+    def _write_change_set(self, run_date: date) -> None:
+        batches = self.client.list_batches()
+        rows: set[tuple[str, str]] = set()
+        skipped = 0
+        for batch in batches:
+            for ico in self.client.batch_icos(batch):
+                if len(ico) == 8 and ico.isdigit():
+                    rows.add((ico, batch.released))
+                else:
+                    skipped += 1
+        table = self.create_out_table_definition(
+            "ico_change_set",
+            schema=CHANGE_SET_COLUMNS,
+            primary_key=["ICO", "CHANGE_DT"],
+            incremental=False,
+            is_sliced=True,  # as before: a folder `ico_change_set/` with the slice inside
+        )
+        Path(table.full_path).mkdir(parents=True, exist_ok=True)
+        with open(Path(table.full_path) / "ico_change_set.csv", "w", encoding="utf-8", newline="") as out:
+            writer = csv.writer(out)
+            for ico, released in sorted(rows):
+                writer.writerow([ico, released, run_date.isoformat()])
+        self.write_manifest(table)
+        logger.info(
+            "Change set: %d batches, %d rows, %d changes without an ICO skipped", len(batches), len(rows), skipped
+        )
 
-    def _add_change_date(self, ico_change_set_path, last_update_date):
-        files = ico_change_set_path.glob('*')
-        for i, f in enumerate(files):
-            f_name = f.name
-            new_path = f.parent.joinpath(str(i) + '.csv')
-            with open(f, 'r') as read_obj, \
-                    open(new_path, 'w', newline='') as write_obj:
-                # Create a csv.reader object from the input file object
-                csv_reader = csv.reader(read_obj)
-                # Create a csv.writer object from the output file object
-                csv_writer = csv.writer(write_obj)
-                # Read each row of the input csv file as list
-                for row in csv_reader:
-                    # Append the default text in the row / list
-                    change_date = f_name.split('_')[1].split('.')[0]
-                    row.append(str(datetime.strptime(change_date, '%Y%m%d').date()))
-                    row.append(str(last_update_date))
-                    # Add the updated row / list to the output file
-                    csv_writer.writerow(row)
-            os.remove(f)
 
-
-"""
-        Main entrypoint
-"""
 if __name__ == "__main__":
-    if len(sys.argv) > 1:
-        debug_arg = sys.argv[1]
-    else:
-        debug_arg = False
     try:
-        comp = Component(debug_arg)
-        comp.run()
-    except Exception as exc:
-        logging.exception(exc)
-        exit(1)
+        Component().execute_action()
+    except UserException as e:
+        logger.error(str(e))
+        sys.exit(1)
+    except Exception:
+        logger.exception("Component failed with an unexpected error")
+        sys.exit(2)

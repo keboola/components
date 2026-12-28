@@ -1,0 +1,38 @@
+[project]
+name = "ex-ares-opendata"
+version = "0.0.0"  # not the release version: that lives in component.yml
+readme = "README.md"
+requires-python = "~=3.14.0"
+dependencies = [
+    "keboola-component>=1.10.0",
+    "lxml>=6.0.0",
+    "pydantic>=2.11.7",
+    "requests>=2.32.0",
+    "tzdata>=2025.2",
+]
+
+[dependency-groups]
+dev = [
+    "keboola.datadirtest>=2.3.0",
+    "lxml-stubs>=0.5.1",
+    "pytest>=9.0.2",
+    "ruff>=0.15.2,<0.17",  # bump on purpose: new ruff minors enable more default rules
+    "ty>=0.0.24",
+]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+extend-select = [
+    "I",   # import sorting
+    "UP",  # modern Python syntax
+    "G",   # lazy %-formatting in logging calls, no f-strings
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ty.environment]
+extra-paths = ["src"]
