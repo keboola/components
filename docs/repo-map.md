@@ -23,4 +23,4 @@ One line per directory: what it does. Updated in the same PR as the directory.
 | `.claude/settings.json`, `.claude/hooks/` | the session-start hook that loads the private instructions ([agents](../agents/README.md#private-instructions-component-factory-members)) |
 | `.github/` | temporary per-component test workflows until root CI exists |
 | `.github/CODEOWNERS` | code owners; none yet, later only high-risk components, where code-owner review will be required |
-| `docs/` | architecture, ADRs, workflow, testing, release, standards, migration, platform basics, developing Python, config UI, Developer Portal, metrics |
+| `docs/` | architecture, ADRs, workflow, testing, release, standards, migration, platform basics, developing Python, config UI, Developer Portal, component copy, metrics |

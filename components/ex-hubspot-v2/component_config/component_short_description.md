@@ -1,1 +1,1 @@
-CRM platform for growing traffic, converting leads and closing deals.
+Extracts CRM, marketing and engagement objects from HubSpot via the HubSpot API.

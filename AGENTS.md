@@ -79,6 +79,7 @@ tools/component cassettes <folder>  # check VCR recordings for secrets and perso
 tools/component record <folder> [scaffolder args]   # record VCR cases in the component's test image
 tools/component secret-sources check|backup|set|restore|list <folder>   # CI secrets: sources in 1Password
 tools/component test-tag            # image tag to test this branch in the platform (runtime.tag)
+tools/component copy <folder>       # Features table and README layout (ADR-0007); --draft drafts the table
 scripts/ship-gate.sh <worktree> '<verify command>'   # gate before a PR
 ```
 
@@ -105,6 +106,7 @@ Find a component by its app ID: `grep -l "<app-id>" components/*/component.yml`;
 - Developer Portal: change properties in `component_config/`, not in the portal; diff the repo against the portal
   before you claim a component has no schema; the portal may hold a newer one
   ([developer portal](docs/developer-portal.md)).
+- Component descriptions and READMEs: one fixed layout with a Features table ([component copy](docs/component-copy.md)).
 - Decisions get an ADR in the same PR (`scripts/next-adr.sh` gives the number).
 - Tests: only what is necessary; verify by running the real thing; HTTP APIs through VCR cassettes, not mocks.
 - Measure, do not estimate: build time, image size, job runtime when relevant.
