@@ -150,6 +150,7 @@ class EntityInfo:
     partitioned: bool | None = None
     lock_duration_seconds: float = _DEFAULT_LOCK_DURATION_SECONDS
     max_delivery_count: int = _DEFAULT_MAX_DELIVERY_COUNT
+    max_delivery_count_known: bool = False  # True only when the value was read from the entity's metadata
     counts: dict[str, int] | None = None
     seen_partitioned: bool = False
 
@@ -248,6 +249,7 @@ def load_entity_info(connector: ServiceBusConnector, entity: EntityRef) -> Entit
                 partitioned=metadata.partitioned,
                 lock_duration_seconds=metadata.lock_duration_seconds,
                 max_delivery_count=metadata.max_delivery_count,
+                max_delivery_count_known=True,
                 counts=metadata.counts,
             )
     except Exception as e:  # noqa: BLE001 -- management access is optional for a run; any failure (denied

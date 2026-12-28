@@ -25,7 +25,7 @@ from configuration import (
     SettlementMode,
     SourceConfig,
 )
-from entity import EntityRef
+from entity import EntityInfo, EntityRef
 
 logger = logging.getLogger(__name__)
 
@@ -274,3 +274,25 @@ def log_effective_settings(config: Configuration, entity: EntityRef) -> None:
         ]
     )
     logger.info(" ".join(tokens))
+
+
+def warn_delivery_count(stats: RunStats, info: EntityInfo, entity: EntityRef) -> None:
+    """defer_commit preconditions: a max delivery count of 1 or 2 defeats the recovery of a failed run's
+    deferrals. Only a value read from the entity's metadata warns (not for a sub-queue); the fallback default (10) is a guess."""
+    if not info.max_delivery_count_known or entity.is_sub_queue:
+        return  # a sub-queue's metadata is its parent's: the max delivery count moves nothing out of a DLQ
+    if info.max_delivery_count <= 1:
+        stats.warn(
+            "max_delivery_count_1",
+            f"The max delivery count of '{entity.path}' is {info.max_delivery_count}: every deferred message is "
+            "moved to the dead-letter queue by Service Bus (a deferred receive counts as a delivery). Its row is "
+            "still written, but defer_commit cannot keep messages DEFERRED on this entity; raise the max delivery "
+            "count to at least 3.",
+        )
+    elif info.max_delivery_count == 2:
+        stats.warn(
+            "max_delivery_count_2",
+            f"The max delivery count of '{entity.path}' is 2: orphans of a failed run can never be recovered "
+            "(a fresh orphan is already guarded against one more delivery), they stay DEFERRED. Raise the max "
+            "delivery count to at least 3.",
+        )
