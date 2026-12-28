@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.4
+
 ### Changed
 - In debug mode the Databricks SDK no longer writes its API requests and answers into the job log. Version 0.2.3
   replaced the credentials it found in them; now the SDK's debug output is left out as a whole, so nothing in it can
