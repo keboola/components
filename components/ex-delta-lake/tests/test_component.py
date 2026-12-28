@@ -1123,11 +1123,14 @@ class TestSdkSecretsLogFilter(unittest.TestCase):
                 self.assertTrue(_SdkSecretsLogFilter().filter(record))
                 self.assertNotIn("SECRET", record.getMessage())
         # the same text logged by any other file under another name is not the SDK's
-        for path in (__file__, "relative/databricks/sdk/config.py", ""):
+        for path in (__file__, "relative/databricks/sdk/config.py", "", None):
             with self.subTest(path=path):
                 record = logging.LogRecord("some.new.name", logging.DEBUG, path, 1, dump, None, None)
                 self.assertTrue(_SdkSecretsLogFilter().filter(record))
                 self.assertEqual(record.getMessage(), dump)
+        record = logging.LogRecord("some.new.name", logging.DEBUG, __file__, 1, dump, None, None)
+        del record.pathname
+        self.assertTrue(_SdkSecretsLogFilter().filter(record))
 
     def test_other_messages_and_other_loggers_pass_untouched(self):
         plain = "GET /api/2.1/unity-catalog/tables/c.s.t\n< 200 OK"

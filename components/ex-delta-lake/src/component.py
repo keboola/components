@@ -148,7 +148,7 @@ class _SdkSecretsLogFilter(logging.Filter):
             return True
         try:
             return os.path.abspath(record.pathname).startswith(cls._PACKAGE_DIR)
-        except (TypeError, ValueError):
+        except (AttributeError, TypeError, ValueError):
             return False
 
     def _redact(self, message: str) -> str:
@@ -198,7 +198,8 @@ class _SdkSecretsLogFilter(logging.Filter):
         Puts the filter on the SDK's logger and on every handler of the root logger.
 
         A filter of a logger sees only the records logged on that very logger, so the handlers are covered too:
-        they get the records of every `databricks.*` logger, whatever the SDK names them. No log level is changed:
+        they get the records of every logger, and only there a record of the SDK under another logger name can be
+        told by its source file. A handler added to the root logger later is not covered. No log level is changed:
         a sync action mutes the root logger, and a level set on the SDK's logger would let its records through.
         """
         for target in (logging.getLogger("databricks.sdk"), *logging.getLogger().handlers):
