@@ -9,7 +9,7 @@ certifi==2022.12.7
 charset-normalizer==3.0.1
 Deprecated==1.2.13
 idna==3.4
-marshmallow==3.0.0b7
+marshmallow==3.0.0b9
 numpy==1.21.6
 pygelf==0.4.2
 python-dateutil==2.8.2
