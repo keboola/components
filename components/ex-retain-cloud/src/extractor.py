@@ -57,10 +57,12 @@ _NATIVE_TYPE_FOR: dict[str, SupportedDataTypes] = {
 # the live API on the three large report tables (1.2M–3.5M rows): small enough that a single window
 # GET returns well inside the ~20s gateway limit, parallel enough to finish a multi-million-row
 # table in minutes rather than hours. A short window (fewer rows than asked for) is retried a few
-# times before the table is failed.
+# times before re-creating the paged result set (`_TABLE_FETCH_RETRIES` full attempts total) and
+# failing the table if it still stays short.
 _WINDOW_CHUNK = 3000
 _WINDOW_WORKERS = 6
 _WINDOW_RETRIES = 6
+_TABLE_FETCH_RETRIES = 3
 # Windows alive at once — running in the pool, or fetched and waiting for the main thread to write
 # them. The workers' own, plus a small margin so the pool never idles while a window is being
 # written. Each consumed window is released immediately, so this (times the window size and the
@@ -502,12 +504,18 @@ class _RowConsumer:
         return len(ordinals)
 
 
+class _ShortWindowError(UserException):
+    """A paged window stayed short after all window-level retries (e.g. rows were deleted mid-fetch)."""
+
+
 def _fetch_window(client: RetainCloudClient, table: str, key: str, start: int, want: int) -> list[dict]:
     """Fetch exactly `want` rows starting at `start`, retrying a short read a few times.
 
-    A window GET occasionally returns fewer rows than asked for (transient server behaviour). We
-    retry with a slightly larger `count` and a short backoff; if it is still short after
-    `_WINDOW_RETRIES`, the table fails loud rather than ship a gap.
+    A window GET occasionally returns fewer rows than asked for (transient server behaviour, or rows
+    deleted from the table after `create_page_result` reported `rowCount`). We retry with a slightly
+    larger `count` and a short backoff; if it is still short after `_WINDOW_RETRIES`, we raise
+    `_ShortWindowError` so `fetch_table` can re-create the paged result with a fresh `rowCount`
+    (and fail loud if retries are exhausted rather than ship a gap).
     """
     count = want
     last = None
@@ -518,7 +526,7 @@ def _fetch_window(client: RetainCloudClient, table: str, key: str, start: int, w
         last = f"{len(rows)}/{want}"
         count = want + 1 + attempt
         time.sleep(1 + attempt)
-    raise UserException(
+    raise _ShortWindowError(
         f"Failed to fetch table '{table}': window from={start} returned too few rows ({last}) "
         f"after {_WINDOW_RETRIES} attempts."
     )
@@ -541,14 +549,19 @@ def _fetch_windows(client: RetainCloudClient, table: str, key: str, total: int, 
             return pool.submit(_fetch_window, client, table, key, start, min(_WINDOW_CHUNK, total - start))
 
         pending = deque(submit(start) for start in itertools.islice(offsets, _WINDOW_PIPELINE_DEPTH))
-        while pending:
-            rows = pending.popleft().result()
-            consumer.consume(rows)
-            del rows  # release this window before blocking on the next one
-            progress.update(consumer.row_count)
-            start = next(offsets, None)
-            if start is not None:
-                pending.append(submit(start))
+        try:
+            while pending:
+                rows = pending.popleft().result()
+                consumer.consume(rows)
+                del rows  # release this window before blocking on the next one
+                progress.update(consumer.row_count)
+                start = next(offsets, None)
+                if start is not None:
+                    pending.append(submit(start))
+        except BaseException:
+            for future in pending:
+                future.cancel()
+            raise
 
 
 def fetch_table(client: RetainCloudClient, table: str, schema: TableSchema_, scratch_dir: Path) -> FetchResult:
@@ -558,10 +571,13 @@ def fetch_table(client: RetainCloudClient, table: str, schema: TableSchema_, scr
     windows (`_WINDOW_CHUNK`) with `_WINDOW_WORKERS` concurrent GETs through a bounded pipeline
     (`_fetch_windows`), consumed in offset order so the output row order stays deterministic.
 
-    Fails loud (`UserException`) if the number of rows extracted does not match the `rowCount` the
-    create call reported — a mismatch means a window was lost or the result set changed under us, and
-    shipping a silent partial is exactly what this component must not do. HTTP failures from any call
-    propagate as `requests.exceptions.RequestException` for `component.py` to describe.
+    If a window stays short after window-level retries (for example, when rows are deleted from the
+    table mid-fetch so the final window shrinks below the initial `rowCount`), retries the table
+    fetch from scratch with a fresh `create_page_result` up to `_TABLE_FETCH_RETRIES` attempts.
+    Fails loud (`UserException`) if the short window persists or if the number of rows extracted
+    does not match the `rowCount` the create call reported — shipping a silent partial is exactly
+    what this component must not do. HTTP failures from any call propagate as
+    `requests.exceptions.RequestException` for `component.py` to describe.
     """
     scratch_dir.mkdir(parents=True, exist_ok=True)
     csv_path = scratch_dir / f"{table}.csv"
@@ -573,28 +589,44 @@ def fetch_table(client: RetainCloudClient, table: str, schema: TableSchema_, scr
     field_names = [c.name for c in schema.columns if not c.is_calculated]
     if not field_names:
         raise UserException(f"Failed to fetch table '{table}': it has no non-calculated columns to request.")
-    key, row_count_total = client.create_page_result(table, field_names)
-    window_count = -(-row_count_total // _WINDOW_CHUNK)
-    logger.info(
-        "Table %s: fetching %d rows in %d windows of up to %d rows with %d workers (%d of %d columns requested).",
-        table,
-        row_count_total,
-        window_count,
-        _WINDOW_CHUNK,
-        _WINDOW_WORKERS,
-        len(field_names),
-        len(schema.columns),
-    )
-    started = time.monotonic()
 
-    # The context manager guarantees the scratch file and the PK store are closed even if a window
-    # fetch raises before finish() (e.g. a persistently short window) — the job then fails without
-    # leaking them, and the partial file is never moved to out/tables/ (component.py only moves on
-    # success).
-    with _RowConsumer(schema, csv_path, pk_store_path) as consumer:
-        if row_count_total > 0:
-            _fetch_windows(client, table, key, row_count_total, consumer)
-        result = consumer.finish()
+    started = time.monotonic()
+    for table_attempt in range(1, _TABLE_FETCH_RETRIES + 1):
+        key, row_count_total = client.create_page_result(table, field_names)
+        window_count = -(-row_count_total // _WINDOW_CHUNK)
+        logger.info(
+            "Table %s: fetching %d rows in %d windows of up to %d rows with %d workers (%d of %d columns requested).",
+            table,
+            row_count_total,
+            window_count,
+            _WINDOW_CHUNK,
+            _WINDOW_WORKERS,
+            len(field_names),
+            len(schema.columns),
+        )
+
+        # The context manager guarantees the scratch file and the PK store are closed even if a
+        # window fetch raises before finish() (e.g. a persistently short window) — the next attempt
+        # starts with a clean scratch file and PK store, and on final failure the partial file is
+        # never moved to out/tables/ (component.py only moves on success).
+        try:
+            with _RowConsumer(schema, csv_path, pk_store_path) as consumer:
+                if row_count_total > 0:
+                    _fetch_windows(client, table, key, row_count_total, consumer)
+                result = consumer.finish()
+        except _ShortWindowError as e:
+            if table_attempt == _TABLE_FETCH_RETRIES:
+                raise
+            logger.warning(
+                "Table %s: %s Re-creating the paged result and retrying (attempt %d/%d).",
+                table,
+                e,
+                table_attempt + 1,
+                _TABLE_FETCH_RETRIES,
+            )
+            time.sleep(table_attempt)
+            continue
+        break
 
     if result.row_count != row_count_total:
         raise UserException(
