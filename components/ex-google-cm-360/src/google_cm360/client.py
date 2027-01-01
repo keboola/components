@@ -2,6 +2,7 @@
 import io
 import logging
 import time
+from contextlib import contextmanager
 from datetime import datetime
 
 from google.auth.exceptions import RefreshError
@@ -22,6 +23,22 @@ class GoogleDV360ClientException(UserException):
 RETRYABLE_HTTP_STATUSES = frozenset({429, 500, 502, 503, 504})
 # Total attempts, i.e. the initial call plus (MAX_API_ATTEMPTS - 1) retries.
 MAX_API_ATTEMPTS = 5
+
+
+# Google texts of a malformed request: that is our bug, so it stays an internal error.
+MALFORMED_REQUEST_PREFIXES = ("Invalid JSON payload", "Invalid value at")
+
+
+@contextmanager
+def _refused_settings_as_user_error():
+    """Turn an HTTP 400 about the report settings into a user error with Google's reason."""
+    try:
+        yield
+    except HttpError as ex:
+        reason = str(ex.reason)
+        if getattr(ex.resp, "status", None) != 400 or reason.startswith(MALFORMED_REQUEST_PREFIXES):
+            raise
+        raise UserException(f"Campaign Manager 360 refused the report settings: {reason}") from ex
 
 
 def _execute_with_retry(request_factory, attempts: int = MAX_API_ATTEMPTS):
@@ -174,7 +191,8 @@ class GoogleCM360Client:
         return response
 
     def update_report(self, report: dict, report_id: str, profile_id: str):
-        response = self.service.reports().update(profileId=profile_id, reportId=report_id, body=report).execute()
+        with _refused_settings_as_user_error():
+            response = self.service.reports().update(profileId=profile_id, reportId=report_id, body=report).execute()
         return response
 
     def list_compatible_fields(
@@ -200,11 +218,15 @@ class GoogleCM360Client:
         return [item["name"] for item in response[compat_fields][attribute]]
 
     def create_report(self, report: dict, profile_id: str = None):
-        inserted_report = self.service.reports().insert(profileId=profile_id, body=report).execute()
+        with _refused_settings_as_user_error():
+            inserted_report = self.service.reports().insert(profileId=profile_id, body=report).execute()
         return inserted_report
 
     def run_report(self, report_id: str, profile_id: str):
-        report_file = _execute_with_retry(lambda: self.service.reports().run(profileId=profile_id, reportId=report_id))
+        with _refused_settings_as_user_error():
+            report_file = _execute_with_retry(
+                lambda: self.service.reports().run(profileId=profile_id, reportId=report_id)
+            )
         return report_file
 
     def report_status(self, report_id: str, file_id: str):
