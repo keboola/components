@@ -440,6 +440,27 @@ matching V1 output — enabling it makes affected tables wider.
 }
 ```
 
+## `fail-on-missing-permissions` (optional, boolean, default `false`)
+
+When `true`, the job runs all queries, writes the data it could read, and then fails with
+one message that lists every account the sign-in could not read (one line per account).
+Without it, such accounts are skipped with a warning and the job ends as a success.
+
+An account counts as unreadable when Meta answers with an authorization error: invalid token
+(code 190), missing permission (code 10 or 200-299), or "does not exist, cannot be loaded due
+to missing permissions". Meta returns the same error for a **deleted account**, so a deleted
+account also fails the job. Remove such an account from the configuration. The Instagram
+answer "Not enough viewers for the media to show insights" is normal and never fails the job.
+If the page token is denied but the user token works, the account is fine.
+
+```json
+{
+  "parameters": {
+    "fail-on-missing-permissions": true
+  }
+}
+```
+
 ---
 
 Development

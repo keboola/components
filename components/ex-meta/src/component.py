@@ -153,6 +153,20 @@ class Component(ComponentBase):
         self._write_accounts_from_config(self.config)
         self._process_queries(self.config)
         self._finalize_tables()
+        self._fail_on_missing_permissions()
+
+    def _fail_on_missing_permissions(self) -> None:
+        if not self.config.fail_on_missing_permissions:
+            return
+        errors = self.client.authorization_errors()
+        if not errors:
+            return
+        lines = "\n".join(f"- {account_id}: {text}" for account_id, text in errors.items())
+        raise UserException(
+            f"The sign-in cannot read {len(errors)} account(s). "
+            "A deleted account causes the same error. Fix the permissions or remove the account, "
+            "or turn off 'fail-on-missing-permissions'.\n" + lines
+        )
 
     def _write_accounts_from_config(self, config: Configuration) -> None:
         logger.info("Writing accounts table from configuration")
