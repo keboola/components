@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Keboola\OneDriveExtractor\Api;
 
 use Keboola\OneDriveExtractor\Exception\AccessDeniedException;
+use Keboola\OneDriveExtractor\Exception\ApiServerException;
 use Keboola\OneDriveExtractor\Exception\BadRequestException;
 use Keboola\OneDriveExtractor\Exception\BatchRequestException;
 use Keboola\OneDriveExtractor\Exception\GatewayTimeoutException;
@@ -21,6 +22,8 @@ use Throwable;
 
 class Helpers
 {
+    private const SERVER_ERROR_CODES = [429, 500, 502, 503];
+
     public static function isFilePath(string $str): bool
     {
         // Relative or absolute path
@@ -131,6 +134,28 @@ class Helpers
         return $e;
     }
 
+    /**
+     * Converts a retryable HTTP error that survived all retries (eg. 429, 5xx) into a user error.
+     * It is a temporary problem on the Microsoft side. Other exceptions are returned unchanged.
+     */
+    public static function processRetryFailedException(Throwable $e): Throwable
+    {
+        if (!$e instanceof RequestException || !in_array($e->getCode(), self::SERVER_ERROR_CODES, true)) {
+            return $e;
+        }
+
+        $error = self::getErrorFromRequestException($e);
+        return new ApiServerException(
+            sprintf(
+                'Microsoft is temporarily unavailable (HTTP %d), try again later.%s',
+                $e->getCode(),
+                $error ? ' API error: "' . $error . '".' : ''
+            ),
+            $e->getCode(),
+            $e
+        );
+    }
+
     public static function getErrorFromRequestException(Throwable $exception): ?string
     {
         if ($exception instanceof RequestException) {
@@ -141,14 +166,15 @@ class Helpers
             }
             $stream = $response->getBody();
             $stream->rewind();
-            $body = JsonHelper::decode($stream->getContents());
+            $contents = $stream->getContents();
         } elseif ($exception instanceof BatchRequestException) {
-            $body = $exception->getBody();
+            $contents = null;
         } else {
             return null;
         }
 
         try {
+            $body = $contents === null ? $exception->getBody() : JsonHelper::decode($contents);
             $error = $body['error'];
             return sprintf('%s: %s', ucfirst($error['code']), $error['message']);
         } catch (Throwable $jsonException) {

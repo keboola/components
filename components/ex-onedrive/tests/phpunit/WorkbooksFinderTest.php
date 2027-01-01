@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Keboola\OneDriveExtractor\Tests;
 
 use ArrayIterator;
+use GuzzleHttp\Exception\ServerException;
+use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Psr7\Response;
 use Keboola\OneDriveExtractor\Api\Api;
 use Keboola\OneDriveExtractor\Api\Batch\BatchRequest;
 use Keboola\OneDriveExtractor\Api\Model\File;
@@ -112,6 +115,23 @@ class WorkbooksFinderTest extends TestCase
             [['driveId' => 'drive123', 'fileId' => 'file123', 'name' => 'report.xlsx', 'path' => 'shared']],
             array_map(fn(File $file) => $file->jsonSerialize(), $files)
         );
+    }
+
+    public function testFileFoundWhenSiteListFailsWithServerError(): void
+    {
+        $found = new File('file123', 'drive123', 'report.xlsx', ['my']);
+        $api = $this->createApiMock([$found]);
+        $api
+            ->method('getSitesDrives')
+            ->willThrowException(new ServerException(
+                'Service Unavailable',
+                new Request('GET', '/sites'),
+                new Response(503)
+            ));
+
+        $files = iterator_to_array((new WorkbooksFinder($api, new TestLogger()))->search('report'));
+
+        Assert::assertSame([$found], $files);
     }
 
     public function testSearchApiErrorIsLoggedAndIgnored(): void
