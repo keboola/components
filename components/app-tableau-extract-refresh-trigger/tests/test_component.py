@@ -605,6 +605,45 @@ class TestConnectToServer(unittest.TestCase):
         self.sleep.assert_not_called()
 
 
+class TestEntryShapeValidation(unittest.TestCase):
+    """A malformed ``datasources``/``workbooks`` entry fails as a user error naming list and position."""
+
+    def _run(self, **cfg):
+        comp = Component.__new__(Component)  # bypass __init__ (needs a live server + datadir)
+        comp.cfg_params = {"datasources": [], "workbooks": [], **cfg}
+        comp.auth = mock.Mock()
+        comp.server = mock.MagicMock()  # MagicMock: sign_in() is used as a context manager
+        item = mock.Mock()
+        item.name = "x"
+        comp._get_all_datasources_by_filter = mock.Mock(return_value=[item])
+        comp.server.workbooks.get_by_id.return_value = item
+        comp.run()
+
+    def test_malformed_entries_raise_user_exception(self):
+        good_ds = {"name": "x", "type": "FullRefresh"}
+        cases = [
+            ("datasources", [good_ds, ["x"]], 'datasources" entry 2'),
+            ("datasources", [good_ds, "x"], 'datasources" entry 2'),
+            ("datasources", {"name": "x", "type": "FullRefresh"}, '"datasources"'),
+            ("datasources", [good_ds, {"type": "FullRefresh"}], 'datasources" entry 2 has no "name"'),
+            ("datasources", [good_ds, {"name": "x"}], 'datasources" entry 2 has no "type"'),
+            ("datasources", [{"name": "x", "type": 1}], 'datasources" entry 1 has no "type"'),
+            ("workbooks", [{"name": "x"}, ["x"]], 'workbooks" entry 2'),
+            ("workbooks", {"name": "x"}, '"workbooks"'),
+            ("workbooks", [{"name": "x"}, {"luid": "abc"}], 'workbooks" entry 2 has no "name"'),
+        ]
+        for kind, value, expected in cases:
+            with self.subTest(kind=kind, value=value):
+                with self.assertRaises(UserException) as ctx:
+                    self._run(**{kind: value})
+                self.assertIn(expected, str(ctx.exception))
+
+    def test_message_does_not_contain_entry_content(self):
+        with self.assertRaises(UserException) as ctx:
+            self._run(workbooks=[{"luid": "secret-luid"}])
+        self.assertNotIn("secret-luid", str(ctx.exception))
+
+
 if __name__ == "__main__":
     # import sys;sys.argv = ['', 'Test.testName']
     unittest.main()
